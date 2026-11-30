@@ -36,6 +36,10 @@ func MapErrMsg(errcode uint32) string {
 		return "用户名已存在"
 	case OLD_PASSWORD_WRONG:
 		return "原密码错误"
+	case ACCOUNT_LOCKED:
+		return "账号已临时锁定，请稍后再试"
+	case PASSWORD_TOO_WEAK:
+		return "密码至少8个字符，且必须同时包含字母和数字"
 	case ROLE_NOT_FOUND:
 		return "角色不存在"
 	case ROLE_CODE_EXISTS:

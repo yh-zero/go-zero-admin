@@ -27,6 +27,9 @@ type (
 		FindScopedUser(ctx context.Context, userId int64, actor UserActor) (*SysUser, error)
 		UpdateLastLogin(ctx context.Context, userId uint64, ip string) error
 		WithLoginUser(ctx context.Context, userId uint64, expectedHash string, issue func(context.Context, *SysUser) error) error
+		FindOneByUsernameForLogin(ctx context.Context, username string) (*SysUser, error)
+		RecordLoginFailure(ctx context.Context, userId uint64, maxFailures int, lockSeconds int64) (bool, int64, error)
+		UnlockLogin(ctx context.Context, userId int64, actor UserActor) error
 		UpdatePassword(ctx context.Context, userId uint64, actor UserActor, expectedHash, newHash string, revoke func(context.Context, int64) error) error
 		CreateWithRoles(ctx context.Context, user *SysUser, actor UserActor, roleIds []int64) error
 		UpdatePartial(ctx context.Context, userId int64, actor UserActor, patch UserPatch) error
@@ -47,6 +50,7 @@ var (
 	ErrLastSuperAdmin          = errors.New("不能移除或停用最后一个超级管理员")
 	ErrUserDisabled            = errors.New("用户已停用")
 	ErrPasswordChanged         = errors.New("密码已变化")
+	ErrAccountLocked           = errors.New("账号已临时锁定")
 	ErrDataScopeDenied         = errors.New("没有目标用户的数据权限")
 	ErrUsernameExists          = errors.New("用户名已存在")
 )
@@ -747,7 +751,7 @@ func (m *customSysUserModel) UpdatePassword(ctx context.Context, userId uint64, 
 			return err
 		}
 		username = user.Username
-		_, err = s.ExecCtx(ctx, "UPDATE sys_user SET password_hash=?,updated_at=NOW() WHERE id=? AND deleted_at IS NULL AND status=1", newHash, userId)
+		_, err = s.ExecCtx(ctx, "UPDATE sys_user SET password_hash=?,failed_login_count=0,locked_until=NULL,updated_at=NOW() WHERE id=? AND deleted_at IS NULL AND status=1", newHash, userId)
 		return err
 	})
 	if err != nil {
@@ -758,7 +762,8 @@ func (m *customSysUserModel) UpdatePassword(ctx context.Context, userId uint64, 
 
 // 密码校验可在锁外执行，但签发会话前必须锁行核对快照，和改密、停用串行。
 func (m *customSysUserModel) WithLoginUser(ctx context.Context, userId uint64, expectedHash string, issue func(context.Context, *SysUser) error) error {
-	return m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	var username string
+	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
 		var user SysUser
 		if err := s.QueryRowCtx(ctx, &user, "SELECT "+sysUserRows+" FROM sys_user WHERE id=? AND deleted_at IS NULL FOR UPDATE", userId); err != nil {
 			return err
@@ -769,8 +774,109 @@ func (m *customSysUserModel) WithLoginUser(ctx context.Context, userId uint64, e
 		if user.PasswordHash != expectedHash {
 			return ErrPasswordChanged
 		}
+		if user.LockedUntil.Valid && user.LockedUntil.Time.After(time.Now()) {
+			return ErrAccountLocked
+		}
+		if _, err := s.ExecCtx(ctx, "UPDATE sys_user SET failed_login_count=0,locked_until=NULL WHERE id=? AND deleted_at IS NULL", userId); err != nil {
+			return err
+		}
+		username = user.Username
 		return issue(ctx, &user)
 	})
+	if err != nil {
+		return err
+	}
+	_ = m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username)
+	return nil
+}
+
+// 登录读取必须绕过缓存，避免锁定计数或解锁后的旧快照影响认证。
+func (m *customSysUserModel) FindOneByUsernameForLogin(ctx context.Context, username string) (*SysUser, error) {
+	var user SysUser
+	err := m.QueryRowNoCacheCtx(ctx, &user, "SELECT "+sysUserRows+" FROM sys_user WHERE username=? LIMIT 1", username)
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
+// RecordLoginFailure 在行锁内累计失败并设置临时锁定；过期锁定会先按新一轮失败重新计数。
+func (m *customSysUserModel) RecordLoginFailure(ctx context.Context, userId uint64, maxFailures int, lockSeconds int64) (bool, int64, error) {
+	if userId == 0 || maxFailures <= 0 || lockSeconds <= 0 {
+		return false, 0, ErrInvalidMutation
+	}
+	locked, lockedUntil := false, int64(0)
+	var username string
+	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+		var user struct {
+			Username         string       `db:"username"`
+			FailedLoginCount uint64       `db:"failed_login_count"`
+			LockedUntil      sql.NullTime `db:"locked_until"`
+			Status           int64        `db:"status"`
+		}
+		if err := s.QueryRowCtx(ctx, &user, "SELECT username,failed_login_count,locked_until,status FROM sys_user WHERE id=? AND deleted_at IS NULL FOR UPDATE", userId); err != nil {
+			return err
+		}
+		if user.Status != 1 {
+			return ErrUserDisabled
+		}
+		username = user.Username
+		if user.LockedUntil.Valid && user.LockedUntil.Time.After(time.Now()) {
+			locked, lockedUntil = true, user.LockedUntil.Time.Unix()
+			return nil
+		}
+		count := user.FailedLoginCount + 1
+		if user.LockedUntil.Valid {
+			count = 1
+		}
+		if count >= uint64(maxFailures) {
+			locked, lockedUntil = true, time.Now().Add(time.Duration(lockSeconds)*time.Second).Unix()
+			_, err := s.ExecCtx(ctx, "UPDATE sys_user SET failed_login_count=?,locked_until=FROM_UNIXTIME(?),updated_at=NOW() WHERE id=? AND deleted_at IS NULL", count, lockedUntil, userId)
+			return err
+		}
+		_, err := s.ExecCtx(ctx, "UPDATE sys_user SET failed_login_count=?,locked_until=NULL,updated_at=NOW() WHERE id=? AND deleted_at IS NULL", count, userId)
+		return err
+	})
+	if err != nil {
+		return false, 0, err
+	}
+	_ = m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username)
+	return locked, lockedUntil, nil
+}
+
+// UnlockLogin 仅清除登录锁定和失败计数，不改变账号启停状态或现有会话。
+func (m *customSysUserModel) UnlockLogin(ctx context.Context, userId int64, actor UserActor) error {
+	if userId <= 0 || actor.UserId <= 0 {
+		return ErrInvalidMutation
+	}
+	var username string
+	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+		var user struct {
+			Username string `db:"username"`
+			DeptId   int64  `db:"dept_id"`
+			Status   int64  `db:"status"`
+		}
+		if err := s.QueryRowCtx(ctx, &user, "SELECT username,COALESCE(dept_id,0) AS dept_id,status FROM sys_user WHERE id=? AND deleted_at IS NULL FOR UPDATE", userId); err != nil {
+			return err
+		}
+		if user.Status != 1 {
+			return ErrUserDisabled
+		}
+		scope, err := resolveUserScope(ctx, s.QueryRowsCtx, actor)
+		if err != nil {
+			return err
+		}
+		if err := scope.check(ctx, s.QueryRowsCtx, userId, user.DeptId); err != nil {
+			return err
+		}
+		username = user.Username
+		_, err = s.ExecCtx(ctx, "UPDATE sys_user SET failed_login_count=0,locked_until=NULL,updated_at=NOW() WHERE id=? AND deleted_at IS NULL", userId)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username)
 }
 
 // UpdateLastLogin 只更新登录字段，避免并发软删除后旧用户快照整行回写导致复活。
@@ -789,21 +895,23 @@ func (m *customSysUserModel) UpdateLastLogin(ctx context.Context, userId uint64,
 
 // UserRow 用户列表行（可空列 COALESCE、时间列 UNIX_TIMESTAMP，均带 AS 别名防静默零值）
 type UserRow struct {
-	Id           int64  `db:"id"`
-	Username     string `db:"username"`
-	Nickname     string `db:"nickname"`
-	RealName     string `db:"real_name"`
-	Email        string `db:"email"`
-	Phone        string `db:"phone"`
-	DeptId       int64  `db:"dept_id"`
-	AvatarFileId int64  `db:"avatar_file_id"`
-	Gender       int32  `db:"gender"`
-	Status       int32  `db:"status"`
-	Remark       string `db:"remark"`
-	LastLoginAt  int64  `db:"last_login_at"`
-	LastLoginIp  string `db:"last_login_ip"`
-	CreatedAt    int64  `db:"created_at"`
-	UpdatedAt    int64  `db:"updated_at"`
+	Id               int64  `db:"id"`
+	Username         string `db:"username"`
+	Nickname         string `db:"nickname"`
+	RealName         string `db:"real_name"`
+	Email            string `db:"email"`
+	Phone            string `db:"phone"`
+	DeptId           int64  `db:"dept_id"`
+	AvatarFileId     int64  `db:"avatar_file_id"`
+	Gender           int32  `db:"gender"`
+	Status           int32  `db:"status"`
+	Remark           string `db:"remark"`
+	LastLoginAt      int64  `db:"last_login_at"`
+	LastLoginIp      string `db:"last_login_ip"`
+	FailedLoginCount uint64 `db:"failed_login_count"`
+	LockedUntil      int64  `db:"locked_until"`
+	CreatedAt        int64  `db:"created_at"`
+	UpdatedAt        int64  `db:"updated_at"`
 }
 
 // NewSysUserModel returns a model for the database table.
@@ -851,7 +959,7 @@ func (m *customSysUserModel) ListUserPage(ctx context.Context, f UserListFilter,
 	var rows []*UserRow
 	err = m.QueryRowsNoCacheCtx(ctx, &rows,
 		"SELECT id, username, nickname, real_name, email, phone, COALESCE(dept_id,0) AS dept_id, COALESCE(avatar_file_id,0) AS avatar_file_id, "+
-			"gender, status, remark, COALESCE(UNIX_TIMESTAMP(last_login_at),0) AS last_login_at, last_login_ip, "+
+			"gender, status, remark, COALESCE(UNIX_TIMESTAMP(last_login_at),0) AS last_login_at, last_login_ip, failed_login_count, COALESCE(UNIX_TIMESTAMP(locked_until),0) AS locked_until, "+
 			"UNIX_TIMESTAMP(created_at) AS created_at, UNIX_TIMESTAMP(updated_at) AS updated_at "+
 			"FROM sys_user WHERE "+where+" ORDER BY id DESC LIMIT ? OFFSET ?",
 		append(args, pageSize, (page-1)*pageSize)...)

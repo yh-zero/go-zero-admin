@@ -109,6 +109,42 @@ message UserInfo {
   int64 updated_at = 17;
   repeated int64 role_ids = 18;
   bool is_super_admin = 19;
+  int64 failed_login_count = 20;
+  int64 locked_until = 21;
+}
+
+message SecurityEventInfo {
+  int64 id = 1;
+  string action = 2;
+  int32 result = 3;
+  string ip = 4;
+  string user_agent = 5;
+  string detail = 6;
+  int64 created_at = 7;
+}
+
+message ListMySecurityEventsRequest {
+  Actor actor = 1;
+  PageRequest page = 2;
+  string action = 3;
+}
+
+message ListUserSecurityEventsRequest {
+  Actor actor = 1;
+  int64 user_id = 2;
+  PageRequest page = 3;
+  string action = 4;
+}
+
+message ListSecurityEventsResponse {
+  repeated SecurityEventInfo list = 1;
+  PageResponse page = 2;
+  int64 abnormal_count = 3;
+}
+
+message UserSecurityActionRequest {
+  Actor actor = 1;
+  int64 user_id = 2;
 }
 
 message GetUserListRequest {
@@ -638,6 +674,7 @@ service AuthService {
   rpc Logout(LogoutRequest) returns (NoDataResponse);
   rpc ListDeviceSessions(ListDeviceSessionsRequest) returns (ListDeviceSessionsResponse);
   rpc RevokeDeviceSession(RevokeDeviceSessionRequest) returns (NoDataResponse);
+  rpc ListMySecurityEvents(ListMySecurityEventsRequest) returns (ListSecurityEventsResponse);
 }
 
 service UserService {
@@ -650,6 +687,9 @@ service UserService {
   rpc DeleteUser(DeleteUserRequest) returns (NoDataResponse);
   rpc ResetPassword(ResetPasswordRequest) returns (NoDataResponse);
   rpc ChangePassword(ChangePasswordRequest) returns (NoDataResponse);
+  rpc ListUserSecurityEvents(ListUserSecurityEventsRequest) returns (ListSecurityEventsResponse);
+  rpc UnlockUser(UserSecurityActionRequest) returns (NoDataResponse);
+  rpc RevokeUserSessions(UserSecurityActionRequest) returns (NoDataResponse);
 }
 
 service ProfileService {

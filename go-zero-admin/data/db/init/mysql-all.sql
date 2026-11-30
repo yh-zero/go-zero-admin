@@ -398,7 +398,7 @@ CREATE TABLE `schema_migrations` (
   `version` bigint NOT NULL PRIMARY KEY,
   `dirty` boolean NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (2,0);
+INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (3,0);
 
 -- sys_audit_log
 DROP TABLE IF EXISTS `sys_audit_log`;
@@ -423,7 +423,8 @@ CREATE TABLE `sys_audit_log` (
   KEY `idx_created` (`created_at`),
   KEY `idx_username` (`username`),
   KEY `idx_method` (`method`),
-  KEY `idx_ip` (`ip`)
+  KEY `idx_ip` (`ip`),
+  KEY `idx_user_module_action_created` (`user_id`,`module`,`action`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='审计日志';
 
 -- sys_dept
@@ -574,13 +575,16 @@ CREATE TABLE `sys_user` (
   `remark` varchar(512) NOT NULL DEFAULT '' COMMENT '备注',
   `last_login_at` datetime DEFAULT NULL COMMENT '最后登录时间',
   `last_login_ip` varchar(64) NOT NULL DEFAULT '' COMMENT '最后登录IP',
+  `failed_login_count` int unsigned NOT NULL DEFAULT '0' COMMENT '连续登录失败次数',
+  `locked_until` datetime DEFAULT NULL COMMENT '登录临时锁定到期时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `deleted_at` datetime DEFAULT NULL COMMENT '软删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_username` (`username`),
   KEY `idx_dept` (`dept_id`),
-  KEY `idx_status` (`status`)
+  KEY `idx_status` (`status`),
+  KEY `idx_locked_until` (`locked_until`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='后台用户';
 
 -- tenant_registry
@@ -1148,5 +1152,17 @@ INSERT INTO `sys_api` (`id`,`group_name`,`method`,`path`,`title`) VALUES
 (132,'sys/ai','GET','/v1/sys/ai/usage/admin/calls','全局供应商请求'),
 (133,'sys/ai','GET','/v1/sys/ai/usage/admin/policies','额度策略列表'),
 (134,'sys/ai','PUT','/v1/sys/ai/usage/admin/policies/:user_id','管理额度策略');
+
+-- 后台账号安全操作。
+INSERT INTO `sys_menu` (`id`,`parent_id`,`title`,`name`,`type`,`path`,`component`,`perm_code`,`icon`,`sort`,`visible`,`status`) VALUES
+(9001340,9001302,'账号安全','user_security',3,'','','sys:user:security','',6,0,1);
+INSERT INTO `sys_role_menu` (`role_id`,`menu_id`) VALUES (1,9001340);
+INSERT INTO `sys_api` (`id`,`group_name`,`method`,`path`,`title`) VALUES
+(144,'sys/auth','GET','/v1/sys/auth/security-events','查看本人安全事件'),
+(145,'sys/user','GET','/v1/sys/user/:id/security-events','查看用户安全事件'),
+(146,'sys/user','POST','/v1/sys/user/:id/security/unlock','解除用户登录锁定'),
+(147,'sys/user','POST','/v1/sys/user/:id/security/revoke-sessions','强制用户全部下线');
+INSERT INTO `sys_permission` (`menu_id`,`api_id`) VALUES
+(9001340,145),(9001340,146),(9001340,147);
 
 -- 初始化完成。

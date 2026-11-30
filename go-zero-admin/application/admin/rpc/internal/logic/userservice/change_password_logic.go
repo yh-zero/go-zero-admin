@@ -9,6 +9,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/logic/securityevent"
 	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/xerr"
@@ -44,6 +45,9 @@ func (l *ChangePasswordLogic) ChangePassword(in *adminpb.ChangePasswordRequest) 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(in.OldPassword)); err != nil {
 		return nil, xerr.NewErrCode(xerr.OLD_PASSWORD_WRONG)
 	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(in.NewPassword)); err == nil {
+		return nil, xerr.NewErrCodeMsg(xerr.REQUEST_PARAM_ERROR, "新密码不能与当前密码相同")
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(in.NewPassword), 10)
 	if err != nil {
 		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
@@ -57,6 +61,11 @@ func (l *ChangePasswordLogic) ChangePassword(in *adminpb.ChangePasswordRequest) 
 	if err != nil {
 		return nil, passwordMutationError(err)
 	}
+	recordSecurityEvent(l.ctx, l.svcCtx, l.Logger, securityevent.Event{
+		UserID: in.GetActor().GetUserId(), Username: user.Username, Action: securityevent.ActionPasswordChanged,
+		Method: "POST", Path: "/v1/sys/user/password/change", IP: in.GetActor().GetIp(), UserAgent: in.GetActor().GetUserAgent(),
+		Detail: "修改密码成功，已退出全部设备", Result: 1,
+	})
 	return &adminpb.NoDataResponse{}, nil
 }
 

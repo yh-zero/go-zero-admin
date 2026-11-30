@@ -52,3 +52,8 @@ func (s *AuthServiceServer) RevokeDeviceSession(ctx context.Context, in *adminpb
 	l := authservicelogic.NewRevokeDeviceSessionLogic(ctx, s.svcCtx)
 	return l.RevokeDeviceSession(in)
 }
+
+func (s *AuthServiceServer) ListMySecurityEvents(ctx context.Context, in *adminpb.ListMySecurityEventsRequest) (*adminpb.ListSecurityEventsResponse, error) {
+	l := authservicelogic.NewListMySecurityEventsLogic(ctx, s.svcCtx)
+	return l.ListMySecurityEvents(in)
+}

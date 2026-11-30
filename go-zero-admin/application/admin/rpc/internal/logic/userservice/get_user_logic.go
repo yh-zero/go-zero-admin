@@ -45,6 +45,10 @@ func (l *GetUserLogic) GetUser(in *adminpb.GetUserRequest) (*adminpb.GetUserResp
 	info.Email = user.Email
 	info.Phone = user.Phone
 	info.Remark = user.Remark
+	info.FailedLoginCount = int64(user.FailedLoginCount)
+	if user.LockedUntil.Valid {
+		info.LockedUntil = user.LockedUntil.Time.Unix()
+	}
 	if user.LastLoginAt.Valid {
 		info.LastLoginAt = user.LastLoginAt.Time.Unix()
 	}

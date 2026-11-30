@@ -49,6 +49,7 @@ func (l *GetUserListLogic) GetUserList(req *types.GetUserListReq) (resp *types.G
 			DeptId: u.DeptId, DeptName: u.DeptName,
 			AvatarFileId: u.AvatarFileId, AvatarUrl: u.AvatarUrl, Gender: u.Gender, Status: u.Status,
 			Remark: u.Remark, LastLoginAt: u.LastLoginAt, LastLoginIp: u.LastLoginIP,
+			FailedLoginCount: u.FailedLoginCount, LockedUntil: u.LockedUntil,
 			CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt, RoleIds: append([]int64{}, u.RoleIds...),
 		})
 	}

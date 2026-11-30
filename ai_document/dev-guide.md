@@ -50,9 +50,11 @@ if (-not (Test-Path -LiteralPath .env.local)) { Copy-Item .env.local.example .en
 
 权限模型升级先备份，再创建 `sys_permission(menu_id,api_id)` 和 `sys_policy_state`（id=1 初始 revision=1）。按当前完整初始化 SQL 核对菜单与 API 的映射，旧库只增量补齐，不重复插入已有映射。角色授权现在按映射重建 API 策略，非超级管理员不能修改自己绑定的角色或授予超出自身的权限/数据范围；已有自定义角色应先核对映射和绑定关系。权限诊断为 `POST /v1/sys/permission/check`，可查看 allowed、命中角色、策略 revision、生成和加载时间。
 
+后台账号安全由 admin-rpc `Security` 配置控制：默认连续 5 次密码失败临时锁定 15 分钟（`LoginMaxFailures=5`、`LoginLockSeconds=900`），锁定只影响新登录，不撤销已有会话；管理员解锁或密码重置会清除失败计数。设置类密码必须至少 8 个 Unicode 字符且同时包含字母和数字，自助改密不能复用当前密码。登录成功、失败、临时锁定、异常登录、改密、设备退出、管理员解锁和强制下线写入 `sys_audit_log` 的 `module=security` 记录；事件写入采用尽力而为策略，失败只记录服务端错误，不回滚已提交业务操作。已有成功登录历史后，本次 IP 和设备均不在最近 30 天记录中时生成 `abnormal_login`，个人中心和登录后的全局工作区显示最近 7 天提醒数量；用户可关闭当前提醒，新异常会重新提醒。用户安全事件可在个人中心查看，管理员在用户详情使用 `sys:user:security` 查看安全事件、解除锁定或强制全部下线。审计表新增 `idx_user_module_action_created` 复合索引支持安全事件筛选。
+
 ### 数据库版本化迁移
 
-新库使用 `data/db/init/mysql-all.sql` 完整初始化，并预置 `schema_migrations(version=2,dirty=false)`，不需要额外迁移命令；已有库使用 `data/db/migrations/*.up.sql` / `*.down.sql` 和一次性 Docker `migrate` 服务补齐结构。执行前必须备份并核对实际目标库。
+新库使用 `data/db/init/mysql-all.sql` 完整初始化，并预置 `schema_migrations(version=3,dirty=false)`，不需要额外迁移命令；已有库使用 `data/db/migrations/*.up.sql` / `*.down.sql` 和一次性 Docker `migrate` 服务补齐结构。执行前必须备份并核对实际目标库。
 
 ```powershell
 # 推荐：容器内执行，无需本机安装 Go
@@ -82,10 +84,10 @@ go run ./pkg/cmd/migrate -action up
 go run ./pkg/cmd/migrate -action down -yes
 
 # 仅在确认当前 schema 与版本一致后修复版本状态
-go run ./pkg/cmd/migrate -action force -version 2 -yes
+go run ./pkg/cmd/migrate -action force -version 3 -yes
 ```
 
-`status` 输出 `current_version` 和 `dirty`，迁移失败时 dirty=true，先修复失败原因再重试，不要用 force 掩盖未完成的结构变更。001/002 已合并进完整初始化 SQL，所有当前环境版本为 2，`data/db/migrations/` 保留基线说明和不含变更 SQL 的 `000002_baseline.down.sql` 占位；后续新增迁移从 000003 开始。down 仅用于开发恢复，生产回滚优先使用迁移前备份。
+`status` 输出 `current_version` 和 `dirty`，迁移失败时 dirty=true，先修复失败原因再重试，不要用 force 掩盖未完成的结构变更。001/002 已合并进完整初始化 SQL，当前环境版本为 3，`data/db/migrations/` 保留基线说明和不含变更 SQL 的 `000002_baseline.down.sql` 占位；000003 为后台账号安全迁移，后续新增迁移从 000004 开始。down 仅用于开发恢复，生产回滚优先使用迁移前备份。
 
 开源演示账号见[快速开始](../README.md#快速开始)。首次安装已有基础演示数据，历史前端样例导入见[前端说明](../go-zero-admin-react/README.md)。
 

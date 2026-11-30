@@ -43,23 +43,25 @@ type (
 	}
 
 	SysUser struct {
-		Id           uint64        `db:"id"`             // 主键
-		Username     string        `db:"username"`       // 登录名
-		PasswordHash string        `db:"password_hash"`  // 密码哈希（bcrypt）
-		Nickname     string        `db:"nickname"`       // 昵称
-		RealName     string        `db:"real_name"`      // 真实姓名
-		Email        string        `db:"email"`          // 邮箱
-		Phone        string        `db:"phone"`          // 手机号
-		DeptId       sql.NullInt64 `db:"dept_id"`        // 所属部门
-		AvatarFileId sql.NullInt64 `db:"avatar_file_id"` // 头像文件ID → sys_file
-		Gender       int64         `db:"gender"`         // 性别：0未知 1男 2女
-		Status       int64         `db:"status"`         // 状态：1启用 2停用
-		Remark       string        `db:"remark"`         // 备注
-		LastLoginAt  sql.NullTime  `db:"last_login_at"`  // 最后登录时间
-		LastLoginIp  string        `db:"last_login_ip"`  // 最后登录IP
-		CreatedAt    time.Time     `db:"created_at"`
-		UpdatedAt    time.Time     `db:"updated_at"`
-		DeletedAt    sql.NullTime  `db:"deleted_at"` // 软删除
+		Id               uint64        `db:"id"`                 // 主键
+		Username         string        `db:"username"`           // 登录名
+		PasswordHash     string        `db:"password_hash"`      // 密码哈希（bcrypt）
+		Nickname         string        `db:"nickname"`           // 昵称
+		RealName         string        `db:"real_name"`          // 真实姓名
+		Email            string        `db:"email"`              // 邮箱
+		Phone            string        `db:"phone"`              // 手机号
+		DeptId           sql.NullInt64 `db:"dept_id"`            // 所属部门
+		AvatarFileId     sql.NullInt64 `db:"avatar_file_id"`     // 头像文件ID → sys_file
+		Gender           int64         `db:"gender"`             // 性别：0未知 1男 2女
+		Status           int64         `db:"status"`             // 状态：1启用 2停用
+		Remark           string        `db:"remark"`             // 备注
+		LastLoginAt      sql.NullTime  `db:"last_login_at"`      // 最后登录时间
+		LastLoginIp      string        `db:"last_login_ip"`      // 最后登录IP
+		FailedLoginCount uint64        `db:"failed_login_count"` // 连续登录失败次数
+		LockedUntil      sql.NullTime  `db:"locked_until"`       // 登录临时锁定到期时间
+		CreatedAt        time.Time     `db:"created_at"`
+		UpdatedAt        time.Time     `db:"updated_at"`
+		DeletedAt        sql.NullTime  `db:"deleted_at"` // 软删除
 	}
 )
 
@@ -126,8 +128,8 @@ func (m *defaultSysUserModel) Insert(ctx context.Context, data *SysUser) (sql.Re
 	gozeroAdminNewSysUserIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserIdPrefix, data.Id)
 	gozeroAdminNewSysUserUsernameKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserUsernamePrefix, data.Username)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
-		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, sysUserRowsExpectAutoSet)
-		return conn.ExecCtx(ctx, query, data.Username, data.PasswordHash, data.Nickname, data.RealName, data.Email, data.Phone, data.DeptId, data.AvatarFileId, data.Gender, data.Status, data.Remark, data.LastLoginAt, data.LastLoginIp, data.DeletedAt)
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, sysUserRowsExpectAutoSet)
+		return conn.ExecCtx(ctx, query, data.Username, data.PasswordHash, data.Nickname, data.RealName, data.Email, data.Phone, data.DeptId, data.AvatarFileId, data.Gender, data.Status, data.Remark, data.LastLoginAt, data.LastLoginIp, data.FailedLoginCount, data.LockedUntil, data.DeletedAt)
 	}, gozeroAdminNewSysUserIdKey, gozeroAdminNewSysUserUsernameKey)
 	return ret, err
 }
@@ -142,7 +144,7 @@ func (m *defaultSysUserModel) Update(ctx context.Context, newData *SysUser) erro
 	gozeroAdminNewSysUserUsernameKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserUsernamePrefix, data.Username)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, sysUserRowsWithPlaceHolder)
-		return conn.ExecCtx(ctx, query, newData.Username, newData.PasswordHash, newData.Nickname, newData.RealName, newData.Email, newData.Phone, newData.DeptId, newData.AvatarFileId, newData.Gender, newData.Status, newData.Remark, newData.LastLoginAt, newData.LastLoginIp, newData.DeletedAt, newData.Id)
+		return conn.ExecCtx(ctx, query, newData.Username, newData.PasswordHash, newData.Nickname, newData.RealName, newData.Email, newData.Phone, newData.DeptId, newData.AvatarFileId, newData.Gender, newData.Status, newData.Remark, newData.LastLoginAt, newData.LastLoginIp, newData.FailedLoginCount, newData.LockedUntil, newData.DeletedAt, newData.Id)
 	}, gozeroAdminNewSysUserIdKey, gozeroAdminNewSysUserUsernameKey)
 	return err
 }

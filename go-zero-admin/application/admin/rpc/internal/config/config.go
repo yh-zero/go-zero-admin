@@ -26,6 +26,12 @@ type Config struct {
 		ExpireSeconds int
 	}
 
+	Security struct {
+		LoginMaxFailures          int   `json:",default=5"`
+		LoginLockSeconds          int64 `json:",default=900"`
+		AbnormalLoginLookbackDays int   `json:",default=30"`
+	}
+
 	DefaultUserPassword string `json:",optional"`
 
 	// Audit 审计保留策略；RetentionDays=0 默认关闭自动删除。

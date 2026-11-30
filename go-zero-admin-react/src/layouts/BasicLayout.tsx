@@ -13,6 +13,7 @@ import { getAccessiblePagePaths, isPageAccessible, pageMenuPath } from '../route
 import { hiddenPageForPath } from '../router/hiddenPages';
 import { switchDepartment } from '../utils/request';
 import { QueryState } from '../components/QueryState';
+import { AbnormalLoginNotice } from '../components/AbnormalLoginNotice';
 import { BrandMark } from '../components/BrandMark';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { ResizableSidebar } from './ResizableSidebar';
@@ -74,6 +75,7 @@ export default function BasicLayout() {
     <Layout.Content className="app-content">
       <div className="content-container">
       {permissions.isError && <Alert className="integration-alert" type="warning" showIcon title="操作权限加载失败，管理写操作已隐藏。" action={<Button size="small" onClick={() => void permissions.refetch()}>重试</Button>} />}
+      <AbnormalLoginNotice enabled={departmentReady && !permissions.isError} />
       {pageContent}
       </div>
     </Layout.Content></Layout>

@@ -32,9 +32,15 @@ export interface PermissionCheckResp {
 export interface UserInfo {
   id: number; username: string; nickname: string; real_name: string; email: string; phone: string;
   dept_id: number; dept_name: string; avatar_file_id: number; avatar_url: string; gender: number; status: number;
-  remark: string; last_login_at: number; last_login_ip: string; created_at: number; updated_at: number;
+  remark: string; last_login_at: number; last_login_ip: string; failed_login_count: number; locked_until: number;
+  created_at: number; updated_at: number;
   role_ids: number[];
 }
+export interface SecurityEventInfo {
+  id: number; action: string; result: number; ip: string; user_agent: string; detail: string; created_at: number;
+}
+export interface GetSecurityEventsReq extends PageParams { action?: string }
+export interface SecurityEventsResp extends PageResult<SecurityEventInfo> { abnormal_count: number }
 export interface UpdateUserReq {
   nickname?: string; real_name?: string; email?: string; phone?: string; dept_id?: number;
   avatar_file_id?: number; gender?: number; status?: number; remark?: string; role_ids?: number[];

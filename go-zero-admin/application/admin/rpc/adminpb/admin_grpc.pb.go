@@ -19,12 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AuthService_GetCaptcha_FullMethodName          = "/adminpb.AuthService/GetCaptcha"
-	AuthService_Login_FullMethodName               = "/adminpb.AuthService/Login"
-	AuthService_RefreshToken_FullMethodName        = "/adminpb.AuthService/RefreshToken"
-	AuthService_Logout_FullMethodName              = "/adminpb.AuthService/Logout"
-	AuthService_ListDeviceSessions_FullMethodName  = "/adminpb.AuthService/ListDeviceSessions"
-	AuthService_RevokeDeviceSession_FullMethodName = "/adminpb.AuthService/RevokeDeviceSession"
+	AuthService_GetCaptcha_FullMethodName           = "/adminpb.AuthService/GetCaptcha"
+	AuthService_Login_FullMethodName                = "/adminpb.AuthService/Login"
+	AuthService_RefreshToken_FullMethodName         = "/adminpb.AuthService/RefreshToken"
+	AuthService_Logout_FullMethodName               = "/adminpb.AuthService/Logout"
+	AuthService_ListDeviceSessions_FullMethodName   = "/adminpb.AuthService/ListDeviceSessions"
+	AuthService_RevokeDeviceSession_FullMethodName  = "/adminpb.AuthService/RevokeDeviceSession"
+	AuthService_ListMySecurityEvents_FullMethodName = "/adminpb.AuthService/ListMySecurityEvents"
 )
 
 // AuthServiceClient is the client API for AuthService service.
@@ -41,6 +42,7 @@ type AuthServiceClient interface {
 	Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 	ListDeviceSessions(ctx context.Context, in *ListDeviceSessionsRequest, opts ...grpc.CallOption) (*ListDeviceSessionsResponse, error)
 	RevokeDeviceSession(ctx context.Context, in *RevokeDeviceSessionRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
+	ListMySecurityEvents(ctx context.Context, in *ListMySecurityEventsRequest, opts ...grpc.CallOption) (*ListSecurityEventsResponse, error)
 }
 
 type authServiceClient struct {
@@ -111,6 +113,16 @@ func (c *authServiceClient) RevokeDeviceSession(ctx context.Context, in *RevokeD
 	return out, nil
 }
 
+func (c *authServiceClient) ListMySecurityEvents(ctx context.Context, in *ListMySecurityEventsRequest, opts ...grpc.CallOption) (*ListSecurityEventsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSecurityEventsResponse)
+	err := c.cc.Invoke(ctx, AuthService_ListMySecurityEvents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServiceServer is the server API for AuthService service.
 // All implementations must embed UnimplementedAuthServiceServer
 // for forward compatibility.
@@ -125,6 +137,7 @@ type AuthServiceServer interface {
 	Logout(context.Context, *LogoutRequest) (*NoDataResponse, error)
 	ListDeviceSessions(context.Context, *ListDeviceSessionsRequest) (*ListDeviceSessionsResponse, error)
 	RevokeDeviceSession(context.Context, *RevokeDeviceSessionRequest) (*NoDataResponse, error)
+	ListMySecurityEvents(context.Context, *ListMySecurityEventsRequest) (*ListSecurityEventsResponse, error)
 	mustEmbedUnimplementedAuthServiceServer()
 }
 
@@ -152,6 +165,9 @@ func (UnimplementedAuthServiceServer) ListDeviceSessions(context.Context, *ListD
 }
 func (UnimplementedAuthServiceServer) RevokeDeviceSession(context.Context, *RevokeDeviceSessionRequest) (*NoDataResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeDeviceSession not implemented")
+}
+func (UnimplementedAuthServiceServer) ListMySecurityEvents(context.Context, *ListMySecurityEventsRequest) (*ListSecurityEventsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMySecurityEvents not implemented")
 }
 func (UnimplementedAuthServiceServer) mustEmbedUnimplementedAuthServiceServer() {}
 func (UnimplementedAuthServiceServer) testEmbeddedByValue()                     {}
@@ -282,6 +298,24 @@ func _AuthService_RevokeDeviceSession_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthService_ListMySecurityEvents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMySecurityEventsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServiceServer).ListMySecurityEvents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthService_ListMySecurityEvents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServiceServer).ListMySecurityEvents(ctx, req.(*ListMySecurityEventsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AuthService_ServiceDesc is the grpc.ServiceDesc for AuthService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -313,21 +347,28 @@ var AuthService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "RevokeDeviceSession",
 			Handler:    _AuthService_RevokeDeviceSession_Handler,
 		},
+		{
+			MethodName: "ListMySecurityEvents",
+			Handler:    _AuthService_ListMySecurityEvents_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "application/admin/rpc/desc/admin.proto",
 }
 
 const (
-	UserService_GetUserList_FullMethodName        = "/adminpb.UserService/GetUserList"
-	UserService_GetUser_FullMethodName            = "/adminpb.UserService/GetUser"
-	UserService_GetUserPermissions_FullMethodName = "/adminpb.UserService/GetUserPermissions"
-	UserService_CreateUser_FullMethodName         = "/adminpb.UserService/CreateUser"
-	UserService_ImportUsers_FullMethodName        = "/adminpb.UserService/ImportUsers"
-	UserService_UpdateUser_FullMethodName         = "/adminpb.UserService/UpdateUser"
-	UserService_DeleteUser_FullMethodName         = "/adminpb.UserService/DeleteUser"
-	UserService_ResetPassword_FullMethodName      = "/adminpb.UserService/ResetPassword"
-	UserService_ChangePassword_FullMethodName     = "/adminpb.UserService/ChangePassword"
+	UserService_GetUserList_FullMethodName            = "/adminpb.UserService/GetUserList"
+	UserService_GetUser_FullMethodName                = "/adminpb.UserService/GetUser"
+	UserService_GetUserPermissions_FullMethodName     = "/adminpb.UserService/GetUserPermissions"
+	UserService_CreateUser_FullMethodName             = "/adminpb.UserService/CreateUser"
+	UserService_ImportUsers_FullMethodName            = "/adminpb.UserService/ImportUsers"
+	UserService_UpdateUser_FullMethodName             = "/adminpb.UserService/UpdateUser"
+	UserService_DeleteUser_FullMethodName             = "/adminpb.UserService/DeleteUser"
+	UserService_ResetPassword_FullMethodName          = "/adminpb.UserService/ResetPassword"
+	UserService_ChangePassword_FullMethodName         = "/adminpb.UserService/ChangePassword"
+	UserService_ListUserSecurityEvents_FullMethodName = "/adminpb.UserService/ListUserSecurityEvents"
+	UserService_UnlockUser_FullMethodName             = "/adminpb.UserService/UnlockUser"
+	UserService_RevokeUserSessions_FullMethodName     = "/adminpb.UserService/RevokeUserSessions"
 )
 
 // UserServiceClient is the client API for UserService service.
@@ -343,6 +384,9 @@ type UserServiceClient interface {
 	DeleteUser(ctx context.Context, in *DeleteUserRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 	ResetPassword(ctx context.Context, in *ResetPasswordRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 	ChangePassword(ctx context.Context, in *ChangePasswordRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
+	ListUserSecurityEvents(ctx context.Context, in *ListUserSecurityEventsRequest, opts ...grpc.CallOption) (*ListSecurityEventsResponse, error)
+	UnlockUser(ctx context.Context, in *UserSecurityActionRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
+	RevokeUserSessions(ctx context.Context, in *UserSecurityActionRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 }
 
 type userServiceClient struct {
@@ -443,6 +487,36 @@ func (c *userServiceClient) ChangePassword(ctx context.Context, in *ChangePasswo
 	return out, nil
 }
 
+func (c *userServiceClient) ListUserSecurityEvents(ctx context.Context, in *ListUserSecurityEventsRequest, opts ...grpc.CallOption) (*ListSecurityEventsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSecurityEventsResponse)
+	err := c.cc.Invoke(ctx, UserService_ListUserSecurityEvents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *userServiceClient) UnlockUser(ctx context.Context, in *UserSecurityActionRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NoDataResponse)
+	err := c.cc.Invoke(ctx, UserService_UnlockUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *userServiceClient) RevokeUserSessions(ctx context.Context, in *UserSecurityActionRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NoDataResponse)
+	err := c.cc.Invoke(ctx, UserService_RevokeUserSessions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UserServiceServer is the server API for UserService service.
 // All implementations must embed UnimplementedUserServiceServer
 // for forward compatibility.
@@ -456,6 +530,9 @@ type UserServiceServer interface {
 	DeleteUser(context.Context, *DeleteUserRequest) (*NoDataResponse, error)
 	ResetPassword(context.Context, *ResetPasswordRequest) (*NoDataResponse, error)
 	ChangePassword(context.Context, *ChangePasswordRequest) (*NoDataResponse, error)
+	ListUserSecurityEvents(context.Context, *ListUserSecurityEventsRequest) (*ListSecurityEventsResponse, error)
+	UnlockUser(context.Context, *UserSecurityActionRequest) (*NoDataResponse, error)
+	RevokeUserSessions(context.Context, *UserSecurityActionRequest) (*NoDataResponse, error)
 	mustEmbedUnimplementedUserServiceServer()
 }
 
@@ -492,6 +569,15 @@ func (UnimplementedUserServiceServer) ResetPassword(context.Context, *ResetPassw
 }
 func (UnimplementedUserServiceServer) ChangePassword(context.Context, *ChangePasswordRequest) (*NoDataResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ChangePassword not implemented")
+}
+func (UnimplementedUserServiceServer) ListUserSecurityEvents(context.Context, *ListUserSecurityEventsRequest) (*ListSecurityEventsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListUserSecurityEvents not implemented")
+}
+func (UnimplementedUserServiceServer) UnlockUser(context.Context, *UserSecurityActionRequest) (*NoDataResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UnlockUser not implemented")
+}
+func (UnimplementedUserServiceServer) RevokeUserSessions(context.Context, *UserSecurityActionRequest) (*NoDataResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeUserSessions not implemented")
 }
 func (UnimplementedUserServiceServer) mustEmbedUnimplementedUserServiceServer() {}
 func (UnimplementedUserServiceServer) testEmbeddedByValue()                     {}
@@ -676,6 +762,60 @@ func _UserService_ChangePassword_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserService_ListUserSecurityEvents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListUserSecurityEventsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).ListUserSecurityEvents(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_ListUserSecurityEvents_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).ListUserSecurityEvents(ctx, req.(*ListUserSecurityEventsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UserService_UnlockUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UserSecurityActionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).UnlockUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_UnlockUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).UnlockUser(ctx, req.(*UserSecurityActionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UserService_RevokeUserSessions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UserSecurityActionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).RevokeUserSessions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_RevokeUserSessions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).RevokeUserSessions(ctx, req.(*UserSecurityActionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UserService_ServiceDesc is the grpc.ServiceDesc for UserService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -718,6 +858,18 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ChangePassword",
 			Handler:    _UserService_ChangePassword_Handler,
+		},
+		{
+			MethodName: "ListUserSecurityEvents",
+			Handler:    _UserService_ListUserSecurityEvents_Handler,
+		},
+		{
+			MethodName: "UnlockUser",
+			Handler:    _UserService_UnlockUser_Handler,
+		},
+		{
+			MethodName: "RevokeUserSessions",
+			Handler:    _UserService_RevokeUserSessions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
