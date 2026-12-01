@@ -22,7 +22,7 @@ docker compose up -d --build --wait
 
 ### 已有数据库升级
 
-新库由完整初始化 SQL 自动建表并写入当前迁移版本，无需额外命令。已有数据库不要重新导入初始化 SQL；先备份，再在后端目录执行：
+新库由完整初始化 SQL 自动建表并写入当前迁移版本，无需额外命令。已有数据库不要重新导入初始化 SQL；先备份并核对版本。已有 version=2 可执行升级，**没有 `schema_migrations` 的旧库不要直接执行 `up`**，应先按[迁移说明](ai_document/dev-guide.md#数据库版本化迁移)核对基线。
 
 ```powershell
 # 查看版本
