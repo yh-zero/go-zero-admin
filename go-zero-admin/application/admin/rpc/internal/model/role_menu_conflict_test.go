@@ -11,9 +11,20 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlc"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
+
+type roleCacheSpy struct {
+	cache.Cache
+	deleted []string
+}
+
+func (s *roleCacheSpy) DelCtx(_ context.Context, keys ...string) error {
+	s.deleted = append(s.deleted, keys...)
+	return nil
+}
 
 func TestRoleMenuConcurrentSavePreservesWinner(t *testing.T) {
 	dsn := os.Getenv("GOZERO_ADMIN_TEST_DSN")
@@ -59,7 +70,8 @@ func TestRoleMenuConcurrentSavePreservesWinner(t *testing.T) {
 	}
 	cleanup("DELETE FROM sys_role_menu WHERE role_id=?", roleID)
 	conn := sqlx.NewSqlConnFromDB(db)
-	roles := &customSysRoleModel{&defaultSysRoleModel{CachedConn: sqlc.NewConnWithCache(conn, nil)}}
+	cacheSpy := &roleCacheSpy{}
+	roles := &customSysRoleModel{&defaultSysRoleModel{CachedConn: sqlc.NewConnWithCache(conn, cacheSpy)}}
 	initial, err := roles.ListMenuIdsByRole(ctx, roleID)
 	if err != nil || len(initial) != 0 {
 		t.Fatalf("新角色应无授权: %v, %v", initial, err)
@@ -115,6 +127,10 @@ func TestRoleMenuConcurrentSavePreservesWinner(t *testing.T) {
 	}
 	if err := roles.ReplaceMenus(ctx, uint64(roleID), []int64{menuIDs[1], menuIDs[0], menuIDs[0]}, nil); err != nil {
 		t.Fatalf("原集合顺序或重复项不应影响清空授权: %v", err)
+	}
+	if !slices.Contains(cacheSpy.deleted, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysRoleIdPrefix, roleID)) ||
+		!slices.Contains(cacheSpy.deleted, cacheGozeroAdminNewSysRoleCodePrefix+code) {
+		t.Fatalf("角色菜单更新未清理 ID/Code 缓存: %v", cacheSpy.deleted)
 	}
 
 	t.Run("核对后原菜单被删除仍应冲突", func(t *testing.T) {

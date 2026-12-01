@@ -204,12 +204,20 @@ func (m *customSysRoleModel) UpdatePartial(ctx context.Context, roleId uint64, p
 }
 
 func (m *customSysRoleModel) ReplaceMenus(ctx context.Context, roleId uint64, expectedMenuIds, menuIds []int64) error {
-	return m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	var roleCode string
+	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
 		if _, err := lockRole(ctx, s, roleId); err != nil {
+			return err
+		}
+		if err := s.QueryRowCtx(ctx, &roleCode, "SELECT code FROM sys_role WHERE id=? AND deleted_at IS NULL", roleId); err != nil {
 			return err
 		}
 		return replaceRoleMenusIfCurrent(ctx, s, roleId, expectedMenuIds, menuIds)
 	})
+	if err != nil {
+		return err
+	}
+	return committedCacheError(m.invalidateRole(ctx, &SysRole{Id: roleId, Code: roleCode}))
 }
 
 func (m *customSysRoleModel) SoftDeleteWithRelations(ctx context.Context, roleId uint64) error {

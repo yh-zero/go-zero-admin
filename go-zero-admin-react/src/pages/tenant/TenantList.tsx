@@ -17,6 +17,7 @@ type TenantFilterValues = Pick<GetTenantListReq, 'status'>;
 
 const STATUS_META: Record<string, { color: string; text: string }> = {
   creating: { color: 'processing', text: '创建中' },
+  deleting: { color: 'processing', text: '删除中' },
   active: { color: 'success', text: '运行中' },
   stopped: { color: 'warning', text: '已停用' },
   error: { color: 'error', text: '异常' },
@@ -44,13 +45,13 @@ export default function TenantListPage() {
   const queryClient = useQueryClient();
   const { message } = App.useApp();
 
-  // creating 状态存在时轮询（provisioning 为异步，通常 1-3 分钟）
+  // creating/deleting 状态存在时轮询，及时反映异步生命周期结果。
   const query = usePagedQuery<GetTenantListReq, TenantInfo>({
     params: filters, setParams: setFilters,
     queryKey: [queryKeys.tenantList, filters],
     queryFn: () => fetchTenants(filters),
     refetchInterval: query =>
-      (query.state.data?.list ?? []).some((t: TenantInfo) => t.status === 'creating') ? 5000 : false,
+      (query.state.data?.list ?? []).some((t: TenantInfo) => t.status === 'creating' || t.status === 'deleting') ? 5000 : false,
   });
   const pagination = useTablePagination(filters, setFilters, query.data?.total ?? 0);
 

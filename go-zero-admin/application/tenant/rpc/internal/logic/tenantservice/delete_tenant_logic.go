@@ -38,6 +38,9 @@ func (l *DeleteTenantLogic) DeleteTenant(in *tenantpb.DeleteTenantRequest) (*ten
 	}
 	ctx, cancel := context.WithTimeout(l.ctx, 90*time.Second)
 	defer cancel()
+	if err = markTenantDeleting(ctx, l.svcCtx, tenant); err != nil {
+		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+	}
 	if err = routeTenant(ctx, l.svcCtx, tenant, false); err != nil {
 		return nil, tenantFailure(l.svcCtx, tenant, "删除租户路由失败", err)
 	}
@@ -64,6 +67,14 @@ func (l *DeleteTenantLogic) DeleteTenant(in *tenantpb.DeleteTenantRequest) (*ten
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)
 	}
 	return &tenantpb.NoDataResponse{}, nil
+}
+
+func markTenantDeleting(ctx context.Context, s *svc.ServiceContext, tenant *model.TenantRegistry) error {
+	if err := s.TenantRegistryModel.SetState(ctx, tenant, "deleting", "", tenant.AdminAccountReady == 1); err != nil {
+		return err
+	}
+	tenant.Status, tenant.ErrorMsg = "deleting", ""
+	return nil
 }
 func noTenantResources(ctx context.Context, t *model.TenantRegistry) bool {
 	for _, args := range [][]string{{"ps", "-aq", "--filter", "label=com.docker.compose.project=" + t.ComposeProject}, {"volume", "ls", "-q", "--filter", "label=com.docker.compose.project=" + t.ComposeProject}, {"network", "ls", "-q", "--filter", "label=com.docker.compose.project=" + t.ComposeProject}} {
