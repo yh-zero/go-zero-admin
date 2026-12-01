@@ -46,6 +46,7 @@ func (l *GetUserListLogic) GetUserList(in *adminpb.GetUserListRequest) (*adminpb
 			DeptId: r.DeptId, AvatarFileId: r.AvatarFileId,
 			Gender: r.Gender, Status: r.Status, Remark: r.Remark,
 			LastLoginAt: r.LastLoginAt, LastLoginIP: r.LastLoginIp,
+			FailedLoginCount: int64(r.FailedLoginCount), LockedUntil: r.LockedUntil,
 			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 			RoleIds: roles[r.Id],
 		})

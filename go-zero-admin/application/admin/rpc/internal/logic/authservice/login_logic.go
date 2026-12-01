@@ -13,6 +13,7 @@ import (
 
 	"github.com/zeromicro/go-zero/core/limit"
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/logic/securityevent"
 	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/jwtx"
@@ -56,9 +57,10 @@ func (l *LoginLogic) Login(in *adminpb.LoginRequest) (*adminpb.LoginResponse, er
 	}
 
 	// 2. 查用户
-	user, err := l.svcCtx.SysUserModel.FindOneByUsername(l.ctx, in.Username)
+	user, err := l.svcCtx.SysUserModel.FindOneByUsernameForLogin(l.ctx, in.Username)
 	if err != nil {
-		if err == sqlx.ErrNotFound {
+		if errors.Is(err, sqlx.ErrNotFound) {
+			l.recordSecurityEvent(0, in.Username, securityevent.ActionLoginFailed, 2, in.Ip, in.UserAgent, "账号不存在")
 			return nil, xerr.NewErrCode(xerr.USER_NOT_FOUND)
 		}
 		l.Errorf("query user error: %v", err)
@@ -78,11 +80,25 @@ func (l *LoginLogic) Login(in *adminpb.LoginRequest) (*adminpb.LoginResponse, er
 		return nil, xerr.NewErrCode(xerr.USER_NOT_FOUND)
 	}
 	if user.Status != 1 {
+		l.recordSecurityEvent(int64(user.Id), user.Username, securityevent.ActionLoginFailed, 2, in.Ip, in.UserAgent, "账号已停用")
 		return nil, xerr.NewErrCode(xerr.USER_DISABLED)
+	}
+	if user.LockedUntil.Valid && user.LockedUntil.Time.After(time.Now()) {
+		return nil, xerr.NewErrCode(xerr.ACCOUNT_LOCKED)
 	}
 
 	// 4. 校验密码
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(in.Password)); err != nil {
+		locked, _, recordErr := l.svcCtx.SysUserModel.RecordLoginFailure(l.ctx, user.Id, loginMaxFailures(l.svcCtx.Config.Security.LoginMaxFailures), loginLockSeconds(l.svcCtx.Config.Security.LoginLockSeconds))
+		if recordErr != nil {
+			l.Errorf("record login failure error: %v", recordErr)
+			return nil, loginFailureError(recordErr)
+		}
+		if locked {
+			l.recordSecurityEvent(int64(user.Id), user.Username, securityevent.ActionLoginLocked, 2, in.Ip, in.UserAgent, "连续密码失败达到上限，账号临时锁定")
+			return nil, xerr.NewErrCode(xerr.ACCOUNT_LOCKED)
+		}
+		l.recordSecurityEvent(int64(user.Id), user.Username, securityevent.ActionLoginFailed, 2, in.Ip, in.UserAgent, "密码错误")
 		return nil, xerr.NewErrCode(xerr.USER_PASSWORD_ERROR)
 	}
 
@@ -106,6 +122,9 @@ func (l *LoginLogic) Login(in *adminpb.LoginRequest) (*adminpb.LoginResponse, er
 		if errors.Is(err, model.ErrUserDisabled) {
 			return nil, xerr.NewErrCode(xerr.USER_DISABLED)
 		}
+		if errors.Is(err, model.ErrAccountLocked) {
+			return nil, xerr.NewErrCode(xerr.ACCOUNT_LOCKED)
+		}
 		if errors.Is(err, sqlx.ErrNotFound) {
 			return nil, xerr.NewErrCode(xerr.USER_NOT_FOUND)
 		}
@@ -122,6 +141,8 @@ func (l *LoginLogic) Login(in *adminpb.LoginRequest) (*adminpb.LoginResponse, er
 
 	// 7. 更新最后登录信息（best effort，失败不阻断登录）
 	l.updateLastLogin(int64(user.Id), in.Ip)
+	l.maybeRecordAbnormalLogin(int64(user.Id), user.Username, in.Ip, in.UserAgent)
+	l.recordSecurityEvent(int64(user.Id), user.Username, securityevent.ActionLoginSuccess, 1, in.Ip, in.UserAgent, "登录成功")
 
 	return &adminpb.LoginResponse{
 		AccessToken:      token,
@@ -130,6 +151,16 @@ func (l *LoginLogic) Login(in *adminpb.LoginRequest) (*adminpb.LoginResponse, er
 		RefreshExpiresAt: session.ExpiresAt,
 		SessionId:        session.Id,
 	}, nil
+}
+
+func loginFailureError(err error) error {
+	if errors.Is(err, model.ErrUserDisabled) {
+		return xerr.NewErrCode(xerr.USER_DISABLED)
+	}
+	if errors.Is(err, sqlx.ErrNotFound) {
+		return xerr.NewErrCode(xerr.USER_NOT_FOUND)
+	}
+	return xerr.NewErrCode(xerr.DB_ERROR)
 }
 
 func (l *LoginLogic) revokeCreatedSession(session *jwtx.Session) {
@@ -168,4 +199,64 @@ func sessionError(err error) error {
 
 func (l *LoginLogic) updateLastLogin(userID int64, ip string) {
 	_ = l.svcCtx.SysUserModel.UpdateLastLogin(l.ctx, uint64(userID), ip)
+}
+
+func loginMaxFailures(value int) int {
+	if value <= 0 {
+		return 5
+	}
+	return value
+}
+
+func loginLockSeconds(value int64) int64 {
+	if value <= 0 {
+		return 900
+	}
+	return value
+}
+
+func (l *LoginLogic) recordSecurityEvent(userID int64, username, action string, result int32, ip, userAgent, detail string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(l.ctx), time.Second)
+	defer cancel()
+	if err := securityevent.Record(ctx, l.svcCtx.SysAuditLogModel, securityevent.Event{
+		UserID: userID, Username: username, Action: action, Method: "POST", Path: "/v1/sys/auth/login",
+		IP: ip, UserAgent: userAgent, Detail: detail, Result: result,
+	}); err != nil {
+		l.Errorf("record security event failed: %v", err)
+	}
+}
+
+func (l *LoginLogic) maybeRecordAbnormalLogin(userID int64, username, ip, userAgent string) {
+	days := l.svcCtx.Config.Security.AbnormalLoginLookbackDays
+	if days <= 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(l.ctx), 2*time.Second)
+	defer cancel()
+	rows, total, err := l.svcCtx.SysAuditLogModel.ListAuditLogPage(ctx, model.AuditLogListFilter{
+		Module: securityevent.Module, Action: securityevent.ActionLoginSuccess, UserId: userID,
+		StartTime: time.Now().Add(-time.Duration(days) * 24 * time.Hour).Unix(),
+	}, 1, 100)
+	if err != nil {
+		l.Errorf("query login history failed: %v", err)
+		return
+	}
+	if total == 0 {
+		return
+	}
+	knownIP := false
+	knownDevice := false
+	device := jwtx.DeviceName(userAgent)
+	for _, row := range rows {
+		if row.IP == ip {
+			knownIP = true
+		}
+		if jwtx.DeviceName(row.UserAgent) == device {
+			knownDevice = true
+		}
+	}
+	if knownIP || knownDevice {
+		return
+	}
+	l.recordSecurityEvent(userID, username, securityevent.ActionAbnormalLogin, 1, ip, userAgent, "检测到新设备和新 IP 登录")
 }

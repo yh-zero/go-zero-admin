@@ -141,10 +141,10 @@ func (a *Authority) Handle(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func isOwnAccountRoute(r *http.Request) bool {
-	if r.Method == http.MethodPost && r.URL.Path == "/v1/sys/auth/logout" {
+	if r.Method == http.MethodPost && (r.URL.Path == "/v1/sys/auth/logout" || r.URL.Path == "/v1/sys/user/password/change") {
 		return true
 	}
-	if r.Method == http.MethodGet && (r.URL.Path == "/v1/sys/auth/sessions" || r.URL.Path == "/v1/sys/dept/my") {
+	if r.Method == http.MethodGet && (r.URL.Path == "/v1/sys/auth/sessions" || r.URL.Path == "/v1/sys/auth/security-events" || r.URL.Path == "/v1/sys/dept/my") {
 		return true
 	}
 	if r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/v1/sys/auth/sessions/") {

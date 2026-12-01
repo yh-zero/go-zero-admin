@@ -7,7 +7,7 @@ import { queryKeys } from '../../utils/queryKeys';
 
 interface TenantDetailsProps { id: number; onClose: () => void }
 
-const statusLabels: Record<string, string> = { creating: '创建中', active: '运行中', stopped: '已停用', error: '异常' };
+const statusLabels: Record<string, string> = { creating: '创建中', deleting: '删除中', active: '运行中', stopped: '已停用', error: '异常' };
 
 export function TenantDetails({ id, onClose }: TenantDetailsProps) {
   const query = useQuery({ queryKey: [queryKeys.tenantList, 'detail', id], queryFn: () => fetchTenant(id) });

@@ -37,8 +37,8 @@ func (l *DeleteUserLogic) DeleteUser(in *adminpb.DeleteUserRequest) (*adminpb.No
 	if revokeErr != nil {
 		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
 	}
-	if cleanupErr != nil {
-		return nil, cleanupErr
+	if resultErr := avatarCleanupResult(l.Logger, in.UserId, err, cleanupErr); resultErr != nil {
+		return nil, resultErr
 	}
 	if err != nil {
 		return nil, userMutationError(err)

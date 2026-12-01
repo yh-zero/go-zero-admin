@@ -3,6 +3,7 @@ package svc
 import (
 	"context"
 	"crypto/tls"
+	"sync/atomic"
 	"time"
 
 	goredis "github.com/redis/go-redis/v9"
@@ -37,9 +38,10 @@ type ServiceContext struct {
 	SysAuditLogModel    model.SysAuditLogModel
 	SysPolicyStateModel model.SysPolicyStateModel
 	Enforcer            *casbinauth.Holder
-	PolicyRevision      int64
-	PolicyGeneratedAt   int64
+	policyState         atomic.Pointer[policySnapshotData]
 }
+
+type policySnapshotData struct{ revision, generatedAt int64 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	conn := sqlx.NewMysql(c.Mysql.DataSource)
@@ -72,6 +74,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		SysAuditLogModel:    model.NewSysAuditLogModel(conn, c.CacheRedis),
 		SysPolicyStateModel: model.NewSysPolicyStateModel(conn, c.CacheRedis),
 	}
+	enforcer, err := casbinauth.NewHolder(nil)
+	if err != nil {
+		panic("create casbin enforcer failed: " + err.Error())
+	}
+	ctx.Enforcer = enforcer
+	ctx.policyState.Store(&policySnapshotData{})
 	if err := ctx.loadPolicies(); err != nil {
 		panic("load casbin policies failed: " + err.Error())
 	}
@@ -87,22 +95,23 @@ func (s *ServiceContext) loadPolicies() error {
 	for _, r := range rows {
 		rules = append(rules, casbinauth.PolicyRule{Ptype: r.Ptype, V0: r.V0, V1: r.V1, V2: r.V2, V3: r.V3, V4: r.V4, V5: r.V5})
 	}
-	enforcer, err := casbinauth.NewHolder(rules)
-	if err != nil {
-		return err
-	}
 	revision, err := s.SysPolicyStateModel.CurrentRevision(context.Background())
 	if err != nil {
 		return err
 	}
-	s.Enforcer = enforcer
-	s.PolicyRevision = revision
-	s.PolicyGeneratedAt = time.Now().Unix()
+	if err := s.Enforcer.Swap(rules); err != nil {
+		return err
+	}
+	s.policyState.Store(&policySnapshotData{revision: revision, generatedAt: time.Now().Unix()})
 	return nil
 }
 
 func (s *ServiceContext) PolicySnapshot() (revision, generatedAt int64) {
-	return s.PolicyRevision, s.PolicyGeneratedAt
+	state := s.policyState.Load()
+	if state == nil {
+		return 0, 0
+	}
+	return state.revision, state.generatedAt
 }
 
 // PublishPolicyChanged 先递增版本并重建快照，再通知 API 进程刷新 enforcer。
@@ -117,5 +126,6 @@ func (s *ServiceContext) PublishPolicyChanged(ctx context.Context) {
 	}
 	notifyCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
 	defer cancel()
-	_, _ = s.Redis.PublishCtx(notifyCtx, "casbin:policy:changed", s.PolicyRevision)
+	revision, _ := s.PolicySnapshot()
+	_, _ = s.Redis.PublishCtx(notifyCtx, "casbin:policy:changed", revision)
 }

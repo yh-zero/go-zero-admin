@@ -1025,7 +1025,7 @@ type AuditLogInfo struct {
 
 type ChangePasswordReq struct {
 	OldPassword string `json:"old_password" validate:"maxbytes=72"`
-	NewPassword string `json:"new_password" validate:"min=8,maxbytes=72"`
+	NewPassword string `json:"new_password" validate:"required"`
 }
 
 type CreateDeptReq struct {
@@ -1085,7 +1085,7 @@ type CreateTenantResp struct {
 
 type CreateUserReq struct {
 	Username     string  `json:"username" validate:"min=2,max=64"`
-	Password     string  `json:"password" validate:"min=8,maxbytes=72"`
+	Password     string  `json:"password" validate:"required"`
 	Nickname     string  `json:"nickname,optional" validate:"omitempty,max=64"`
 	RealName     string  `json:"real_name,optional" validate:"omitempty,max=64"`
 	Email        string  `json:"email,optional" validate:"omitempty,email,max=128"`
@@ -1506,6 +1506,31 @@ type ListDeviceSessionsResp struct {
 	List []DeviceSession `json:"list"`
 }
 
+type ListSecurityEventsReq struct {
+	Page     int64  `json:"page,optional" form:"page,optional" validate:"omitempty,min=1"`
+	PageSize int64  `json:"page_size,optional" form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	Action   string `json:"action,optional" form:"action,optional" validate:"omitempty,max=64"`
+}
+
+type ListSecurityEventsResp struct {
+	List          []*SecurityEventInfo `json:"list"`
+	Total         int64                `json:"total"`
+	AbnormalCount int64                `json:"abnormal_count"`
+}
+
+type ListUserSecurityEventsReq struct {
+	Id       int64  `path:"id" validate:"min=1"`
+	Page     int64  `json:"page,optional" form:"page,optional" validate:"omitempty,min=1"`
+	PageSize int64  `json:"page_size,optional" form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	Action   string `json:"action,optional" form:"action,optional" validate:"omitempty,max=64"`
+}
+
+type ListUserSecurityEventsResp struct {
+	List          []*SecurityEventInfo `json:"list"`
+	Total         int64                `json:"total"`
+	AbnormalCount int64                `json:"abnormal_count"`
+}
+
 type LoginReq struct {
 	Username  string `json:"username" validate:"max=64"`
 	Password  string `json:"password" validate:"maxbytes=72"`
@@ -1605,7 +1630,7 @@ type RefreshTokenReq struct {
 
 type ResetPasswordReq struct {
 	Id          int64  `path:"id" validate:"min=1"`
-	NewPassword string `json:"new_password" validate:"min=8,maxbytes=72"`
+	NewPassword string `json:"new_password" validate:"required"`
 }
 
 type ResetTenantAdminResp struct {
@@ -1628,6 +1653,16 @@ type RoleInfo struct {
 	UserCount   int64   `json:"user_count"`
 	CreatedAt   int64   `json:"created_at"`
 	UpdatedAt   int64   `json:"updated_at"`
+}
+
+type SecurityEventInfo struct {
+	Id        int64  `json:"id"`
+	Action    string `json:"action"`
+	Result    int32  `json:"result"`
+	Ip        string `json:"ip"`
+	UserAgent string `json:"user_agent"`
+	Detail    string `json:"detail"`
+	CreatedAt int64  `json:"created_at"`
 }
 
 type SyncApiReq struct {
@@ -1750,24 +1785,26 @@ type UploadMultipartReq struct {
 }
 
 type UserInfo struct {
-	Id           int64   `json:"id"`
-	Username     string  `json:"username"`
-	Nickname     string  `json:"nickname"`
-	RealName     string  `json:"real_name"`
-	Email        string  `json:"email"`
-	Phone        string  `json:"phone"`
-	DeptId       int64   `json:"dept_id"`
-	DeptName     string  `json:"dept_name"`
-	AvatarFileId int64   `json:"avatar_file_id"`
-	AvatarUrl    string  `json:"avatar_url"`
-	Gender       int32   `json:"gender"`
-	Status       int32   `json:"status"`
-	Remark       string  `json:"remark"`
-	LastLoginAt  int64   `json:"last_login_at"`
-	LastLoginIp  string  `json:"last_login_ip"`
-	CreatedAt    int64   `json:"created_at"`
-	UpdatedAt    int64   `json:"updated_at"`
-	RoleIds      []int64 `json:"role_ids"`
+	Id               int64   `json:"id"`
+	Username         string  `json:"username"`
+	Nickname         string  `json:"nickname"`
+	RealName         string  `json:"real_name"`
+	Email            string  `json:"email"`
+	Phone            string  `json:"phone"`
+	DeptId           int64   `json:"dept_id"`
+	DeptName         string  `json:"dept_name"`
+	AvatarFileId     int64   `json:"avatar_file_id"`
+	AvatarUrl        string  `json:"avatar_url"`
+	Gender           int32   `json:"gender"`
+	Status           int32   `json:"status"`
+	Remark           string  `json:"remark"`
+	LastLoginAt      int64   `json:"last_login_at"`
+	LastLoginIp      string  `json:"last_login_ip"`
+	FailedLoginCount int64   `json:"failed_login_count"`
+	LockedUntil      int64   `json:"locked_until"`
+	CreatedAt        int64   `json:"created_at"`
+	UpdatedAt        int64   `json:"updated_at"`
+	RoleIds          []int64 `json:"role_ids"`
 }
 
 type UserPermissionDept struct {
@@ -1794,4 +1831,8 @@ type UserPermissionRole struct {
 type UserPermissionVisibleUser struct {
 	Id       int64  `json:"id"`
 	Username string `json:"username"`
+}
+
+type UserSecurityActionReq struct {
+	Id int64 `path:"id" validate:"min=1"`
 }

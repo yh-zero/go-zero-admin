@@ -14,30 +14,34 @@ import (
 )
 
 type (
-	Actor                      = adminpb.Actor
-	ChangePasswordRequest      = adminpb.ChangePasswordRequest
-	CreateUserRequest          = adminpb.CreateUserRequest
-	DeleteUserRequest          = adminpb.DeleteUserRequest
-	GetUserListRequest         = adminpb.GetUserListRequest
-	GetUserListResponse        = adminpb.GetUserListResponse
-	GetUserPermissionsRequest  = adminpb.GetUserPermissionsRequest
-	GetUserPermissionsResponse = adminpb.GetUserPermissionsResponse
-	GetUserRequest             = adminpb.GetUserRequest
-	GetUserResponse            = adminpb.GetUserResponse
-	ImportUserInput            = adminpb.ImportUserInput
-	ImportUserResult           = adminpb.ImportUserResult
-	ImportUsersRequest         = adminpb.ImportUsersRequest
-	ImportUsersResponse        = adminpb.ImportUsersResponse
-	NoDataResponse             = adminpb.NoDataResponse
-	PageRequest                = adminpb.PageRequest
-	PageResponse               = adminpb.PageResponse
-	ResetPasswordRequest       = adminpb.ResetPasswordRequest
-	UpdateUserRequest          = adminpb.UpdateUserRequest
-	UserInfo                   = adminpb.UserInfo
-	UserPermissionDept         = adminpb.UserPermissionDept
-	UserPermissionResource     = adminpb.UserPermissionResource
-	UserPermissionRole         = adminpb.UserPermissionRole
-	UserPermissionVisibleUser  = adminpb.UserPermissionVisibleUser
+	Actor                         = adminpb.Actor
+	ChangePasswordRequest         = adminpb.ChangePasswordRequest
+	CreateUserRequest             = adminpb.CreateUserRequest
+	DeleteUserRequest             = adminpb.DeleteUserRequest
+	GetUserListRequest            = adminpb.GetUserListRequest
+	GetUserListResponse           = adminpb.GetUserListResponse
+	GetUserPermissionsRequest     = adminpb.GetUserPermissionsRequest
+	GetUserPermissionsResponse    = adminpb.GetUserPermissionsResponse
+	GetUserRequest                = adminpb.GetUserRequest
+	GetUserResponse               = adminpb.GetUserResponse
+	ImportUserInput               = adminpb.ImportUserInput
+	ImportUserResult              = adminpb.ImportUserResult
+	ImportUsersRequest            = adminpb.ImportUsersRequest
+	ImportUsersResponse           = adminpb.ImportUsersResponse
+	ListSecurityEventsResponse    = adminpb.ListSecurityEventsResponse
+	ListUserSecurityEventsRequest = adminpb.ListUserSecurityEventsRequest
+	NoDataResponse                = adminpb.NoDataResponse
+	PageRequest                   = adminpb.PageRequest
+	PageResponse                  = adminpb.PageResponse
+	ResetPasswordRequest          = adminpb.ResetPasswordRequest
+	SecurityEventInfo             = adminpb.SecurityEventInfo
+	UpdateUserRequest             = adminpb.UpdateUserRequest
+	UserInfo                      = adminpb.UserInfo
+	UserPermissionDept            = adminpb.UserPermissionDept
+	UserPermissionResource        = adminpb.UserPermissionResource
+	UserPermissionRole            = adminpb.UserPermissionRole
+	UserPermissionVisibleUser     = adminpb.UserPermissionVisibleUser
+	UserSecurityActionRequest     = adminpb.UserSecurityActionRequest
 
 	UserService interface {
 		GetUserList(ctx context.Context, in *GetUserListRequest, opts ...grpc.CallOption) (*GetUserListResponse, error)
@@ -49,6 +53,9 @@ type (
 		DeleteUser(ctx context.Context, in *DeleteUserRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 		ResetPassword(ctx context.Context, in *ResetPasswordRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 		ChangePassword(ctx context.Context, in *ChangePasswordRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
+		ListUserSecurityEvents(ctx context.Context, in *ListUserSecurityEventsRequest, opts ...grpc.CallOption) (*ListSecurityEventsResponse, error)
+		UnlockUser(ctx context.Context, in *UserSecurityActionRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
+		RevokeUserSessions(ctx context.Context, in *UserSecurityActionRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 	}
 
 	defaultUserService struct {
@@ -105,4 +112,19 @@ func (m *defaultUserService) ResetPassword(ctx context.Context, in *ResetPasswor
 func (m *defaultUserService) ChangePassword(ctx context.Context, in *ChangePasswordRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
 	client := adminpb.NewUserServiceClient(m.cli.Conn())
 	return client.ChangePassword(ctx, in, opts...)
+}
+
+func (m *defaultUserService) ListUserSecurityEvents(ctx context.Context, in *ListUserSecurityEventsRequest, opts ...grpc.CallOption) (*ListSecurityEventsResponse, error) {
+	client := adminpb.NewUserServiceClient(m.cli.Conn())
+	return client.ListUserSecurityEvents(ctx, in, opts...)
+}
+
+func (m *defaultUserService) UnlockUser(ctx context.Context, in *UserSecurityActionRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
+	client := adminpb.NewUserServiceClient(m.cli.Conn())
+	return client.UnlockUser(ctx, in, opts...)
+}
+
+func (m *defaultUserService) RevokeUserSessions(ctx context.Context, in *UserSecurityActionRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
+	client := adminpb.NewUserServiceClient(m.cli.Conn())
+	return client.RevokeUserSessions(ctx, in, opts...)
 }

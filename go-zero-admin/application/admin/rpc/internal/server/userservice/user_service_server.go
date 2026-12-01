@@ -67,3 +67,18 @@ func (s *UserServiceServer) ChangePassword(ctx context.Context, in *adminpb.Chan
 	l := userservicelogic.NewChangePasswordLogic(ctx, s.svcCtx)
 	return l.ChangePassword(in)
 }
+
+func (s *UserServiceServer) ListUserSecurityEvents(ctx context.Context, in *adminpb.ListUserSecurityEventsRequest) (*adminpb.ListSecurityEventsResponse, error) {
+	l := userservicelogic.NewListUserSecurityEventsLogic(ctx, s.svcCtx)
+	return l.ListUserSecurityEvents(in)
+}
+
+func (s *UserServiceServer) UnlockUser(ctx context.Context, in *adminpb.UserSecurityActionRequest) (*adminpb.NoDataResponse, error) {
+	l := userservicelogic.NewUnlockUserLogic(ctx, s.svcCtx)
+	return l.UnlockUser(in)
+}
+
+func (s *UserServiceServer) RevokeUserSessions(ctx context.Context, in *adminpb.UserSecurityActionRequest) (*adminpb.NoDataResponse, error) {
+	l := userservicelogic.NewRevokeUserSessionsLogic(ctx, s.svcCtx)
+	return l.RevokeUserSessions(in)
+}

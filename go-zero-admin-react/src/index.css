@@ -86,6 +86,8 @@ a { text-decoration: none; }
 .data-card .ant-table-tbody .ant-space { gap: 4px !important; }
 .data-card .ant-pagination { margin-block: 18px; }
 .data-card .ant-pagination-total-text { margin-right: auto; color: var(--app-muted); font-size: 12px; }
+.security-alert { margin-bottom: 16px; }
+.user-security-panel { width: 100%; margin-top: 24px; }
 .table-primary { color: #263f64; font-weight: 550; }
 .code-text { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
 .ant-tag { border-radius: 5px; font-size: 11px; line-height: 22px; padding-inline: 8px; }

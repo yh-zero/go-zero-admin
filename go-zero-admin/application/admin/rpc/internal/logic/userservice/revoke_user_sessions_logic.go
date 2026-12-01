@@ -1,0 +1,47 @@
+package userservicelogic
+
+import (
+	"context"
+
+	"go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/logic/securityevent"
+	"go-zero-admin/application/admin/rpc/internal/model"
+	"go-zero-admin/application/admin/rpc/internal/svc"
+	"go-zero-admin/pkg/xerr"
+
+	"github.com/zeromicro/go-zero/core/logx"
+)
+
+type RevokeUserSessionsLogic struct {
+	ctx    context.Context
+	svcCtx *svc.ServiceContext
+	logx.Logger
+}
+
+func NewRevokeUserSessionsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RevokeUserSessionsLogic {
+	return &RevokeUserSessionsLogic{
+		ctx:    ctx,
+		svcCtx: svcCtx,
+		Logger: logx.WithContext(ctx),
+	}
+}
+
+func (l *RevokeUserSessionsLogic) RevokeUserSessions(in *adminpb.UserSecurityActionRequest) (*adminpb.NoDataResponse, error) {
+	if in.UserId <= 0 || in.GetActor().GetUserId() <= 0 {
+		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
+	}
+	user, err := l.svcCtx.SysUserModel.FindScopedUser(l.ctx, in.UserId, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
+	if err != nil {
+		return nil, userMutationError(err)
+	}
+	if err := l.svcCtx.Sessions.RevokeAll(l.ctx, in.UserId); err != nil {
+		l.Errorf("revoke user sessions failed: %v", err)
+		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
+	}
+	recordSecurityEvent(l.ctx, l.svcCtx, l.Logger, securityevent.Event{
+		UserID: in.UserId, Username: user.Username, Action: securityevent.ActionAdminForceLogout,
+		Method: "POST", Path: "/v1/sys/user/:id/security/revoke-sessions", IP: in.GetActor().GetIp(), UserAgent: in.GetActor().GetUserAgent(),
+		Detail: "管理员强制退出全部设备", Result: 1,
+	})
+	return &adminpb.NoDataResponse{}, nil
+}

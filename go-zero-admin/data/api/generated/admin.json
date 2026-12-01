@@ -8974,6 +8974,111 @@
         }
       }
     },
+    "/v1/sys/auth/security-events": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "listSecurityEvents",
+        "operationId": "authListSecurityEvents",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "page",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "page_size",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "action",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "page": {
+                  "type": "integer"
+                },
+                "page_size": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "abnormal_count": {
+                  "type": "integer"
+                },
+                "list": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "action",
+                      "result",
+                      "ip",
+                      "user_agent",
+                      "detail",
+                      "created_at"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string"
+                      },
+                      "created_at": {
+                        "type": "integer"
+                      },
+                      "detail": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "integer"
+                      },
+                      "ip": {
+                        "type": "string"
+                      },
+                      "result": {
+                        "type": "integer"
+                      },
+                      "user_agent": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "total": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/sys/auth/sessions": {
       "get": {
         "produces": [
@@ -12567,6 +12672,8 @@
                       "remark",
                       "last_login_at",
                       "last_login_ip",
+                      "failed_login_count",
+                      "locked_until",
                       "created_at",
                       "updated_at",
                       "role_ids"
@@ -12590,6 +12697,9 @@
                       "email": {
                         "type": "string"
                       },
+                      "failed_login_count": {
+                        "type": "integer"
+                      },
                       "gender": {
                         "type": "integer"
                       },
@@ -12601,6 +12711,9 @@
                       },
                       "last_login_ip": {
                         "type": "string"
+                      },
+                      "locked_until": {
+                        "type": "integer"
                       },
                       "nickname": {
                         "type": "string"
@@ -12728,6 +12841,8 @@
                     "remark",
                     "last_login_at",
                     "last_login_ip",
+                    "failed_login_count",
+                    "locked_until",
                     "created_at",
                     "updated_at",
                     "role_ids"
@@ -12751,6 +12866,9 @@
                     "email": {
                       "type": "string"
                     },
+                    "failed_login_count": {
+                      "type": "integer"
+                    },
                     "gender": {
                       "type": "integer"
                     },
@@ -12762,6 +12880,9 @@
                     },
                     "last_login_ip": {
                       "type": "string"
+                    },
+                    "locked_until": {
+                      "type": "integer"
                     },
                     "nickname": {
                       "type": "string"
@@ -13095,9 +13216,182 @@
           }
         }
       }
+    },
+    "/v1/sys/user/{id}/security-events": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "listUserSecurityEvents",
+        "operationId": "userListUserSecurityEvents",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "page",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "page_size",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "string",
+            "name": "action",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "page": {
+                  "type": "integer"
+                },
+                "page_size": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "abnormal_count": {
+                  "type": "integer"
+                },
+                "list": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "action",
+                      "result",
+                      "ip",
+                      "user_agent",
+                      "detail",
+                      "created_at"
+                    ],
+                    "properties": {
+                      "action": {
+                        "type": "string"
+                      },
+                      "created_at": {
+                        "type": "integer"
+                      },
+                      "detail": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "integer"
+                      },
+                      "ip": {
+                        "type": "string"
+                      },
+                      "result": {
+                        "type": "integer"
+                      },
+                      "user_agent": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "total": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sys/user/{id}/security/revoke-sessions": {
+      "post": {
+        "consumes": [
+          "application/x-www-form-urlencoded"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "revokeUserSessions",
+        "operationId": "userRevokeUserSessions",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/v1/sys/user/{id}/security/unlock": {
+      "post": {
+        "consumes": [
+          "application/x-www-form-urlencoded"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "unlockUser",
+        "operationId": "userUnlockUser",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
     }
   },
-  "x-date": "2026-11-25 13:17:48",
+  "x-date": "2026-11-30 16:18:05",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

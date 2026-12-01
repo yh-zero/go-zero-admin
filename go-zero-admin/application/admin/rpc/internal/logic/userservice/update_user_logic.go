@@ -2,7 +2,6 @@ package userservicelogic
 
 import (
 	"context"
-	"errors"
 	"go-zero-admin/application/file/rpc/filepb"
 	"go-zero-admin/pkg/xerr"
 	"time"
@@ -92,7 +91,9 @@ func UpdateUserWithAvatar(ctx context.Context, s *svc.ServiceContext, userId int
 	}
 	if p.AvatarFileId != nil && (err == nil || attempted) {
 		if cleanupErr := ReconcileUserAvatar(ctx, s, userId, actor); cleanupErr != nil {
-			return errors.Join(cleanupErr, err)
+			if resultErr := avatarCleanupResult(logx.WithContext(ctx), userId, err, cleanupErr); resultErr != nil {
+				return resultErr
+			}
 		}
 	}
 	return err

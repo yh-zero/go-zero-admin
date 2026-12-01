@@ -271,3 +271,6 @@ func deviceName(ua string) string {
 	}
 	return strings.TrimSpace(platform + " " + browser)
 }
+
+// DeviceName 返回与设备会话一致的展示名称，用于安全事件的去标识比较。
+func DeviceName(ua string) string { return deviceName(ua) }

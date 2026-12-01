@@ -22,4 +22,9 @@ Captcha:
   Enabled: true # 登录是否需要图片验证码
   ExpireSeconds: 120
 
+Security:
+  LoginMaxFailures: 5
+  LoginLockSeconds: 900
+  AbnormalLoginLookbackDays: 30
+
 DefaultUserPassword: Admin@123456

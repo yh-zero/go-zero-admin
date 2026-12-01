@@ -26,9 +26,8 @@ func (l *ChangePasswordLogic) ChangePassword(req *types.ChangePasswordReq) (*typ
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	userID := l.ctx.Value(middleware.CtxKeyUserID).(int64)
 	_, err := l.svcCtx.UserRpc.ChangePassword(l.ctx, &adminpb.ChangePasswordRequest{
-		Actor:       &adminpb.Actor{UserId: userID},
+		Actor:       middleware.ActorFromContext(l.ctx),
 		OldPassword: req.OldPassword, NewPassword: req.NewPassword,
 	})
 	if err != nil {

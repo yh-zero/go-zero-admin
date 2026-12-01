@@ -29,8 +29,10 @@ export const queryKeys = {
   roleMenuOptions: 'role-menu-options',
   roleOptions: 'role-options',
   roles: 'roles',
+  securityEvents: 'security-events',
   tenantList: 'tenant-list',
   user: 'user',
+  userSecurityEvents: 'user-security-events',
   users: 'users',
 } as const;
 

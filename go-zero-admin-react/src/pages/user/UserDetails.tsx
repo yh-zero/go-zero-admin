@@ -6,6 +6,8 @@ import { StatusTag } from '../../components/StatusTag';
 import { formatTime } from '../../utils/format';
 import { formatGender } from '../../utils/formOptions';
 import { queryKeys } from '../../utils/queryKeys';
+import { Auth } from '../../components/Auth';
+import { UserSecurityPanel } from './UserSecurityPanel';
 
 interface Props { id: number; onClose: () => void }
 
@@ -14,7 +16,7 @@ export function UserDetails({ id, onClose }: Props) {
   const data = user.data;
   return <Drawer open title="用户详情" onClose={onClose} size="large">
     <QueryState isPending={user.isPending} error={user.error} onRetry={() => void user.refetch()} />
-    {data && <Descriptions column={1} bordered items={[
+    {data && <><Descriptions column={1} bordered items={[
       { key: 'id', label: '用户 ID', children: data.id },
       { key: 'username', label: '用户名', children: data.username },
       { key: 'nickname', label: '昵称', children: data.nickname || '—' },
@@ -29,6 +31,8 @@ export function UserDetails({ id, onClose }: Props) {
       { key: 'created_at', label: '创建时间', children: formatTime(data.created_at) },
       { key: 'updated_at', label: '更新时间', children: formatTime(data.updated_at) },
       { key: 'remark', label: '备注', children: data.remark || '—' },
-    ]} />}
+    ]} />
+    <Auth code="sys:user:security"><UserSecurityPanel user={data} /></Auth>
+    </>}
   </Drawer>;
 }

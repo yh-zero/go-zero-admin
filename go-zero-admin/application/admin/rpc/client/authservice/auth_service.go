@@ -14,22 +14,25 @@ import (
 )
 
 type (
-	Actor                      = adminpb.Actor
-	CaptchaInfo                = adminpb.CaptchaInfo
-	DeviceSessionInfo          = adminpb.DeviceSessionInfo
-	GetCaptchaRequest          = adminpb.GetCaptchaRequest
-	GetCaptchaResponse         = adminpb.GetCaptchaResponse
-	ListDeviceSessionsRequest  = adminpb.ListDeviceSessionsRequest
-	ListDeviceSessionsResponse = adminpb.ListDeviceSessionsResponse
-	LoginRequest               = adminpb.LoginRequest
-	LoginResponse              = adminpb.LoginResponse
-	LogoutRequest              = adminpb.LogoutRequest
-	NoDataResponse             = adminpb.NoDataResponse
-	PageRequest                = adminpb.PageRequest
-	PageResponse               = adminpb.PageResponse
-	RefreshTokenRequest        = adminpb.RefreshTokenRequest
-	RefreshTokenResponse       = adminpb.RefreshTokenResponse
-	RevokeDeviceSessionRequest = adminpb.RevokeDeviceSessionRequest
+	Actor                       = adminpb.Actor
+	CaptchaInfo                 = adminpb.CaptchaInfo
+	DeviceSessionInfo           = adminpb.DeviceSessionInfo
+	GetCaptchaRequest           = adminpb.GetCaptchaRequest
+	GetCaptchaResponse          = adminpb.GetCaptchaResponse
+	ListDeviceSessionsRequest   = adminpb.ListDeviceSessionsRequest
+	ListDeviceSessionsResponse  = adminpb.ListDeviceSessionsResponse
+	ListMySecurityEventsRequest = adminpb.ListMySecurityEventsRequest
+	ListSecurityEventsResponse  = adminpb.ListSecurityEventsResponse
+	LoginRequest                = adminpb.LoginRequest
+	LoginResponse               = adminpb.LoginResponse
+	LogoutRequest               = adminpb.LogoutRequest
+	NoDataResponse              = adminpb.NoDataResponse
+	PageRequest                 = adminpb.PageRequest
+	PageResponse                = adminpb.PageResponse
+	RefreshTokenRequest         = adminpb.RefreshTokenRequest
+	RefreshTokenResponse        = adminpb.RefreshTokenResponse
+	RevokeDeviceSessionRequest  = adminpb.RevokeDeviceSessionRequest
+	SecurityEventInfo           = adminpb.SecurityEventInfo
 
 	AuthService interface {
 		GetCaptcha(ctx context.Context, in *GetCaptchaRequest, opts ...grpc.CallOption) (*GetCaptchaResponse, error)
@@ -38,6 +41,7 @@ type (
 		Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 		ListDeviceSessions(ctx context.Context, in *ListDeviceSessionsRequest, opts ...grpc.CallOption) (*ListDeviceSessionsResponse, error)
 		RevokeDeviceSession(ctx context.Context, in *RevokeDeviceSessionRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
+		ListMySecurityEvents(ctx context.Context, in *ListMySecurityEventsRequest, opts ...grpc.CallOption) (*ListSecurityEventsResponse, error)
 	}
 
 	defaultAuthService struct {
@@ -79,4 +83,9 @@ func (m *defaultAuthService) ListDeviceSessions(ctx context.Context, in *ListDev
 func (m *defaultAuthService) RevokeDeviceSession(ctx context.Context, in *RevokeDeviceSessionRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
 	client := adminpb.NewAuthServiceClient(m.cli.Conn())
 	return client.RevokeDeviceSession(ctx, in, opts...)
+}
+
+func (m *defaultAuthService) ListMySecurityEvents(ctx context.Context, in *ListMySecurityEventsRequest, opts ...grpc.CallOption) (*ListSecurityEventsResponse, error) {
+	client := adminpb.NewAuthServiceClient(m.cli.Conn())
+	return client.ListMySecurityEvents(ctx, in, opts...)
 }

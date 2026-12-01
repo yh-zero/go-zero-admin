@@ -9,6 +9,7 @@ import { formatGender } from '../../utils/formOptions';
 import { ProfileEditor } from './ProfileEditor';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { DeviceSessions } from './DeviceSessions';
+import { SecurityEvents } from './SecurityEvents';
 import './profile.css';
 import { queryKeys } from '../../utils/queryKeys';
 export default function ProfilePage() {
@@ -35,6 +36,7 @@ export default function ProfilePage() {
       </Card>
     </div>}
     <DeviceSessions />
+    <SecurityEvents />
     {passwordOpen && <ChangePasswordDialog onClose={() => setPasswordOpen(false)} />}
   </div>;
 }

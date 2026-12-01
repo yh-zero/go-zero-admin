@@ -520,6 +520,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 			{
 				Method:  http.MethodGet,
+				Path:    "/security-events",
+				Handler: auth.ListSecurityEventsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
 				Path:    "/sessions",
 				Handler: auth.ListDeviceSessionsHandler(serverCtx),
 			},
@@ -840,6 +845,21 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Method:  http.MethodGet,
 				Path:    "/:id/permissions",
 				Handler: user.GetUserPermissionsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/:id/security-events",
+				Handler: user.ListUserSecurityEventsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/:id/security/revoke-sessions",
+				Handler: user.RevokeUserSessionsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/:id/security/unlock",
+				Handler: user.UnlockUserHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodPost,

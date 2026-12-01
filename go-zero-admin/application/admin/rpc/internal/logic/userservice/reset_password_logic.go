@@ -8,6 +8,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/logic/securityevent"
 	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/xerr"
@@ -54,5 +55,10 @@ func (l *ResetPasswordLogic) ResetPassword(in *adminpb.ResetPasswordRequest) (*a
 	if err != nil {
 		return nil, passwordMutationError(err)
 	}
+	recordSecurityEvent(l.ctx, l.svcCtx, l.Logger, securityevent.Event{
+		UserID: in.UserId, Username: user.Username, Action: securityevent.ActionAdminResetPassword,
+		Method: "POST", Path: "/v1/sys/user/:id/password", IP: in.GetActor().GetIp(), UserAgent: in.GetActor().GetUserAgent(),
+		Detail: "管理员重置密码，已退出全部设备", Result: 1,
+	})
 	return &adminpb.NoDataResponse{}, nil
 }
