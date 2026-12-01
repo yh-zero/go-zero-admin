@@ -10,7 +10,7 @@
       "kb": "project_ops",
       "source": "ai_document/ai-rag/business-docs/01-开发环境与配置.md",
       "title": "开发环境与配置",
-      "sha256": "ce3eb80aaefee71f0ee2ff7aeddf94d1c9860ef3fd6b051bfb6d76ff7d988d1d",
+      "sha256": "f6861c21f75c30f8ea44dde66cad87badb4c908d9a7bbb61a716224006b2e9ee",
       "excerpt_joiner": "\n",
       "excerpts": [
         {
@@ -20,7 +20,7 @@
           "end_line_exclusive": 45,
           "start_marker": "## 1. 开发环境与配置",
           "end_marker_exclusive": "### 数据初始化",
-          "excerpt_sha256": "ce3eb80aaefee71f0ee2ff7aeddf94d1c9860ef3fd6b051bfb6d76ff7d988d1d"
+          "excerpt_sha256": "f6861c21f75c30f8ea44dde66cad87badb4c908d9a7bbb61a716224006b2e9ee"
         }
       ]
     },
@@ -29,7 +29,7 @@
       "kb": "project_ops",
       "source": "ai_document/ai-rag/business-docs/02-数据初始化与备份.md",
       "title": "数据初始化与备份",
-      "sha256": "3a9e4b7849bc7986497cca644e2f97ee6415ec94005165d478b84d4e933dce39",
+      "sha256": "010472a9dfa9020caf7aceae8b74410a542519d7384ef7ef58e2eec8efa3ea7d",
       "excerpt_joiner": "\n",
       "excerpts": [
         {
@@ -39,7 +39,7 @@
           "end_line_exclusive": 77,
           "start_marker": "### 数据初始化",
           "end_marker_exclusive": "## 2. 构建、启动与就绪检查",
-          "excerpt_sha256": "3a9e4b7849bc7986497cca644e2f97ee6415ec94005165d478b84d4e933dce39"
+          "excerpt_sha256": "010472a9dfa9020caf7aceae8b74410a542519d7384ef7ef58e2eec8efa3ea7d"
         }
       ]
     },
@@ -48,7 +48,7 @@
       "kb": "project_ops",
       "source": "ai_document/ai-rag/business-docs/03-构建启动与验收.md",
       "title": "构建启动与验收",
-      "sha256": "b9ef7fe283e6d5a7e2f3fef4ac3b83195a210defba8874fed97feb4fb54cb8a2",
+      "sha256": "9baecde00c405b3a6c8f9c1f4f5cce814a146446261dd2aed6242be1ba329739",
       "excerpt_joiner": "\n",
       "excerpts": [
         {
@@ -58,7 +58,7 @@
           "end_line_exclusive": 135,
           "start_marker": "## 2. 构建、启动与就绪检查",
           "end_marker_exclusive": "## 3. 日常开发与验证流程",
-          "excerpt_sha256": "b9ef7fe283e6d5a7e2f3fef4ac3b83195a210defba8874fed97feb4fb54cb8a2"
+          "excerpt_sha256": "9baecde00c405b3a6c8f9c1f4f5cce814a146446261dd2aed6242be1ba329739"
         }
       ]
     },
@@ -67,7 +67,7 @@
       "kb": "project_ops",
       "source": "ai_document/ai-rag/business-docs/04-临时资源清理.md",
       "title": "临时资源清理",
-      "sha256": "1bfe5d2b323965c686051cf238cc659d89b48705590ab25f14de7f4a21135ea7",
+      "sha256": "f8e76a05bb488c27e94b0b8befe8a22e08437e12da1d51ad84b0847e4de3a694",
       "excerpt_joiner": "\n",
       "excerpts": [
         {
@@ -77,7 +77,7 @@
           "end_line_exclusive": 260,
           "start_marker": "## 5. 清理与恢复",
           "end_marker_exclusive": "## 6. 专项维护入口",
-          "excerpt_sha256": "1bfe5d2b323965c686051cf238cc659d89b48705590ab25f14de7f4a21135ea7"
+          "excerpt_sha256": "f8e76a05bb488c27e94b0b8befe8a22e08437e12da1d51ad84b0847e4de3a694"
         }
       ]
     },
@@ -86,7 +86,7 @@
       "kb": "project_ai",
       "source": "ai_document/ai-rag/business-docs/05-模型与向量存储.md",
       "title": "模型与向量存储",
-      "sha256": "bdbe896880111a07df8e71a23225588a68c4738245ac343ccdcc038ac48377c3",
+      "sha256": "ead87258cf576819acb3408751b45af376de9791a2ae4a7c6b3d4925f5007f8e",
       "excerpt_joiner": "\n",
       "excerpts": [
         {
@@ -96,7 +96,7 @@
           "end_line_exclusive": 76,
           "start_marker": "### 配置模型与检索",
           "end_marker_exclusive": "### 从资料到有来源的回答",
-          "excerpt_sha256": "bdbe896880111a07df8e71a23225588a68c4738245ac343ccdcc038ac48377c3"
+          "excerpt_sha256": "ead87258cf576819acb3408751b45af376de9791a2ae4a7c6b3d4925f5007f8e"
         }
       ]
     },
@@ -105,7 +105,7 @@
       "kb": "project_ai",
       "source": "ai_document/ai-rag/business-docs/06-知识库资料与回答.md",
       "title": "知识库资料与回答",
-      "sha256": "f88c7abd52edbd4f9512f62ac43bc8f1bd80439a91672e8646a9d42a1eb4dea7",
+      "sha256": "14d765171f544448949d2e795ad685dc1045a7a0cd8a4056a28f0425dbda2a3d",
       "excerpt_joiner": "\n",
       "excerpts": [
         {
@@ -115,7 +115,7 @@
           "end_line_exclusive": 87,
           "start_marker": "### 从资料到有来源的回答",
           "end_marker_exclusive": "知识库效果评测使用独立的",
-          "excerpt_sha256": "f88c7abd52edbd4f9512f62ac43bc8f1bd80439a91672e8646a9d42a1eb4dea7"
+          "excerpt_sha256": "14d765171f544448949d2e795ad685dc1045a7a0cd8a4056a28f0425dbda2a3d"
         }
       ]
     },
@@ -143,7 +143,7 @@
       "kb": "project_ai",
       "source": "ai_document/ai-rag/business-docs/08-身份权限与数据隔离.md",
       "title": "身份权限与数据隔离",
-      "sha256": "9e98bad2f29114f1536cd386c48f73bfce8d831879a099644bb06eca3c4039dc",
+      "sha256": "59a187795d3373aa189bb0ca4d05345d40f31dfaaf29246dc7d3a7458eb2d9dc",
       "excerpt_joiner": "\n",
       "excerpts": [
         {
