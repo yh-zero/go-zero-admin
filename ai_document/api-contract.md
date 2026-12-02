@@ -76,7 +76,7 @@
 ### 健康与审计
 
 - `/ping` 返回存活；`/ready` 检查必要 RPC、MySQL、Redis，不就绪返回 HTTP 503，不依赖可选模型。
-- 审计记录操作者、路径、结果和耗时，不记录密码、令牌或完整请求体。列表支持 username/method/path/ip、时间及耗时筛选。`POST /v1/sys/audit/export` 复用筛选导出 UTF-8 CSV（含 BOM），单批最多 10000 行，做公式注入转义。`Audit.RetentionDays=0` 不自动删除，正值按创建时间保留。
+- 审计记录操作者、路径、结果和耗时，不记录密码、令牌或完整请求体；部门字段使用本次请求实际选择的部门，而不是只记录主部门。列表支持 username/method/path/ip、时间及耗时筛选。`POST /v1/sys/audit/export` 复用筛选导出 UTF-8 CSV（含 BOM），单批最多 10000 行，做公式注入转义。`Audit.RetentionDays=0` 不自动删除，正值按创建时间保留。
 
 ### 用户、角色与数据范围
 
@@ -88,7 +88,7 @@
 - 创建、编辑、删除和菜单更新提交后按实际变化失效角色 ID/Code 缓存；已删除角色不可恢复。
 - 用户删除或更新提交后，头像引用对账失败只记录服务端错误，不返回用户变更失败，后续沿用原操作重试。撤销会话失败仍按安全策略处理。
 - 部门负责人使用 `leader_user_id`，0 表示未关联；正值必须是操作者范围内的启用账号，不自动授予角色。部门直属成员沿用用户列表权限，人数不可见时前端显示“—”，不解释为无人。存在子部门、归属用户或成员授权时禁止停用/删除。
-- `POST /v1/sys/permission/check` 仅超级管理员，按当前内存策略返回 allowed、role/domain、data_scopes、policy_revision、generated_at、loaded_at；发布失败保留旧快照。
+- `POST /v1/sys/permission/check` 仅超级管理员，按当前内存策略返回 allowed、role/domain、data_scopes、policy_revision、generated_at、loaded_at；发布失败保留旧快照。Redis 通知用于加速刷新，API 每 60 秒全量校准一次，通知丢失后按 revision 最终一致；发布失败记录服务端错误。
 
 ### 菜单、字典与 API
 

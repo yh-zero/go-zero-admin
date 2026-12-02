@@ -1,10 +1,19 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
+
+func TestMarkAuditIdentityUsesSelectedDepartment(t *testing.T) {
+	ctx := context.WithValue(context.Background(), auditContextKey, &auditState{})
+	MarkAuditIdentity(ctx, 1, "admin", 2)
+	if got := ctx.Value(auditContextKey).(*auditState).deptId; got != 2 {
+		t.Fatalf("审计部门应为实际选择部门: %d", got)
+	}
+}
 
 func TestSecurityEventsRouteIsOwnAccountRoute(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/v1/sys/auth/security-events", nil)

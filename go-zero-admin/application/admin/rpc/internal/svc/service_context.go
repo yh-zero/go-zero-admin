@@ -127,5 +127,7 @@ func (s *ServiceContext) PublishPolicyChanged(ctx context.Context) {
 	notifyCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
 	defer cancel()
 	revision, _ := s.PolicySnapshot()
-	_, _ = s.Redis.PublishCtx(notifyCtx, "casbin:policy:changed", revision)
+	if _, err := s.Redis.PublishCtx(notifyCtx, "casbin:policy:changed", revision); err != nil {
+		logx.WithContext(ctx).Errorf("publish casbin policy change failed: %v", err)
+	}
 }

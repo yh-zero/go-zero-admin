@@ -86,7 +86,6 @@ func (a *Authority) Handle(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		deptId := current.User.DeptId
-		MarkAuditIdentity(r.Context(), claims.UserID, current.User.Username, deptId)
 		departments, err := a.depts.GetMyDepts(r.Context(), &adminpb.GetMyDeptsRequest{Actor: &adminpb.Actor{UserId: claims.UserID, Username: current.User.Username, DeptId: deptId}})
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
