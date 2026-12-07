@@ -5,6 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import { logout } from '../api/auth';
 import { useAuthStore } from '../stores/auth';
 import { DepartmentSwitcher } from './DepartmentSwitcher';
+import { NotificationBell } from './NotificationBell';
 
 interface Props { title: string; name: string; navigationOpen: boolean; canViewProfile: boolean; onToggle: () => void }
 
@@ -22,7 +23,7 @@ export function WorkspaceHeader({ title, name, navigationOpen, canViewProfile, o
       <span className="header-divider" />
       <Breadcrumb items={[{ title: <><HomeOutlined /><span className="breadcrumb-home">控制台</span></> }, { title }]} />
     </div>
-    <div className="header-actions"><DepartmentSwitcher /><Dropdown trigger={['click']} menu={{ items: [
+    <div className="header-actions"><NotificationBell /><DepartmentSwitcher /><Dropdown trigger={['click']} menu={{ items: [
       ...(canViewProfile ? [{ key: 'profile', label: '个人中心', icon: <UserOutlined /> }, { type: 'divider' as const }] : []),
       { key: 'logout', label: '退出登录', icon: <LogoutOutlined />, danger: true, disabled: isLoggingOut },
     ], onClick: ({ key }) => {

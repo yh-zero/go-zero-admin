@@ -37,6 +37,8 @@ type ServiceContext struct {
 	SysDictModel        model.SysDictModel
 	SysAuditLogModel    model.SysAuditLogModel
 	SysPolicyStateModel model.SysPolicyStateModel
+	NotificationModel   model.NotificationModel
+	ExportTaskModel     model.ExportTaskModel
 	Enforcer            *casbinauth.Holder
 	policyState         atomic.Pointer[policySnapshotData]
 }
@@ -73,6 +75,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		SysDictModel:        model.NewSysDictModel(conn, c.CacheRedis),
 		SysAuditLogModel:    model.NewSysAuditLogModel(conn, c.CacheRedis),
 		SysPolicyStateModel: model.NewSysPolicyStateModel(conn, c.CacheRedis),
+		NotificationModel:   model.NewNotificationModel(conn),
+		ExportTaskModel:     model.NewExportTaskModel(conn),
 	}
 	enforcer, err := casbinauth.NewHolder(nil)
 	if err != nil {

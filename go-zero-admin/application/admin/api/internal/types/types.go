@@ -1047,6 +1047,15 @@ type CreateDictReq struct {
 	Status      *int32      `json:"status,optional" validate:"omitempty,oneof=1 2"`
 }
 
+type CreateExportTaskReq struct {
+	Type   string `json:"type" validate:"required,oneof=users audit"`
+	Params string `json:"params,optional" validate:"omitempty,max=4096"`
+}
+
+type CreateExportTaskResp struct {
+	Task *ExportTaskInfo `json:"task"`
+}
+
 type CreateMenuReq struct {
 	ParentId  int64   `json:"parent_id,optional"`
 	Title     string  `json:"title" validate:"max=64"`
@@ -1060,6 +1069,17 @@ type CreateMenuReq struct {
 	Visible   bool    `json:"visible,optional"`
 	Status    *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
 	ApiIds    []int64 `json:"api_ids,optional" validate:"omitempty,dive,min=1"`
+}
+
+type CreateNotificationReq struct {
+	Title        string `json:"title" validate:"required,max=128"`
+	Content      string `json:"content" validate:"required,max=2000"`
+	Level        string `json:"level,optional" validate:"omitempty,oneof=info success warning error"`
+	Link         string `json:"link,optional" validate:"omitempty,max=255"`
+	AudienceType string `json:"audience_type" validate:"required,oneof=ALL USER DEPT ROLE"`
+	AudienceId   int64  `json:"audience_id,optional" validate:"omitempty,min=0"`
+	PublishAt    int64  `json:"publish_at,optional" validate:"omitempty,min=0"`
+	ExpireAt     int64  `json:"expire_at,optional" validate:"omitempty,min=0"`
 }
 
 type CreateRoleReq struct {
@@ -1181,7 +1201,24 @@ type DictItem struct {
 	Sort  int32  `json:"sort"`
 }
 
+type DownloadExportTaskReq struct {
+	Id int64 `path:"id" validate:"min=1"`
+}
+
 type EmptyResp struct {
+}
+
+type ExportTaskInfo struct {
+	Id          int64  `json:"id"`
+	Type        string `json:"type"`
+	Status      string `json:"status"`
+	Params      string `json:"params"`
+	ResultName  string `json:"result_name"`
+	TotalRows   int64  `json:"total_rows"`
+	Error       string `json:"error"`
+	CreatedAt   int64  `json:"created_at"`
+	StartedAt   int64  `json:"started_at"`
+	CompletedAt int64  `json:"completed_at"`
 }
 
 type FileInfo struct {
@@ -1294,6 +1331,14 @@ type GetDictListReq struct {
 type GetDictListResp struct {
 	List  []*DictInfo `json:"list"`
 	Total int64       `json:"total"`
+}
+
+type GetExportTaskReq struct {
+	Id int64 `path:"id" validate:"min=1"`
+}
+
+type GetExportTaskResp struct {
+	Task *ExportTaskInfo `json:"task"`
 }
 
 type GetFileDetailResp struct {
@@ -1506,6 +1551,40 @@ type ListDeviceSessionsResp struct {
 	List []DeviceSession `json:"list"`
 }
 
+type ListExportTasksReq struct {
+	Page     int64  `json:"page,optional" form:"page,optional" validate:"omitempty,min=1"`
+	PageSize int64  `json:"page_size,optional" form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	Status   string `json:"status,optional" form:"status,optional" validate:"omitempty,oneof=pending running succeeded failed"`
+}
+
+type ListExportTasksResp struct {
+	List  []*ExportTaskInfo `json:"list"`
+	Total int64             `json:"total"`
+}
+
+type ListMyNotificationsReq struct {
+	Page       int64 `json:"page,optional" form:"page,optional" validate:"omitempty,min=1"`
+	PageSize   int64 `json:"page_size,optional" form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	UnreadOnly bool  `json:"unread_only,optional" form:"unread_only,optional"`
+}
+
+type ListMyNotificationsResp struct {
+	List        []*NotificationInfo `json:"list"`
+	Total       int64               `json:"total"`
+	UnreadCount int64               `json:"unread_count"`
+}
+
+type ListNotificationsReq struct {
+	Page     int64  `json:"page,optional" form:"page,optional" validate:"omitempty,min=1"`
+	PageSize int64  `json:"page_size,optional" form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	Status   string `json:"status,optional" form:"status,optional" validate:"omitempty,oneof=draft published offline"`
+}
+
+type ListNotificationsResp struct {
+	List  []*NotificationInfo `json:"list"`
+	Total int64               `json:"total"`
+}
+
 type ListSecurityEventsReq struct {
 	Page     int64  `json:"page,optional" form:"page,optional" validate:"omitempty,min=1"`
 	PageSize int64  `json:"page_size,optional" form:"page_size,optional" validate:"omitempty,min=1,max=100"`
@@ -1582,6 +1661,26 @@ type MenuInfo struct {
 	ApiIds    []int64 `json:"api_ids"`
 }
 
+type NotificationInfo struct {
+	Id           int64  `json:"id"`
+	Title        string `json:"title"`
+	Content      string `json:"content"`
+	Level        string `json:"level"`
+	Link         string `json:"link"`
+	AudienceType string `json:"audience_type"`
+	AudienceId   int64  `json:"audience_id"`
+	PublishAt    int64  `json:"publish_at"`
+	ExpireAt     int64  `json:"expire_at"`
+	Status       string `json:"status"`
+	CreatedAt    int64  `json:"created_at"`
+	UpdatedAt    int64  `json:"updated_at"`
+	IsRead       bool   `json:"is_read"`
+}
+
+type OfflineNotificationReq struct {
+	Id int64 `path:"id" validate:"min=1"`
+}
+
 type PermissionCheckReq struct {
 	UserId int64  `json:"user_id,optional" validate:"omitempty,min=1"`
 	DeptId *int64 `json:"dept_id,optional" validate:"omitempty,min=0"`
@@ -1618,6 +1717,11 @@ type ProfileInfo struct {
 	IsSuperAdmin bool   `json:"is_super_admin"`
 	Gender       int32  `json:"gender"`
 	DeptName     string `json:"dept_name"`
+}
+
+type ReadNotificationReq struct {
+	Id  int64 `json:"id,optional" validate:"omitempty,min=1"`
+	All bool  `json:"all,optional"`
 }
 
 type ReadyResp struct {

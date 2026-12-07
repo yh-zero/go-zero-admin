@@ -65,6 +65,27 @@ export interface UserImportRow {
   status: 'ready' | 'invalid' | 'created' | 'failed'; message: string;
 }
 export interface UserImportResp { rows: UserImportRow[]; created: number }
+
+export interface NotificationInfo {
+  id: number; title: string; content: string; level: 'info' | 'success' | 'warning' | 'error'; link: string;
+  audience_type: 'ALL' | 'USER' | 'DEPT' | 'ROLE'; audience_id: number; publish_at: number; expire_at: number;
+  status: 'draft' | 'published' | 'offline'; created_at: number; updated_at: number; is_read: boolean;
+}
+export interface ListMyNotificationsReq extends PageParams { unread_only?: boolean }
+export interface ListMyNotificationsResp extends PageResult<NotificationInfo> { unread_count: number }
+export interface ListNotificationsReq extends PageParams { status?: string }
+export interface CreateNotificationReq {
+  title: string; content: string; level?: NotificationInfo['level']; link?: string;
+  audience_type: NotificationInfo['audience_type']; audience_id?: number; publish_at?: number; expire_at?: number;
+}
+export interface ExportTaskInfo {
+  id: number; type: 'users' | 'audit'; status: 'pending' | 'running' | 'succeeded' | 'failed';
+  params: string; result_name: string; total_rows: number; error: string;
+  created_at: number; started_at: number; completed_at: number;
+}
+export interface CreateExportTaskReq { type: ExportTaskInfo['type']; params?: string }
+export interface CreateExportTaskResp { task: ExportTaskInfo }
+export interface ListExportTasksReq extends PageParams { status?: string }
 export interface ChangePasswordReq { old_password: string; new_password: string }
 export interface DeptInfo {
   id: number; parent_id: number; name: string; leader: string; leader_user_id: number;

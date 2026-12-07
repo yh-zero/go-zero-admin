@@ -16,9 +16,11 @@ import (
 	auth "go-zero-admin/application/admin/api/internal/handler/auth"
 	dept "go-zero-admin/application/admin/api/internal/handler/dept"
 	dict "go-zero-admin/application/admin/api/internal/handler/dict"
+	export "go-zero-admin/application/admin/api/internal/handler/export"
 	file "go-zero-admin/application/admin/api/internal/handler/file"
 	health "go-zero-admin/application/admin/api/internal/handler/health"
 	menu "go-zero-admin/application/admin/api/internal/handler/menu"
+	notification "go-zero-admin/application/admin/api/internal/handler/notification"
 	permission "go-zero-admin/application/admin/api/internal/handler/permission"
 	profile "go-zero-admin/application/admin/api/internal/handler/profile"
 	role "go-zero-admin/application/admin/api/internal/handler/role"
@@ -608,6 +610,32 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		[]rest.Route{
 			{
 				Method:  http.MethodPost,
+				Path:    "/tasks",
+				Handler: export.CreateExportTaskHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/tasks",
+				Handler: export.ListExportTasksHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/tasks/:id",
+				Handler: export.GetExportTaskHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/tasks/:id/download",
+				Handler: export.DownloadExportTaskHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/v1/sys/export"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodPost,
 				Path:    "/upload",
 				Handler: file.UploadFileHandler(serverCtx),
 			},
@@ -712,6 +740,37 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/v1/sys/menu"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodGet,
+				Path:    "/",
+				Handler: notification.ListNotificationsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/",
+				Handler: notification.CreateNotificationHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/:id/offline",
+				Handler: notification.OfflineNotificationHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/my",
+				Handler: notification.ListMyNotificationsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/my/read",
+				Handler: notification.ReadNotificationHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/v1/sys/notification"),
 	)
 
 	server.AddRoutes(

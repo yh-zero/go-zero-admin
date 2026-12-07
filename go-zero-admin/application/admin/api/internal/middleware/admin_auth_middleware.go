@@ -140,10 +140,10 @@ func (a *Authority) Handle(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func isOwnAccountRoute(r *http.Request) bool {
-	if r.Method == http.MethodPost && (r.URL.Path == "/v1/sys/auth/logout" || r.URL.Path == "/v1/sys/user/password/change") {
+	if r.Method == http.MethodPost && (r.URL.Path == "/v1/sys/auth/logout" || r.URL.Path == "/v1/sys/user/password/change" || r.URL.Path == "/v1/sys/notification/my/read") {
 		return true
 	}
-	if r.Method == http.MethodGet && (r.URL.Path == "/v1/sys/auth/sessions" || r.URL.Path == "/v1/sys/auth/security-events" || r.URL.Path == "/v1/sys/dept/my") {
+	if r.Method == http.MethodGet && (r.URL.Path == "/v1/sys/auth/sessions" || r.URL.Path == "/v1/sys/auth/security-events" || r.URL.Path == "/v1/sys/dept/my" || r.URL.Path == "/v1/sys/notification/my" || r.URL.Path == "/v1/sys/menu/my" || r.URL.Path == "/v1/sys/menu/my/perm-codes") {
 		return true
 	}
 	if r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/v1/sys/auth/sessions/") {

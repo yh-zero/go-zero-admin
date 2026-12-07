@@ -95,6 +95,11 @@ func (l *LoginLogic) Login(in *adminpb.LoginRequest) (*adminpb.LoginResponse, er
 			return nil, loginFailureError(recordErr)
 		}
 		if locked {
+			if l.svcCtx.NotificationModel != nil {
+				if _, err := l.svcCtx.NotificationModel.Create(l.ctx, &adminpb.Actor{}, &model.NotificationRow{Title: "账号已临时锁定", Content: "连续密码失败达到上限，账号已临时锁定，请稍后重试或联系管理员。", Level: "warning", AudienceType: "USER", AudienceId: int64(user.Id)}); err != nil {
+					l.Errorf("create login locked notification failed: %v", err)
+				}
+			}
 			l.recordSecurityEvent(int64(user.Id), user.Username, securityevent.ActionLoginLocked, 2, in.Ip, in.UserAgent, "连续密码失败达到上限，账号临时锁定")
 			return nil, xerr.NewErrCode(xerr.ACCOUNT_LOCKED)
 		}

@@ -147,6 +147,121 @@ message UserSecurityActionRequest {
   int64 user_id = 2;
 }
 
+message NotificationInfo {
+  int64 id = 1;
+  string title = 2;
+  string content = 3;
+  string level = 4;
+  string link = 5;
+  string audience_type = 6;
+  int64 audience_id = 7;
+  int64 publish_at = 8;
+  int64 expire_at = 9;
+  string status = 10;
+  int64 created_at = 11;
+  int64 updated_at = 12;
+  bool is_read = 13;
+}
+
+message ListMyNotificationsRequest {
+  Actor actor = 1;
+  PageRequest page = 2;
+  bool unread_only = 3;
+}
+
+message ListMyNotificationsResponse {
+  repeated NotificationInfo list = 1;
+  PageResponse page = 2;
+  int64 unread_count = 3;
+}
+
+message ReadNotificationRequest {
+  Actor actor = 1;
+  int64 id = 2;
+  bool all = 3;
+}
+
+message ListNotificationsRequest {
+  Actor actor = 1;
+  PageRequest page = 2;
+  string status = 3;
+}
+
+message ListNotificationsResponse {
+  repeated NotificationInfo list = 1;
+  PageResponse page = 2;
+}
+
+message CreateNotificationRequest {
+  Actor actor = 1;
+  string title = 2;
+  string content = 3;
+  string level = 4;
+  string link = 5;
+  string audience_type = 6;
+  int64 audience_id = 7;
+  int64 publish_at = 8;
+  int64 expire_at = 9;
+}
+
+message OfflineNotificationRequest {
+  Actor actor = 1;
+  int64 id = 2;
+}
+
+message ExportTaskInfo {
+  int64 id = 1;
+  string type = 2;
+  string status = 3;
+  string params = 4;
+  string result_name = 5;
+  int64 total_rows = 6;
+  string error = 7;
+  int64 created_at = 8;
+  int64 started_at = 9;
+  int64 completed_at = 10;
+}
+
+message CreateExportTaskRequest {
+  Actor actor = 1;
+  string type = 2;
+  string params = 3;
+}
+
+message CreateExportTaskResponse {
+  ExportTaskInfo task = 1;
+}
+
+message ListExportTasksRequest {
+  Actor actor = 1;
+  PageRequest page = 2;
+  string status = 3;
+}
+
+message ListExportTasksResponse {
+  repeated ExportTaskInfo list = 1;
+  PageResponse page = 2;
+}
+
+message GetExportTaskRequest {
+  Actor actor = 1;
+  int64 id = 2;
+}
+
+message GetExportTaskResponse {
+  ExportTaskInfo task = 1;
+}
+
+message DownloadExportTaskRequest {
+  Actor actor = 1;
+  int64 id = 2;
+}
+
+message DownloadExportTaskResponse {
+  string file_name = 1;
+  string content = 2;
+}
+
 message GetUserListRequest {
   Actor actor = 1;
   PageRequest page = 2;
@@ -675,6 +790,21 @@ service AuthService {
   rpc ListDeviceSessions(ListDeviceSessionsRequest) returns (ListDeviceSessionsResponse);
   rpc RevokeDeviceSession(RevokeDeviceSessionRequest) returns (NoDataResponse);
   rpc ListMySecurityEvents(ListMySecurityEventsRequest) returns (ListSecurityEventsResponse);
+}
+
+service NotificationService {
+  rpc ListMyNotifications(ListMyNotificationsRequest) returns (ListMyNotificationsResponse);
+  rpc ReadNotification(ReadNotificationRequest) returns (NoDataResponse);
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+  rpc CreateNotification(CreateNotificationRequest) returns (NotificationInfo);
+  rpc OfflineNotification(OfflineNotificationRequest) returns (NoDataResponse);
+}
+
+service ExportService {
+  rpc CreateExportTask(CreateExportTaskRequest) returns (CreateExportTaskResponse);
+  rpc ListExportTasks(ListExportTasksRequest) returns (ListExportTasksResponse);
+  rpc GetExportTask(GetExportTaskRequest) returns (GetExportTaskResponse);
+  rpc DownloadExportTask(DownloadExportTaskRequest) returns (DownloadExportTaskResponse);
 }
 
 service UserService {

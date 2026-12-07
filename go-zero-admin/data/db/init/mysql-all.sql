@@ -398,7 +398,7 @@ CREATE TABLE `schema_migrations` (
   `version` bigint NOT NULL PRIMARY KEY,
   `dirty` boolean NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (3,0);
+INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (5,0);
 
 -- sys_audit_log
 DROP TABLE IF EXISTS `sys_audit_log`;
@@ -1031,7 +1031,8 @@ INSERT INTO `sys_permission` (`menu_id`,`api_id`) VALUES
 (9001302,93),(9001303,80),(9001304,69),(9001305,55),(9001306,60),(9001307,29),(9001308,63),(9001308,62),(9001308,140),(9001308,141),(9001309,44),(9001309,139),(9001310,73),(9001310,74),(9001320,92),(9001321,90),(9001322,88),(9001323,91),
 (9001324,79),(9001325,77),(9001326,75),(9001327,78),(9001328,68),(9001329,67),(9001330,65),(9001331,53),(9001332,52),(9001333,51),(9001334,59),(9001335,57),(9001336,56),(9001337,28),(9001338,61),(9001339,73),(9001339,74),
 (9001361,37),(9001362,34),(9001363,41),(9001364,40),(9001365,42),(9001366,43),(9001367,35),(9001368,36),(9001369,64),(9001369,142),(9001370,39),(9001371,31),(9001372,32),(9001374,87),(9001375,86),(9001376,84),(9001377,83),(9001378,81),
-(9001460,135),(9001461,136),(9001462,137),(9001463,143);
+(9001460,135),(9001461,136),(9001462,137),(9001463,143),
+(9001401,13),(9001401,12),(9001401,106),(9001401,15),(9001401,14),(9001403,107),(9001440,97),(9001440,96),(9001440,98),(9001440,99),(9001440,100),(9001440,102),(9001440,101),(9001440,109),(9001440,110),(9001440,103),(9001440,104),(9001446,120),(9001446,121),(9001446,122),(9001446,123),(9001446,124),(9001445,117),(9001445,118),(9001445,119),(9001440,112),(9001440,113),(9001440,114),(9001440,105),(9001420,17),(9001420,18),(9001422,19),(9001424,108),(9001425,115),(9001425,116),(9001423,20),(9001420,111),(9001430,21),(9001410,23),(9001410,22),(9001410,25),(9001410,26),(9001410,24),(9001410,125),(9001410,126),(9001410,127),(9001415,27),(9001403,95),(9001452,132),(9001453,133),(9001453,134),(9001452,131),(9001451,129),(9001451,130),(9001451,128),(9001362,33),(9001361,38),(9001306,58),(9001304,66),(9001304,72),(9001303,76),(9001302,89);
 
 -- APP 账号属于独立认证域，不用于后台登录；邮箱为保留演示域。
 INSERT INTO `app_user` (`id`,`account`,`identity_kind`,`password_hash`,`nickname`,`remark`,`status`,`review_reason`,`email_verified_at`,`created_at`,`updated_at`) VALUES
@@ -1164,5 +1165,75 @@ INSERT INTO `sys_api` (`id`,`group_name`,`method`,`path`,`title`) VALUES
 (147,'sys/user','POST','/v1/sys/user/:id/security/revoke-sessions','强制用户全部下线');
 INSERT INTO `sys_permission` (`menu_id`,`api_id`) VALUES
 (9001340,145),(9001340,146),(9001340,147);
+
+-- 通知中心与异步导入导出中心。
+CREATE TABLE IF NOT EXISTS `sys_notification` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `title` varchar(128) NOT NULL,
+  `content` varchar(2000) NOT NULL,
+  `level` varchar(16) NOT NULL DEFAULT 'info',
+  `link` varchar(255) NOT NULL DEFAULT '',
+  `audience_type` varchar(16) NOT NULL COMMENT 'ALL/USER/DEPT/ROLE',
+  `audience_id` bigint unsigned NOT NULL DEFAULT 0,
+  `publish_at` datetime NOT NULL,
+  `expire_at` datetime DEFAULT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'published',
+  `created_by` bigint unsigned DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_status_publish` (`status`,`publish_at`),
+  KEY `idx_audience` (`audience_type`,`audience_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通知公告';
+
+CREATE TABLE IF NOT EXISTS `sys_notification_read` (
+  `notification_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `read_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`notification_id`,`user_id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通知已读记录';
+
+CREATE TABLE IF NOT EXISTS `sys_export_task` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `type` varchar(32) NOT NULL COMMENT 'users/audit',
+  `status` varchar(16) NOT NULL DEFAULT 'pending',
+  `params` text,
+  `result_name` varchar(255) NOT NULL DEFAULT '',
+  `result_content` mediumtext,
+  `total_rows` bigint unsigned NOT NULL DEFAULT 0,
+  `error` varchar(512) NOT NULL DEFAULT '',
+  `created_by` bigint unsigned NOT NULL,
+  `dept_id` bigint unsigned NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `started_at` datetime DEFAULT NULL,
+  `completed_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_status` (`status`),
+  KEY `idx_creator` (`created_by`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='异步导出任务';
+
+INSERT IGNORE INTO `sys_menu` (`id`,`parent_id`,`title`,`name`,`type`,`path`,`component`,`perm_code`,`icon`,`sort`,`visible`,`status`) VALUES
+(9001470,9001300,'通知中心','notification_center',2,'/sys/notifications','notification_center','','bell',29,1,1),
+(9001471,9001470,'管理通知','notification_manage',3,'','','sys:notification:manage','',0,0,1),
+(9001472,9001300,'导出中心','export_center',2,'/sys/exports','export_center','','download',30,1,1),
+(9001473,9001472,'管理导出任务','export_manage',3,'','','sys:export:manage','',0,0,1);
+INSERT IGNORE INTO `sys_role_menu` (`role_id`,`menu_id`) VALUES (1,9001470),(1,9001471),(1,9001472),(1,9001473);
+
+INSERT IGNORE INTO `sys_api` (`id`,`group_name`,`method`,`path`,`title`) VALUES
+(148,'sys/notification','GET','/v1/sys/notification/my','本人通知列表'),
+(149,'sys/notification','POST','/v1/sys/notification/my/read','标记通知已读'),
+(150,'sys/notification','GET','/v1/sys/notification','通知管理列表'),
+(151,'sys/notification','POST','/v1/sys/notification','创建通知'),
+(152,'sys/notification','POST','/v1/sys/notification/:id/offline','下线通知'),
+(153,'sys/export','POST','/v1/sys/export/tasks','创建导出任务'),
+(154,'sys/export','GET','/v1/sys/export/tasks','导出任务列表'),
+(155,'sys/export','GET','/v1/sys/export/tasks/:id','导出任务详情'),
+(156,'sys/export','GET','/v1/sys/export/tasks/:id/download','下载导出结果');
+INSERT IGNORE INTO `sys_permission` (`menu_id`,`api_id`) VALUES
+(9001471,150),(9001471,151),(9001471,152),
+(9001473,153),(9001473,154),(9001473,155),(9001473,156);
+
 
 -- 初始化完成。

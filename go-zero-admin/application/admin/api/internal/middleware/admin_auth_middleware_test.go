@@ -29,3 +29,16 @@ func TestSecurityEventsRouteIsOwnAccountRoute(t *testing.T) {
 		t.Fatal("自助改密应只依赖本人会话，不要求用户管理权限")
 	}
 }
+
+func TestPersonalMenuRoutesAreOwnAccountRoutes(t *testing.T) {
+	for _, path := range []string{"/v1/sys/menu/my", "/v1/sys/menu/my/perm-codes"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		if !isOwnAccountRoute(req) {
+			t.Fatalf("个人菜单接口应按本人会话处理: %s", path)
+		}
+	}
+	req := httptest.NewRequest(http.MethodGet, "/v1/sys/menu/tree", nil)
+	if isOwnAccountRoute(req) {
+		t.Fatal("完整菜单树仍需要菜单管理权限")
+	}
+}
