@@ -21,7 +21,6 @@ import (
 	health "go-zero-admin/application/admin/api/internal/handler/health"
 	menu "go-zero-admin/application/admin/api/internal/handler/menu"
 	notification "go-zero-admin/application/admin/api/internal/handler/notification"
-	permission "go-zero-admin/application/admin/api/internal/handler/permission"
 	profile "go-zero-admin/application/admin/api/internal/handler/profile"
 	role "go-zero-admin/application/admin/api/internal/handler/role"
 	tenant "go-zero-admin/application/admin/api/internal/handler/tenant"
@@ -771,17 +770,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/v1/sys/notification"),
-	)
-
-	server.AddRoutes(
-		[]rest.Route{
-			{
-				Method:  http.MethodPost,
-				Path:    "/check",
-				Handler: permission.CheckPermissionHandler(serverCtx),
-			},
-		},
-		rest.WithPrefix("/v1/sys/permission"),
 	)
 
 	server.AddRoutes(

@@ -12084,83 +12084,6 @@
         }
       }
     },
-    "/v1/sys/permission/check": {
-      "post": {
-        "consumes": [
-          "application/json"
-        ],
-        "produces": [
-          "application/json"
-        ],
-        "schemes": [
-          "https"
-        ],
-        "summary": "checkPermission",
-        "operationId": "permissionCheckPermission",
-        "parameters": [
-          {
-            "name": "body",
-            "in": "body",
-            "required": true,
-            "schema": {
-              "type": "object",
-              "required": [
-                "method",
-                "path"
-              ],
-              "properties": {
-                "dept_id": {
-                  "type": "integer"
-                },
-                "method": {
-                  "type": "string"
-                },
-                "path": {
-                  "type": "string"
-                },
-                "user_id": {
-                  "type": "integer"
-                }
-              }
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "schema": {
-              "type": "object",
-              "properties": {
-                "allowed": {
-                  "type": "boolean"
-                },
-                "data_scopes": {
-                  "type": "array",
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "domain": {
-                  "type": "string"
-                },
-                "generated_at": {
-                  "type": "integer"
-                },
-                "loaded_at": {
-                  "type": "integer"
-                },
-                "policy_revision": {
-                  "type": "integer"
-                },
-                "role": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/sys/profile": {
       "get": {
         "produces": [
@@ -14128,7 +14051,7 @@
       }
     }
   },
-  "x-date": "2026-12-02 11:11:56",
+  "x-date": "2026-12-07 15:30:06",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

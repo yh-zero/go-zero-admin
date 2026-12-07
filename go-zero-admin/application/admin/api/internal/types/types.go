@@ -1681,23 +1681,6 @@ type OfflineNotificationReq struct {
 	Id int64 `path:"id" validate:"min=1"`
 }
 
-type PermissionCheckReq struct {
-	UserId int64  `json:"user_id,optional" validate:"omitempty,min=1"`
-	DeptId *int64 `json:"dept_id,optional" validate:"omitempty,min=0"`
-	Method string `json:"method" validate:"required,uppercase,oneof=GET POST PUT DELETE PATCH"`
-	Path   string `json:"path" validate:"required,max=255"`
-}
-
-type PermissionCheckResp struct {
-	Allowed        bool     `json:"allowed"`
-	Role           string   `json:"role"`
-	Domain         string   `json:"domain"`
-	PolicyRevision int64    `json:"policy_revision"`
-	GeneratedAt    int64    `json:"generated_at"`
-	LoadedAt       int64    `json:"loaded_at"`
-	DataScopes     []string `json:"data_scopes"`
-}
-
 type PingReq struct {
 }
 

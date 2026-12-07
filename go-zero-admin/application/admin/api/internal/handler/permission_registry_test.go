@@ -70,7 +70,7 @@ func TestProtectedRoutesHaveExplicitPermissionMapping(t *testing.T) {
 			methodName := strings.ToUpper(method[1])
 			fullPath := strings.TrimSuffix(prefix+paths[i][1], "/")
 			key := methodName + " " + fullPath
-			if public[key] || own[key] || strings.HasPrefix(fullPath, "/v1/sys/tenant/") || fullPath == "/v1/sys/permission/check" || fullPath == "/v1/sys/api/sync" {
+			if public[key] || own[key] || strings.HasPrefix(fullPath, "/v1/sys/tenant/") || fullPath == "/v1/sys/api/sync" {
 				continue
 			}
 			found := false

@@ -24,11 +24,6 @@ export interface CreateMenuReq {
 export type UpdateMenuReq = Partial<{ [K in keyof CreateMenuReq]: CreateMenuReq[K] | null }>;
 export interface GetMenuListReq extends PageParams { parent_id?: number; type?: number }
 export interface GetMenuTreeReq { type?: number; status?: number }
-export interface PermissionCheckReq { user_id?: number; dept_id?: number; method: string; path: string }
-export interface PermissionCheckResp {
-  allowed: boolean; role: string; domain: string; policy_revision: number;
-  generated_at: number; loaded_at: number; data_scopes: string[];
-}
 export interface UserInfo {
   id: number; username: string; nickname: string; real_name: string; email: string; phone: string;
   dept_id: number; dept_name: string; avatar_file_id: number; avatar_url: string; gender: number; status: number;

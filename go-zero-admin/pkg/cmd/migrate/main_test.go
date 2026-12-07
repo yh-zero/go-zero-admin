@@ -85,7 +85,7 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("新库基线迁移失败: %v", err)
 	}
-	assertVersion(t, db, 6)
+	assertVersion(t, db, 7)
 
 	futureDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(futureDir, "000002_baseline.down.sql"), []byte("-- baseline\n"), 0o600); err != nil {
@@ -94,22 +94,22 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(futureDir, "000003_account_security.down.sql"), []byte("-- account security baseline\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"000004_permission_completeness.down.sql", "000005_notification_export.down.sql", "000006_task_center_menu.down.sql"} {
+	for _, name := range []string{"000004_permission_completeness.down.sql", "000005_notification_export.down.sql", "000006_task_center_menu.down.sql", "000007_delete_permission_check.down.sql"} {
 		if err := os.WriteFile(filepath.Join(futureDir, name), []byte("-- current baseline\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(futureDir, "000007_future.up.sql"), []byte("CREATE TABLE migration_probe (id bigint PRIMARY KEY) ENGINE=InnoDB;\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(futureDir, "000008_future.up.sql"), []byte("CREATE TABLE migration_probe (id bigint PRIMARY KEY) ENGINE=InnoDB;\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(futureDir, "000007_future.down.sql"), []byte("DROP TABLE IF EXISTS migration_probe;\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(futureDir, "000008_future.down.sql"), []byte("DROP TABLE IF EXISTS migration_probe;\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	opts.dir = futureDir
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("未来版本迁移失败: %v", err)
 	}
-	assertVersion(t, db, 7)
+	assertVersion(t, db, 8)
 	var count int
 	if err := db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=? AND table_name='migration_probe'", dbName).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("未来迁移表未创建: %d %v", count, err)
@@ -122,7 +122,7 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("未来版本回退失败: %v", err)
 	}
-	assertVersion(t, db, 6)
+	assertVersion(t, db, 7)
 	if err := db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=? AND table_name='migration_probe'", dbName).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("未来迁移表未回退: %d %v", count, err)
 	}
@@ -131,9 +131,9 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("未来版本再次升级失败: %v", err)
 	}
-	assertVersion(t, db, 7)
+	assertVersion(t, db, 8)
 	opts.action = "force"
-	opts.version = 6
+	opts.version = 7
 	if err := run(ctx, opts); err == nil {
 		t.Fatal("未确认的 force 必须被拒绝")
 	}
@@ -141,13 +141,13 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("force 修复版本失败: %v", err)
 	}
-	assertVersion(t, db, 6)
+	assertVersion(t, db, 7)
 	opts.action = "status"
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("读取迁移状态失败: %v", err)
 	}
 
-	if err := os.WriteFile(filepath.Join(futureDir, "000007_future.up.sql"), []byte("THIS IS NOT VALID SQL;\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(futureDir, "000008_future.up.sql"), []byte("THIS IS NOT VALID SQL;\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	opts.action = "up"
@@ -155,14 +155,14 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := run(ctx, opts); err == nil {
 		t.Fatal("故意损坏的迁移必须失败")
 	}
-	assertDirtyVersion(t, db, 7)
+	assertDirtyVersion(t, db, 8)
 	opts.action = "force"
-	opts.version = 6
+	opts.version = 7
 	opts.yes = true
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("dirty 状态修复失败: %v", err)
 	}
-	assertVersion(t, db, 6)
+	assertVersion(t, db, 7)
 }
 
 func withoutDatabaseSelection(sqlText string) string {
@@ -306,7 +306,7 @@ func TestNotificationExportMigrationUpDown(t *testing.T) {
 	if _, err := db.Exec(withoutDatabaseSelection(string(initSQL))); err != nil {
 		t.Fatal(err)
 	}
-	opts := options{configFile: configFile, dir: filepath.Join("..", "..", "..", "data", "db", "migrations"), action: "down", steps: 2, yes: true}
+	opts := options{configFile: configFile, dir: filepath.Join("..", "..", "..", "data", "db", "migrations"), action: "down", steps: 3, yes: true}
 	if err := run(context.Background(), opts); err != nil {
 		t.Fatalf("000005 回退失败: %v", err)
 	}
@@ -339,7 +339,7 @@ func TestNotificationExportMigrationUpDown(t *testing.T) {
 	if err := run(context.Background(), opts); err != nil {
 		t.Fatalf("000006 升级失败: %v", err)
 	}
-	assertVersion(t, db, 6)
+	assertVersion(t, db, 7)
 	var parentID, visible, menuCount int
 	if err := db.QueryRow("SELECT parent_id,visible FROM sys_menu WHERE id=9001473").Scan(&parentID, &visible); err != nil || parentID != 9001470 || visible != 0 {
 		t.Fatalf("导出任务菜单未归入通知中心: parent=%d visible=%d err=%v", parentID, visible, err)
@@ -348,6 +348,7 @@ func TestNotificationExportMigrationUpDown(t *testing.T) {
 		t.Fatalf("独立导出菜单未移除: %d %v", menuCount, err)
 	}
 	opts.action = "down"
+	opts.steps = 2
 	opts.yes = true
 	if err := run(context.Background(), opts); err != nil {
 		t.Fatalf("000006 回退失败: %v", err)
@@ -357,10 +358,34 @@ func TestNotificationExportMigrationUpDown(t *testing.T) {
 		t.Fatalf("独立导出菜单未恢复: %d %v", menuCount, err)
 	}
 	opts.action = "up"
+	opts.steps = 1
 	if err := run(context.Background(), opts); err != nil {
 		t.Fatalf("000006 回退后重新升级失败: %v", err)
 	}
+	assertVersion(t, db, 7)
+	opts.action = "up"
+	opts.yes = false
+	if err := run(context.Background(), opts); err != nil {
+		t.Fatalf("000007 升级失败: %v", err)
+	}
+	assertVersion(t, db, 7)
+	if err := db.QueryRow("SELECT COUNT(*) FROM sys_menu WHERE id=9001463").Scan(&menuCount); err != nil || menuCount != 0 {
+		t.Fatalf("权限诊断菜单未删除: %d %v", menuCount, err)
+	}
+	opts.action = "down"
+	opts.yes = true
+	if err := run(context.Background(), opts); err != nil {
+		t.Fatalf("000007 回退失败: %v", err)
+	}
 	assertVersion(t, db, 6)
+	if err := db.QueryRow("SELECT COUNT(*) FROM sys_menu WHERE id=9001463").Scan(&menuCount); err != nil || menuCount != 1 {
+		t.Fatalf("权限诊断菜单未恢复: %d %v", menuCount, err)
+	}
+	opts.action = "up"
+	if err := run(context.Background(), opts); err != nil {
+		t.Fatalf("000007 回退后重新升级失败: %v", err)
+	}
+	assertVersion(t, db, 7)
 }
 
 func assertMigrationObjectCount(t *testing.T, db *sql.DB, table, condition string, expected int) {
