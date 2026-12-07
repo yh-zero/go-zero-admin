@@ -2,11 +2,13 @@ package model
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
+	"go-zero-admin/pkg/access"
 )
 
 var _ AiKbModel = (*customAiKbModel)(nil)
@@ -78,8 +80,14 @@ func (m *customAiKbModel) FindOwned(ctx context.Context, id, ownerId int64) (*Kb
 
 // RequireOwned 仅校验当前归属，避免检索前为授权读取文档和分块统计。
 func (m *customAiKbModel) RequireOwned(ctx context.Context, id, ownerId int64) error {
-	var found int64
-	return m.QueryRowNoCacheCtx(ctx, &found, "SELECT id FROM ai_kb WHERE id=? AND owner_id=? AND deleted_at IS NULL", id, ownerId)
+	return access.RequireOwner(id, ownerId, func() (bool, error) {
+		var found int64
+		err := m.QueryRowNoCacheCtx(ctx, &found, "SELECT id FROM ai_kb WHERE id=? AND owner_id=? AND deleted_at IS NULL", id, ownerId)
+		if errors.Is(err, sqlx.ErrNotFound) {
+			return false, nil
+		}
+		return found > 0, err
+	})
 }
 
 func (m *customAiKbModel) ListOwned(ctx context.Context, ownerId, page, pageSize int64) ([]*KbRow, int64, error) {

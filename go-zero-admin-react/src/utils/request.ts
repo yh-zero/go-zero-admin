@@ -233,6 +233,19 @@ export async function apiPostDownload(url: string, data?: unknown): Promise<Blob
   }
   return response.blob();
 }
+export async function apiGetDownload(url: string): Promise<Blob> {
+  const headers = await prepareStreamHeaders(url);
+  headers.Accept = 'text/csv';
+  const response = await fetch((import.meta.env.VITE_API_BASE_URL || '/v1') + url, { headers });
+  if (!response.ok) {
+    let failure = new ApiError(response.status, '下载失败（HTTP ' + response.status + '）');
+    try { decodeResponse(await response.json()); }
+    catch (error) { if (error instanceof ApiError) failure = error; }
+    reportApiError(failure);
+    throw failure;
+  }
+  return response.blob();
+}
 export async function apiPut<T = void>(url: string, data?: unknown, options?: { timeout?: number }): Promise<T> {
   return (await request.put<T>(url, data, { ...requestContext(url), timeout: options?.timeout })).data;
 }

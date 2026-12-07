@@ -18,7 +18,7 @@
 
 ### 数据库版本化迁移
 
-- 新库初始化预置 `schema_migrations(version=3,dirty=false)`，无需额外命令。已有库先备份，再使用 `data/db/migrations/` 和一次性 Docker `migrate` 服务升级；000003 为后台账号安全迁移，后续从 000004 开始。
+- 新库初始化预置 `schema_migrations(version=5,dirty=false)`，无需额外命令。已有库先备份，再使用 `data/db/migrations/` 和一次性 Docker `migrate` 服务升级；000003 为账号安全，000004 补齐权限映射，000005 增加通知中心与异步导出，后续从 000006 开始。
 - `status` 输出 `current_version` 和 `dirty`。已有 version=2 可执行 `up`；**没有版本表的旧库不要直接执行 `up`**，必须先核对基线结构，避免错误迁移留下 dirty。失败时先修复原因，不用 `force` 掩盖结构差异。
 
 ```powershell

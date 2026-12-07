@@ -76,19 +76,19 @@
 ### 健康与审计
 
 - `/ping` 返回存活；`/ready` 检查必要 RPC、MySQL、Redis，不就绪返回 HTTP 503，不依赖可选模型。
-- 审计记录操作者、路径、结果和耗时，不记录密码、令牌或完整请求体。列表支持 username/method/path/ip、时间及耗时筛选。`POST /v1/sys/audit/export` 复用筛选导出 UTF-8 CSV（含 BOM），单批最多 10000 行，做公式注入转义。`Audit.RetentionDays=0` 不自动删除，正值按创建时间保留。
+- 审计记录操作者、路径、结果和耗时，不记录密码、令牌或完整请求体；部门字段使用本次请求实际选择的部门，而不是只记录主部门。列表支持 username/method/path/ip、时间及耗时筛选。`POST /v1/sys/audit/export` 复用筛选导出 UTF-8 CSV（含 BOM），单批最多 10000 行，做公式注入转义。`Audit.RetentionDays=0` 不自动删除，正值按创建时间保留。
 
 ### 用户、角色与数据范围
 
 - ✅ `GET /v1/sys/user/:id/permissions` 仅超级管理员。返回目标用户角色、授权来源、接口判定和数据范围；`dept_id` 省略使用默认部门，越界 403，停用用户无有效权限。
 - ✅ `POST /v1/sys/user/import` 同时要求导入和新增用户权限。CSV 为 UTF-8（可带 BOM），表头 `username,dept_id,real_name`，最多 64 KiB/100 行；先预检，再用相同 CSV、`confirm=true` 和 `row_numbers` 确认。部门必须有效且在操作者范围内，重复账号不覆盖，新账号默认停用。
 - ✅ `GET /v1/sys/dept/directory` 使用独立菜单和接口授权，只返回当前部门启用且未删除的直属成员，支持搜索和负责人标记；无有效部门返回 403。
-- 用户及角色操作按有效角色合并 `ALL/DEPT_AND_CHILDREN/DEPT/SELF` 数据范围，越界目标 403。`dept_id=0` 不代表全部部门；`SELF` 不能创建他人。个人资料和认证状态固定本人。
+- 用户及角色操作按有效角色合并 `ALL/DEPT_AND_CHILDREN/DEPT/SELF` 数据范围，越界目标 403。`dept_id=0` 不代表全部部门；`SELF` 不能创建他人。个人资料和认证状态固定本人；`GET /v1/sys/menu/my`、`GET /v1/sys/menu/my/perm-codes` 与本人通知接口只依赖有效会话，不要求菜单管理权限。
 - 角色 `code` 创建后不可修改；主部门实际变更和角色分配仅超级管理员执行，禁止移除最后一个有效超级管理员。角色菜单编辑必须携带 `expected_menu_ids`，不一致返回 409，整次回滚；`[]` 表示空集，比较忽略顺序和重复项。
 - 创建、编辑、删除和菜单更新提交后按实际变化失效角色 ID/Code 缓存；已删除角色不可恢复。
 - 用户删除或更新提交后，头像引用对账失败只记录服务端错误，不返回用户变更失败，后续沿用原操作重试。撤销会话失败仍按安全策略处理。
 - 部门负责人使用 `leader_user_id`，0 表示未关联；正值必须是操作者范围内的启用账号，不自动授予角色。部门直属成员沿用用户列表权限，人数不可见时前端显示“—”，不解释为无人。存在子部门、归属用户或成员授权时禁止停用/删除。
-- `POST /v1/sys/permission/check` 仅超级管理员，按当前内存策略返回 allowed、role/domain、data_scopes、policy_revision、generated_at、loaded_at；发布失败保留旧快照。
+- `POST /v1/sys/permission/check` 仅超级管理员，按当前内存策略返回 allowed、role/domain、data_scopes、policy_revision、generated_at、loaded_at；发布失败保留旧快照。Redis 通知用于加速刷新，API 每 60 秒全量校准一次，通知丢失后按 revision 最终一致；发布失败记录服务端错误。
 
 ### 菜单、字典与 API
 
@@ -96,6 +96,19 @@
 - 菜单创建、移动和子树删除在同一事务处理授权关系及软删除，已删除菜单不能恢复。`POST /v1/sys/api/sync` 按实际注册路由增量 upsert，返回 `added/updated/removed`，`removed` 固定 0。
 - 菜单/按钮通过 `sys_permission(menu_id,api_id)` 显式关联 API；角色授权按映射重建，策略只使用 `sub/dom/obj/act`。无映射不隐式获得 API 权限。
 - 非超级管理员不能修改内置超级管理员角色或自己绑定的角色，也不能授予超出自身权限和数据范围的操作。
+- ✅ 权限映射完整性检查读取实际注册路由和初始化 SQL：受保护路由必须存在 `sys_permission`，public、本人和仅超级管理员路由必须显式分类；缺失映射或未知 `api_id` 测试失败。
+
+### 通知与任务中心
+
+- `GET /v1/sys/notification/my` 返回本人可见通知、未读数，支持 unread_only 和分页；`POST /my/read` 支持单条或全部已读，只操作当前会话用户，不依赖菜单权限。通知链接只允许以 `/` 开头的站内路径。
+- 管理接口 `GET/POST /v1/sys/notification`、`POST /:id/offline` 需要 `sys:notification:manage`。通知级别为 info/success/warning/error，受众支持 ALL、USER、DEPT、ROLE；过期、下线、未发布记录不可见。
+- 账号临时锁定、管理员强制下线、用户导入完成和导出任务完成/失败写入通知；通知失败不掩盖原业务结果。
+
+### 异步导入导出中心
+
+- 用户导入仍使用 `POST /v1/sys/user/import` 的预检与确认流程。导出中心提供 `POST /v1/sys/export/tasks`、`GET /tasks`、`GET /tasks/:id` 和 `GET /tasks/:id/download`，管理权限为 `sys:export:manage`。
+- 导出类型 users/audit，params 必须是 JSON 对象字符串；任务 pending/running/succeeded/failed，执行采用条件更新原子抢占，防止重复执行。用户导出沿用当前数据范围，审计导出沿用现有筛选，单批最多 10000 行，超过上限直接失败，不静默截断。完成/失败状态更新必须实际影响一行，状态已变化时不发送误导通知。
+- 结果以 UTF-8 CSV（含 BOM）保存于任务表，下载返回文件内容；失败保留错误，不把失败或未完成伪装成可下载结果。完成或失败通知创建人。进程重启后恢复 pending 任务，running 超过 10 分钟重新排队。
 
 ### 文件与引用
 

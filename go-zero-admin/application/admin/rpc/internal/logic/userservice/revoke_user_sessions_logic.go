@@ -43,5 +43,10 @@ func (l *RevokeUserSessionsLogic) RevokeUserSessions(in *adminpb.UserSecurityAct
 		Method: "POST", Path: "/v1/sys/user/:id/security/revoke-sessions", IP: in.GetActor().GetIp(), UserAgent: in.GetActor().GetUserAgent(),
 		Detail: "管理员强制退出全部设备", Result: 1,
 	})
+	if l.svcCtx.NotificationModel != nil {
+		if _, err := l.svcCtx.NotificationModel.Create(l.ctx, &adminpb.Actor{}, &model.NotificationRow{Title: "账号已被强制下线", Content: "管理员已退出你的全部设备，请重新登录。", Level: "warning", Link: "/sys/profile", AudienceType: "USER", AudienceId: in.UserId}); err != nil {
+			l.Errorf("create force logout notification failed: %v", err)
+		}
+	}
 	return &adminpb.NoDataResponse{}, nil
 }

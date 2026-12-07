@@ -90,5 +90,11 @@ func (l *ImportUsersLogic) ImportUsers(req *types.ImportUsersReq) (*types.Import
 	}
 
 	sort.Slice(response.Rows, func(i, j int) bool { return response.Rows[i].Row < response.Rows[j].Row })
+	if req.Confirm && l.svcCtx.NotificationRpc != nil {
+		content := fmt.Sprintf("用户导入已完成，成功 %d 条，失败 %d 条。", response.Created, len(response.Rows)-int(response.Created))
+		if _, err := l.svcCtx.NotificationRpc.CreateNotification(l.ctx, &adminpb.CreateNotificationRequest{Actor: actor, Title: "用户导入完成", Content: content, Level: "info", Link: "/sys/users", AudienceType: "USER", AudienceId: actor.UserId}); err != nil {
+			l.Errorf("create import notification failed: %v", err)
+		}
+	}
 	return response, nil
 }

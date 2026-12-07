@@ -8,14 +8,17 @@ import (
 
 	"go-zero-admin/application/admin/rpc/adminpb"
 	"go-zero-admin/application/admin/rpc/internal/config"
+	exportservicelogic "go-zero-admin/application/admin/rpc/internal/logic/exportservice"
 	apiserviceServer "go-zero-admin/application/admin/rpc/internal/server/apiservice"
 	auditserviceServer "go-zero-admin/application/admin/rpc/internal/server/auditservice"
 	authserviceServer "go-zero-admin/application/admin/rpc/internal/server/authservice"
 	casbinserviceServer "go-zero-admin/application/admin/rpc/internal/server/casbinservice"
 	deptserviceServer "go-zero-admin/application/admin/rpc/internal/server/deptservice"
 	dictserviceServer "go-zero-admin/application/admin/rpc/internal/server/dictservice"
+	exportserviceServer "go-zero-admin/application/admin/rpc/internal/server/exportservice"
 	healthserviceServer "go-zero-admin/application/admin/rpc/internal/server/healthservice"
 	menuserviceServer "go-zero-admin/application/admin/rpc/internal/server/menuservice"
+	notificationserviceServer "go-zero-admin/application/admin/rpc/internal/server/notificationservice"
 	profileserviceServer "go-zero-admin/application/admin/rpc/internal/server/profileservice"
 	roleserviceServer "go-zero-admin/application/admin/rpc/internal/server/roleservice"
 	userserviceServer "go-zero-admin/application/admin/rpc/internal/server/userservice"
@@ -50,6 +53,7 @@ func main() {
 		}
 	}
 	ctx := svc.NewServiceContext(c)
+	exportservicelogic.ResumePending(ctx)
 	workerCtx, cancelWorker := context.WithCancel(context.Background())
 	defer cancelWorker()
 	if err := ctx.StartAuditRetentionWorker(workerCtx); err != nil {
@@ -67,6 +71,8 @@ func main() {
 		adminpb.RegisterDictServiceServer(grpcServer, dictserviceServer.NewDictServiceServer(ctx))
 		adminpb.RegisterApiServiceServer(grpcServer, apiserviceServer.NewApiServiceServer(ctx))
 		adminpb.RegisterAuditServiceServer(grpcServer, auditserviceServer.NewAuditServiceServer(ctx))
+		adminpb.RegisterNotificationServiceServer(grpcServer, notificationserviceServer.NewNotificationServiceServer(ctx))
+		adminpb.RegisterExportServiceServer(grpcServer, exportserviceServer.NewExportServiceServer(ctx))
 		adminpb.RegisterCasbinServiceServer(grpcServer, casbinserviceServer.NewCasbinServiceServer(ctx))
 
 		if c.Mode == service.DevMode || c.Mode == service.TestMode {

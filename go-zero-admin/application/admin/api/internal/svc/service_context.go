@@ -21,8 +21,10 @@ import (
 	casbinserviceclient "go-zero-admin/application/admin/rpc/client/casbinservice"
 	deptserviceclient "go-zero-admin/application/admin/rpc/client/deptservice"
 	dictserviceclient "go-zero-admin/application/admin/rpc/client/dictservice"
+	exportserviceclient "go-zero-admin/application/admin/rpc/client/exportservice"
 	healthserviceclient "go-zero-admin/application/admin/rpc/client/healthservice"
 	menuserviceclient "go-zero-admin/application/admin/rpc/client/menuservice"
+	notificationserviceclient "go-zero-admin/application/admin/rpc/client/notificationservice"
 	profileserviceclient "go-zero-admin/application/admin/rpc/client/profileservice"
 	roleserviceclient "go-zero-admin/application/admin/rpc/client/roleservice"
 	userserviceclient "go-zero-admin/application/admin/rpc/client/userservice"
@@ -43,30 +45,32 @@ import (
 const PolicySyncChannel = "casbin:policy:changed"
 
 type ServiceContext struct {
-	Config      config.Config
-	AdminRpc    zrpc.Client
-	FileRpcConn zrpc.Client
-	Enforcer    *casbinauth.Holder
-	AuthRpc     authserviceclient.AuthService
-	UserRpc     userserviceclient.UserService
-	DeptRpc     deptserviceclient.DeptService
-	RoleRpc     roleserviceclient.RoleService
-	FileRpc     fileserviceclient.FileService
-	CasbinRpc   casbinserviceclient.CasbinService
-	MenuRpc     menuserviceclient.MenuService
-	DictRpc     dictserviceclient.DictService
-	ApiRpc      apiserviceclient.ApiService
-	AuditRpc    auditserviceclient.AuditService
-	ProfileRpc  profileserviceclient.ProfileService
-	Redis       *goredis.Client
-	Sessions    *jwtx.SessionStore
-	HealthRpc   healthserviceclient.HealthService
-	ApiRoutes   []*adminpb.ApiRoute
-	policyState atomic.Pointer[policySnapshotData]
-	TenantRpc   tenantserviceclient.TenantService
-	AppAuthRpc  appauthserviceclient.AppAuthService
-	AppAdminRpc appadminserviceclient.AppAdminService
-	AiRpc       aiserviceclient.AiService
+	Config          config.Config
+	AdminRpc        zrpc.Client
+	FileRpcConn     zrpc.Client
+	Enforcer        *casbinauth.Holder
+	AuthRpc         authserviceclient.AuthService
+	UserRpc         userserviceclient.UserService
+	DeptRpc         deptserviceclient.DeptService
+	RoleRpc         roleserviceclient.RoleService
+	FileRpc         fileserviceclient.FileService
+	CasbinRpc       casbinserviceclient.CasbinService
+	NotificationRpc notificationserviceclient.NotificationService
+	ExportRpc       exportserviceclient.ExportService
+	MenuRpc         menuserviceclient.MenuService
+	DictRpc         dictserviceclient.DictService
+	ApiRpc          apiserviceclient.ApiService
+	AuditRpc        auditserviceclient.AuditService
+	ProfileRpc      profileserviceclient.ProfileService
+	Redis           *goredis.Client
+	Sessions        *jwtx.SessionStore
+	HealthRpc       healthserviceclient.HealthService
+	ApiRoutes       []*adminpb.ApiRoute
+	policyState     atomic.Pointer[policySnapshotData]
+	TenantRpc       tenantserviceclient.TenantService
+	AppAuthRpc      appauthserviceclient.AppAuthService
+	AppAdminRpc     appadminserviceclient.AppAdminService
+	AiRpc           aiserviceclient.AiService
 	// Validator 请求参数校验器：logic 入口调用 StructCtx，校验规则见 .api 类型的 validate 标签
 	Validator *validator.Validate
 }
@@ -106,25 +110,27 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 
 	svcCtx := &ServiceContext{
-		Config:      c,
-		AdminRpc:    adminRpc,
-		FileRpcConn: fileRpcConn,
-		HealthRpc:   healthserviceclient.NewHealthService(adminRpc),
-		Sessions:    jwtx.NewSessionStore(rdb, "admin"),
-		Enforcer:    holder,
-		AuthRpc:     authserviceclient.NewAuthService(adminRpc),
-		UserRpc:     userserviceclient.NewUserService(adminRpc),
-		DeptRpc:     deptserviceclient.NewDeptService(adminRpc),
-		RoleRpc:     roleserviceclient.NewRoleService(adminRpc),
-		FileRpc:     fileserviceclient.NewFileService(fileRpcConn),
-		CasbinRpc:   casbinSvc,
-		MenuRpc:     menuserviceclient.NewMenuService(adminRpc),
-		DictRpc:     dictserviceclient.NewDictService(adminRpc),
-		ApiRpc:      apiserviceclient.NewApiService(adminRpc),
-		AuditRpc:    auditserviceclient.NewAuditService(adminRpc),
-		ProfileRpc:  profileserviceclient.NewProfileService(adminRpc),
-		Redis:       rdb,
-		Validator:   NewValidator(),
+		Config:          c,
+		AdminRpc:        adminRpc,
+		FileRpcConn:     fileRpcConn,
+		HealthRpc:       healthserviceclient.NewHealthService(adminRpc),
+		Sessions:        jwtx.NewSessionStore(rdb, "admin"),
+		Enforcer:        holder,
+		AuthRpc:         authserviceclient.NewAuthService(adminRpc),
+		UserRpc:         userserviceclient.NewUserService(adminRpc),
+		DeptRpc:         deptserviceclient.NewDeptService(adminRpc),
+		RoleRpc:         roleserviceclient.NewRoleService(adminRpc),
+		FileRpc:         fileserviceclient.NewFileService(fileRpcConn),
+		CasbinRpc:       casbinSvc,
+		NotificationRpc: notificationserviceclient.NewNotificationService(adminRpc),
+		ExportRpc:       exportserviceclient.NewExportService(adminRpc),
+		MenuRpc:         menuserviceclient.NewMenuService(adminRpc),
+		DictRpc:         dictserviceclient.NewDictService(adminRpc),
+		ApiRpc:          apiserviceclient.NewApiService(adminRpc),
+		AuditRpc:        auditserviceclient.NewAuditService(adminRpc),
+		ProfileRpc:      profileserviceclient.NewProfileService(adminRpc),
+		Redis:           rdb,
+		Validator:       NewValidator(),
 	}
 	svcCtx.policyState.Store(&policySnapshotData{revision: resp.Revision, generatedAt: resp.GeneratedAt, loadedAt: time.Now().Unix()})
 
