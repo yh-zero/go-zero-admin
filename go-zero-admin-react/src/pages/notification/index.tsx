@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { App, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tabs, Tag } from 'antd';
 import { BellOutlined, CheckOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import ExportPage from '../export';
 import { createNotification, fetchMyNotifications, fetchNotifications, offlineNotification, readNotification } from '../../api/notification';
 import type { CreateNotificationReq, NotificationInfo } from '../../api/types';
 import { Auth } from '../../components/Auth';
@@ -14,6 +15,8 @@ const levelColor: Record<string, string> = { info: 'blue', success: 'success', w
 
 export default function NotificationPage() {
   const client = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') ?? 'my';
   const navigate = useNavigate();
   const { message } = App.useApp();
   const canManage = useAuthStore(state => state.permissionsReady && state.permCodes.includes('sys:notification:manage'));
@@ -50,12 +53,13 @@ export default function NotificationPage() {
       <Button icon={<ReloadOutlined />} aria-label="刷新通知" onClick={() => { void myQuery.refetch(); if (canManage) void adminQuery.refetch(); }} />
       <Auth code="sys:notification:manage"><Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>发布通知</Button></Auth>
     </Space>}>
-      <Tabs items={[
+      <Tabs activeKey={activeTab} onChange={key => setSearchParams(key === 'my' ? {} : { tab: key })} items={[
         { key: 'my', label: `我的通知（${myQuery.data?.unread_count ?? 0} 条未读）`, children: <>
           <Space style={{ marginBottom: 16 }}><span>仅看未读</span><Switch checked={unreadOnly} onChange={value => { setUnreadOnly(value); setPage(1); }} /><Button onClick={() => readMutation.mutate({ all: true })} disabled={!myQuery.data?.unread_count}>全部已读</Button></Space>
           <QueryState isPending={myQuery.isPending} error={myQuery.error} onRetry={() => myQuery.refetch()} />
           <Table rowKey="id" dataSource={myQuery.data?.list ?? []} columns={columns} loading={myQuery.isFetching} pagination={{ current: page, pageSize: 20, total: myQuery.data?.total ?? 0, onChange: setPage }} />
         </> },
+        { key: 'exports', label: '导出任务', children: <ExportPage /> },
         ...(canManage ? [{ key: 'manage', label: '通知管理', children: <>
           <QueryState isPending={adminQuery.isPending} error={adminQuery.error} onRetry={() => adminQuery.refetch()} />
           <Table rowKey="id" dataSource={adminQuery.data?.list ?? []} columns={adminColumns} loading={adminQuery.isFetching} pagination={{ current: adminPage, pageSize: 20, total: adminQuery.data?.total ?? 0, onChange: setAdminPage }} />
@@ -67,7 +71,7 @@ export default function NotificationPage() {
         <Form.Item name="title" label="标题" rules={[{ required: true, max: 128 }]}><Input /></Form.Item>
         <Form.Item name="content" label="内容" rules={[{ required: true, max: 2000 }]}><Input.TextArea rows={4} maxLength={2000} showCount /></Form.Item>
         <Form.Item name="level" label="级别"><Select options={['info','success','warning','error'].map(value => ({ value, label: value }))} /></Form.Item>
-        <Form.Item name="link" label="跳转链接" rules={[{ max: 255 }]}><Input placeholder="例如 /sys/exports" /></Form.Item>
+        <Form.Item name="link" label="跳转链接" rules={[{ max: 255 }]}><Input placeholder="例如 /sys/notifications?tab=exports" /></Form.Item>
         <Form.Item name="audience_type" label="受众类型"><Select options={['ALL','USER','DEPT','ROLE'].map(value => ({ value, label: value }))} /></Form.Item>
         <Form.Item noStyle shouldUpdate>{() => form.getFieldValue('audience_type') !== 'ALL' && <Form.Item name="audience_id" label="受众 ID" rules={[{ required: true }]}><InputNumber min={1} precision={0} style={{ width: '100%' }} /></Form.Item>}</Form.Item>
       </Form>

@@ -56,7 +56,7 @@ func (l *CreateExportTaskLogic) notifyExportResult(ctx context.Context, task *mo
 	if !success {
 		level, title, content = "error", "导出失败", fmt.Sprintf("%s 导出任务 #%d 失败：%s", exportTypeName(task.Type), task.Id, message)
 	}
-	if _, err := l.svcCtx.NotificationModel.Create(ctx, &adminpb.Actor{}, &model.NotificationRow{Title: title, Content: content, Level: level, Link: "/sys/exports", AudienceType: "USER", AudienceId: task.CreatedBy}); err != nil {
+	if _, err := l.svcCtx.NotificationModel.Create(ctx, &adminpb.Actor{}, &model.NotificationRow{Title: title, Content: content, Level: level, Link: "/sys/notifications?tab=exports", AudienceType: "USER", AudienceId: task.CreatedBy}); err != nil {
 		l.Errorf("export notification failed: %v", err)
 	}
 }

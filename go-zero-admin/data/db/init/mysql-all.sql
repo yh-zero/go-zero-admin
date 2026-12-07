@@ -398,7 +398,7 @@ CREATE TABLE `schema_migrations` (
   `version` bigint NOT NULL PRIMARY KEY,
   `dirty` boolean NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (5,0);
+INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (6,0);
 
 -- sys_audit_log
 DROP TABLE IF EXISTS `sys_audit_log`;
@@ -1217,9 +1217,8 @@ CREATE TABLE IF NOT EXISTS `sys_export_task` (
 INSERT IGNORE INTO `sys_menu` (`id`,`parent_id`,`title`,`name`,`type`,`path`,`component`,`perm_code`,`icon`,`sort`,`visible`,`status`) VALUES
 (9001470,9001300,'通知中心','notification_center',2,'/sys/notifications','notification_center','','bell',29,1,1),
 (9001471,9001470,'管理通知','notification_manage',3,'','','sys:notification:manage','',0,0,1),
-(9001472,9001300,'导出中心','export_center',2,'/sys/exports','export_center','','download',30,1,1),
-(9001473,9001472,'管理导出任务','export_manage',3,'','','sys:export:manage','',0,0,1);
-INSERT IGNORE INTO `sys_role_menu` (`role_id`,`menu_id`) VALUES (1,9001470),(1,9001471),(1,9001472),(1,9001473);
+(9001473,9001470,'导出任务','export_manage',3,'','','sys:export:manage','',2,0,1);
+INSERT IGNORE INTO `sys_role_menu` (`role_id`,`menu_id`) VALUES (1,9001470),(1,9001471),(1,9001473);
 
 INSERT IGNORE INTO `sys_api` (`id`,`group_name`,`method`,`path`,`title`) VALUES
 (148,'sys/notification','GET','/v1/sys/notification/my','本人通知列表'),

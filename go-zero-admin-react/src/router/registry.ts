@@ -21,7 +21,6 @@ export const pages = {
   ai_kb: lazy(() => import('../pages/ai/AIKnowledge')),
   ai_knowledge_workspace: lazy(() => import('../pages/ai/KnowledgeWorkspacePage')),
   notification_center: lazy(() => import('../pages/notification')),
-  export_center: lazy(() => import('../pages/export')),
 };
 export const pageLinks = [
   { name: 'dashboard', path: '/dashboard', title: '工作台', icon: 'dashboard' },
@@ -47,5 +46,4 @@ export const pageLinks = [
   { name: 'app_membership', path: '/app/memberships', title: '会员管理', icon: 'membership' },
   { name: 'app_feedback', path: '/app/feedback', title: '意见反馈', icon: 'message' },
   { name: 'notification_center', path: '/sys/notifications', title: '通知中心', icon: 'bell' },
-  { name: 'export_center', path: '/sys/exports', title: '导出中心', icon: 'download' },
 ] as const;

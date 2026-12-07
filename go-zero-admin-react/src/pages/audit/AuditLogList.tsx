@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { App, AutoComplete, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Modal, Select, Space, Table, Tag } from 'antd';
 import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import dayjs, { type Dayjs } from 'dayjs';
-import { exportAuditLogs, fetchAuditLogs } from '../../api/audit';
+import type { Dayjs } from 'dayjs';
+import { fetchAuditLogs } from '../../api/audit';
+import { createExportTask } from '../../api/export';
 import type { AuditLogInfo, GetAuditLogListReq } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
 import { AdvancedFilterToggle } from '../../components/AdvancedFilterToggle';
@@ -34,12 +35,8 @@ export default function AuditLogList() {
   const download = async () => {
     setExporting(true);
     try {
-      const blob = await exportAuditLogs(params);
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url; anchor.download = 'audit-logs-' + dayjs().format('YYYYMMDD-HHmmss') + '.csv';
-      document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
-      void message.success('审计日志已导出');
+      await createExportTask({ type: 'audit', params: JSON.stringify(params) });
+      void message.success('导出任务已创建，可在通知中心查看');
     } finally { setExporting(false); }
   };
   return <div className="page-stack">
@@ -63,7 +60,7 @@ export default function AuditLogList() {
         <Button aria-label="刷新审计日志" icon={<ReloadOutlined />} onClick={() => void query.refetch()} />
         <AdvancedFilterToggle open={showAdvanced} activeCount={advancedCount} onChange={setShowAdvanced} /></Space></Form.Item>
     </Form></Card>
-    <Card className="data-card" title="操作记录" extra={<Button icon={<DownloadOutlined />} loading={exporting} onClick={() => void download()}>导出 CSV</Button>}><QueryState isPending={query.isPending} error={query.error} onRetry={() => query.refetch()} />
+    <Card className="data-card" title="操作记录" extra={<Button data-testid="audit-export-button" icon={<DownloadOutlined />} loading={exporting} onClick={() => void download()}>导出 CSV</Button>}><QueryState isPending={query.isPending} error={query.error} onRetry={() => query.refetch()} />
       <Table<AuditLogInfo> rowKey="id" dataSource={query.data?.list ?? []} loading={query.isFetching} scroll={{ x: 1000 }} pagination={pagination} columns={[
         { title: '操作人', dataIndex: 'username', render: (value: string) => <span className="table-primary">{value || '—'}</span> },
         { title: '模块', dataIndex: 'module' }, { title: '动作', dataIndex: 'action' },

@@ -106,7 +106,7 @@
 
 ### 异步导入导出中心
 
-- 用户导入仍使用 `POST /v1/sys/user/import` 的预检与确认流程。导出中心提供 `POST /v1/sys/export/tasks`、`GET /tasks`、`GET /tasks/:id` 和 `GET /tasks/:id/download`，管理权限为 `sys:export:manage`。
+- 用户导入仍使用 `POST /v1/sys/user/import` 的预检与确认流程。用户管理和审计日志列表按当前筛选条件直接创建导出任务；导出接口提供 `POST /v1/sys/export/tasks`、`GET /tasks`、`GET /tasks/:id` 和 `GET /tasks/:id/download`，管理权限为 `sys:export:manage`。不再提供独立导出中心菜单，任务查看和下载位于通知中心的“导出任务”页签。
 - 导出类型 users/audit，params 必须是 JSON 对象字符串；任务 pending/running/succeeded/failed，执行采用条件更新原子抢占，防止重复执行。用户导出沿用当前数据范围，审计导出沿用现有筛选，单批最多 10000 行，超过上限直接失败，不静默截断。完成/失败状态更新必须实际影响一行，状态已变化时不发送误导通知。
 - 结果以 UTF-8 CSV（含 BOM）保存于任务表，下载返回文件内容；失败保留错误，不把失败或未完成伪装成可下载结果。完成或失败通知创建人。进程重启后恢复 pending 任务，running 超过 10 分钟重新排队。
 

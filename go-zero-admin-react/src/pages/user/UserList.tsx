@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { App, Button, Card, Form, Input, Popconfirm, Select, Space, Table } from 'antd';
-import { PlusOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
+import { DownloadOutlined, PlusOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteUser, fetchUsers } from '../../api/user';
 import { fetchDeptTree } from '../../api/dept';
+import { createExportTask } from '../../api/export';
 import type { GetUserListReq, UserInfo } from '../../api/types';
 import { Auth } from '../../components/Auth';
 import { QueryState } from '../../components/QueryState';
@@ -29,6 +30,7 @@ export default function UserList() {
   const [resetTarget, setResetTarget] = useState<UserInfo | null>(null);
   const departmentVersion = useAuthStore(state => state.departmentVersion);
   const [importContext, setImportContext] = useState<number | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [permissionsTarget, setPermissionsTarget] = useState<{ user: UserInfo; context: number } | null>(null);
   const client = useQueryClient();
   const users = usePagedQuery({ params, setParams, queryKey: [queryKeys.users, params], queryFn: () => fetchUsers(params) });
@@ -39,6 +41,13 @@ export default function UserList() {
     onSuccess: async () => { await invalidateUserData(client); message.success('用户已删除'); },
   });
   const submitFilters = (values: GetUserListReq) => setParams({ ...values, page: 1, page_size: params.page_size });
+  const exportUsers = async () => {
+    setExporting(true);
+    try {
+      await createExportTask({ type: 'users', params: JSON.stringify({ username: params.username, nickname: params.nickname, dept_id: params.dept_id, status: params.status }) });
+      void message.success('导出任务已创建，可在通知中心查看');
+    } finally { setExporting(false); }
+  };
 
   return <div className="page-stack">
     <Card className="filter-card"><Form name="user-filter" className="filter-form" form={filterForm} layout="inline" onFinish={submitFilters}>
@@ -56,6 +65,7 @@ export default function UserList() {
         <Auth code="sys:user:import"><Button icon={<UploadOutlined />} onClick={() => setImportContext(departmentVersion)}>
           批量导入
         </Button></Auth>
+        <Auth code="sys:export:manage"><Button data-testid="user-export-button" icon={<DownloadOutlined />} loading={exporting} onClick={() => void exportUsers()}>导出</Button></Auth>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor({})}>新增用户</Button>
       </Space>
     </Auth>}>
