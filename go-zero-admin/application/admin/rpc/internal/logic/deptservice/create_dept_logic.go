@@ -32,10 +32,12 @@ func (l *CreateDeptLogic) CreateDept(in *adminpb.CreateDeptRequest) (*adminpb.No
 		ParentId: in.ParentId, Name: in.Name, Leader: in.Leader, LeaderUserId: in.LeaderUserId,
 		Phone: in.Phone, Email: in.Email, Sort: in.Sort, Status: status,
 	}, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
+	if model.MutationCommitted(err) {
+		l.svcCtx.PublishPolicyChanged(l.ctx)
+	}
 	if err != nil {
 		return nil, deptMutationError(err)
 	}
-	l.svcCtx.PublishPolicyChanged(l.ctx)
 	return &adminpb.NoDataResponse{}, nil
 }
 func deptMutationError(err error) error {

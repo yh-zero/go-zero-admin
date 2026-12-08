@@ -24,8 +24,11 @@ type (
 	NoDataResponse         = adminpb.NoDataResponse
 	PageRequest            = adminpb.PageRequest
 	PageResponse           = adminpb.PageResponse
+	RoleImpactDepartment   = adminpb.RoleImpactDepartment
 	RoleInfo               = adminpb.RoleInfo
+	RoleMenuImpact         = adminpb.RoleMenuImpact
 	RoleMenuSnapshot       = adminpb.RoleMenuSnapshot
+	RoleScopeValues        = adminpb.RoleScopeValues
 	UpdateRoleMenusRequest = adminpb.UpdateRoleMenusRequest
 	UpdateRoleRequest      = adminpb.UpdateRoleRequest
 

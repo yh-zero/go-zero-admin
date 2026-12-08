@@ -7,11 +7,14 @@
 
 SET NAMES utf8mb4;
 START TRANSACTION;
+-- 与运行服务使用同一锁顺序，先固定策略版本，再读取业务表。
+SET @demo_revision = NULL, @demo_policy_rows = 0;
+SELECT revision INTO @demo_revision FROM sys_policy_state WHERE id=1 FOR UPDATE;
 CREATE TEMPORARY TABLE demo_fixture_checks (check_name VARCHAR(64) PRIMARY KEY);
 INSERT INTO demo_fixture_checks VALUES ('required_base_records');
 -- 重复主键是有意的保护：mysql 不带 --force，任一检查失败即退出并回滚整个事务。
 INSERT INTO demo_fixture_checks SELECT 'required_base_records' WHERE
-  NOT EXISTS (SELECT 1 FROM sys_user WHERE id=1 AND username='admin' AND CHAR_LENGTH(password_hash)>0)
+  @demo_revision IS NULL OR NOT EXISTS (SELECT 1 FROM sys_user WHERE id=1 AND username='admin' AND CHAR_LENGTH(password_hash)>0)
   OR NOT EXISTS (SELECT 1 FROM sys_role WHERE id=1 AND code='super_admin')
   OR NOT EXISTS (SELECT 1 FROM sys_dept WHERE id=1);
 
@@ -391,31 +394,37 @@ INSERT INTO sys_dept
 SELECT expected.* FROM demo_fixture_sys_dept expected
 LEFT JOIN sys_dept actual ON actual.id=expected.id
 WHERE actual.id IS NULL;
+SET @demo_policy_rows = @demo_policy_rows + ROW_COUNT();
 
 INSERT INTO sys_user
 SELECT expected.* FROM demo_fixture_sys_user expected
 LEFT JOIN sys_user actual ON actual.id=expected.id
 WHERE actual.id IS NULL;
+SET @demo_policy_rows = @demo_policy_rows + ROW_COUNT();
 
 INSERT INTO sys_role
 SELECT expected.* FROM demo_fixture_sys_role expected
 LEFT JOIN sys_role actual ON actual.id=expected.id
 WHERE actual.id IS NULL;
+SET @demo_policy_rows = @demo_policy_rows + ROW_COUNT();
 
 INSERT INTO sys_menu
 SELECT expected.* FROM demo_fixture_sys_menu expected
 LEFT JOIN sys_menu actual ON actual.id=expected.id
 WHERE actual.id IS NULL;
+SET @demo_policy_rows = @demo_policy_rows + ROW_COUNT();
 
 INSERT INTO sys_role_menu
 SELECT expected.* FROM demo_fixture_sys_role_menu expected
 LEFT JOIN sys_role_menu actual ON actual.id=expected.id
 WHERE actual.id IS NULL;
+SET @demo_policy_rows = @demo_policy_rows + ROW_COUNT();
 
 INSERT INTO sys_api
 SELECT expected.* FROM demo_fixture_sys_api expected
 LEFT JOIN sys_api actual ON actual.id=expected.id
 WHERE actual.id IS NULL;
+SET @demo_policy_rows = @demo_policy_rows + ROW_COUNT();
 
 INSERT INTO sys_dict
 SELECT expected.* FROM demo_fixture_sys_dict expected
@@ -426,6 +435,8 @@ INSERT INTO casbin_rule
 SELECT expected.* FROM demo_fixture_casbin_rule expected
 LEFT JOIN casbin_rule actual ON actual.id=expected.id
 WHERE actual.id IS NULL;
+SET @demo_policy_rows = @demo_policy_rows + ROW_COUNT();
+UPDATE sys_policy_state SET revision=revision+1 WHERE id=1 AND @demo_policy_rows>0;
 
 INSERT INTO sys_audit_log
 SELECT expected.* FROM demo_fixture_sys_audit_log expected

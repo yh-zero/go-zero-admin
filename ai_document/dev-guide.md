@@ -18,12 +18,14 @@
 
 ### 数据库版本化迁移
 
-- 新库初始化预置 `schema_migrations(version=7,dirty=false)`，无需额外命令。已有库先备份，再使用 `data/db/migrations/` 和一次性 Docker `migrate` 服务升级；000003 为账号安全，000004 补齐权限映射，000005 增加通知中心与异步导出，000006 合并导出任务入口，000007 删除独立权限诊断入口，后续从 000008 开始。
+- 新库初始化预置 `schema_migrations(version=9,dirty=false)`。已有库先备份，再使用 `data/db/migrations/` 和一次性 Docker `migrate` 服务升级。000008 增加角色编码保留名称约束，先按[迁移说明](../go-zero-admin/data/db/migrations/README.md#升级-000008-前检查角色编码)核对存量。000009 增加用户操作数据范围，已有角色默认沿用原有授权。
 - `status` 输出 `current_version` 和 `dirty`。已有 version=2 可执行 `up`；**没有版本表的旧库不要直接执行 `up`**，必须先核对基线结构，避免错误迁移留下 dirty。失败时先修复原因，不用 `force` 掩盖结构差异。
+- 已有租户按[租户数据库升级步骤](../go-zero-admin/data/db/migrations/README.md#升级已有租户库)单独备份并迁移。平台及租户的 `/ready` 要求版本记录唯一、等于当前镜像要求且 `dirty=false`。
 
 ```powershell
 # 在后端目录执行；详细参数见 data/db/migrations/README.md
 docker compose --profile migrate run --rm migrate status
+docker compose --profile migrate run --rm migrate preflight
 docker compose --profile migrate run --rm migrate up
 ```
 
@@ -51,6 +53,8 @@ services:
 ### 基础后台演示
 
 从仓库根目录运行 `docker compose up -d --build --wait`。首次启动会在空卷中导入初始化 SQL，包括 Web、API、admin-rpc、file-rpc、MySQL、Redis 和 RustFS。
+
+保留已有演示卷升级时，先停止演示应用并备份，在仓库根目录运行 `docker compose --profile migrate build migrate`，然后依次执行[数据库版本化迁移](#数据库版本化迁移)中的 `status`、`preflight` 和 `up`。这些命令在根目录使用快速开始项目的 MySQL。确认版本后重新构建并启动演示。
 
 打开 <http://127.0.0.1:18080/ready>，确认 `code=200` 且 `result.ready=true`，再按[快速开始](../README.md#快速开始)登录。端口冲突时设置 `GOZERO_DEMO_PORT` 或 `GOZERO_DEMO_STORAGE_PORT` 后重新启动。`docker compose stop` 保留数据卷。
 

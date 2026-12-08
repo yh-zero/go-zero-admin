@@ -7,7 +7,10 @@ async page => {
     component: name, type: 2, parent_id: 0, visible: true, status: 1, sort: id });
   const menus = [menu(1, '角色管理', 'role'), menu(2, '文件管理', 'file'), menu(3, '审计日志', 'audit'),
     { ...menu(4, 'APP用户', 'app_user'), path: '/app/users' }];
-  const role = { id: 19, name: '授权回归角色', code: 'role-test', status: 1, menu_ids: [], data_scope: 'SELF' };
+  const role = { id: 19, name: '授权回归角色', code: 'role-test', status: 1, menu_ids: [], data_scope: 'SELF',
+    description: '旧说明', sort: 0, read_data_scope: 'ALL', write_data_scope: 'DEPT', export_data_scope: 'INHERIT' };
+  const impact = { bound_user_count: 3, departments: [{ id: 2, name: '财务部', user_count: 2 }],
+    hidden_department_count: 1, has_global_binding: false, has_unassigned_binding: false, snapshot: 'a'.repeat(64) };
   const appUser = { id: 24, account: 'review@example.test', identity_kind: 'email', nickname: '审核样本',
     status: 'pending', review_reason: '', remark: '', avatar_url: '', created_at: 1 };
   const records = [
@@ -17,7 +20,7 @@ async page => {
   ];
   const file = { id: 43, original_name: '清理回归样本.txt', size: 12, mime: 'text/plain',
     visibility: 'private', ref_count: 0, uploader_id: 9, created_at: 1, cleanup_pending: false };
-  const writes = [], queries = [], fileQueries = [], reviews = [], unexpected = [];
+  const writes = [], roleEdits = [], queries = [], fileQueries = [], reviews = [], unexpected = [];
   let detailReadFails = false, deleteAttempts = 0;
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -33,11 +36,14 @@ async page => {
       if (url.origin === origin && request.method() === 'GET') {
         switch (path) {
           case '/v1/sys/dept/my': return send({ list: [] });
+          case '/v1/sys/notification/my': return send({ list: [], total: 0, unread_count: 0 });
+          case '/v1/sys/auth/security-events': return send({ list: [], total: 0, abnormal_count: 0 });
           case '/v1/sys/menu/my': return send({ list: menus });
-          case '/v1/sys/menu/my/perm-codes': return send({ codes: ['sys:role:menus', 'sys:file:delete', 'sys:app:user:review'] });
+          case '/v1/sys/menu/my/perm-codes': return send({ codes: ['sys:role:menus', 'sys:role:edit', 'sys:file:delete', 'sys:app:user:review'] });
           case '/v1/sys/profile/': return send({ user: { id: 9, username: 'fixture' } });
           case '/v1/sys/role/list': return send({ list: [role], total: 1 });
-          case '/v1/sys/role/19': return detailReadFails ? send({}, 503, '暂时无法读取角色') : send({ role });
+          case '/v1/sys/role/19': return detailReadFails ? send({}, 503, '暂时无法读取角色')
+            : send(url.searchParams.get('include_menu_impact') === 'true' ? { role, menu_impact: impact } : { role });
           case '/v1/sys/menu/tree': return send({ list: menus });
           case '/v1/sys/app/users': {
             const filter = url.searchParams.get('status');
@@ -63,8 +69,18 @@ async page => {
       if (url.origin === origin && path === '/v1/sys/role/19/menus' && request.method() === 'POST') {
         const body = request.postDataJSON();
         writes.push(body);
-        if (!equal(body.expected_menu_ids, role.menu_ids)) return send({}, 409, '授权已变化');
+        if (!equal(body.expected_menu_ids, role.menu_ids) || body.expected_impact_snapshot !== impact.snapshot) return send({}, 409, '授权已变化');
         role.menu_ids = body.menu_ids;
+        return send({});
+      }
+      if (url.origin === origin && path === '/v1/sys/role/19' && request.method() === 'PUT') {
+        const body = request.postDataJSON();
+        roleEdits.push(body);
+        const { expected_scope_values, ...changes } = body;
+        if (Object.entries(expected_scope_values ?? {}).some(([field, value]) => role[field] !== value)) {
+          return send({}, 409, '角色的数据范围已变更');
+        }
+        Object.assign(role, changes);
         return send({});
       }
       if (url.origin === origin && path === '/v1/sys/file/43' && request.method() === 'DELETE') {
@@ -86,6 +102,11 @@ async page => {
       return route.abort();
     });
     await checkRoleConflict();
+    await checkRoleEdits();
+    if (new URL(page.url()).searchParams.get('check') === 'role-authorization') {
+      check(!unexpected.length, '角色验收出现意外请求：' + unexpected.join(', '));
+      return 'PASS：角色资料独立保存、范围旧值冲突与重读、首次展示的授权基线、绑定影响与菜单冲突';
+    }
     const tab = await context.newPage();
     await checkAuditFilters(tab);
     await checkFileCleanup(tab);
@@ -107,6 +128,9 @@ async page => {
     const box = (dialog, title) => dialog.getByRole('checkbox', { name: new RegExp('入口：' + title) });
     const save = dialog => dialog.getByRole('button', { name: '保存授权' });
     await box(first, '文件管理').check();
+    await first.getByText('绑定用户 3 人', { exact: true }).waitFor();
+    await first.getByText('其他 1 个部门', { exact: true }).waitFor();
+    await first.getByLabel('新增授权').getByText('文件管理', { exact: true }).waitFor();
     await box(last, '审计日志').check();
     const firstSave = firstTab.waitForResponse(response => new URL(response.url()).pathname === '/v1/sys/role/19/menus');
     await save(first).click();
@@ -133,9 +157,77 @@ async page => {
     const clear = await open(lastTab);
     await box(clear, '文件管理').uncheck();
     await box(clear, '审计日志').uncheck();
+    await clear.getByLabel('撤销授权').getByText('审计日志', { exact: true }).waitFor();
     await save(clear).click();
     await clear.waitFor({ state: 'hidden' });
     check(writes.length === 4 && equal(role.menu_ids, []) && equal(writes[3].expected_menu_ids, [2, 3]), '允许从最新集合显式清空授权');
+    const staleImpact = await open(lastTab);
+    await box(staleImpact, '文件管理').check();
+    impact.snapshot = 'b'.repeat(64);
+    impact.hidden_department_count = 2;
+    await save(staleImpact).click();
+    await staleImpact.getByRole('button', { name: '加载最新授权' }).click();
+    await staleImpact.getByText('其他 2 个部门', { exact: true }).waitFor();
+    check(equal(role.menu_ids, []) && !(await box(staleImpact, '文件管理').isChecked()), '绑定变化应拒绝旧预览，重读后清空旧草稿');
+
+    const untouchedTab = await context.newPage();
+    await untouchedTab.goto(origin + '/sys/role');
+    const untouched = await open(untouchedTab);
+    role.menu_ids = [3];
+    await untouchedTab.clock.setFixedTime(new Date(Date.now() + 60000));
+    await untouchedTab.evaluate(() => window.dispatchEvent(new Event('offline')));
+    const refreshed = untouchedTab.waitForResponse(response => new URL(response.url()).searchParams.get('include_menu_impact') === 'true');
+    await untouchedTab.evaluate(() => window.dispatchEvent(new Event('online')));
+    await refreshed;
+    await untouched.getByText('角色授权已被其他管理员修改').waitFor();
+    check(await save(untouched).isDisabled(), '首次勾选前刷新也必须保留打开时的基线');
+    await untouched.getByRole('button', { name: '加载最新授权' }).click();
+    check(await box(untouched, '审计日志').isChecked(), '只有显式重读才能采用新菜单');
+    await untouchedTab.close();
+  }
+
+  async function checkRoleEdits() {
+    const [scopeTab, notesTab] = await Promise.all([context.newPage(), context.newPage()]);
+    await Promise.all([scopeTab, notesTab].map(tab => tab.goto(origin + '/sys/role')));
+    const open = async tab => {
+      await tab.getByRole('button', { name: /^编\s*辑$/ }).click();
+      const dialog = tab.getByRole('dialog', { name: '编辑角色' });
+      await dialog.getByRole('textbox', { name: '角色名称' }).waitFor();
+      return dialog;
+    };
+    const chooseWriteScope = async (tab, dialog, label) => {
+      await dialog.getByRole('combobox', { name: '用户写入范围' }).click();
+      await tab.locator('.ant-select-item-option').filter({ hasText: label }).click();
+    };
+    const save = dialog => dialog.getByRole('button', { name: /^保\s*存$/ });
+    const [scope, notes] = await Promise.all([open(scopeTab), open(notesTab)]);
+    await notes.getByRole('textbox', { name: '说明' }).fill('并行编辑说明');
+    await chooseWriteScope(scopeTab, scope, '仅本人');
+    await save(scope).click();
+    await scope.waitFor({ state: 'hidden' });
+    check(equal(roleEdits[0], { write_data_scope: 'SELF', expected_scope_values: { write_data_scope: 'DEPT' } }), '范围提交应仅包含更改值及同字段原值');
+    await save(notes).click();
+    await notes.waitFor({ state: 'hidden' });
+    check(equal(roleEdits[1], { description: '并行编辑说明' }) && role.write_data_scope === 'SELF', '编辑说明应保留另一位管理员新收紧的范围');
+    const editing = await open(notesTab);
+    await chooseWriteScope(notesTab, editing, '全部数据');
+    role.write_data_scope = 'DEPT';
+    await save(editing).click();
+    const reload = editing.getByRole('button', { name: '重新加载角色' });
+    await reload.waitFor();
+    check(await save(editing).isDisabled() && role.write_data_scope === 'DEPT', '同字段冲突应保留服务端范围并禁止重提');
+    detailReadFails = true;
+    await reload.click();
+    await editing.getByText('暂时无法读取角色', { exact: false }).first().waitFor();
+    check(await save(editing).isDisabled(), '重读失败后应继续拒绝原草稿');
+    detailReadFails = false;
+    await reload.click();
+    await reload.waitFor({ state: 'hidden' });
+    await chooseWriteScope(notesTab, editing, '仅本人');
+    await save(editing).click();
+    await editing.waitFor({ state: 'hidden' });
+    check(roleEdits.at(-1).expected_scope_values.write_data_scope === 'DEPT' && role.write_data_scope === 'SELF', '重读后应使用最新范围重建编辑基线');
+    await Promise.all([scopeTab.close(), notesTab.close()]);
   }
 
   async function checkAuditFilters(tab) {

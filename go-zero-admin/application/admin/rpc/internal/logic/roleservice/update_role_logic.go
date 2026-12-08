@@ -22,14 +22,19 @@ func NewUpdateRoleLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Update
 }
 
 func (l *UpdateRoleLogic) UpdateRole(in *adminpb.UpdateRoleRequest) (*adminpb.NoDataResponse, error) {
-	if err := requireRoleMutationAllowed(l.ctx, l.svcCtx, in.GetActor(), roleMutationInput{RoleID: uint64(in.RoleId), Code: optionalString(in.Code), DataScope: optionalString(in.DataScope), MenuIDs: in.MenuIds}); err != nil {
+	if err := requireRoleMutationAllowed(l.ctx, l.svcCtx, in.GetActor(), roleMutationInput{RoleID: uint64(in.RoleId), Code: optionalString(in.Code), MenuIDs: in.MenuIds}); err != nil {
 		return nil, err
 	}
 	if in.UpdateMenus && in.ExpectedMenus == nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
+	expected := in.GetExpectedScopeValues()
 	err := l.svcCtx.SysRoleModel.UpdatePartial(l.ctx, uint64(in.RoleId), model.RolePatch{
-		Name: in.Name, Code: in.Code, Description: in.Description, DataScope: in.DataScope,
+		ExpectedScopes: model.RoleScopeValues{DataScope: expected.GetDataScope(), ReadDataScope: expected.GetReadDataScope(),
+			WriteDataScope: expected.GetWriteDataScope(), ExportDataScope: expected.GetExportDataScope()},
+		Actor: model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()},
+		Name:  in.Name, Code: in.Code, Description: in.Description, DataScope: in.DataScope,
+		ReadDataScope: in.ReadDataScope, WriteDataScope: in.WriteDataScope, ExportDataScope: in.ExportDataScope,
 		Sort: in.Sort, Status: in.Status, MenuIds: in.MenuIds, UpdateMenus: in.UpdateMenus,
 		ExpectedMenuIds: in.GetExpectedMenus().GetMenuIds(),
 	})

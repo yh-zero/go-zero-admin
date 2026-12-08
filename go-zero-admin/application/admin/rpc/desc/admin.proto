@@ -111,6 +111,7 @@ message UserInfo {
   bool is_super_admin = 19;
   int64 failed_login_count = 20;
   int64 locked_until = 21;
+  string role_bindings_version = 22;
 }
 
 message SecurityEventInfo {
@@ -294,6 +295,9 @@ message UserPermissionRole {
   string code = 1;
   string domain = 2;
   string data_scope = 3;
+  string read_data_scope = 4;
+  string write_data_scope = 5;
+  string export_data_scope = 6;
 }
 message UserPermissionResource {
   string role_code = 1;
@@ -370,6 +374,7 @@ message UpdateUserRequest {
   optional string remark = 11;
   repeated int64 role_ids = 12;
   bool update_roles = 13;
+  string expected_role_bindings_version = 14;
 }
 
 message DeleteUserRequest {
@@ -417,6 +422,9 @@ message RoleInfo {
   int64 updated_at = 9;
   repeated int64 menu_ids = 10;
   int64 user_count = 11;
+  string read_data_scope = 12;
+  string write_data_scope = 13;
+  string export_data_scope = 14;
 }
 
 message GetRoleListRequest {
@@ -434,8 +442,25 @@ message GetRoleListResponse {
 message GetRoleRequest {
   Actor actor = 1;
   int64 role_id = 2;
+  bool include_menu_impact = 3;
 }
-message GetRoleResponse { RoleInfo Role = 1; }
+message RoleImpactDepartment {
+  int64 id = 1;
+  string name = 2;
+  int64 user_count = 3;
+}
+message RoleMenuImpact {
+  int64 bound_user_count = 1;
+  repeated RoleImpactDepartment departments = 2;
+  int64 hidden_department_count = 3;
+  bool has_global_binding = 4;
+  bool has_unassigned_binding = 5;
+  string snapshot = 6;
+}
+message GetRoleResponse {
+  RoleInfo Role = 1;
+  RoleMenuImpact menu_impact = 2;
+}
 
 message CreateRoleRequest {
   Actor actor = 1;
@@ -446,6 +471,16 @@ message CreateRoleRequest {
   int32 sort = 6;
   optional int32 status = 7;
   repeated int64 menu_ids = 8;
+  string read_data_scope = 9;
+  string write_data_scope = 10;
+  string export_data_scope = 11;
+}
+
+message RoleScopeValues {
+  string data_scope = 1;
+  string read_data_scope = 2;
+  string write_data_scope = 3;
+  string export_data_scope = 4;
 }
 
 message UpdateRoleRequest {
@@ -460,6 +495,10 @@ message UpdateRoleRequest {
   repeated int64 menu_ids = 9;
   bool update_menus = 10;
   RoleMenuSnapshot expected_menus = 11;
+  optional string read_data_scope = 12;
+  optional string write_data_scope = 13;
+  optional string export_data_scope = 14;
+  RoleScopeValues expected_scope_values = 15;
 }
 
 message DeleteRoleRequest {
@@ -472,6 +511,7 @@ message UpdateRoleMenusRequest {
   int64 role_id = 2;
   repeated int64 menu_ids = 3;
   RoleMenuSnapshot expected_menus = 4;
+  string expected_impact_snapshot = 5;
 }
 
 // ============================================
@@ -551,6 +591,8 @@ message UpdateMenuRequest {
   optional bool visible = 12;
   optional int32 status = 13;
   repeated int64 api_ids = 14;
+  // repeated 空集合在传输后无存在性，显式清空时须同时设置此标记。
+  bool update_api_ids = 15;
 }
 
 message DeleteMenuRequest {

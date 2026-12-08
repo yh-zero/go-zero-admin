@@ -4,9 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
-	"strings"
 
+	"go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/pkg/casbinauth"
+
+	"github.com/go-sql-driver/mysql"
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
@@ -14,6 +18,7 @@ import (
 var _ SysRoleModel = (*customSysRoleModel)(nil)
 
 var ErrRoleMenuConflict = errors.New("角色授权已变更")
+var ErrRoleMenuAssignmentDenied = errors.New("缺少该角色的分配菜单权限")
 
 const roleMenuIdsQuery = "SELECT rm.menu_id FROM sys_role_menu rm JOIN sys_menu m ON rm.menu_id=m.id WHERE rm.role_id=? AND m.deleted_at IS NULL ORDER BY rm.menu_id"
 
@@ -30,10 +35,11 @@ type (
 		ListMenuIdsByRoleIds(ctx context.Context, roleIds []int64) (map[int64][]int64, error)
 		// CountUsersByRoleCodes 按角色码统计用户数（casbin g 规则）
 		CountUsersByRoleCodes(ctx context.Context, roleCodes []string) (map[string]int64, error)
-		CreateWithMenus(ctx context.Context, role *SysRole, menuIds []int64) error
+		CreateWithMenus(ctx context.Context, role *SysRole, menuIds []int64, actor UserActor) error
 		UpdatePartial(ctx context.Context, roleId uint64, patch RolePatch) error
-		ReplaceMenus(ctx context.Context, roleId uint64, expectedMenuIds, menuIds []int64) error
-		SoftDeleteWithRelations(ctx context.Context, roleId uint64) error
+		MenuImpact(ctx context.Context, roleCode string, viewer RoleImpactViewer) (*adminpb.RoleMenuImpact, error)
+		ReplaceMenus(ctx context.Context, roleId uint64, expectedMenuIds, menuIds []int64, impact *RoleImpactCheck, actor UserActor) error
+		SoftDeleteWithRelations(ctx context.Context, roleId uint64, actor UserActor) error
 	}
 
 	customSysRoleModel struct {
@@ -50,15 +56,18 @@ type RoleListFilter struct {
 
 // RoleRow 角色列表行（时间列 UNIX_TIMESTAMP 转 int64，带 AS 别名）
 type RoleRow struct {
-	Id          int64  `db:"id"`
-	Name        string `db:"name"`
-	Code        string `db:"code"`
-	Description string `db:"description"`
-	DataScope   string `db:"data_scope"`
-	Sort        int32  `db:"sort"`
-	Status      int32  `db:"status"`
-	CreatedAt   int64  `db:"created_at"`
-	UpdatedAt   int64  `db:"updated_at"`
+	Id              int64  `db:"id"`
+	Name            string `db:"name"`
+	Code            string `db:"code"`
+	Description     string `db:"description"`
+	DataScope       string `db:"data_scope"`
+	ReadDataScope   string `db:"read_data_scope"`
+	WriteDataScope  string `db:"write_data_scope"`
+	ExportDataScope string `db:"export_data_scope"`
+	Sort            int32  `db:"sort"`
+	Status          int32  `db:"status"`
+	CreatedAt       int64  `db:"created_at"`
+	UpdatedAt       int64  `db:"updated_at"`
 }
 
 // NewSysRoleModel returns a model for the database table.
@@ -74,6 +83,29 @@ func lockRole(ctx context.Context, s sqlx.Session, roleId uint64) (*SysRole, err
 		return nil, err
 	}
 	return &role, nil
+}
+
+func RoleMenuOperationPath(roleID uint64) string {
+	return fmt.Sprintf("/v1/sys/role/%d/menus", roleID)
+}
+
+// 与角色更新共用事务中的策略版本，避免已撤销的分配权被旧的 RPC 快照接受。
+func checkRoleMenuAssignment(ctx context.Context, s sqlx.Session, roleID uint64, actor UserActor) error {
+	if actor.UserId <= 0 || actor.DeptId < 0 {
+		return ErrRoleMenuAssignmentDenied
+	}
+	domain := fmt.Sprintf("dept:%d", actor.DeptId)
+	policies, err := queryScopePolicies(ctx, s.QueryRowsCtx, actor.UserId, http.MethodPost, []string{domain}, true)
+	if err != nil {
+		return err
+	}
+	route := delegationRoute{Method: http.MethodPost, Path: RoleMenuOperationPath(roleID)}
+	for _, policy := range policies {
+		if policyCoversRoute(policy, route) {
+			return nil
+		}
+	}
+	return ErrRoleMenuAssignmentDenied
 }
 
 func replaceRoleMenus(ctx context.Context, s sqlx.Session, roleId uint64, current, menuIds []int64) error {
@@ -149,20 +181,31 @@ func replaceRoleMenusIfCurrent(ctx context.Context, s sqlx.Session, roleId uint6
 	return replaceRoleMenus(ctx, s, roleId, current, menuIds)
 }
 
-func (m *customSysRoleModel) CreateWithMenus(ctx context.Context, role *SysRole, menuIds []int64) error {
-	if strings.TrimSpace(role.Code) == "" {
-		return ErrInvalidMutation
+func (m *customSysRoleModel) CreateWithMenus(ctx context.Context, role *SysRole, menuIds []int64, actor UserActor) error {
+	if !casbinauth.ValidRoleCode(role.Code) {
+		return fmt.Errorf("%w: 角色编码为空、包含无效空白或使用保留名称", ErrInvalidMutation)
 	}
 	status := int32(role.Status)
 	if _, err := CreateStatus(&status); err != nil {
 		return err
 	}
-	if err := applyRolePatch(role, RolePatch{Name: &role.Name, DataScope: &role.DataScope}); err != nil {
+	for _, field := range []*string{&role.ReadDataScope, &role.WriteDataScope, &role.ExportDataScope} {
+		if *field == "" {
+			*field = "INHERIT"
+		}
+	}
+	if err := applyRolePatch(role, RolePatch{Name: &role.Name, DataScope: &role.DataScope,
+		ReadDataScope: &role.ReadDataScope, WriteDataScope: &role.WriteDataScope, ExportDataScope: &role.ExportDataScope}); err != nil {
 		return err
 	}
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
-		result, err := s.ExecCtx(ctx, "INSERT INTO sys_role (name,code,description,data_scope,sort,status) VALUES (?,?,?,?,?,?)", role.Name, role.Code, role.Description, role.DataScope, role.Sort, role.Status)
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
+		result, err := s.ExecCtx(ctx, "INSERT INTO sys_role (name,code,description,data_scope,read_data_scope,write_data_scope,export_data_scope,sort,status) VALUES (?,?,?,?,?,?,?,?,?)", role.Name, role.Code, role.Description, role.DataScope, role.ReadDataScope, role.WriteDataScope, role.ExportDataScope, role.Sort, role.Status)
 		if err != nil {
+			// 数据库排序规则还会拒绝与保留前缀重音等价的编码。
+			var constraint *mysql.MySQLError
+			if errors.As(err, &constraint) && constraint.Number == 3819 {
+				return fmt.Errorf("%w: 角色字段违反数据库约束", ErrInvalidMutation)
+			}
 			return err
 		}
 		id, err := result.LastInsertId()
@@ -170,8 +213,16 @@ func (m *customSysRoleModel) CreateWithMenus(ctx context.Context, role *SysRole,
 			return err
 		}
 		role.Id = uint64(id)
-		return replaceRoleMenus(ctx, s, role.Id, nil, menuIds)
-	})
+		if len(menuIds) > 0 {
+			if err := checkRoleMenuAssignment(ctx, s, role.Id, actor); err != nil {
+				return err
+			}
+		}
+		if err := replaceRoleMenus(ctx, s, role.Id, nil, menuIds); err != nil {
+			return err
+		}
+		return checkRoleScopeDelegation(ctx, s, role, actor)
+	}))
 	if err != nil {
 		return err
 	}
@@ -180,49 +231,83 @@ func (m *customSysRoleModel) CreateWithMenus(ctx context.Context, role *SysRole,
 
 func (m *customSysRoleModel) UpdatePartial(ctx context.Context, roleId uint64, patch RolePatch) error {
 	var role *SysRole
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
 		var err error
 		role, err = lockRole(ctx, s, roleId)
 		if err != nil {
 			return err
 		}
+		if err := checkRoleScopeDelegation(ctx, s, role, patch.Actor); err != nil {
+			return err
+		}
 		if err = applyRolePatch(role, patch); err != nil {
 			return err
 		}
-		if _, err = s.ExecCtx(ctx, "UPDATE sys_role SET name=?,description=?,data_scope=?,sort=?,status=? WHERE id=? AND deleted_at IS NULL", role.Name, role.Description, role.DataScope, role.Sort, role.Status, roleId); err != nil {
+		if _, err = s.ExecCtx(ctx, "UPDATE sys_role SET name=?,description=?,data_scope=?,read_data_scope=?,write_data_scope=?,export_data_scope=?,sort=?,status=? WHERE id=? AND deleted_at IS NULL", role.Name, role.Description, role.DataScope, role.ReadDataScope, role.WriteDataScope, role.ExportDataScope, role.Sort, role.Status, roleId); err != nil {
 			return err
 		}
 		if patch.UpdateMenus {
-			return replaceRoleMenusIfCurrent(ctx, s, roleId, patch.ExpectedMenuIds, patch.MenuIds)
+			if err := checkRoleMenuAssignment(ctx, s, roleId, patch.Actor); err != nil {
+				return err
+			}
+			if err := replaceRoleMenusIfCurrent(ctx, s, roleId, patch.ExpectedMenuIds, patch.MenuIds); err != nil {
+				return err
+			}
 		}
-		return nil
-	})
+		return checkRoleScopeDelegation(ctx, s, role, patch.Actor)
+	}))
 	if err != nil {
 		return err
 	}
 	return committedCacheError(m.invalidateRole(ctx, role))
 }
 
-func (m *customSysRoleModel) ReplaceMenus(ctx context.Context, roleId uint64, expectedMenuIds, menuIds []int64) error {
+func (m *customSysRoleModel) ReplaceMenus(ctx context.Context, roleId uint64, expectedMenuIds, menuIds []int64, impact *RoleImpactCheck, actor UserActor) error {
 	var roleCode string
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
-		if _, err := lockRole(ctx, s, roleId); err != nil {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
+		// 与分配角色、移动主部门和删除用户使用相同的锁顺序，使快照校验和保存原子完成。
+		if impact != nil {
+			if err := lockSuperAdminRole(ctx, s); err != nil {
+				return err
+			}
+		}
+		role, err := lockRole(ctx, s, roleId)
+		if err != nil {
 			return err
 		}
-		if err := s.QueryRowCtx(ctx, &roleCode, "SELECT code FROM sys_role WHERE id=? AND deleted_at IS NULL", roleId); err != nil {
+		roleCode = role.Code
+		if err := checkRoleMenuAssignment(ctx, s, roleId, actor); err != nil {
 			return err
 		}
-		return replaceRoleMenusIfCurrent(ctx, s, roleId, expectedMenuIds, menuIds)
-	})
+		if impact != nil {
+			current, err := readRoleMenuImpact(ctx, s, role, impact.Viewer)
+			if err != nil {
+				return err
+			}
+			if impact.Snapshot != current.Snapshot {
+				return ErrRoleMenuConflict
+			}
+		}
+		// 预览已校验原角色；旧客户端也须在删除原菜单前通过相同的校验。
+		if impact == nil || impact.Viewer.UserID != actor.UserId || impact.Viewer.DeptID != actor.DeptId {
+			if err := checkRoleScopeDelegation(ctx, s, role, actor); err != nil {
+				return err
+			}
+		}
+		if err := replaceRoleMenusIfCurrent(ctx, s, roleId, expectedMenuIds, menuIds); err != nil {
+			return err
+		}
+		return checkRoleScopeDelegation(ctx, s, role, actor)
+	}))
 	if err != nil {
 		return err
 	}
 	return committedCacheError(m.invalidateRole(ctx, &SysRole{Id: roleId, Code: roleCode}))
 }
 
-func (m *customSysRoleModel) SoftDeleteWithRelations(ctx context.Context, roleId uint64) error {
+func (m *customSysRoleModel) SoftDeleteWithRelations(ctx context.Context, roleId uint64, actor UserActor) error {
 	var role *SysRole
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
 		var err error
 		role, err = lockRole(ctx, s, roleId)
 		if err != nil {
@@ -230,6 +315,9 @@ func (m *customSysRoleModel) SoftDeleteWithRelations(ctx context.Context, roleId
 		}
 		if role.Code == "super_admin" {
 			return fmt.Errorf("%w: 超级管理员角色不能删除", ErrInvalidMutation)
+		}
+		if err := checkRoleScopeDelegation(ctx, s, role, actor); err != nil {
+			return err
 		}
 		if _, err = s.ExecCtx(ctx, "UPDATE sys_role SET deleted_at=NOW() WHERE id=? AND deleted_at IS NULL", roleId); err != nil {
 			return err
@@ -239,7 +327,7 @@ func (m *customSysRoleModel) SoftDeleteWithRelations(ctx context.Context, roleId
 		}
 		_, err = s.ExecCtx(ctx, "DELETE FROM casbin_rule WHERE (ptype='p' AND v0=?) OR (ptype='g' AND v1=?)", role.Code, role.Code)
 		return err
-	})
+	}))
 	if err != nil {
 		return err
 	}
@@ -273,7 +361,7 @@ func (m *customSysRoleModel) ListRolePage(ctx context.Context, f RoleListFilter,
 	}
 	var rows []*RoleRow
 	err := m.QueryRowsNoCacheCtx(ctx, &rows,
-		"SELECT id, name, code, description, data_scope, sort, status, "+
+		"SELECT id, name, code, description, data_scope, read_data_scope, write_data_scope, export_data_scope, sort, status, "+
 			"UNIX_TIMESTAMP(created_at) AS created_at, UNIX_TIMESTAMP(updated_at) AS updated_at "+
 			"FROM sys_role WHERE "+where+" ORDER BY sort, id LIMIT ? OFFSET ?",
 		append(args, pageSize, (page-1)*pageSize)...)

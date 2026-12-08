@@ -8,9 +8,9 @@
 
 ## 部门授权
 
-Casbin 按用户、部门域、路由和 HTTP 方法作接口授权。部门域写作 `dept:<id>`，全局角色使用 `*`。平台 API 读取 admin-rpc 的完整策略，在内存中用普通 Casbin Enforcer 鉴权；收到 Redis 策略更新通知后构建新实例并原子替换。[鉴权模型](../go-zero-admin/pkg/casbinauth/enforcer.go) · [API 策略加载](../go-zero-admin/application/admin/api/internal/svc/service_context.go)
+Casbin 按用户、部门域、路由和 HTTP 方法作接口授权。部门域写作 `dept:<id>`，全局绑定使用 `*`。数据库保留业务角色编码，加载时映射为独立的角色标识。授权变更与策略版本在同一事务中提交。admin-rpc 从一致的数据库快照装载规则，API 获取 RPC 已验证的快照。两端收到 Redis 通知后刷新，并定期对账；仅在新版全部规则加载成功后替换当前实例。[鉴权模型](../go-zero-admin/pkg/casbinauth/enforcer.go) · [RPC 快照](../go-zero-admin/application/admin/rpc/internal/svc/service_context.go) · [API 策略加载](../go-zero-admin/application/admin/api/internal/svc/service_context.go)
 
-请求可通过 `X-Dept-Id` 选择当前用户有权使用的部门。RPC/model 按有效角色合并 `ALL`、`DEPT_AND_CHILDREN`、`DEPT`、`SELF` 范围，利用部门物化路径查下级。菜单可见、接口授权和行级访问分别检查。租户隔离由各自的服务栈及数据库承担。[用户数据范围](../go-zero-admin/application/admin/rpc/internal/model/sys_user_model.go)
+请求可通过 `X-Dept-Id` 选择当前用户有权使用的部门。后台用户查询、写入和导出各自合并获得相应操作授权的角色范围。角色可配置 `ALL`、`DEPT_AND_CHILDREN`、`DEPT`、`SELF`，也可按动作继承基础范围；下级部门通过物化路径计算。菜单可见、接口授权和行级访问分别检查。租户隔离由各自的服务栈及数据库承担。[用户数据范围](../go-zero-admin/application/admin/rpc/internal/model/sys_user_model.go)
 
 ## 平台与租户部署
 

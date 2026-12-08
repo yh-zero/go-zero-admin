@@ -37,5 +37,7 @@ func (l *GetMenuTreeLogic) GetMenuTree(req *types.GetMenuTreeReq) (resp *types.G
 }
 
 func mapMenuInfo(m *adminpb.MenuInfo) *types.MenuInfo {
-	return &types.MenuInfo{Id: m.Id, ParentId: m.ParentId, Title: m.Title, Name: m.Name, Type: m.Type, Path: m.Path, Component: m.Component, PermCode: m.PermCode, Icon: m.Icon, Sort: m.Sort, Visible: m.Visible, Status: m.Status, CreatedAt: m.CreatedAt}
+	return &types.MenuInfo{Id: m.Id, ParentId: m.ParentId, Title: m.Title, Name: m.Name, Type: m.Type,
+		Path: m.Path, Component: m.Component, PermCode: m.PermCode, Icon: m.Icon, Sort: m.Sort,
+		Visible: m.Visible, Status: m.Status, CreatedAt: m.CreatedAt, ApiIds: append([]int64{}, m.ApiIds...)}
 }

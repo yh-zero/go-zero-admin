@@ -30,7 +30,8 @@ func (l *RevokeUserSessionsLogic) RevokeUserSessions(in *adminpb.UserSecurityAct
 	if in.UserId <= 0 || in.GetActor().GetUserId() <= 0 {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	user, err := l.svcCtx.SysUserModel.FindScopedUser(l.ctx, in.UserId, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
+	actor := model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()}
+	user, err := l.svcCtx.SysUserModel.FindScopedUser(l.ctx, in.UserId, actor.WithAction("write", "POST", model.UserOperationPath(in.UserId, "/security/revoke-sessions")))
 	if err != nil {
 		return nil, userMutationError(err)
 	}

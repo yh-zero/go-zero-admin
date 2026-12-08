@@ -24,7 +24,7 @@ func NewGetExportTaskLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Get
 }
 
 func (l *GetExportTaskLogic) GetExportTask(in *adminpb.GetExportTaskRequest) (*adminpb.GetExportTaskResponse, error) {
-	task, err := l.svcCtx.ExportTaskModel.Find(l.ctx, in.Id)
+	task, err := l.svcCtx.ExportTaskModel.FindOwned(l.ctx, in.GetActor(), in.Id, false)
 	if err != nil {
 		return nil, exportTaskError(err)
 	}

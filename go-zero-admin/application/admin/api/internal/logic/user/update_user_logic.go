@@ -28,7 +28,8 @@ func (l *UpdateUserLogic) UpdateUser(req *types.UpdateUserReq) (*types.EmptyResp
 	}
 	_, err := l.svcCtx.UserRpc.UpdateUser(l.ctx, &adminpb.UpdateUserRequest{
 		Actor: middleware.ActorFromContext(l.ctx), RoleIds: req.RoleIds, UpdateRoles: req.RoleIds != nil,
-		UserId: req.Id, Nickname: req.Nickname,
+		ExpectedRoleBindingsVersion: req.ExpectedRoleBindingsVersion,
+		UserId:                      req.Id, Nickname: req.Nickname,
 		RealName: req.RealName, Email: req.Email, Phone: req.Phone,
 		DeptId: req.DeptId, AvatarFileId: req.AvatarFileId,
 		Gender: req.Gender, Status: req.Status, Remark: req.Remark,

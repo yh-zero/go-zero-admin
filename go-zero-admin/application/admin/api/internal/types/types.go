@@ -1083,13 +1083,16 @@ type CreateNotificationReq struct {
 }
 
 type CreateRoleReq struct {
-	Name        string  `json:"name" validate:"max=64"`
-	Code        string  `json:"code" validate:"max=64"`
-	Description string  `json:"description,optional" validate:"omitempty,max=512"`
-	DataScope   string  `json:"data_scope,optional" validate:"omitempty,oneof=ALL DEPT_AND_CHILDREN DEPT SELF"`
-	Sort        int32   `json:"sort,optional"`
-	Status      *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
-	MenuIds     []int64 `json:"menu_ids,optional" validate:"omitempty,dive,min=1"`
+	Name            string  `json:"name" validate:"max=64"`
+	Code            string  `json:"code" validate:"max=64"`
+	Description     string  `json:"description,optional" validate:"omitempty,max=512"`
+	DataScope       string  `json:"data_scope,optional" validate:"omitempty,oneof=ALL DEPT_AND_CHILDREN DEPT SELF"`
+	ReadDataScope   string  `json:"read_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+	WriteDataScope  string  `json:"write_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+	ExportDataScope string  `json:"export_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+	Sort            int32   `json:"sort,optional"`
+	Status          *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
+	MenuIds         []int64 `json:"menu_ids,optional" validate:"omitempty,dive,min=1"`
 }
 
 type CreateTenantReq struct {
@@ -1465,11 +1468,13 @@ type GetRoleListResp struct {
 }
 
 type GetRoleReq struct {
-	Id int64 `path:"id" validate:"min=1"`
+	Id                int64 `path:"id" validate:"min=1"`
+	IncludeMenuImpact bool  `form:"include_menu_impact,optional"`
 }
 
 type GetRoleResp struct {
-	Role *RoleInfo `json:"role"`
+	Role       *RoleInfo       `json:"role"`
+	MenuImpact *RoleMenuImpact `json:"menu_impact,omitempty"`
 }
 
 type GetTenantListReq struct {
@@ -1522,7 +1527,7 @@ type GetUserReq struct {
 }
 
 type GetUserResp struct {
-	User *UserInfo `json:"user"`
+	User *UserDetail `json:"user"`
 }
 
 type ImportUserRow struct {
@@ -1728,18 +1733,43 @@ type RevokeDeviceSessionReq struct {
 	Id string `path:"id" validate:"max=64"`
 }
 
+type RoleImpactDepartment struct {
+	Id        int64  `json:"id"`
+	Name      string `json:"name"`
+	UserCount int64  `json:"user_count"`
+}
+
 type RoleInfo struct {
-	Id          int64   `json:"id"`
-	Name        string  `json:"name"`
-	Code        string  `json:"code"`
-	Description string  `json:"description"`
-	DataScope   string  `json:"data_scope"`
-	Sort        int32   `json:"sort"`
-	Status      int32   `json:"status"`
-	MenuIds     []int64 `json:"menu_ids"`
-	UserCount   int64   `json:"user_count"`
-	CreatedAt   int64   `json:"created_at"`
-	UpdatedAt   int64   `json:"updated_at"`
+	Id              int64   `json:"id"`
+	Name            string  `json:"name"`
+	Code            string  `json:"code"`
+	Description     string  `json:"description"`
+	DataScope       string  `json:"data_scope"`
+	ReadDataScope   string  `json:"read_data_scope"`
+	WriteDataScope  string  `json:"write_data_scope"`
+	ExportDataScope string  `json:"export_data_scope"`
+	Sort            int32   `json:"sort"`
+	Status          int32   `json:"status"`
+	MenuIds         []int64 `json:"menu_ids"`
+	UserCount       int64   `json:"user_count"`
+	CreatedAt       int64   `json:"created_at"`
+	UpdatedAt       int64   `json:"updated_at"`
+}
+
+type RoleMenuImpact struct {
+	BoundUserCount        int64                  `json:"bound_user_count"`
+	Departments           []RoleImpactDepartment `json:"departments"`
+	HiddenDepartmentCount int64                  `json:"hidden_department_count"`
+	HasGlobalBinding      bool                   `json:"has_global_binding"`
+	HasUnassignedBinding  bool                   `json:"has_unassigned_binding"`
+	Snapshot              string                 `json:"snapshot"`
+}
+
+type RoleScopeValues struct {
+	DataScope       string `json:"data_scope,optional" validate:"omitempty,oneof=ALL DEPT_AND_CHILDREN DEPT SELF"`
+	ReadDataScope   string `json:"read_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+	WriteDataScope  string `json:"write_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+	ExportDataScope string `json:"export_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
 }
 
 type SecurityEventInfo struct {
@@ -1812,6 +1842,7 @@ type UpdateMenuReq struct {
 	Sort      *int32  `json:"sort,optional"`
 	Visible   *bool   `json:"visible,optional"`
 	Status    *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
+	ApiIds    []int64 `json:"api_ids,optional" validate:"omitempty,dive,min=1"`
 }
 
 type UpdateProfileReq struct {
@@ -1824,35 +1855,41 @@ type UpdateProfileReq struct {
 }
 
 type UpdateRoleMenusReq struct {
-	Id              int64   `path:"id" validate:"min=1"`
-	MenuIds         []int64 `json:"menu_ids" validate:"required,dive,min=1"`
-	ExpectedMenuIds []int64 `json:"expected_menu_ids" validate:"required,dive,min=1"`
+	Id                     int64   `path:"id" validate:"min=1"`
+	MenuIds                []int64 `json:"menu_ids" validate:"required,dive,min=1"`
+	ExpectedMenuIds        []int64 `json:"expected_menu_ids" validate:"required,dive,min=1"`
+	ExpectedImpactSnapshot string  `json:"expected_impact_snapshot,optional" validate:"omitempty,len=64,hexadecimal"`
 }
 
 type UpdateRoleReq struct {
-	Id              int64   `path:"id" validate:"min=1"`
-	Name            *string `json:"name,optional" validate:"omitempty,max=64"`
-	Code            *string `json:"code,optional" validate:"omitempty,max=64"`
-	Description     *string `json:"description,optional" validate:"omitempty,max=512"`
-	DataScope       *string `json:"data_scope,optional" validate:"omitempty,oneof=ALL DEPT_AND_CHILDREN DEPT SELF"`
-	Sort            *int32  `json:"sort,optional"`
-	Status          *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
-	MenuIds         []int64 `json:"menu_ids,optional" validate:"omitempty,dive,min=1"`
-	ExpectedMenuIds []int64 `json:"expected_menu_ids,optional" validate:"omitempty,dive,min=1"`
+	Id                  int64            `path:"id" validate:"min=1"`
+	Name                *string          `json:"name,optional" validate:"omitempty,max=64"`
+	Code                *string          `json:"code,optional" validate:"omitempty,max=64"`
+	Description         *string          `json:"description,optional" validate:"omitempty,max=512"`
+	DataScope           *string          `json:"data_scope,optional" validate:"omitempty,oneof=ALL DEPT_AND_CHILDREN DEPT SELF"`
+	ReadDataScope       *string          `json:"read_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+	WriteDataScope      *string          `json:"write_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+	ExportDataScope     *string          `json:"export_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+	Sort                *int32           `json:"sort,optional"`
+	Status              *int32           `json:"status,optional" validate:"omitempty,oneof=1 2"`
+	MenuIds             []int64          `json:"menu_ids,optional" validate:"omitempty,dive,min=1"`
+	ExpectedMenuIds     []int64          `json:"expected_menu_ids,optional" validate:"omitempty,dive,min=1"`
+	ExpectedScopeValues *RoleScopeValues `json:"expected_scope_values,optional"`
 }
 
 type UpdateUserReq struct {
-	Id           int64   `path:"id" validate:"min=1"`
-	Nickname     *string `json:"nickname,optional" validate:"omitempty,max=64"`
-	RealName     *string `json:"real_name,optional" validate:"omitempty,max=64"`
-	Email        *string `json:"email,optional" validate:"omitempty,email_or_empty,max=128"`
-	Phone        *string `json:"phone,optional" validate:"omitempty,max=20"`
-	DeptId       *int64  `json:"dept_id,optional"`
-	AvatarFileId *int64  `json:"avatar_file_id,optional"`
-	Gender       *int32  `json:"gender,optional" validate:"omitempty,oneof=0 1 2"`
-	Status       *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
-	Remark       *string `json:"remark,optional" validate:"omitempty,max=512"`
-	RoleIds      []int64 `json:"role_ids,optional" validate:"omitempty,dive,min=1"`
+	Id                          int64   `path:"id" validate:"min=1"`
+	Nickname                    *string `json:"nickname,optional" validate:"omitempty,max=64"`
+	RealName                    *string `json:"real_name,optional" validate:"omitempty,max=64"`
+	Email                       *string `json:"email,optional" validate:"omitempty,email_or_empty,max=128"`
+	Phone                       *string `json:"phone,optional" validate:"omitempty,max=20"`
+	DeptId                      *int64  `json:"dept_id,optional"`
+	AvatarFileId                *int64  `json:"avatar_file_id,optional"`
+	Gender                      *int32  `json:"gender,optional" validate:"omitempty,oneof=0 1 2"`
+	Status                      *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
+	Remark                      *string `json:"remark,optional" validate:"omitempty,max=512"`
+	RoleIds                     []int64 `json:"role_ids,optional" validate:"omitempty,dive,min=1"`
+	ExpectedRoleBindingsVersion string  `json:"expected_role_bindings_version,optional" validate:"omitempty,len=64,hexadecimal"`
 }
 
 type UploadFileReq struct {
@@ -1869,6 +1906,11 @@ type UploadFileResp struct {
 type UploadMultipartReq struct {
 	Scene      string `form:"scene,optional" validate:"omitempty,oneof=common avatar doc"`
 	Visibility string `form:"visibility,optional" validate:"omitempty,oneof=private public"`
+}
+
+type UserDetail struct {
+	UserInfo
+	RoleBindingsVersion string `json:"role_bindings_version"`
 }
 
 type UserInfo struct {
@@ -1910,9 +1952,12 @@ type UserPermissionItem struct {
 }
 
 type UserPermissionRole struct {
-	Code      string `json:"code"`
-	Domain    string `json:"domain"`
-	DataScope string `json:"data_scope"`
+	Code            string `json:"code"`
+	Domain          string `json:"domain"`
+	DataScope       string `json:"data_scope"`
+	ReadDataScope   string `json:"read_data_scope"`
+	WriteDataScope  string `json:"write_data_scope"`
+	ExportDataScope string `json:"export_data_scope"`
 }
 
 type UserPermissionVisibleUser struct {

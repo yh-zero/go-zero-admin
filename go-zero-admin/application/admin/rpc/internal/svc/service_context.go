@@ -3,6 +3,8 @@ package svc
 import (
 	"context"
 	"crypto/tls"
+	"errors"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -41,9 +43,13 @@ type ServiceContext struct {
 	ExportTaskModel     model.ExportTaskModel
 	Enforcer            *casbinauth.Holder
 	policyState         atomic.Pointer[policySnapshotData]
+	policyRefresh       sync.Mutex
 }
 
-type policySnapshotData struct{ revision, generatedAt int64 }
+type policySnapshotData struct {
+	revision, generatedAt int64
+	rules                 []casbinauth.PolicyRule
+}
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	conn := sqlx.NewMysql(c.Mysql.DataSource)
@@ -83,31 +89,51 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		panic("create casbin enforcer failed: " + err.Error())
 	}
 	ctx.Enforcer = enforcer
-	ctx.policyState.Store(&policySnapshotData{})
-	if err := ctx.loadPolicies(); err != nil {
+	if err := ctx.refreshPolicies(context.Background()); err != nil {
 		panic("load casbin policies failed: " + err.Error())
 	}
+	go casbinauth.WatchChanges(sessionRedis, ctx.refreshPolicies)
 	return ctx
 }
 
-func (s *ServiceContext) loadPolicies() error {
-	rows, err := s.CasbinRuleModel.ListActivePolicies(context.Background())
+func (s *ServiceContext) refreshPolicies(ctx context.Context) error {
+	s.policyRefresh.Lock()
+	defer s.policyRefresh.Unlock()
+	revision, err := s.SysPolicyStateModel.CurrentRevision(ctx)
 	if err != nil {
 		return err
 	}
-	rules := make([]casbinauth.PolicyRule, 0, len(rows))
-	for _, r := range rows {
-		rules = append(rules, casbinauth.PolicyRule{Ptype: r.Ptype, V0: r.V0, V1: r.V1, V2: r.V2, V3: r.V3, V4: r.V4, V5: r.V5})
+	if revision <= 0 {
+		return errors.New("权限策略版本无效")
 	}
-	revision, err := s.SysPolicyStateModel.CurrentRevision(context.Background())
+	current := s.policyState.Load()
+	if current != nil && current.revision >= revision {
+		return nil
+	}
+	revision, rules, err := s.CasbinRuleModel.ReadPolicySnapshot(ctx)
 	if err != nil {
 		return err
 	}
-	if err := s.Enforcer.Swap(rules); err != nil {
+	if revision <= 0 {
+		return errors.New("权限策略快照缺少有效版本")
+	}
+	if current != nil && current.revision >= revision {
+		return nil
+	}
+	if err = s.Enforcer.Swap(rules); err != nil {
 		return err
 	}
-	s.policyState.Store(&policySnapshotData{revision: revision, generatedAt: time.Now().Unix()})
+	s.policyState.Store(&policySnapshotData{revision: revision, generatedAt: time.Now().Unix(), rules: rules})
 	return nil
+}
+
+// 返回的规则切片只读，版本、时间和规则属于同一次成功装载。
+func (s *ServiceContext) Policies(ctx context.Context) ([]casbinauth.PolicyRule, int64, int64, error) {
+	if err := s.refreshPolicies(ctx); err != nil {
+		return nil, 0, 0, err
+	}
+	state := s.policyState.Load()
+	return state.rules, state.revision, state.generatedAt, nil
 }
 
 func (s *ServiceContext) PolicySnapshot() (revision, generatedAt int64) {
@@ -118,20 +144,17 @@ func (s *ServiceContext) PolicySnapshot() (revision, generatedAt int64) {
 	return state.revision, state.generatedAt
 }
 
-// PublishPolicyChanged 先递增版本并重建快照，再通知 API 进程刷新 enforcer。
+// 权限变更事务已递增版本。即使请求已取消或本节点刷新失败，也通知其他实例重新对账。
 func (s *ServiceContext) PublishPolicyChanged(ctx context.Context) {
-	if _, err := s.SysPolicyStateModel.BumpRevision(ctx); err != nil {
-		logx.WithContext(ctx).Errorf("bump policy revision failed: %v", err)
-		return
+	detached := context.WithoutCancel(ctx)
+	refreshCtx, cancel := context.WithTimeout(detached, 10*time.Second)
+	if err := s.refreshPolicies(refreshCtx); err != nil {
+		logx.WithContext(detached).Errorf("刷新权限策略失败: %v", err)
 	}
-	if err := s.loadPolicies(); err != nil {
-		logx.WithContext(ctx).Errorf("reload casbin policies failed: %v", err)
-		return
-	}
-	notifyCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+	cancel()
+	notifyCtx, cancel := context.WithTimeout(detached, time.Second)
 	defer cancel()
-	revision, _ := s.PolicySnapshot()
-	if _, err := s.Redis.PublishCtx(notifyCtx, "casbin:policy:changed", revision); err != nil {
-		logx.WithContext(ctx).Errorf("publish casbin policy change failed: %v", err)
+	if _, err := s.Redis.PublishCtx(notifyCtx, casbinauth.PolicySyncChannel, "changed"); err != nil {
+		logx.WithContext(detached).Errorf("发布权限策略变更失败: %v", err)
 	}
 }

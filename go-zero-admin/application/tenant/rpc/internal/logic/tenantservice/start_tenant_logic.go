@@ -20,6 +20,7 @@ import (
 	"go-zero-admin/application/tenant/rpc/internal/model"
 	"go-zero-admin/application/tenant/rpc/internal/svc"
 	"go-zero-admin/application/tenant/rpc/tenantpb"
+	"go-zero-admin/pkg/dbschema"
 	"go-zero-admin/pkg/xerr"
 )
 
@@ -46,11 +47,17 @@ func (l *StartTenantLogic) StartTenant(in *tenantpb.StartTenantRequest) (*tenant
 	}
 	ctx, cancel := context.WithTimeout(l.ctx, 90*time.Second)
 	defer cancel()
+	if _, err = compose(ctx, l.svcCtx, tenant, nil, "up", "-d", "--no-build", "--no-recreate", "--pull", "never", "--wait", "--wait-timeout", "45", "mysql"); err != nil {
+		return nil, l.startFailure(tenant, "启动租户数据库失败", err)
+	}
+	if err = checkTenantSchema(ctx, l.svcCtx, tenant); err != nil {
+		return nil, l.startFailure(tenant, "租户数据库版本未就绪，请检查迁移状态并升级后启用", err)
+	}
 	if _, err = compose(ctx, l.svcCtx, tenant, nil, "up", "-d", "--no-build", "--pull", "never", "--wait", "--wait-timeout", "60"); err != nil {
-		return nil, tenantFailure(l.svcCtx, tenant, "启动租户服务失败", err)
+		return nil, l.startFailure(tenant, "启动租户服务失败", err)
 	}
 	if err = waitTenantReady(ctx, l.svcCtx, tenant); err != nil {
-		return nil, tenantFailure(l.svcCtx, tenant, "租户依赖未就绪", err)
+		return nil, l.startFailure(tenant, "租户依赖未就绪", err)
 	}
 	if err = routeTenant(ctx, l.svcCtx, tenant, true); err != nil {
 		return nil, tenantFailure(l.svcCtx, tenant, "启用租户路由失败", err)
@@ -59,6 +66,16 @@ func (l *StartTenantLogic) StartTenant(in *tenantpb.StartTenantRequest) (*tenant
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)
 	}
 	return &tenantpb.NoDataResponse{}, nil
+}
+
+func (l *StartTenantLogic) startFailure(tenant *model.TenantRegistry, message string, cause error) error {
+	// 已经启用的租户也可收到重复启动请求。检查失败时撤除其已有路由。
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(l.ctx), 15*time.Second)
+	defer cancel()
+	if err := routeTenant(ctx, l.svcCtx, tenant, false); err != nil {
+		return tenantFailure(l.svcCtx, tenant, message+"，撤除路由失败", err)
+	}
+	return tenantFailure(l.svcCtx, tenant, message, cause)
 }
 
 // 锁覆盖完整外部操作；TTL 大于最长创建任务，禁止同租户启停/删除相互交错。
@@ -149,12 +166,14 @@ func tenantSQL(ctx context.Context, s *svc.ServiceContext, tenant *model.TenantR
 	return compose(ctx, s, tenant, input, "exec", "-T", "mysql", "sh", "-c", "MYSQL_PWD=\"$MYSQL_ROOT_PASSWORD\" exec mysql -uroot --batch --skip-column-names --default-character-set=utf8mb4")
 }
 func waitTenantReady(ctx context.Context, s *svc.ServiceContext, tenant *model.TenantRegistry) error {
+	if err := checkTenantSchema(ctx, s, tenant); err != nil {
+		return err
+	}
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 	for {
 		output, err := compose(ctx, s, tenant, nil, "exec", "-T", "api", "wget", "-q", "-O", "-", "http://127.0.0.1:7001/ready")
-		var response struct{ Code int }
-		if err == nil && json.Unmarshal(output, &response) == nil && response.Code == 200 {
+		if err == nil && tenantAPIReady(output) {
 			return nil
 		}
 		select {
@@ -163,6 +182,22 @@ func waitTenantReady(ctx context.Context, s *svc.ServiceContext, tenant *model.T
 		case <-ticker.C:
 		}
 	}
+}
+
+func tenantAPIReady(output []byte) bool {
+	var response struct {
+		Code   int
+		Result struct{ Ready bool }
+	}
+	return json.Unmarshal(output, &response) == nil && response.Code == 200 && response.Result.Ready
+}
+
+func checkTenantSchema(ctx context.Context, s *svc.ServiceContext, tenant *model.TenantRegistry) error {
+	output, err := tenantSQL(ctx, s, tenant, strings.NewReader("USE gozero_admin; "+dbschema.ReadyQuery+";"))
+	if err != nil || strings.TrimSpace(string(output)) != "1" {
+		return fmt.Errorf("租户数据库需要 version=%d、dirty=false 的唯一版本记录", dbschema.RequiredVersion)
+	}
+	return nil
 }
 func routeTenant(ctx context.Context, s *svc.ServiceContext, tenant *model.TenantRegistry, enabled bool) error {
 	if enabled && (tenant.Domain == "localhost" || tenant.Domain == "platform.localhost") {

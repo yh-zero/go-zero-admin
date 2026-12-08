@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/zeromicro/go-zero/core/logx"
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/xerr"
 )
@@ -21,9 +22,12 @@ func (l *DeleteDeptLogic) DeleteDept(in *adminpb.DeleteDeptRequest) (*adminpb.No
 	if in.GetActor().GetUserId() <= 0 {
 		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
 	}
-	if err := l.svcCtx.SysDeptModel.DeleteDepartment(l.ctx, in.DeptId); err != nil {
+	err := l.svcCtx.SysDeptModel.DeleteDepartment(l.ctx, in.DeptId)
+	if model.MutationCommitted(err) {
+		l.svcCtx.PublishPolicyChanged(l.ctx)
+	}
+	if err != nil {
 		return nil, deptMutationError(err)
 	}
-	l.svcCtx.PublishPolicyChanged(l.ctx)
 	return &adminpb.NoDataResponse{}, nil
 }

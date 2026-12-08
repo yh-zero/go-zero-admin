@@ -28,7 +28,7 @@ func (l *CreateRoleLogic) CreateRole(in *adminpb.CreateRoleRequest) (*adminpb.No
 	if in.DataScope == "" {
 		in.DataScope = "SELF"
 	}
-	if err := requireRoleMutationAllowed(l.ctx, l.svcCtx, in.GetActor(), roleMutationInput{Code: in.Code, DataScope: in.DataScope, MenuIDs: in.MenuIds}); err != nil {
+	if err := requireRoleMutationAllowed(l.ctx, l.svcCtx, in.GetActor(), roleMutationInput{Code: in.Code, MenuIDs: in.MenuIds}); err != nil {
 		return nil, err
 	}
 	status, err := model.CreateStatus(in.Status)
@@ -45,7 +45,8 @@ func (l *CreateRoleLogic) CreateRole(in *adminpb.CreateRoleRequest) (*adminpb.No
 	err = l.svcCtx.SysRoleModel.CreateWithMenus(l.ctx, &model.SysRole{
 		Name: in.Name, Code: in.Code, Description: in.Description,
 		DataScope: in.DataScope, Sort: int64(in.Sort), Status: status,
-	}, in.MenuIds)
+		ReadDataScope: in.ReadDataScope, WriteDataScope: in.WriteDataScope, ExportDataScope: in.ExportDataScope,
+	}, in.MenuIds, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
 	if model.MutationCommitted(err) {
 		l.svcCtx.PublishPolicyChanged(l.ctx)
 	}

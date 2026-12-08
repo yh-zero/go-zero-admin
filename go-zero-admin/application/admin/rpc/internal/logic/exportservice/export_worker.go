@@ -19,7 +19,7 @@ func (l *CreateExportTaskLogic) runExportTask(id int64) {
 		}
 		return
 	}
-	task, err := l.svcCtx.ExportTaskModel.Find(ctx, id)
+	task, err := l.svcCtx.ExportTaskModel.FindForWorker(ctx, id)
 	if err != nil {
 		l.Errorf("load export task failed: %v", err)
 		return

@@ -28,11 +28,13 @@ func (l *DeleteUserLogic) DeleteUser(in *adminpb.DeleteUserRequest) (*adminpb.No
 		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
 	}
 	err := l.svcCtx.SysUserModel.DeleteWithRoles(l.ctx, in.UserId, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
-	if err != nil && !errors.Is(err, sqlx.ErrNotFound) {
+	if model.MutationCommitted(err) {
+		l.svcCtx.PublishPolicyChanged(l.ctx)
+	}
+	if err != nil && !model.MutationCommitted(err) && !errors.Is(err, sqlx.ErrNotFound) {
 		return nil, userMutationError(err)
 	}
 	revokeErr := l.svcCtx.Sessions.RevokeAll(l.ctx, in.UserId)
-	l.svcCtx.PublishPolicyChanged(l.ctx)
 	cleanupErr := ReconcileUserAvatar(l.ctx, l.svcCtx, in.UserId, in.GetActor())
 	if revokeErr != nil {
 		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)

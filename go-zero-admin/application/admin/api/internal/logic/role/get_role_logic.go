@@ -27,18 +27,19 @@ func (l *GetRoleLogic) GetRole(req *types.GetRoleReq) (resp *types.GetRoleResp, 
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
 	rpcResp, err := l.svcCtx.RoleRpc.GetRole(l.ctx, &adminpb.GetRoleRequest{
-		Actor: middleware.ActorFromContext(l.ctx), RoleId: req.Id})
+		Actor: middleware.ActorFromContext(l.ctx), RoleId: req.Id, IncludeMenuImpact: req.IncludeMenuImpact})
 	if err != nil {
 		return nil, err
 	}
-	return &types.GetRoleResp{Role: mapRoleInfo(rpcResp.Role)}, nil
-}
-
-func mapRoleInfoR(r *adminpb.RoleInfo) *types.RoleInfo {
-	return &types.RoleInfo{
-		Id: r.Id, Name: r.Name, Code: r.Code, Description: r.Description,
-		DataScope: r.DataScope, Sort: r.Sort, Status: r.Status,
-		MenuIds: r.MenuIds, UserCount: r.UserCount,
-		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+	out := &types.GetRoleResp{Role: mapRoleInfo(rpcResp.Role)}
+	if impact := rpcResp.MenuImpact; impact != nil {
+		departments := make([]types.RoleImpactDepartment, 0, len(impact.Departments))
+		for _, dept := range impact.Departments {
+			departments = append(departments, types.RoleImpactDepartment{Id: dept.Id, Name: dept.Name, UserCount: dept.UserCount})
+		}
+		out.MenuImpact = &types.RoleMenuImpact{BoundUserCount: impact.BoundUserCount, Departments: departments,
+			HiddenDepartmentCount: impact.HiddenDepartmentCount, HasGlobalBinding: impact.HasGlobalBinding,
+			HasUnassignedBinding: impact.HasUnassignedBinding, Snapshot: impact.Snapshot}
 	}
+	return out, nil
 }

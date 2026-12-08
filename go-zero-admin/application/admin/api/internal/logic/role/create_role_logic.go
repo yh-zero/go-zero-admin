@@ -30,6 +30,7 @@ func (l *CreateRoleLogic) CreateRole(req *types.CreateRoleReq) (*types.EmptyResp
 		Actor: middleware.ActorFromContext(l.ctx),
 		Name:  req.Name, Code: req.Code, Description: req.Description,
 		DataScope: req.DataScope, Sort: req.Sort, Status: req.Status, MenuIds: req.MenuIds,
+		ReadDataScope: req.ReadDataScope, WriteDataScope: req.WriteDataScope, ExportDataScope: req.ExportDataScope,
 	})
 	return &types.EmptyResp{}, err
 }

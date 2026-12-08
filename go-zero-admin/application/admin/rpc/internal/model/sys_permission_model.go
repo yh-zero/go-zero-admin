@@ -2,7 +2,6 @@ package model
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -43,36 +42,14 @@ func (m *customSysPermissionModel) ListByMenuIDs(ctx context.Context, menuIDs []
 }
 
 func (m *customSysPermissionModel) ReplaceForMenu(ctx context.Context, menuID int64, apiIDs []int64) error {
-	return m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
-		if _, err := s.ExecCtx(ctx, "DELETE FROM sys_permission WHERE menu_id=?", menuID); err != nil {
+	return m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
+		if err := replaceMenuPermissions(ctx, s, menuID, apiIDs); err != nil {
 			return err
 		}
-		seen := make(map[int64]bool, len(apiIDs))
-		for _, apiID := range apiIDs {
-			if apiID <= 0 {
-				return fmt.Errorf("%w: API 不存在", ErrInvalidMutation)
-			}
-			if seen[apiID] {
-				continue
-			}
-			seen[apiID] = true
-			result, err := s.ExecCtx(ctx, "INSERT INTO sys_permission (menu_id,api_id) SELECT ?,id FROM sys_api WHERE id=?", menuID, apiID)
-			if err != nil {
-				return err
-			}
-			affected, err := result.RowsAffected()
-			if err != nil {
-				return err
-			}
-			if affected != 1 {
-				return fmt.Errorf("%w: API 不存在", ErrInvalidMutation)
-			}
-		}
-		return nil
-	})
+		return rebuildAllRoleMenuPolicies(ctx, s)
+	}))
 }
 
 func (m *customSysPermissionModel) DeleteByMenuID(ctx context.Context, menuID int64) error {
-	_, err := m.ExecNoCacheCtx(ctx, "DELETE FROM sys_permission WHERE menu_id=?", menuID)
-	return err
+	return m.ReplaceForMenu(ctx, menuID, nil)
 }

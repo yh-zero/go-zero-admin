@@ -2,6 +2,7 @@ package model
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -11,7 +12,6 @@ var _ SysPolicyStateModel = (*customSysPolicyStateModel)(nil)
 
 type SysPolicyStateModel interface {
 	CurrentRevision(ctx context.Context) (int64, error)
-	BumpRevision(ctx context.Context) (int64, error)
 }
 
 type customSysPolicyStateModel struct {
@@ -28,9 +28,26 @@ func (m *customSysPolicyStateModel) CurrentRevision(ctx context.Context) (int64,
 	return revision, err
 }
 
-func (m *customSysPolicyStateModel) BumpRevision(ctx context.Context) (int64, error) {
-	if _, err := m.conn.ExecCtx(ctx, "UPDATE sys_policy_state SET revision=revision+1,updated_at=NOW() WHERE id=1"); err != nil {
-		return 0, err
+// 先独占版本行，再读取业务状态。同一事务回滚时版本也回滚，排队的写者从最新数据重建策略。
+func withPolicyRevision(change func(context.Context, sqlx.Session) error) func(context.Context, sqlx.Session) error {
+	return func(ctx context.Context, session sqlx.Session) error {
+		if err := bumpPolicyRevision(ctx, session); err != nil {
+			return err
+		}
+		return change(ctx, session)
 	}
-	return m.CurrentRevision(ctx)
+}
+func bumpPolicyRevision(ctx context.Context, session sqlx.Session) error {
+	result, err := session.ExecCtx(ctx, "UPDATE sys_policy_state SET revision=revision+1 WHERE id=1")
+	if err != nil {
+		return err
+	}
+	count, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count != 1 {
+		return fmt.Errorf("权限策略版本行缺失")
+	}
+	return nil
 }

@@ -15,6 +15,7 @@ ENTRYPOINT ["/app/api", "-f", "etc/admin.yaml"]
 
 FROM base AS migrate
 COPY docker/.build/migrate /app/migrate
+COPY data/db/migrations /app/data/db/migrations
 ENTRYPOINT ["/app/migrate", "-f", "etc/migrate.yaml"]
 
 FROM base AS admin-rpc

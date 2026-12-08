@@ -42,10 +42,15 @@ func (l *GetRoleListLogic) GetRoleList(req *types.GetRoleListReq) (resp *types.G
 }
 
 func mapRoleInfo(r *adminpb.RoleInfo) *types.RoleInfo {
+	menuIDs := r.MenuIds
+	if menuIDs == nil {
+		menuIDs = []int64{}
+	}
 	return &types.RoleInfo{
 		Id: r.Id, Name: r.Name, Code: r.Code, Description: r.Description,
 		DataScope: r.DataScope, Sort: r.Sort, Status: r.Status,
-		MenuIds: r.MenuIds, UserCount: r.UserCount,
+		ReadDataScope: r.ReadDataScope, WriteDataScope: r.WriteDataScope, ExportDataScope: r.ExportDataScope,
+		MenuIds: menuIDs, UserCount: r.UserCount,
 		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 	}
 }

@@ -72,6 +72,7 @@ type (
 		Sort      *int32  `json:"sort,optional"`
 		Visible   *bool   `json:"visible,optional"`
 		Status    *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
+		ApiIds    []int64 `json:"api_ids,optional" validate:"omitempty,dive,min=1"`
 	}
 	DeleteMenuReq {
 		Id int64 `path:"id" validate:"min=1"`

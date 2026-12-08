@@ -12,6 +12,9 @@ type (
 		Code        string  `json:"code"`
 		Description string  `json:"description"`
 		DataScope   string  `json:"data_scope"`
+		ReadDataScope string `json:"read_data_scope"`
+		WriteDataScope string `json:"write_data_scope"`
+		ExportDataScope string `json:"export_data_scope"`
 		Sort        int32   `json:"sort"`
 		Status      int32   `json:"status"`
 		MenuIds     []int64 `json:"menu_ids"`
@@ -32,18 +35,42 @@ type (
 	}
 	GetRoleReq {
 		Id int64 `path:"id" validate:"min=1"`
+		IncludeMenuImpact bool `form:"include_menu_impact,optional"`
+	}
+	RoleImpactDepartment {
+		Id int64 `json:"id"`
+		Name string `json:"name"`
+		UserCount int64 `json:"user_count"`
+	}
+	RoleMenuImpact {
+		BoundUserCount int64 `json:"bound_user_count"`
+		Departments []RoleImpactDepartment `json:"departments"`
+		HiddenDepartmentCount int64 `json:"hidden_department_count"`
+		HasGlobalBinding bool `json:"has_global_binding"`
+		HasUnassignedBinding bool `json:"has_unassigned_binding"`
+		Snapshot string `json:"snapshot"`
 	}
 	GetRoleResp {
 		Role *RoleInfo `json:"role"`
+		MenuImpact *RoleMenuImpact `json:"menu_impact,omitempty"`
 	}
 	CreateRoleReq {
 		Name        string  `json:"name" validate:"max=64"`
 		Code        string  `json:"code" validate:"max=64"`
 		Description string  `json:"description,optional" validate:"omitempty,max=512"`
 		DataScope   string  `json:"data_scope,optional" validate:"omitempty,oneof=ALL DEPT_AND_CHILDREN DEPT SELF"`
+		ReadDataScope string `json:"read_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+		WriteDataScope string `json:"write_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+		ExportDataScope string `json:"export_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
 		Sort        int32   `json:"sort,optional"`
 		Status      *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
 		MenuIds     []int64 `json:"menu_ids,optional" validate:"omitempty,dive,min=1"`
+	}
+	RoleScopeValues {
+		DataScope string `json:"data_scope,optional" validate:"omitempty,oneof=ALL DEPT_AND_CHILDREN DEPT SELF"`
+		ReadDataScope string `json:"read_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+		WriteDataScope string `json:"write_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+		ExportDataScope string `json:"export_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
 	}
 	UpdateRoleReq {
 		Id          int64   `path:"id" validate:"min=1"`
@@ -51,10 +78,14 @@ type (
 		Code        *string `json:"code,optional" validate:"omitempty,max=64"`
 		Description *string `json:"description,optional" validate:"omitempty,max=512"`
 		DataScope   *string `json:"data_scope,optional" validate:"omitempty,oneof=ALL DEPT_AND_CHILDREN DEPT SELF"`
+		ReadDataScope *string `json:"read_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+		WriteDataScope *string `json:"write_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
+		ExportDataScope *string `json:"export_data_scope,optional" validate:"omitempty,oneof=INHERIT ALL DEPT_AND_CHILDREN DEPT SELF"`
 		Sort        *int32  `json:"sort,optional"`
 		Status      *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
 		MenuIds     []int64 `json:"menu_ids,optional" validate:"omitempty,dive,min=1"`
 		ExpectedMenuIds []int64 `json:"expected_menu_ids,optional" validate:"omitempty,dive,min=1"`
+		ExpectedScopeValues *RoleScopeValues `json:"expected_scope_values,optional"`
 	}
 	DeleteRoleReq {
 		Id int64 `path:"id" validate:"min=1"`
@@ -63,6 +94,7 @@ type (
 		Id      int64   `path:"id" validate:"min=1"`
 		MenuIds []int64 `json:"menu_ids" validate:"required,dive,min=1"`
 		ExpectedMenuIds []int64 `json:"expected_menu_ids" validate:"required,dive,min=1"`
+		ExpectedImpactSnapshot string `json:"expected_impact_snapshot,optional" validate:"omitempty,len=64,hexadecimal"`
 	}
 )
 

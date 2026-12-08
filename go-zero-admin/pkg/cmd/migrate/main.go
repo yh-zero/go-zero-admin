@@ -40,7 +40,7 @@ func main() {
 	opts := options{}
 	flag.StringVar(&opts.configFile, "f", "pkg/cmd/migrate/etc/migrate.yaml", "迁移配置文件")
 	flag.StringVar(&opts.dir, "dir", "data/db/migrations", "迁移文件目录")
-	flag.StringVar(&opts.action, "action", "up", "执行动作：up、status、down、force")
+	flag.StringVar(&opts.action, "action", "up", "执行动作：up、preflight、status、down、force")
 	flag.IntVar(&opts.version, "version", 0, "force 动作的目标版本")
 	flag.IntVar(&opts.steps, "steps", 1, "down 动作的回退步数")
 	flag.BoolVar(&opts.yes, "yes", false, "确认执行 down 或 force")
@@ -74,7 +74,7 @@ func splitAction(args []string) (string, []string, error) {
 		case "-f", "-dir", "-action", "-version", "-steps":
 			skipValue = true
 			continue
-		case "up", "status", "down", "force":
+		case "up", "preflight", "status", "down", "force":
 			if action != "" {
 				return "", nil, fmt.Errorf("只允许一个位置参数")
 			}
@@ -87,12 +87,12 @@ func splitAction(args []string) (string, []string, error) {
 }
 
 func loadDataSource(configFile string) (string, error) {
+	if dsn := os.Getenv("MYSQL_DATASOURCE"); dsn != "" {
+		return dsn, nil
+	}
 	var cfg migrationConfig
 	if err := conf.Load(configFile, &cfg, conf.UseEnv()); err != nil {
 		return "", fmt.Errorf("读取迁移配置: %w", err)
-	}
-	if dsn := os.Getenv("MYSQL_DATASOURCE"); dsn != "" {
-		return dsn, nil
 	}
 	if cfg.Mysql.DataSource == "" {
 		return "", fmt.Errorf("Mysql.DataSource 不能为空，或通过 MYSQL_DATASOURCE 指定")
@@ -114,9 +114,26 @@ func run(ctx context.Context, opts options) error {
 	if err != nil {
 		return err
 	}
+	if opts.action == "preflight" {
+		if err := policyPreflight(ctx, dsn); err != nil {
+			return fmt.Errorf("权限策略预检失败: %w", err)
+		}
+		log.Print("权限策略预检通过")
+		return nil
+	}
 	sourceDriver, err := source.Open(fileURL(opts.dir))
 	if err != nil {
 		return fmt.Errorf("打开迁移文件: %w", err)
+	}
+	if opts.action == "up" {
+		includes, err := includesPolicyMigration(sourceDriver)
+		if err == nil && includes {
+			err = policyPreflight(ctx, dsn)
+		}
+		if err != nil {
+			_ = sourceDriver.Close()
+			return fmt.Errorf("升级前权限策略预检失败: %w", err)
+		}
 	}
 	m, err := migrate.NewWithSourceInstance("file", sourceDriver, mysqlURL(dsn))
 	if err != nil {

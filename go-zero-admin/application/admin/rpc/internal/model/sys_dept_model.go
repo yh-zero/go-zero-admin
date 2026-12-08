@@ -96,7 +96,7 @@ func (m *customSysDeptModel) CreateDepartment(ctx context.Context, dept *DeptRow
 	if dept.ParentId < 0 || dept.LeaderUserId < 0 || strings.TrimSpace(dept.Name) == "" || (dept.Status != 1 && dept.Status != 2) || dept.LeaderUserId > 0 && strings.TrimSpace(dept.Leader) != "" {
 		return ErrInvalidMutation
 	}
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
 		rows, err := lockActiveDepartments(ctx, s)
 		if err != nil {
 			return err
@@ -109,7 +109,7 @@ func (m *customSysDeptModel) CreateDepartment(ctx context.Context, dept *DeptRow
 			}
 		}
 		if dept.LeaderUserId > 0 {
-			if err := validateDepartmentLeader(ctx, s, dept.LeaderUserId, actor); err != nil {
+			if err := validateDepartmentLeader(ctx, s, dept.LeaderUserId, actor.WithAction("write", "POST", "/v1/sys/dept/create")); err != nil {
 				return err
 			}
 			dept.Leader = ""
@@ -129,11 +129,11 @@ func (m *customSysDeptModel) CreateDepartment(ctx context.Context, dept *DeptRow
 		}
 		_, err = s.ExecCtx(ctx, "UPDATE sys_dept SET path=? WHERE id=?", dept.Path, dept.Id)
 		return err
-	})
+	}))
 	if err != nil {
 		return err
 	}
-	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysDeptIdPrefix, dept.Id))
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysDeptIdPrefix, dept.Id)))
 }
 
 func (m *customSysDeptModel) UpdateDepartment(ctx context.Context, id int64, p DeptPatch, actor UserActor) error {
@@ -144,7 +144,7 @@ func (m *customSysDeptModel) UpdateDepartment(ctx context.Context, id int64, p D
 		return fmt.Errorf("%w: 不能同时填写负责人账号和历史负责人文本", ErrInvalidMutation)
 	}
 	var affected []int64
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
 		rows, err := lockActiveDepartments(ctx, s)
 		if err != nil {
 			return err
@@ -179,7 +179,7 @@ func (m *customSysDeptModel) UpdateDepartment(ctx context.Context, id int64, p D
 		}
 		if p.LeaderUserId != nil {
 			if *p.LeaderUserId > 0 {
-				if err := validateDepartmentLeader(ctx, s, *p.LeaderUserId, actor); err != nil {
+				if err := validateDepartmentLeader(ctx, s, *p.LeaderUserId, actor.WithAction("write", "PUT", fmt.Sprintf("/v1/sys/dept/%d", id))); err != nil {
 					return err
 				}
 			}
@@ -230,7 +230,7 @@ func (m *customSysDeptModel) UpdateDepartment(ctx context.Context, id int64, p D
 			}
 		}
 		return nil
-	})
+	}))
 	if err != nil {
 		return err
 	}
@@ -238,14 +238,14 @@ func (m *customSysDeptModel) UpdateDepartment(ctx context.Context, id int64, p D
 	for _, affectedId := range affected {
 		keys = append(keys, fmt.Sprintf("%s%d", cacheGozeroAdminSysDeptIdPrefix, affectedId))
 	}
-	return m.DelCacheCtx(ctx, keys...)
+	return committedCacheError(m.DelCacheCtx(ctx, keys...))
 }
 
 func (m *customSysDeptModel) DeleteDepartment(ctx context.Context, id int64) error {
 	if id <= 0 {
 		return ErrInvalidMutation
 	}
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
 		rows, err := lockActiveDepartments(ctx, s)
 		if err != nil {
 			return err
@@ -258,11 +258,11 @@ func (m *customSysDeptModel) DeleteDepartment(ctx context.Context, id int64) err
 		}
 		_, err = s.ExecCtx(ctx, "UPDATE sys_dept SET deleted_at=NOW() WHERE id=? AND deleted_at IS NULL", id)
 		return err
-	})
+	}))
 	if err != nil {
 		return err
 	}
-	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysDeptIdPrefix, id))
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysDeptIdPrefix, id)))
 }
 
 func validateDepartmentLeader(ctx context.Context, s sqlx.Session, userId int64, actor UserActor) error {
@@ -407,6 +407,7 @@ func (m *customSysDeptModel) ListDeptTree(ctx context.Context, status int64) ([]
 }
 
 func (m *customSysDeptModel) ListDepartmentMemberCounts(ctx context.Context, actor UserActor) (map[int64]int64, error) {
+	actor = actor.WithAction("read", "GET", "/v1/sys/user/list")
 	scope, err := resolveUserScope(ctx, m.QueryRowsNoCacheCtx, actor)
 	if err != nil {
 		return nil, err

@@ -76,15 +76,20 @@ func (l *CreateUserLogic) CreateUser(in *adminpb.CreateUserRequest) (*adminpb.No
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
 	err = l.svcCtx.SysUserModel.CreateWithRoles(l.ctx, user, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()}, in.RoleIds)
+	if model.MutationCommitted(err) {
+		l.svcCtx.PublishPolicyChanged(l.ctx)
+	}
 	if err != nil {
 		l.Error("创建用户失败")
 		return nil, userMutationError(err)
 	}
-	l.svcCtx.PublishPolicyChanged(l.ctx)
 	return &adminpb.NoDataResponse{}, nil
 }
 
 func userMutationError(err error) error {
+	if errors.Is(err, model.ErrUserRoleConflict) {
+		return xerr.NewErrCodeMsg(409, model.ErrUserRoleConflict.Error())
+	}
 	if business, ok := xerr.AsCodeError(err); ok {
 		return business
 	}

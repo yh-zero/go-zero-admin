@@ -34,10 +34,29 @@ func CreateStatus(status *int32) (int64, error) {
 }
 
 type RolePatch struct {
-	Name, Code, Description, DataScope *string
-	Sort, Status                       *int32
-	MenuIds, ExpectedMenuIds           []int64
-	UpdateMenus                        bool
+	Actor                                          UserActor
+	Name, Code, Description, DataScope             *string
+	ReadDataScope, WriteDataScope, ExportDataScope *string
+	ExpectedScopes                                 RoleScopeValues
+	Sort, Status                                   *int32
+	MenuIds, ExpectedMenuIds                       []int64
+	UpdateMenus                                    bool
+}
+
+type RoleScopeValues struct {
+	DataScope, ReadDataScope, WriteDataScope, ExportDataScope string
+}
+
+var ErrRoleScopeConflict = errors.New("角色数据范围已变更")
+
+func validRoleScope(value string, allowInherit bool) bool {
+	switch value {
+	case "ALL", "DEPT_AND_CHILDREN", "DEPT", "SELF":
+		return true
+	case "INHERIT":
+		return allowInherit
+	}
+	return false
 }
 
 func applyRolePatch(role *SysRole, p RolePatch) error {
@@ -53,13 +72,30 @@ func applyRolePatch(role *SysRole, p RolePatch) error {
 	if p.Description != nil {
 		role.Description = *p.Description
 	}
-	if p.DataScope != nil {
-		switch *p.DataScope {
-		case "ALL", "DEPT_AND_CHILDREN", "DEPT", "SELF":
-		default:
+	for _, field := range []struct {
+		destination, next *string
+		expected          string
+		allowInherit      bool
+	}{
+		{&role.DataScope, p.DataScope, p.ExpectedScopes.DataScope, false},
+		{&role.ReadDataScope, p.ReadDataScope, p.ExpectedScopes.ReadDataScope, true},
+		{&role.WriteDataScope, p.WriteDataScope, p.ExpectedScopes.WriteDataScope, true},
+		{&role.ExportDataScope, p.ExportDataScope, p.ExpectedScopes.ExportDataScope, true},
+	} {
+		if field.next == nil && field.expected == "" {
+			continue
+		}
+		if field.next == nil || !validRoleScope(*field.next, field.allowInherit) ||
+			field.expected != "" && !validRoleScope(field.expected, field.allowInherit) {
 			return ErrInvalidMutation
 		}
-		role.DataScope = *p.DataScope
+		if field.expected != "" && field.expected != *field.destination {
+			return ErrRoleScopeConflict
+		}
+		if field.expected == "" && *field.next != *field.destination {
+			return fmt.Errorf("%w: 修改数据范围须提交该字段原值", ErrInvalidMutation)
+		}
+		*field.destination = *field.next
 	}
 	if p.Sort != nil {
 		role.Sort = int64(*p.Sort)
@@ -78,6 +114,7 @@ func applyRolePatch(role *SysRole, p RolePatch) error {
 }
 
 type MenuPatch struct {
+	Actor                                        UserActor
 	ParentId                                     *int64
 	Title, Name, Path, Component, PermCode, Icon *string
 	Type, Sort, Status                           *int32

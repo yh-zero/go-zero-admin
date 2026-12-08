@@ -43,16 +43,19 @@ type (
 	}
 
 	SysRole struct {
-		Id          uint64       `db:"id"`          // 主键
-		Name        string       `db:"name"`        // 角色名称
-		Code        string       `db:"code"`        // 角色编码（英文唯一，casbin 主体用）
-		Description string       `db:"description"` // 描述
-		DataScope   string       `db:"data_scope"`  // 数据范围：ALL/DEPT_AND_CHILDREN/DEPT/SELF
-		Sort        int64        `db:"sort"`        // 排序
-		Status      int64        `db:"status"`      // 状态：1启用 2停用
-		CreatedAt   time.Time    `db:"created_at"`
-		UpdatedAt   time.Time    `db:"updated_at"`
-		DeletedAt   sql.NullTime `db:"deleted_at"` // 软删除
+		Id              uint64       `db:"id"`                // 主键
+		Name            string       `db:"name"`              // 角色名称
+		Code            string       `db:"code"`              // 业务角色编码，加载为 Casbin role: 主体
+		Description     string       `db:"description"`       // 描述
+		DataScope       string       `db:"data_scope"`        // 数据范围：ALL/DEPT_AND_CHILDREN/DEPT/SELF
+		ReadDataScope   string       `db:"read_data_scope"`   // 用户查询范围，INHERIT 表示继承
+		WriteDataScope  string       `db:"write_data_scope"`  // 用户写入范围，INHERIT 表示继承
+		ExportDataScope string       `db:"export_data_scope"` // 用户导出范围，INHERIT 表示继承
+		Sort            int64        `db:"sort"`              // 排序
+		Status          int64        `db:"status"`            // 状态：1启用 2停用
+		CreatedAt       time.Time    `db:"created_at"`
+		UpdatedAt       time.Time    `db:"updated_at"`
+		DeletedAt       sql.NullTime `db:"deleted_at"` // 软删除
 	}
 )
 
@@ -119,8 +122,8 @@ func (m *defaultSysRoleModel) Insert(ctx context.Context, data *SysRole) (sql.Re
 	gozeroAdminNewSysRoleCodeKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysRoleCodePrefix, data.Code)
 	gozeroAdminNewSysRoleIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysRoleIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
-		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?)", m.table, sysRoleRowsExpectAutoSet)
-		return conn.ExecCtx(ctx, query, data.Name, data.Code, data.Description, data.DataScope, data.Sort, data.Status, data.DeletedAt)
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, sysRoleRowsExpectAutoSet)
+		return conn.ExecCtx(ctx, query, data.Name, data.Code, data.Description, data.DataScope, data.ReadDataScope, data.WriteDataScope, data.ExportDataScope, data.Sort, data.Status, data.DeletedAt)
 	}, gozeroAdminNewSysRoleCodeKey, gozeroAdminNewSysRoleIdKey)
 	return ret, err
 }
@@ -135,7 +138,7 @@ func (m *defaultSysRoleModel) Update(ctx context.Context, newData *SysRole) erro
 	gozeroAdminNewSysRoleIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysRoleIdPrefix, data.Id)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, sysRoleRowsWithPlaceHolder)
-		return conn.ExecCtx(ctx, query, newData.Name, newData.Code, newData.Description, newData.DataScope, newData.Sort, newData.Status, newData.DeletedAt, newData.Id)
+		return conn.ExecCtx(ctx, query, newData.Name, newData.Code, newData.Description, newData.DataScope, newData.ReadDataScope, newData.WriteDataScope, newData.ExportDataScope, newData.Sort, newData.Status, newData.DeletedAt, newData.Id)
 	}, gozeroAdminNewSysRoleCodeKey, gozeroAdminNewSysRoleIdKey)
 	return err
 }

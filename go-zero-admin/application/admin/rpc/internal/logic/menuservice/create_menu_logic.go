@@ -38,7 +38,7 @@ func (l *CreateMenuLogic) CreateMenu(in *adminpb.CreateMenuRequest) (*adminpb.No
 		ParentId: uint64(in.ParentId), Title: in.Title, Name: in.Name, Type: int64(in.Type),
 		Path: in.Path, Component: in.Component, PermCode: in.PermCode, Icon: in.Icon,
 		Sort: int64(in.Sort), Visible: visible, Status: status,
-	}, in.ApiIds)
+	}, in.ApiIds, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
 	if model.MutationCommitted(err) {
 		l.svcCtx.PublishPolicyChanged(l.ctx)
 	}

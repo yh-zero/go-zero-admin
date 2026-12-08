@@ -6,7 +6,10 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"io"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"go-zero-admin/application/admin/rpc/internal/model"
@@ -20,6 +23,38 @@ type exportUserParams struct {
 	Status   int64  `json:"status"`
 }
 
+var userExportHeader = []string{"id", "username", "dept_id", "real_name", "nickname", "phone", "email", "status", "created_at"}
+
+// 历史任务没有独立的成员快照，按 CSV 记录读取，带引号的换行也属于同一行用户。
+func exportedUserRows(task *model.ExportTaskRow) ([]model.ExportedUser, error) {
+	reader := csv.NewReader(strings.NewReader(strings.TrimPrefix(task.ResultContent, "\uFEFF")))
+	reader.ReuseRecord = true
+	header, err := reader.Read()
+	if err != nil || !slices.Equal(header, userExportHeader) || task.TotalRows < 0 || task.TotalRows > 10000 {
+		return nil, model.ErrDataScopeDenied
+	}
+	rows := make([]model.ExportedUser, 0, task.TotalRows)
+	for {
+		record, err := reader.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil || int64(len(rows)) >= task.TotalRows {
+			return nil, model.ErrDataScopeDenied
+		}
+		id, idErr := strconv.ParseInt(record[0], 10, 64)
+		dept, deptErr := strconv.ParseInt(record[2], 10, 64)
+		if idErr != nil || id <= 0 || deptErr != nil || dept < 0 {
+			return nil, model.ErrDataScopeDenied
+		}
+		rows = append(rows, model.ExportedUser{Id: id, DeptId: dept})
+	}
+	if int64(len(rows)) != task.TotalRows {
+		return nil, model.ErrDataScopeDenied
+	}
+	return rows, nil
+}
+
 func (l *CreateExportTaskLogic) exportUsers(ctx context.Context, task *model.ExportTaskRow) (string, string, int64, error) {
 	var params exportUserParams
 	if task.Params != "" {
@@ -27,7 +62,8 @@ func (l *CreateExportTaskLogic) exportUsers(ctx context.Context, task *model.Exp
 			return "", "", 0, fmt.Errorf("用户导出筛选 JSON 无效")
 		}
 	}
-	filter := model.UserListFilter{Actor: model.UserActor{UserId: task.CreatedBy, DeptId: task.DeptId}, Username: params.Username, Nickname: params.Nickname, DeptId: params.DeptId, Status: params.Status}
+	actor := model.UserActor{UserId: task.CreatedBy, DeptId: task.DeptId}
+	filter := model.UserListFilter{Actor: actor.WithAction("export", "POST", "/v1/sys/export/tasks"), Username: params.Username, Nickname: params.Nickname, DeptId: params.DeptId, Status: params.Status}
 	rows := make([]*model.UserRow, 0)
 	var total int64
 	for page := int64(1); page <= 100; page++ {
@@ -53,7 +89,7 @@ func (l *CreateExportTaskLogic) exportUsers(ctx context.Context, task *model.Exp
 	buf := new(bytes.Buffer)
 	buf.Write([]byte{0xef, 0xbb, 0xbf})
 	writer := csv.NewWriter(buf)
-	_ = writer.Write([]string{"id", "username", "dept_id", "real_name", "nickname", "phone", "email", "status", "created_at"})
+	_ = writer.Write(userExportHeader)
 	for _, row := range rows {
 		_ = writer.Write([]string{
 			strconv.FormatInt(row.Id, 10), exportcsv.Safe(row.Username), strconv.FormatInt(row.DeptId, 10),

@@ -398,7 +398,7 @@ CREATE TABLE `schema_migrations` (
   `version` bigint NOT NULL PRIMARY KEY,
   `dirty` boolean NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (7,0);
+INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (9,0);
 
 -- sys_audit_log
 DROP TABLE IF EXISTS `sys_audit_log`;
@@ -533,9 +533,12 @@ DROP TABLE IF EXISTS `sys_role`;
 CREATE TABLE `sys_role` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
   `name` varchar(64) NOT NULL COMMENT '角色名称',
-  `code` varchar(64) NOT NULL COMMENT '角色编码（英文唯一，casbin 主体用）',
+  `code` varchar(64) NOT NULL COMMENT '业务角色编码，加载为 Casbin role: 主体',
   `description` varchar(512) NOT NULL DEFAULT '' COMMENT '描述',
   `data_scope` varchar(32) NOT NULL DEFAULT 'SELF' COMMENT '数据范围：ALL/DEPT_AND_CHILDREN/DEPT/SELF',
+  `read_data_scope` varchar(32) NOT NULL DEFAULT 'INHERIT' COMMENT '用户查询范围，INHERIT 表示继承',
+  `write_data_scope` varchar(32) NOT NULL DEFAULT 'INHERIT' COMMENT '用户写入范围，INHERIT 表示继承',
+  `export_data_scope` varchar(32) NOT NULL DEFAULT 'INHERIT' COMMENT '用户导出范围，INHERIT 表示继承',
   `sort` int NOT NULL DEFAULT '0' COMMENT '排序',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '状态：1启用 2停用',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -543,6 +546,11 @@ CREATE TABLE `sys_role` (
   `deleted_at` datetime DEFAULT NULL COMMENT '软删除',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_code` (`code`),
+  CONSTRAINT `chk_sys_role_subject_code` CHECK (
+    CHAR_LENGTH(code)>0 AND code<>'*' AND
+    code NOT LIKE 'user:%' AND code NOT LIKE 'role:%' AND code NOT LIKE 'dept:%' AND
+    NOT REGEXP_LIKE(code,'^[[:space:]]|[[:space:]]$|[[:cntrl:]]')
+  ),
   KEY `idx_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='角色';
 

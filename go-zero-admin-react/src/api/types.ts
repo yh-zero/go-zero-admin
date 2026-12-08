@@ -31,6 +31,7 @@ export interface UserInfo {
   created_at: number; updated_at: number;
   role_ids: number[];
 }
+export interface UserDetail extends UserInfo { role_bindings_version: string }
 export interface SecurityEventInfo {
   id: number; action: string; result: number; ip: string; user_agent: string; detail: string; created_at: number;
 }
@@ -39,6 +40,7 @@ export interface SecurityEventsResp extends PageResult<SecurityEventInfo> { abno
 export interface UpdateUserReq {
   nickname?: string; real_name?: string; email?: string; phone?: string; dept_id?: number;
   avatar_file_id?: number; gender?: number; status?: number; remark?: string; role_ids?: number[];
+  expected_role_bindings_version?: string;
 }
 export interface CreateUserReq extends UpdateUserReq { username: string; password: string }
 export interface GetUserListReq extends PageParams { username?: string; nickname?: string; dept_id?: number; status?: number }
@@ -48,7 +50,7 @@ export interface UserPermissionCheck {
 }
 export interface UserEffectivePermissions {
   dept_id: number; depts: Array<{ id: number; name: string }>; enabled: boolean;
-  roles: Array<{ code: string; domain: string; data_scope: string }>;
+  roles: Array<{ code: string; domain: string; data_scope: string } & UserActionScopes>;
   items: UserPermissionCheck[]; data_scopes: string[]; visible_user_count: number;
   visible_users?: Array<{ id: number; username: string }>;
 }
@@ -96,16 +98,24 @@ export interface CreateDeptReq {
 }
 export type UpdateDeptReq = Partial<CreateDeptReq>;
 export interface GetDeptTreeReq { status?: number }
-export interface RoleInfo {
+export interface UserActionScopes {
+  read_data_scope: string; write_data_scope: string; export_data_scope: string;
+}
+export interface RoleInfo extends UserActionScopes {
   id: number; name: string; code: string; description: string; data_scope: string; sort: number;
   status: number; menu_ids: number[]; user_count: number; created_at: number; updated_at: number;
 }
-export interface CreateRoleReq {
+export interface CreateRoleReq extends Partial<UserActionScopes> {
   name: string; code: string; description?: string; data_scope?: string; sort?: number; status?: number; menu_ids?: number[];
 }
-export interface UpdateRoleMenusReq { menu_ids: number[]; expected_menu_ids: number[] }
+export interface RoleMenuImpact {
+  bound_user_count: number; departments: { id: number; name: string; user_count: number }[];
+  hidden_department_count: number; has_global_binding: boolean; has_unassigned_binding: boolean; snapshot: string;
+}
+export interface UpdateRoleMenusReq { menu_ids: number[]; expected_menu_ids: number[]; expected_impact_snapshot?: string }
 export type UpdateRoleReq = Partial<{ [K in Exclude<keyof CreateRoleReq, 'menu_ids'>]: CreateRoleReq[K] | null }>
-  & ({ menu_ids?: null } | UpdateRoleMenusReq);
+  & { expected_scope_values?: Partial<Pick<RoleInfo, 'data_scope' | keyof UserActionScopes>> }
+  & ({ menu_ids?: null } | Pick<UpdateRoleMenusReq, 'menu_ids' | 'expected_menu_ids'>);
 export interface GetRoleListReq extends PageParams { name?: string; code?: string; status?: number }
 export interface DictItem { label: string; value: string; sort: number }
 export interface DictInfo {

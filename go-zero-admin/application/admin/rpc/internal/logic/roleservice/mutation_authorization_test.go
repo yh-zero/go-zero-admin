@@ -32,13 +32,9 @@ func TestRequireRoleMutationAllowed(t *testing.T) {
 	conn := sqlx.NewSqlConnFromDB(db)
 	cacheConf := cache.CacheConf{{RedisConf: redis.RedisConf{Host: "127.0.0.1:16379", Type: "node"}, Weight: 100}}
 	svcCtx := &svc.ServiceContext{DB: conn, SysUserModel: model.NewSysUserModel(conn, cacheConf), SysRoleModel: model.NewSysRoleModel(conn, cacheConf), SysPermissionModel: model.NewSysPermissionModel(conn, cacheConf), CasbinRuleModel: model.NewCasbinRuleModel(conn, cacheConf)}
-	rows, err := svcCtx.CasbinRuleModel.ListActivePolicies(t.Context())
+	_, rules, err := svcCtx.CasbinRuleModel.ReadPolicySnapshot(t.Context())
 	if err != nil {
 		t.Fatal(err)
-	}
-	rules := make([]casbinauth.PolicyRule, 0, len(rows))
-	for _, row := range rows {
-		rules = append(rules, casbinauth.PolicyRule{Ptype: row.Ptype, V0: row.V0, V1: row.V1, V2: row.V2, V3: row.V3, V4: row.V4, V5: row.V5})
 	}
 	svcCtx.Enforcer, err = casbinauth.NewHolder(rules)
 	if err != nil {
@@ -52,10 +48,7 @@ func TestRequireRoleMutationAllowed(t *testing.T) {
 	if err := requireRoleMutationAllowed(t.Context(), svcCtx, actor, roleMutationInput{RoleID: 4}); err == nil {
 		t.Fatal("self-bound role mutation must be denied")
 	}
-	if err := requireRoleMutationAllowed(t.Context(), svcCtx, actor, roleMutationInput{Code: "delegated_test", DataScope: "ALL"}); err == nil {
-		t.Fatal("scope escalation must be denied")
-	}
-	if err := requireRoleMutationAllowed(t.Context(), svcCtx, actor, roleMutationInput{Code: "delegated_test", DataScope: "SELF"}); err != nil {
-		t.Fatalf("delegated role within own scope should be allowed: %v", err)
+	if err := requireRoleMutationAllowed(t.Context(), svcCtx, actor, roleMutationInput{Code: "delegated_test"}); err != nil {
+		t.Fatalf("未绑定菜单的角色应通过预检；实际操作数据范围在事务内核验: %v", err)
 	}
 }

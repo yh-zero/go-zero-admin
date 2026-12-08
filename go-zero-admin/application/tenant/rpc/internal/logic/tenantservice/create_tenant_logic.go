@@ -189,6 +189,11 @@ func (l *CreateTenantLogic) provisionTenant(tenant *model.TenantRegistry, userna
 		reportStep(l.svcCtx, tenant, "init_db")
 		return
 	}
+	if err = checkTenantSchema(ctx, l.svcCtx, tenant); err != nil {
+		_ = tenantFailure(l.svcCtx, tenant, "初始化 SQL 的租户数据库版本未就绪", err)
+		reportStep(l.svcCtx, tenant, "init_db")
+		return
+	}
 	reportStep(l.svcCtx, tenant, "init_db")
 	if err = createTenantBuckets(ctx, storage, tenant); err != nil {
 		_ = tenantFailure(l.svcCtx, tenant, "创建租户存储空间失败", err)

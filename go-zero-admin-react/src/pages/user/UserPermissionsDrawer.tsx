@@ -54,9 +54,9 @@ export function UserPermissionsDrawer({ user, onClose }: Props) {
               || (data.dept_id ? `部门 ${data.dept_id}` : '未分配') },
             { key: 'roles', label: '生效角色', children: data.roles?.length
               ? <Space size={[4, 6]} wrap>{data.roles.map(role => <Tag key={`${role.code}:${role.domain}`}>
-                {role.code} · {role.domain === '*' ? '全局' : '部门'} · {scopeLabels[role.data_scope] ?? '无用户数据范围'}
+                {role.code} · {role.domain === '*' ? '全局' : '部门'} · 查询 {scopeLabels[role.read_data_scope] ?? scopeLabels[role.data_scope]} · 写入 {scopeLabels[role.write_data_scope] ?? scopeLabels[role.data_scope]} · 导出 {scopeLabels[role.export_data_scope] ?? scopeLabels[role.data_scope]}
               </Tag>)}</Space> : '无' },
-            { key: 'scope', label: '用户数据范围', children: data.data_scopes?.length
+            { key: 'scope', label: '用户列表查询范围', children: data.data_scopes?.length
               ? data.data_scopes.map(scope => scopeLabels[scope] ?? scope).join('、') : '无' },
             { key: 'count', label: '用户列表可见人数', children: data.visible_user_count },
             { key: 'users', label: '可见账号示例', children: data.visible_users?.length

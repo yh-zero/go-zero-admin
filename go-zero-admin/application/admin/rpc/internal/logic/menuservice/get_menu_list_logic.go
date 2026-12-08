@@ -26,5 +26,9 @@ func (l *GetMenuListLogic) GetMenuList(in *adminpb.GetMenuListRequest) (*adminpb
 		l.Errorf("list menus error: %v", err)
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)
 	}
-	return &adminpb.GetMenuListResponse{List: menuRowsToPb(rows), Page: &adminpb.PageResponse{Total: total}}, nil
+	menus, err := menusWithPermissions(l.ctx, l.svcCtx.SysPermissionModel, rows)
+	if err != nil {
+		return nil, err
+	}
+	return &adminpb.GetMenuListResponse{List: menus, Page: &adminpb.PageResponse{Total: total}}, nil
 }

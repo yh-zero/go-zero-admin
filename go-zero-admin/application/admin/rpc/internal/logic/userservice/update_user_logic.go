@@ -26,7 +26,7 @@ func NewUpdateUserLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Update
 func (l *UpdateUserLogic) UpdateUser(in *adminpb.UpdateUserRequest) (*adminpb.NoDataResponse, error) {
 	err := UpdateUserWithAvatar(l.ctx, l.svcCtx, in.UserId, in.GetActor(), model.UserPatch{
 		Nickname: in.Nickname, RealName: in.RealName, Email: in.Email, Phone: in.Phone, DeptId: in.DeptId, AvatarFileId: in.AvatarFileId,
-		Gender: in.Gender, Status: in.Status, Remark: in.Remark, UpdateRoles: in.UpdateRoles, RoleIds: in.RoleIds,
+		Gender: in.Gender, Status: in.Status, Remark: in.Remark, UpdateRoles: in.UpdateRoles, RoleIds: in.RoleIds, ExpectedRoleBindingsVersion: in.ExpectedRoleBindingsVersion,
 	})
 	if err != nil {
 		return nil, userMutationError(err)

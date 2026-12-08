@@ -71,7 +71,8 @@ func (l *GetUserPermissionsLogic) GetUserPermissions(in *adminpb.GetUserPermissi
 	codes := make([]string, 0, len(description.Roles))
 	for _, role := range description.Roles {
 		codes = append(codes, role.Code)
-		out.Roles = append(out.Roles, &adminpb.UserPermissionRole{Code: role.Code, Domain: role.Domain, DataScope: strings.ToUpper(strings.TrimSpace(role.DataScope))})
+		out.Roles = append(out.Roles, &adminpb.UserPermissionRole{Code: role.Code, Domain: role.Domain, DataScope: strings.ToUpper(strings.TrimSpace(role.DataScope)),
+			ReadDataScope: role.ReadDataScope, WriteDataScope: role.WriteDataScope, ExportDataScope: role.ExportDataScope})
 	}
 	resources, err := l.svcCtx.SysMenuModel.ListUserPermissionResources(l.ctx, codes)
 	if err != nil {

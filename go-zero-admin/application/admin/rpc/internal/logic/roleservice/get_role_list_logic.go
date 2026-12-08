@@ -59,6 +59,7 @@ func (l *GetRoleListLogic) GetRoleList(in *adminpb.GetRoleListRequest) (*adminpb
 		list = append(list, &adminpb.RoleInfo{
 			Id: r.Id, Name: r.Name, Code: r.Code, Description: r.Description,
 			DataScope: r.DataScope, Sort: r.Sort, Status: r.Status,
+			ReadDataScope: r.ReadDataScope, WriteDataScope: r.WriteDataScope, ExportDataScope: r.ExportDataScope,
 			MenuIds: menuIds, UserCount: userCounts[r.Code],
 			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		})

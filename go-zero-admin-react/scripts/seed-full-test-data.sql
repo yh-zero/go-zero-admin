@@ -8,10 +8,12 @@
 SET NAMES utf8mb4;
 USE gozero_admin;
 START TRANSACTION;
+SET @demo_revision = NULL;
+SELECT revision INTO @demo_revision FROM sys_policy_state WHERE id=1 FOR UPDATE;
 CREATE TEMPORARY TABLE demo_full_checks (check_name VARCHAR(64) PRIMARY KEY);
 INSERT INTO demo_full_checks VALUES ('required_base');
 INSERT INTO demo_full_checks SELECT 'required_base' WHERE
-  NOT EXISTS (SELECT 1 FROM sys_user WHERE id=1 AND deleted_at IS NULL AND password_hash<>'')
+  @demo_revision IS NULL OR NOT EXISTS (SELECT 1 FROM sys_user WHERE id=1 AND deleted_at IS NULL AND password_hash<>'')
   OR NOT EXISTS (SELECT 1 FROM sys_user WHERE id=9001100 AND username='demo_user_01' AND deleted_at IS NULL);
 
 CREATE TEMPORARY TABLE demo_full_role LIKE sys_role;
@@ -127,6 +129,8 @@ WHERE a.id<>e.id OR BINARY a.slug<>BINARY e.slug OR BINARY a.domain<>BINARY e.do
 
 -- 管理补充：插入后立即核对，再推进 App 模块。
 INSERT INTO sys_role SELECT e.* FROM demo_full_role e LEFT JOIN sys_role a ON a.id=e.id WHERE a.id IS NULL;
+SET @demo_roles_added = ROW_COUNT();
+UPDATE sys_policy_state SET revision=revision+1 WHERE id=1 AND @demo_roles_added>0;
 INSERT INTO sys_dict SELECT e.* FROM demo_full_dict e LEFT JOIN sys_dict a ON a.id=e.id WHERE a.id IS NULL;
 INSERT INTO demo_full_checks SELECT 'verify_admin' WHERE
   (SELECT COUNT(*) FROM sys_role a JOIN demo_full_role e ON a.id=e.id)<>1

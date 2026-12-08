@@ -31,13 +31,5 @@ func (l *GetUserLogic) GetUser(req *types.GetUserReq) (resp *types.GetUserResp, 
 		return nil, err
 	}
 	u := rpcResp.User
-	return &types.GetUserResp{User: &types.UserInfo{
-		Id: u.Id, Username: u.Username, Nickname: u.Nickname,
-		RealName: u.RealName, Email: u.Email, Phone: u.Phone,
-		DeptId: u.DeptId, DeptName: u.DeptName,
-		AvatarFileId: u.AvatarFileId, AvatarUrl: u.AvatarUrl, Gender: u.Gender, Status: u.Status,
-		Remark: u.Remark, LastLoginAt: u.LastLoginAt, LastLoginIp: u.LastLoginIP,
-		FailedLoginCount: u.FailedLoginCount, LockedUntil: u.LockedUntil,
-		CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt, RoleIds: append([]int64{}, u.RoleIds...),
-	}}, nil
+	return &types.GetUserResp{User: &types.UserDetail{UserInfo: userInfo(u), RoleBindingsVersion: u.RoleBindingsVersion}}, nil
 }

@@ -3,8 +3,9 @@ import type { CreateMenuReq, GetMenuListReq, GetMenuTreeReq, ListResult, MenuInf
 
 export const fetchMenus = (params: GetMenuListReq) => apiGet<PageResult<MenuInfo>>('/sys/menu/list', params);
 export const fetchMenuTree = (params: GetMenuTreeReq = {}) => apiGet<ListResult<MenuInfo>>('/sys/menu/tree', params);
-export async function fetchMenu(id: number): Promise<MenuInfo> {
-  const result = await apiGet<{ menu: MenuInfo }>(`/sys/menu/${id}`);
+export async function fetchMenu(id: number) {
+  const result = await apiGet<{ menu: MenuInfo & { api_ids: number[] } }>(`/sys/menu/${id}`);
+  if (!Array.isArray(result.menu?.api_ids)) throw new Error('菜单关联 API 未完整加载，请重新获取详情。');
   return result.menu;
 }
 export const createMenu = (data: CreateMenuReq) => apiPost('/sys/menu/create', data);

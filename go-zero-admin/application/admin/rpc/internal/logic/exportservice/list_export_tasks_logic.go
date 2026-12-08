@@ -24,7 +24,7 @@ func NewListExportTasksLogic(ctx context.Context, svcCtx *svc.ServiceContext) *L
 }
 
 func (l *ListExportTasksLogic) ListExportTasks(in *adminpb.ListExportTasksRequest) (*adminpb.ListExportTasksResponse, error) {
-	rows, total, err := l.svcCtx.ExportTaskModel.List(l.ctx, in.Status, in.Page.GetPage(), in.Page.GetPageSize())
+	rows, total, err := l.svcCtx.ExportTaskModel.ListOwned(l.ctx, in.GetActor(), in.Status, in.Page.GetPage(), in.Page.GetPageSize())
 	if err != nil {
 		return nil, exportTaskError(err)
 	}

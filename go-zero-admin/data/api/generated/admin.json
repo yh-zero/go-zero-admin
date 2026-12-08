@@ -11578,6 +11578,12 @@
             "schema": {
               "type": "object",
               "properties": {
+                "api_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
                 "component": {
                   "type": "string"
                 },
@@ -12242,6 +12248,9 @@
                 "description": {
                   "type": "string"
                 },
+                "export_data_scope": {
+                  "type": "string"
+                },
                 "menu_ids": {
                   "type": "array",
                   "items": {
@@ -12251,11 +12260,17 @@
                 "name": {
                   "type": "string"
                 },
+                "read_data_scope": {
+                  "type": "string"
+                },
                 "sort": {
                   "type": "integer"
                 },
                 "status": {
                   "type": "integer"
+                },
+                "write_data_scope": {
+                  "type": "string"
                 }
               }
             }
@@ -12354,6 +12369,9 @@
                       "code",
                       "description",
                       "data_scope",
+                      "read_data_scope",
+                      "write_data_scope",
+                      "export_data_scope",
                       "sort",
                       "status",
                       "menu_ids",
@@ -12374,6 +12392,9 @@
                       "description": {
                         "type": "string"
                       },
+                      "export_data_scope": {
+                        "type": "string"
+                      },
                       "id": {
                         "type": "integer"
                       },
@@ -12384,6 +12405,9 @@
                         }
                       },
                       "name": {
+                        "type": "string"
+                      },
+                      "read_data_scope": {
                         "type": "string"
                       },
                       "sort": {
@@ -12397,6 +12421,9 @@
                       },
                       "user_count": {
                         "type": "integer"
+                      },
+                      "write_data_scope": {
+                        "type": "string"
                       }
                     }
                   }
@@ -12426,6 +12453,12 @@
             "name": "id",
             "in": "path",
             "required": true
+          },
+          {
+            "type": "boolean",
+            "name": "include_menu_impact",
+            "in": "query",
+            "allowEmptyValue": true
           }
         ],
         "responses": {
@@ -12434,6 +12467,56 @@
             "schema": {
               "type": "object",
               "properties": {
+                "menu_impact": {
+                  "type": "object",
+                  "required": [
+                    "bound_user_count",
+                    "departments",
+                    "hidden_department_count",
+                    "has_global_binding",
+                    "has_unassigned_binding",
+                    "snapshot"
+                  ],
+                  "properties": {
+                    "bound_user_count": {
+                      "type": "integer"
+                    },
+                    "departments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "user_count"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "user_count": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "has_global_binding": {
+                      "type": "boolean"
+                    },
+                    "has_unassigned_binding": {
+                      "type": "boolean"
+                    },
+                    "hidden_department_count": {
+                      "type": "integer"
+                    },
+                    "snapshot": {
+                      "type": "string"
+                    }
+                  }
+                },
                 "role": {
                   "type": "object",
                   "required": [
@@ -12442,6 +12525,9 @@
                     "code",
                     "description",
                     "data_scope",
+                    "read_data_scope",
+                    "write_data_scope",
+                    "export_data_scope",
                     "sort",
                     "status",
                     "menu_ids",
@@ -12462,6 +12548,9 @@
                     "description": {
                       "type": "string"
                     },
+                    "export_data_scope": {
+                      "type": "string"
+                    },
                     "id": {
                       "type": "integer"
                     },
@@ -12472,6 +12561,9 @@
                       }
                     },
                     "name": {
+                      "type": "string"
+                    },
+                    "read_data_scope": {
                       "type": "string"
                     },
                     "sort": {
@@ -12485,6 +12577,9 @@
                     },
                     "user_count": {
                       "type": "integer"
+                    },
+                    "write_data_scope": {
+                      "type": "string"
                     }
                   }
                 }
@@ -12534,6 +12629,26 @@
                     "type": "integer"
                   }
                 },
+                "expected_scope_values": {
+                  "type": "object",
+                  "properties": {
+                    "data_scope": {
+                      "type": "string"
+                    },
+                    "export_data_scope": {
+                      "type": "string"
+                    },
+                    "read_data_scope": {
+                      "type": "string"
+                    },
+                    "write_data_scope": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "export_data_scope": {
+                  "type": "string"
+                },
                 "menu_ids": {
                   "type": "array",
                   "items": {
@@ -12543,11 +12658,17 @@
                 "name": {
                   "type": "string"
                 },
+                "read_data_scope": {
+                  "type": "string"
+                },
                 "sort": {
                   "type": "integer"
                 },
                 "status": {
                   "type": "integer"
+                },
+                "write_data_scope": {
+                  "type": "string"
                 }
               }
             }
@@ -12623,6 +12744,9 @@
                 "expected_menu_ids"
               ],
               "properties": {
+                "expected_impact_snapshot": {
+                  "type": "string"
+                },
                 "expected_menu_ids": {
                   "type": "array",
                   "items": {
@@ -13505,7 +13629,8 @@
                     "locked_until",
                     "created_at",
                     "updated_at",
-                    "role_ids"
+                    "role_ids",
+                    "role_bindings_version"
                   ],
                   "properties": {
                     "avatar_file_id": {
@@ -13554,6 +13679,9 @@
                       "type": "string"
                     },
                     "remark": {
+                      "type": "string"
+                    },
+                    "role_bindings_version": {
                       "type": "string"
                     },
                     "role_ids": {
@@ -13611,6 +13739,9 @@
                   "type": "integer"
                 },
                 "email": {
+                  "type": "string"
+                },
+                "expected_role_bindings_version": {
                   "type": "string"
                 },
                 "gender": {
@@ -13835,7 +13966,10 @@
                     "required": [
                       "code",
                       "domain",
-                      "data_scope"
+                      "data_scope",
+                      "read_data_scope",
+                      "write_data_scope",
+                      "export_data_scope"
                     ],
                     "properties": {
                       "code": {
@@ -13845,6 +13979,15 @@
                         "type": "string"
                       },
                       "domain": {
+                        "type": "string"
+                      },
+                      "export_data_scope": {
+                        "type": "string"
+                      },
+                      "read_data_scope": {
+                        "type": "string"
+                      },
+                      "write_data_scope": {
                         "type": "string"
                       }
                     }
@@ -14051,7 +14194,7 @@
       }
     }
   },
-  "x-date": "2026-12-07 15:30:06",
+  "x-date": "2026-12-08 17:16:02",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

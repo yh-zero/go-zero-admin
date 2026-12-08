@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -24,12 +25,18 @@ func NewCreateExportTaskLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 }
 
 func (l *CreateExportTaskLogic) CreateExportTask(in *adminpb.CreateExportTaskRequest) (*adminpb.CreateExportTaskResponse, error) {
+	if in.Type == "users" {
+		actor := model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()}
+		if err := model.CheckUserExportScope(l.ctx, l.svcCtx.DB.QueryRowsCtx, actor); err != nil {
+			return nil, exportTaskError(err)
+		}
+	}
 	id, err := l.svcCtx.ExportTaskModel.Create(l.ctx, in.Actor, in.Type, in.Params)
 	if err != nil {
 		return nil, exportTaskError(err)
 	}
 	go l.runExportTask(id)
-	task, err := l.svcCtx.ExportTaskModel.Find(l.ctx, id)
+	task, err := l.svcCtx.ExportTaskModel.FindOwned(l.ctx, in.GetActor(), id, false)
 	if err != nil {
 		return nil, exportTaskError(err)
 	}

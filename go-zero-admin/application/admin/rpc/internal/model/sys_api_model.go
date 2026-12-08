@@ -103,7 +103,7 @@ func (m *customSysApiModel) DeleteWithCache(ctx context.Context, id int64) error
 		Path   string `db:"path"`
 	}
 	found := false
-	err := m.TransactCtx(ctx, func(ctx context.Context, session sqlx.Session) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, session sqlx.Session) error {
 		err := session.QueryRowCtx(ctx, &row, "SELECT method,path FROM sys_api WHERE id=? FOR UPDATE", id)
 		if errors.Is(err, sqlx.ErrNotFound) {
 			return nil
@@ -114,7 +114,7 @@ func (m *customSysApiModel) DeleteWithCache(ctx context.Context, id int64) error
 		found = true
 		_, err = session.ExecCtx(ctx, "DELETE FROM sys_api WHERE id=?", id)
 		return err
-	})
+	}))
 	if err != nil {
 		return err
 	}
@@ -122,7 +122,7 @@ func (m *customSysApiModel) DeleteWithCache(ctx context.Context, id int64) error
 	if found {
 		keys = append(keys, fmt.Sprintf("%s%s:%s", cacheGozeroAdminNewSysApiMethodPathPrefix, row.Method, row.Path))
 	}
-	return m.DelCacheCtx(ctx, keys...)
+	return committedCacheError(m.DelCacheCtx(ctx, keys...))
 }
 
 func (m *customSysApiModel) ListApiPage(ctx context.Context, f ApiListFilter, page, pageSize int64) ([]*ApiRow, int64, error) {

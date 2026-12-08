@@ -76,6 +76,43 @@ func TestRoleMenuConcurrentSavePreservesWinner(t *testing.T) {
 	if err != nil || len(initial) != 0 {
 		t.Fatalf("新角色应无授权: %v, %v", initial, err)
 	}
+	t.Run("超出可委派范围的角色不返回预览", func(t *testing.T) {
+		impact, err := roles.MenuImpact(ctx, "scope_all", RoleImpactViewer{UserID: 4, DeptID: 3, Key: "isolated-test"})
+		if impact != nil || !errors.Is(err, ErrDataScopeDenied) {
+			t.Fatalf("部门查看者不应看到全局角色的绑定预览: %v, %v", impact, err)
+		}
+	})
+	t.Run("角色绑定影响变化时整次保存回滚", func(t *testing.T) {
+		viewer := RoleImpactViewer{UserID: 1, DeptID: 1, Super: true, Key: "isolated-test"}
+		before, err := roles.MenuImpact(ctx, code, viewer)
+		if err != nil || before.BoundUserCount != 0 {
+			t.Fatalf("新建角色的影响应为空: %v", err)
+		}
+		if _, err := db.ExecContext(ctx, "INSERT INTO casbin_rule(ptype,v0,v1,v2) VALUES ('g','user:1',?,'dept:1'),('g','user:1',?,'dept:2'),('g','user:2',?,'dept:2')", code, code, code); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if _, err := db.Exec("DELETE FROM casbin_rule WHERE (ptype='g' AND v1=?) OR (ptype='p' AND v0=?)", code, code); err != nil {
+				t.Error(err)
+			}
+		})
+		check := &RoleImpactCheck{Viewer: viewer, Snapshot: before.Snapshot}
+		if err := roles.ReplaceMenus(ctx, uint64(roleID), initial, menuIDs, check, UserActor{UserId: 1, DeptId: 1}); !errors.Is(err, ErrRoleMenuConflict) {
+			t.Fatalf("旧绑定快照应产生冲突: %v", err)
+		}
+		current, err := roles.ListMenuIdsByRole(ctx, roleID)
+		if err != nil || len(current) != 0 {
+			t.Fatalf("冲突时不应写入任何菜单: %v, %v", current, err)
+		}
+		after, err := roles.MenuImpact(ctx, code, viewer)
+		if err != nil || after.BoundUserCount != 2 || len(after.Departments) != 2 {
+			t.Fatalf("两个部门应有两个去重用户: %v, %v", after, err)
+		}
+		check.Snapshot = after.Snapshot
+		if err := roles.ReplaceMenus(ctx, uint64(roleID), initial, initial, check, UserActor{UserId: 1, DeptId: 1}); err != nil {
+			t.Fatalf("重读最新绑定后应可保存: %v", err)
+		}
+	})
 
 	// 两人读到同一空集合，使用各自的事务同时提交不同目标。
 	type result struct {
@@ -87,7 +124,7 @@ func TestRoleMenuConcurrentSavePreservesWinner(t *testing.T) {
 	for _, id := range menuIDs {
 		go func(target int64) {
 			<-start
-			results <- result{target, roles.ReplaceMenus(ctx, uint64(roleID), initial, []int64{target})}
+			results <- result{target, roles.ReplaceMenus(ctx, uint64(roleID), initial, []int64{target}, nil, UserActor{UserId: 1})}
 		}(id)
 	}
 	close(start)
@@ -110,7 +147,7 @@ func TestRoleMenuConcurrentSavePreservesWinner(t *testing.T) {
 
 	// 普通资料编辑携带过期的授权时，资料和授权都不能写入。
 	newName := "冲突时不应写入"
-	err = roles.UpdatePartial(ctx, uint64(roleID), RolePatch{Name: &newName, UpdateMenus: true, ExpectedMenuIds: initial})
+	err = roles.UpdatePartial(ctx, uint64(roleID), RolePatch{Actor: UserActor{UserId: 1, DeptId: 1}, Name: &newName, UpdateMenus: true, ExpectedMenuIds: initial})
 	if !errors.Is(err, ErrRoleMenuConflict) {
 		t.Fatalf("过期的角色编辑应报告冲突: %v", err)
 	}
@@ -122,10 +159,10 @@ func TestRoleMenuConcurrentSavePreservesWinner(t *testing.T) {
 	if err != nil || !slices.Equal(current, []int64{winner}) {
 		t.Fatalf("先保存的授权应保留: %v，%v", current, err)
 	}
-	if err := roles.ReplaceMenus(ctx, uint64(roleID), current, menuIDs); err != nil {
+	if err := roles.ReplaceMenus(ctx, uint64(roleID), current, menuIDs, nil, UserActor{UserId: 1}); err != nil {
 		t.Fatalf("重读后应可提交: %v", err)
 	}
-	if err := roles.ReplaceMenus(ctx, uint64(roleID), []int64{menuIDs[1], menuIDs[0], menuIDs[0]}, nil); err != nil {
+	if err := roles.ReplaceMenus(ctx, uint64(roleID), []int64{menuIDs[1], menuIDs[0], menuIDs[0]}, nil, nil, UserActor{UserId: 1}); err != nil {
 		t.Fatalf("原集合顺序或重复项不应影响清空授权: %v", err)
 	}
 	if !slices.Contains(cacheSpy.deleted, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysRoleIdPrefix, roleID)) ||
@@ -136,7 +173,7 @@ func TestRoleMenuConcurrentSavePreservesWinner(t *testing.T) {
 	t.Run("核对后原菜单被删除仍应冲突", func(t *testing.T) {
 		removed := insert(t, "INSERT INTO sys_menu(title,type) VALUES (?,2)", code)
 		cleanup("DELETE FROM sys_menu WHERE id=? AND title=?", removed, code)
-		if err := roles.ReplaceMenus(ctx, uint64(roleID), nil, []int64{removed}); err != nil {
+		if err := roles.ReplaceMenus(ctx, uint64(roleID), nil, []int64{removed}, nil, UserActor{UserId: 1}); err != nil {
 			t.Fatal(err)
 		}
 		err := conn.TransactCtx(ctx, func(ctx context.Context, tx sqlx.Session) error {

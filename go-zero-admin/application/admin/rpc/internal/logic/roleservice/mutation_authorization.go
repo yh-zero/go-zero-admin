@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"go-zero-admin/application/admin/rpc/adminpb"
-	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/xerr"
 )
@@ -18,10 +17,9 @@ func optionalString(value *string) string {
 }
 
 type roleMutationInput struct {
-	RoleID    uint64
-	Code      string
-	DataScope string
-	MenuIDs   []int64
+	RoleID  uint64
+	Code    string
+	MenuIDs []int64
 }
 
 func requireRoleMutationAllowed(ctx context.Context, s *svc.ServiceContext, actor *adminpb.Actor, input roleMutationInput) error {
@@ -59,15 +57,6 @@ func requireRoleMutationAllowed(ctx context.Context, s *svc.ServiceContext, acto
 	}
 	if code == "super_admin" {
 		return xerr.NewErrCodeMsg(xerr.PERMISSION_DENIED, "内置超级管理员角色只能由超级管理员维护")
-	}
-	if input.DataScope != "" {
-		allowed, err := model.CanDelegateScope(ctx, s.DB.QueryRowsCtx, model.UserActor{UserId: actor.UserId, DeptId: actor.DeptId}, input.DataScope)
-		if err != nil {
-			return xerr.NewErrCode(xerr.DB_ERROR)
-		}
-		if !allowed {
-			return xerr.NewErrCodeMsg(xerr.PERMISSION_DENIED, "数据范围不能超过当前账号自身范围")
-		}
 	}
 	return requireMenusAllowed(ctx, s, actor, input.MenuIDs)
 }

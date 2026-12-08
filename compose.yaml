@@ -8,6 +8,21 @@ x-core: &core
   restart: on-failure
 
 services:
+  migrate:
+    profiles: ["migrate"]
+    build:
+      context: .
+      dockerfile: go-zero-admin/docker/quickstart/Dockerfile
+      target: migrate
+    command: ["up"]
+    environment:
+      MYSQL_DATASOURCE: "${MYSQL_DATASOURCE:-}"
+    volumes:
+      - ./go-zero-admin/docker/etc/migrate.yaml:/app/etc/migrate.yaml:ro
+      - ./go-zero-admin/data/db/migrations:/app/data/db/migrations:ro
+    depends_on:
+      mysql: { condition: service_healthy }
+
   web:
     build:
       context: .

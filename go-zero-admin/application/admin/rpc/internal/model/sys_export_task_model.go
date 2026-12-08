@@ -27,8 +27,9 @@ type ExportTaskRow struct {
 
 type ExportTaskModel interface {
 	Create(context.Context, *adminpb.Actor, string, string) (int64, error)
-	List(context.Context, string, int64, int64) ([]*ExportTaskRow, int64, error)
-	Find(context.Context, int64) (*ExportTaskRow, error)
+	ListOwned(context.Context, *adminpb.Actor, string, int64, int64) ([]*ExportTaskRow, int64, error)
+	FindOwned(context.Context, *adminpb.Actor, int64, bool) (*ExportTaskRow, error)
+	FindForWorker(context.Context, int64) (*ExportTaskRow, error)
 	Claim(context.Context, int64) (bool, error)
 	Complete(context.Context, int64, string, string, int64) error
 	Fail(context.Context, int64, string) error
@@ -40,10 +41,15 @@ type exportTaskModel struct{ conn sqlx.SqlConn }
 
 func NewExportTaskModel(conn sqlx.SqlConn) ExportTaskModel { return &exportTaskModel{conn: conn} }
 
-const exportTaskSelect = "SELECT id,type,status,COALESCE(params,'') AS params,result_name,COALESCE(result_content,'') AS result_content,total_rows,error,created_by,dept_id,UNIX_TIMESTAMP(created_at) AS created_at,COALESCE(UNIX_TIMESTAMP(started_at),0) AS started_at,COALESCE(UNIX_TIMESTAMP(completed_at),0) AS completed_at FROM sys_export_task"
+const exportTaskFields = "SELECT id,type,status,COALESCE(params,'') AS params,result_name,total_rows,error,created_by,dept_id,UNIX_TIMESTAMP(created_at) AS created_at,COALESCE(UNIX_TIMESTAMP(started_at),0) AS started_at,COALESCE(UNIX_TIMESTAMP(completed_at),0) AS completed_at"
+const exportTaskSelect = exportTaskFields + ",'' AS result_content FROM sys_export_task"
+const exportTaskOwner = "created_by=? AND dept_id=?"
 
 func (m *exportTaskModel) Create(ctx context.Context, actor *adminpb.Actor, taskType, params string) (int64, error) {
-	if actor == nil || actor.UserId <= 0 || (taskType != "users" && taskType != "audit") || len(params) > 4096 {
+	if actor.GetUserId() <= 0 || actor.GetDeptId() < 0 {
+		return 0, ErrDataScopeDenied
+	}
+	if (taskType != "users" && taskType != "audit") || len(params) > 4096 {
 		return 0, fmt.Errorf("导出任务参数无效")
 	}
 	result, err := m.conn.ExecCtx(ctx, "INSERT INTO sys_export_task (type,params,created_by,dept_id) VALUES (?,?,?,?)", taskType, params, actor.UserId, actor.DeptId)
@@ -53,15 +59,18 @@ func (m *exportTaskModel) Create(ctx context.Context, actor *adminpb.Actor, task
 	return result.LastInsertId()
 }
 
-func (m *exportTaskModel) List(ctx context.Context, status string, page, pageSize int64) ([]*ExportTaskRow, int64, error) {
+func (m *exportTaskModel) ListOwned(ctx context.Context, actor *adminpb.Actor, status string, page, pageSize int64) ([]*ExportTaskRow, int64, error) {
+	if actor.GetUserId() <= 0 || actor.GetDeptId() < 0 {
+		return nil, 0, ErrDataScopeDenied
+	}
 	if page <= 0 {
 		page = 1
 	}
 	if pageSize <= 0 || pageSize > 100 {
 		pageSize = 20
 	}
-	where := "1=1"
-	var args []any
+	where := exportTaskOwner
+	args := []any{actor.UserId, actor.DeptId}
 	if status != "" {
 		where += " AND status=?"
 		args = append(args, status)
@@ -76,7 +85,20 @@ func (m *exportTaskModel) List(ctx context.Context, status string, page, pageSiz
 	return rows, total, err
 }
 
-func (m *exportTaskModel) Find(ctx context.Context, id int64) (*ExportTaskRow, error) {
+func (m *exportTaskModel) FindOwned(ctx context.Context, actor *adminpb.Actor, id int64, withContent bool) (*ExportTaskRow, error) {
+	if actor.GetUserId() <= 0 || actor.GetDeptId() < 0 {
+		return nil, ErrDataScopeDenied
+	}
+	query := exportTaskSelect
+	if withContent {
+		query = exportTaskFields + ",COALESCE(result_content,'') AS result_content FROM sys_export_task"
+	}
+	row := new(ExportTaskRow)
+	err := m.conn.QueryRowCtx(ctx, row, query+" WHERE "+exportTaskOwner+" AND id=?", actor.UserId, actor.DeptId, id)
+	return row, err
+}
+
+func (m *exportTaskModel) FindForWorker(ctx context.Context, id int64) (*ExportTaskRow, error) {
 	row := new(ExportTaskRow)
 	err := m.conn.QueryRowCtx(ctx, row, exportTaskSelect+" WHERE id=?", id)
 	return row, err

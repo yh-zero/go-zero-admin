@@ -32,6 +32,7 @@ func (l *ResetPasswordLogic) ResetPassword(in *adminpb.ResetPasswordRequest) (*a
 		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
 	}
 	actor := model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()}
+	actor = actor.WithAction("write", "POST", model.UserOperationPath(in.UserId, "/password"))
 	user, err := l.svcCtx.SysUserModel.FindScopedUser(l.ctx, in.UserId, actor)
 	if err != nil {
 		return nil, passwordMutationError(err)

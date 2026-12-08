@@ -3,7 +3,11 @@ package casbinauth
 
 import (
 	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
 	"sync/atomic"
+	"unicode"
 
 	"github.com/casbin/casbin/v2"
 	"github.com/casbin/casbin/v2/model"
@@ -30,13 +34,13 @@ m = (g(r.sub, p.sub, r.dom) || g(r.sub, p.sub, "*")) && (r.dom == p.dom || p.dom
 
 // PolicyRule 策略规则（与 admin.proto 的 PolicyRule 对齐，pkg 不依赖 internal 包）
 type PolicyRule struct {
-	Ptype string
-	V0    string
-	V1    string
-	V2    string
-	V3    string
-	V4    string
-	V5    string
+	Ptype string `db:"ptype"`
+	V0    string `db:"v0"`
+	V1    string `db:"v1"`
+	V2    string `db:"v2"`
+	V3    string `db:"v3"`
+	V4    string `db:"v4"`
+	V5    string `db:"v5"`
 }
 
 // sliceAdapter 内存策略 adapter
@@ -45,16 +49,77 @@ type sliceAdapter struct {
 }
 
 func (a *sliceAdapter) LoadPolicy(m model.Model) error {
-	for _, r := range a.rules {
-		line := r.Ptype
-		for _, v := range []string{r.V0, r.V1, r.V2, r.V3, r.V4, r.V5} {
-			if v != "" {
-				line += ", " + v
-			}
+	for i, r := range a.rules {
+		fields, err := r.fields()
+		if err == nil {
+			err = persist.LoadPolicyArray(fields, m)
 		}
-		persist.LoadPolicyLine(line, m)
+		if err != nil {
+			return fmt.Errorf("策略快照第 %d 行: %w", i+1, err)
+		}
 	}
 	return nil
+}
+
+// ValidRoleCode 保留原有业务角色编码；主体类型在 Casbin 内部显式区分。
+func ValidRoleCode(code string) bool {
+	lower := strings.ToLower(code)
+	return code != "" && strings.TrimSpace(code) == code && strings.IndexFunc(code, unicode.IsControl) < 0 &&
+		code != "*" && !strings.HasPrefix(lower, "user:") && !strings.HasPrefix(lower, "role:") && !strings.HasPrefix(lower, "dept:")
+}
+
+func numbered(value, prefix string, allowZero bool) bool {
+	number, ok := strings.CutPrefix(value, prefix)
+	if !ok {
+		return false
+	}
+	id, err := strconv.ParseInt(number, 10, 64)
+	return err == nil && (id > 0 || allowZero && id == 0) && strconv.FormatInt(id, 10) == number
+}
+
+var pathParameter = regexp.MustCompile(`:[^/]+`)
+var httpMethod = regexp.MustCompile(`^[A-Z]+$`)
+
+func (r PolicyRule) Validate() error {
+	_, err := r.fields()
+	return err
+}
+
+func (r PolicyRule) fields() ([]string, error) {
+	if r.V4 != "" || r.V5 != "" {
+		return nil, fmt.Errorf("v4/v5 存在多余的策略字段")
+	}
+	switch r.Ptype {
+	case "p":
+		sub := r.V0
+		if !numbered(sub, "user:", false) {
+			if !ValidRoleCode(sub) {
+				return nil, fmt.Errorf("p.v0 主体无效")
+			}
+			sub = "role:" + sub
+		}
+		if r.V1 != "*" && !numbered(r.V1, "dept:", true) {
+			return nil, fmt.Errorf("p.v1 部门域无效")
+		}
+		// 与当前版本 keyMatch2 的参数及通配符替换一致，拒绝运行时无法编译的策略。
+		if _, err := compilePolicyPath(r.V2); err != nil {
+			return nil, fmt.Errorf("p.v2 路由模式无效")
+		}
+		if r.V3 != "*" && !httpMethod.MatchString(r.V3) {
+			return nil, fmt.Errorf("p.v3 方法无效")
+		}
+		return []string{"p", sub, r.V1, r.V2, r.V3}, nil
+	case "g":
+		if !numbered(r.V0, "user:", false) || !ValidRoleCode(r.V1) || r.V3 != "" {
+			return nil, fmt.Errorf("g 用户、角色或字段数量无效")
+		}
+		if r.V2 != "*" && !numbered(r.V2, "dept:", true) {
+			return nil, fmt.Errorf("g.v2 部门域无效")
+		}
+		return []string{"g", r.V0, "role:" + r.V1, r.V2}, nil
+	default:
+		return nil, fmt.Errorf("策略类型无效")
+	}
 }
 
 func (a *sliceAdapter) SavePolicy(model.Model) error { return fmt.Errorf("not implemented") }
@@ -96,7 +161,7 @@ func (h *Holder) Enforce(sub, dom, obj, act string) (bool, error) {
 func (h *Holder) Explain(sub, dom, obj, act string) (allowed bool, role, domain string, err error) {
 	allowed, match, err := h.ptr.Load().EnforceEx(sub, dom, obj, act)
 	if err == nil && allowed && len(match) >= 2 {
-		return true, match[0], match[1], nil
+		return true, strings.TrimPrefix(match[0], "role:"), match[1], nil
 	}
 	return allowed, "", "", err
 }

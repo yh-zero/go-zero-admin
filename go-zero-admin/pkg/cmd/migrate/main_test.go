@@ -3,7 +3,10 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/pem"
 	"fmt"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -12,6 +15,7 @@ import (
 	"time"
 
 	mysqlDriver "github.com/go-sql-driver/mysql"
+	"go-zero-admin/pkg/dbschema"
 )
 
 func TestPositionalActionBeforeFlags(t *testing.T) {
@@ -69,6 +73,120 @@ func TestMigrationURLs(t *testing.T) {
 	}
 }
 
+func TestPreflightConnectionUsesMigrationTLSSettings(t *testing.T) {
+	server := httptest.NewTLSServer(nil)
+	t.Cleanup(server.Close)
+	caPath := filepath.Join(t.TempDir(), "ca.pem")
+	certificate := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
+	if err := os.WriteFile(caPath, certificate, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		tls, ca string
+		valid   bool
+	}{
+		{"fixture-ca", caPath, true}, {"fixture-ca", "", false},
+		{"true", "unused.pem", true},
+	} {
+		params := url.Values{"tls": {tc.tls}, "x-tls-ca": {tc.ca}, "x-statement-timeout": {"1000"}}
+		db, err := openPreflightDB("reader@tcp(localhost:3306)/fixture?" + params.Encode())
+		if (err == nil) != tc.valid {
+			t.Fatalf("预检的 TLS 模式 %q 配置是否有效=%t", tc.tls, err == nil)
+		}
+		if db != nil {
+			_ = db.Close()
+		}
+	}
+}
+
+func TestPolicyPreflightBlocksUpgradeBeforeDirty(t *testing.T) {
+	db, configFile, _ := newMigrationTestDB(t, "gozero_migrate_preflight")
+	initSQL, err := os.ReadFile("../../../data/db/init/mysql-all.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(withoutDatabaseSelection(string(initSQL))); err != nil {
+		t.Fatal(err)
+	}
+	opts := options{configFile: configFile, dir: "../../../data/db/migrations", steps: 2, action: "down", yes: true}
+	if err := run(t.Context(), opts); err != nil {
+		t.Fatal(err)
+	}
+	assertVersion(t, db, 7)
+	// golang-migrate 接受 URL 编码的登录名及自身专用参数，预检须指向相同的数据库。
+	dsn, err := loadDataSource(configFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := mysqlDriver.ParseDSN(dsn)
+	if err != nil || encoded.User == "" {
+		t.Fatal("隔离迁移连接缺少用户名")
+	}
+	encoded.User = fmt.Sprintf("%%%02X", encoded.User[0]) + encoded.User[1:]
+	if encoded.Params == nil {
+		encoded.Params = make(map[string]string)
+	}
+	encoded.Params["x-no-lock"] = "false"
+	t.Setenv("MYSQL_DATASOURCE", encoded.FormatDSN())
+	if _, err := db.Exec("INSERT INTO sys_role(id,name,code,status,deleted_at) VALUES(9100001,'fixture','user:reserved-private',2,NOW()); INSERT INTO casbin_rule(id,ptype,v0,v1,v2,v3) VALUES(9100002,'p','hidden-fixture','*','*','GET'),(9100003,'g','old-private-value','missing-role','*','')"); err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range []string{"preflight", "up"} {
+		opts.action = action
+		err := run(t.Context(), opts)
+		if err == nil {
+			t.Fatalf("%s 应拒绝旧策略", action)
+		}
+		for _, id := range []string{"9100001", "9100002", "9100003"} {
+			if !strings.Contains(err.Error(), id) {
+				t.Fatalf("%s 未报告问题行 %s", action, id)
+			}
+		}
+		if strings.Contains(err.Error(), "private") || strings.Contains(err.Error(), "hidden-fixture") {
+			t.Fatal("错误包含实际字段值")
+		}
+		assertVersion(t, db, 7)
+	}
+	if _, err := db.Exec("DELETE FROM casbin_rule WHERE id IN (9100002,9100003); DELETE FROM sys_role WHERE id=9100001"); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(t.Context(), opts); err != nil {
+		t.Fatal(err)
+	}
+	assertVersion(t, db, 9)
+}
+
+func TestDatabaseReadinessRequiresExactCleanVersion(t *testing.T) {
+	db, _, _ := newMigrationTestDB(t, "gozero_schema_ready")
+	var ready bool
+	if err := db.QueryRow(dbschema.ReadyQuery).Scan(&ready); err == nil {
+		t.Fatal("缺少版本表应报告错误")
+	}
+	if _, err := db.Exec("CREATE TABLE schema_migrations(version BIGINT PRIMARY KEY,dirty BOOLEAN NOT NULL)"); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		versions    []int
+		dirty, want bool
+	}{
+		{nil, false, false}, {[]int{7}, false, false}, {[]int{8}, false, false},
+		{[]int{dbschema.RequiredVersion}, true, false}, {[]int{dbschema.RequiredVersion + 1}, false, false},
+		{[]int{8, dbschema.RequiredVersion}, false, false}, {[]int{dbschema.RequiredVersion}, false, true},
+	} {
+		if _, err := db.Exec("DELETE FROM schema_migrations"); err != nil {
+			t.Fatal(err)
+		}
+		for _, version := range tc.versions {
+			if _, err := db.Exec("INSERT INTO schema_migrations VALUES(?,?)", version, tc.dirty); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.QueryRow(dbschema.ReadyQuery).Scan(&ready); err != nil || ready != tc.want {
+			t.Fatalf("版本=%v dirty=%v 就绪=%v 错误=%v", tc.versions, tc.dirty, ready, err)
+		}
+	}
+}
+
 func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	db, configFile, dbName := newMigrationTestDB(t, "gozero_migrate_test")
 	initSQL, err := os.ReadFile(filepath.Join("..", "..", "..", "data", "db", "init", "mysql-all.sql"))
@@ -85,7 +203,7 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("新库基线迁移失败: %v", err)
 	}
-	assertVersion(t, db, 7)
+	assertVersion(t, db, dbschema.RequiredVersion)
 
 	futureDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(futureDir, "000002_baseline.down.sql"), []byte("-- baseline\n"), 0o600); err != nil {
@@ -94,22 +212,23 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(futureDir, "000003_account_security.down.sql"), []byte("-- account security baseline\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"000004_permission_completeness.down.sql", "000005_notification_export.down.sql", "000006_task_center_menu.down.sql", "000007_delete_permission_check.down.sql"} {
+	for _, name := range []string{"000004_permission_completeness.down.sql", "000005_notification_export.down.sql", "000006_task_center_menu.down.sql", "000007_delete_permission_check.down.sql", "000008_casbin_subject_namespaces.down.sql", "000009_user_action_scopes.down.sql"} {
 		if err := os.WriteFile(filepath.Join(futureDir, name), []byte("-- current baseline\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(futureDir, "000008_future.up.sql"), []byte("CREATE TABLE migration_probe (id bigint PRIMARY KEY) ENGINE=InnoDB;\n"), 0o600); err != nil {
+	future := fmt.Sprintf("%06d_future", dbschema.RequiredVersion+1)
+	if err := os.WriteFile(filepath.Join(futureDir, future+".up.sql"), []byte("CREATE TABLE migration_probe (id bigint PRIMARY KEY) ENGINE=InnoDB;\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(futureDir, "000008_future.down.sql"), []byte("DROP TABLE IF EXISTS migration_probe;\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(futureDir, future+".down.sql"), []byte("DROP TABLE IF EXISTS migration_probe;\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	opts.dir = futureDir
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("未来版本迁移失败: %v", err)
 	}
-	assertVersion(t, db, 8)
+	assertVersion(t, db, dbschema.RequiredVersion+1)
 	var count int
 	if err := db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=? AND table_name='migration_probe'", dbName).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("未来迁移表未创建: %d %v", count, err)
@@ -122,7 +241,7 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("未来版本回退失败: %v", err)
 	}
-	assertVersion(t, db, 7)
+	assertVersion(t, db, dbschema.RequiredVersion)
 	if err := db.QueryRow("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=? AND table_name='migration_probe'", dbName).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("未来迁移表未回退: %d %v", count, err)
 	}
@@ -131,9 +250,9 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("未来版本再次升级失败: %v", err)
 	}
-	assertVersion(t, db, 8)
+	assertVersion(t, db, dbschema.RequiredVersion+1)
 	opts.action = "force"
-	opts.version = 7
+	opts.version = dbschema.RequiredVersion
 	if err := run(ctx, opts); err == nil {
 		t.Fatal("未确认的 force 必须被拒绝")
 	}
@@ -141,13 +260,13 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("force 修复版本失败: %v", err)
 	}
-	assertVersion(t, db, 7)
+	assertVersion(t, db, dbschema.RequiredVersion)
 	opts.action = "status"
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("读取迁移状态失败: %v", err)
 	}
 
-	if err := os.WriteFile(filepath.Join(futureDir, "000008_future.up.sql"), []byte("THIS IS NOT VALID SQL;\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(futureDir, future+".up.sql"), []byte("THIS IS NOT VALID SQL;\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	opts.action = "up"
@@ -155,14 +274,14 @@ func TestMigrationBaselineAndFutureUpgrade(t *testing.T) {
 	if err := run(ctx, opts); err == nil {
 		t.Fatal("故意损坏的迁移必须失败")
 	}
-	assertDirtyVersion(t, db, 8)
+	assertDirtyVersion(t, db, dbschema.RequiredVersion+1)
 	opts.action = "force"
-	opts.version = 7
+	opts.version = dbschema.RequiredVersion
 	opts.yes = true
 	if err := run(ctx, opts); err != nil {
 		t.Fatalf("dirty 状态修复失败: %v", err)
 	}
-	assertVersion(t, db, 7)
+	assertVersion(t, db, dbschema.RequiredVersion)
 }
 
 func withoutDatabaseSelection(sqlText string) string {
@@ -195,11 +314,15 @@ func newMigrationTestDB(t *testing.T, prefix string) (*sql.DB, string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer root.Close()
+	t.Cleanup(func() { _ = root.Close() })
 	if _, err := root.Exec("CREATE DATABASE " + dbName + " CHARACTER SET utf8mb4 COLLATE=utf8mb4_0900_ai_ci"); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _, _ = root.Exec("DROP DATABASE IF EXISTS " + dbName) })
+	t.Cleanup(func() {
+		if _, err := root.Exec("DROP DATABASE IF EXISTS " + dbName); err != nil {
+			t.Errorf("清理本轮迁移测试库失败: %v", err)
+		}
+	})
 	testConfig := *rootConfig
 	testConfig.DBName = dbName
 	testConfig.MultiStatements = true
@@ -306,7 +429,7 @@ func TestNotificationExportMigrationUpDown(t *testing.T) {
 	if _, err := db.Exec(withoutDatabaseSelection(string(initSQL))); err != nil {
 		t.Fatal(err)
 	}
-	opts := options{configFile: configFile, dir: filepath.Join("..", "..", "..", "data", "db", "migrations"), action: "down", steps: 3, yes: true}
+	opts := options{configFile: configFile, dir: filepath.Join("..", "..", "..", "data", "db", "migrations"), action: "down", steps: dbschema.RequiredVersion - 4, yes: true}
 	if err := run(context.Background(), opts); err != nil {
 		t.Fatalf("000005 回退失败: %v", err)
 	}
@@ -335,7 +458,15 @@ func TestNotificationExportMigrationUpDown(t *testing.T) {
 	assertMigrationObjectCount(t, db, "TABLES", "TABLE_NAME='sys_export_task'", 1)
 	opts.action = "up"
 	opts.yes = false
-	opts.dir = filepath.Join("..", "..", "..", "data", "db", "migrations")
+	for _, name := range []string{"000006_task_center_menu.up.sql", "000006_task_center_menu.down.sql", "000007_delete_permission_check.up.sql", "000007_delete_permission_check.down.sql"} {
+		content, err := os.ReadFile(filepath.Join("..", "..", "..", "data", "db", "migrations", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(notificationDir, name), content, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := run(context.Background(), opts); err != nil {
 		t.Fatalf("000006 升级失败: %v", err)
 	}

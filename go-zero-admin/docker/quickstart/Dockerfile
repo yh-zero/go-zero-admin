@@ -1,5 +1,5 @@
 # 从仓库根目录构建后端和前端产物。
-FROM golang:1.27.3-alpine AS go-build
+FROM golang:1.27.3-alpine AS go-source
 WORKDIR /src
 ENV CGO_ENABLED=0 GOMAXPROCS=2
 # 单一代理被阻断时仍允许备用镜像和直连。
@@ -8,17 +8,29 @@ COPY go-zero-admin/go.mod go-zero-admin/go.sum ./
 RUN go mod download
 COPY go-zero-admin/application/ ./application/
 COPY go-zero-admin/pkg/ ./pkg/
+
+FROM go-source AS go-build
 RUN --mount=type=cache,target=/root/.cache/go-build \
     go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/api ./application/admin/api && \
     go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/admin-rpc ./application/admin/rpc && \
     go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/file-rpc ./application/file/rpc
 
-FROM alpine:3.24.2 AS core
+FROM go-source AS migrate-build
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/migrate ./pkg/cmd/migrate
+
+FROM alpine:3.24.2 AS runtime
 WORKDIR /app
-COPY --from=go-build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
-COPY --from=go-build /usr/local/go/lib/time/zoneinfo.zip /usr/share/zoneinfo.zip
+COPY --from=go-source /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=go-source /usr/local/go/lib/time/zoneinfo.zip /usr/share/zoneinfo.zip
 ENV ZONEINFO=/usr/share/zoneinfo.zip
+
+FROM runtime AS core
 COPY --from=go-build /out/ ./
+
+FROM runtime AS migrate
+COPY --from=migrate-build /out/migrate ./
+ENTRYPOINT ["/app/migrate", "-f", "/app/etc/migrate.yaml"]
 
 FROM node:24-bookworm-slim AS web-build
 WORKDIR /src/go-zero-admin-react

@@ -79,7 +79,11 @@ func (m *customSysUserModel) ImportUsers(ctx context.Context, actor UserActor, r
 }
 
 func checkUserImport(ctx context.Context, query scopeQuery, actor UserActor, rows []UserImportCandidate) (map[int64]error, error) {
-	scope, err := resolveUserScope(ctx, query, actor)
+	scope, err := resolveUserScope(ctx, query, actor.WithAction("write", "POST", "/v1/sys/user/import"))
+	if err != nil {
+		return nil, err
+	}
+	createScope, err := resolveUserScope(ctx, query, actor.WithAction("write", "POST", "/v1/sys/user/create"))
 	if err != nil {
 		return nil, err
 	}
@@ -89,6 +93,9 @@ func checkUserImport(ctx context.Context, query scopeQuery, actor UserActor, row
 	}
 	// 候选账号的比较规则与 sys_user 唯一索引一致，软删除记录仍占用账号。
 	condition, args := scope.clause()
+	createCondition, createArgs := createScope.clause()
+	condition = "(" + condition + ") AND (" + createCondition + ")"
+	args = append(args, createArgs...)
 	var checked []struct {
 		Row        int64 `db:"row_no"`
 		Permitted  bool  `db:"permitted"`

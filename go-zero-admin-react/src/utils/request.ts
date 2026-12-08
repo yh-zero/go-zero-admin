@@ -17,7 +17,7 @@ const logoutUrl = '/sys/auth/logout';
 const reportedErrors = new WeakSet<ApiError>();
 const usesDepartment = (url = '') => !publicUrls.has(url) && !url.startsWith('/sys/auth/') && url !== '/sys/dept/my';
 export function setRequestErrorReporter(reporter?: (text: string) => void) { reportError = reporter; }
-function assertCurrentSession(config?: AuthRequestConfig) {
+function assertCurrentSession(config?: Pick<AuthRequestConfig, 'authVersion' | 'departmentVersion'>) {
   // 响应和身份校验不能被普通读取节流，否则迟到401可能清除其他标签页的新会话。
   syncAuthFromStorage(true);
   const auth = useAuthStore.getState();
@@ -234,17 +234,22 @@ export async function apiPostDownload(url: string, data?: unknown): Promise<Blob
   return response.blob();
 }
 export async function apiGetDownload(url: string): Promise<Blob> {
+  const identity = requestContext(url);
   const headers = await prepareStreamHeaders(url);
+  assertCurrentSession(identity);
   headers.Accept = 'text/csv';
   const response = await fetch((import.meta.env.VITE_API_BASE_URL || '/v1') + url, { headers });
-  if (!response.ok) {
-    let failure = new ApiError(response.status, '下载失败（HTTP ' + response.status + '）');
+  assertCurrentSession(identity);
+  if (!response.ok || response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'text/csv') {
+    let failure = new ApiError(response.status, response.ok ? '下载响应不是 CSV 文件' : '下载失败（HTTP ' + response.status + '）');
     try { decodeResponse(await response.json()); }
     catch (error) { if (error instanceof ApiError) failure = error; }
-    reportApiError(failure);
+    assertCurrentSession(identity);
     throw failure;
   }
-  return response.blob();
+  const file = await response.blob();
+  assertCurrentSession(identity);
+  return file;
 }
 export async function apiPut<T = void>(url: string, data?: unknown, options?: { timeout?: number }): Promise<T> {
   return (await request.put<T>(url, data, { ...requestContext(url), timeout: options?.timeout })).data;

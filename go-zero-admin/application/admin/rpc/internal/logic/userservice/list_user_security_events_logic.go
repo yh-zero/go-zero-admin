@@ -31,7 +31,8 @@ func (l *ListUserSecurityEventsLogic) ListUserSecurityEvents(in *adminpb.ListUse
 	if in.UserId <= 0 || in.GetActor().GetUserId() <= 0 {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	if _, err := l.svcCtx.SysUserModel.FindScopedUser(l.ctx, in.UserId, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()}); err != nil {
+	actor := model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()}
+	if _, err := l.svcCtx.SysUserModel.FindScopedUser(l.ctx, in.UserId, actor.WithAction("read", "GET", model.UserOperationPath(in.UserId, "/security-events"))); err != nil {
 		return nil, userMutationError(err)
 	}
 	resp, err := securityevent.List(l.ctx, l.svcCtx.SysAuditLogModel, in.UserId, in.Action, in.Page.GetPage(), in.Page.GetPageSize())

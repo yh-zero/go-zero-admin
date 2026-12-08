@@ -26,9 +26,11 @@ func (l *UpdateDeptLogic) UpdateDept(in *adminpb.UpdateDeptRequest) (*adminpb.No
 		ParentId: in.ParentId, Name: in.Name, Leader: in.Leader, LeaderUserId: in.LeaderUserId,
 		Phone: in.Phone, Email: in.Email, Sort: in.Sort, Status: in.Status,
 	}, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
+	if model.MutationCommitted(err) {
+		l.svcCtx.PublishPolicyChanged(l.ctx)
+	}
 	if err != nil {
 		return nil, deptMutationError(err)
 	}
-	l.svcCtx.PublishPolicyChanged(l.ctx)
 	return &adminpb.NoDataResponse{}, nil
 }

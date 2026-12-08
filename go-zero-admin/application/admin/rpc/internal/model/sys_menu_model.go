@@ -19,7 +19,7 @@ type (
 	SysMenuModel interface {
 		sysMenuModel
 		Create(ctx context.Context, menu *SysMenu) error
-		CreateWithPermissions(ctx context.Context, menu *SysMenu, apiIds []int64) error
+		CreateWithPermissions(ctx context.Context, menu *SysMenu, apiIds []int64, actor UserActor) error
 		UpdatePartial(ctx context.Context, id uint64, patch MenuPatch) error
 		// FindMenuRow 查单个有效菜单（含软删过滤），时间戳已转 int64
 		FindMenuRow(ctx context.Context, id uint64) (*MenuRow, error)
@@ -151,8 +151,8 @@ func (m *customSysMenuModel) Create(ctx context.Context, menu *SysMenu) error {
 	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysMenuIdPrefix, menu.Id)))
 }
 
-func (m *customSysMenuModel) CreateWithPermissions(ctx context.Context, menu *SysMenu, apiIds []int64) error {
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+func (m *customSysMenuModel) CreateWithPermissions(ctx context.Context, menu *SysMenu, apiIds []int64, actor UserActor) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
 		if err := lockMenuStructure(ctx, s); err != nil {
 			return err
 		}
@@ -172,11 +172,8 @@ func (m *customSysMenuModel) CreateWithPermissions(ctx context.Context, menu *Sy
 			return err
 		}
 		menu.Id = uint64(id)
-		if err := replaceMenuPermissions(ctx, s, int64(menu.Id), apiIds); err != nil {
-			return err
-		}
-		return rebuildAllRoleMenuPolicies(ctx, s)
-	})
+		return updateMenuPolicies(ctx, s, int64(id), apiIds, actor, false)
+	}))
 	if err != nil {
 		return err
 	}
@@ -184,13 +181,16 @@ func (m *customSysMenuModel) CreateWithPermissions(ctx context.Context, menu *Sy
 }
 
 func (m *customSysMenuModel) UpdatePartial(ctx context.Context, id uint64, patch MenuPatch) error {
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
 		var current *SysMenu
-		if patch.ParentId != nil || patch.Type != nil {
+		structureChanged := patch.ParentId != nil || patch.Type != nil
+		var rows []*SysMenu
+		var err error
+		if structureChanged {
 			if err := lockMenuStructure(ctx, s); err != nil {
 				return err
 			}
-			rows, err := lockMenuTree(ctx, s)
+			rows, err = lockMenuTree(ctx, s)
 			if err != nil {
 				return err
 			}
@@ -203,32 +203,27 @@ func (m *customSysMenuModel) UpdatePartial(ctx context.Context, id uint64, patch
 			if current == nil {
 				return sqlx.ErrNotFound
 			}
-			if err := applyMenuPatch(current, patch); err != nil {
-				return err
-			}
-			if err := validateMenuParent(current, rows); err != nil {
-				return err
-			}
 		} else {
 			current = &SysMenu{}
 			if err := s.QueryRowCtx(ctx, current, "SELECT "+sysMenuRows+" FROM sys_menu WHERE id=? AND deleted_at IS NULL FOR UPDATE", id); err != nil {
 				return err
 			}
-			if err := applyMenuPatch(current, patch); err != nil {
+		}
+		oldStatus := current.Status
+		if err := applyMenuPatch(current, patch); err != nil {
+			return err
+		}
+		if structureChanged {
+			if err := validateMenuParent(current, rows); err != nil {
 				return err
 			}
 		}
-		_, err := s.ExecCtx(ctx, "UPDATE sys_menu SET parent_id=?,title=?,name=?,type=?,path=?,component=?,perm_code=?,icon=?,sort=?,visible=?,status=? WHERE id=? AND deleted_at IS NULL", current.ParentId, current.Title, current.Name, current.Type, current.Path, current.Component, current.PermCode, current.Icon, current.Sort, current.Visible, current.Status, id)
+		_, err = s.ExecCtx(ctx, "UPDATE sys_menu SET parent_id=?,title=?,name=?,type=?,path=?,component=?,perm_code=?,icon=?,sort=?,visible=?,status=? WHERE id=? AND deleted_at IS NULL", current.ParentId, current.Title, current.Name, current.Type, current.Path, current.Component, current.PermCode, current.Icon, current.Sort, current.Visible, current.Status, id)
 		if err != nil {
 			return err
 		}
-		if patch.ApiIds != nil {
-			if err := replaceMenuPermissions(ctx, s, int64(id), patch.ApiIds); err != nil {
-				return err
-			}
-		}
-		return rebuildAllRoleMenuPolicies(ctx, s)
-	})
+		return updateMenuPolicies(ctx, s, int64(id), patch.ApiIds, patch.Actor, oldStatus != current.Status)
+	}))
 	if err != nil {
 		return err
 	}
@@ -391,7 +386,7 @@ func (m *customSysMenuModel) CollectSubtreeIds(ctx context.Context, rootId uint6
 
 func (m *customSysMenuModel) SoftDeleteSubtree(ctx context.Context, rootId uint64) (int64, error) {
 	var ids []int64
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
 		if err := lockMenuStructure(ctx, s); err != nil {
 			return err
 		}
@@ -436,7 +431,7 @@ func (m *customSysMenuModel) SoftDeleteSubtree(ctx context.Context, rootId uint6
 			return err
 		}
 		return rebuildAllRoleMenuPolicies(ctx, s)
-	})
+	}))
 	if err != nil {
 		return 0, err
 	}

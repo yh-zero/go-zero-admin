@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
+	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/pkg/xerr"
 )
 
@@ -17,6 +18,9 @@ func validateExportProgress(total int64, rows int) error {
 }
 
 func exportTaskError(err error) error {
+	if errors.Is(err, model.ErrDataScopeDenied) {
+		return xerr.NewErrCode(xerr.PERMISSION_DENIED)
+	}
 	if errors.Is(err, sqlx.ErrNotFound) {
 		return xerr.NewErrCode(xerr.NOT_FOUND)
 	}

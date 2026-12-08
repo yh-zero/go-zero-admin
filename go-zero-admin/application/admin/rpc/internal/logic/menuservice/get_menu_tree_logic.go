@@ -26,5 +26,9 @@ func (l *GetMenuTreeLogic) GetMenuTree(in *adminpb.GetMenuTreeRequest) (*adminpb
 		l.Errorf("menu tree error: %v", err)
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)
 	}
-	return &adminpb.GetMenuTreeResponse{List: menuRowsToPb(rows)}, nil
+	menus, err := menusWithPermissions(l.ctx, l.svcCtx.SysPermissionModel, rows)
+	if err != nil {
+		return nil, err
+	}
+	return &adminpb.GetMenuTreeResponse{List: menus}, nil
 }

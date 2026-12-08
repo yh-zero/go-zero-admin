@@ -6,6 +6,14 @@ x-app: &app
   entrypoint: ["/bin/sh", "-ec"]
 
 services:
+  migrate:
+    profiles: ["migrate"]
+    image: gozero-platform-migrate
+    environment:
+      MYSQL_DATASOURCE: "root:${MYSQL_ROOT_PASSWORD}@tcp(mysql:3306)/gozero_admin?charset=utf8mb4&parseTime=true&loc=Asia%2FShanghai"
+    depends_on:
+      mysql: {condition: service_healthy}
+
   api:
     <<: *app
     image: gozero-platform-api

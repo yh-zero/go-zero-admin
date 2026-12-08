@@ -75,6 +75,11 @@ func TestUserImportRespectsScopeAndDatabaseUniqueness(t *testing.T) {
 	cleanup("DELETE FROM sys_role WHERE id=? AND code=?", roleId, prefix)
 	policyId := insert("INSERT INTO casbin_rule (ptype,v0,v1,v2) VALUES ('g',?,?,?)", fmt.Sprintf("user:%d", adminId), prefix, fmt.Sprintf("dept:%d", home))
 	cleanup("DELETE FROM casbin_rule WHERE id=? AND v1=?", policyId, prefix)
+	for _, operation := range [][2]string{{"POST", "/v1/sys/user/create"}, {"POST", "/v1/sys/user/import"},
+		{"GET", "/v1/sys/user/:id"}, {"PUT", "/v1/sys/user/:id"}, {"POST", "/v1/sys/user/:id/password"}} {
+		id := insert("INSERT INTO casbin_rule (ptype,v0,v1,v2,v3) VALUES ('p',?,'*',?,?)", prefix, operation[1], operation[0])
+		cleanup("DELETE FROM casbin_rule WHERE id=? AND v0=?", id, prefix)
+	}
 	reserved := insert("INSERT INTO sys_user (username,password_hash,dept_id,deleted_at) VALUES (?,'test',?,NOW())", prefix+"reserved", outside)
 	cleanup("DELETE FROM sys_user WHERE id=? AND username=?", reserved, prefix+"reserved")
 	cleanup("DELETE FROM sys_user WHERE username=? AND dept_id=?", prefix+"first", home)

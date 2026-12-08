@@ -3,6 +3,8 @@ package svc
 import (
 	"context"
 	"crypto/tls"
+	"errors"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -41,9 +43,6 @@ import (
 	"go-zero-admin/pkg/jwtx"
 )
 
-// PolicySyncChannel Redis 通知频道（admin-rpc 变更策略时发布）
-const PolicySyncChannel = "casbin:policy:changed"
-
 type ServiceContext struct {
 	Config          config.Config
 	AdminRpc        zrpc.Client
@@ -67,6 +66,7 @@ type ServiceContext struct {
 	HealthRpc       healthserviceclient.HealthService
 	ApiRoutes       []*adminpb.ApiRoute
 	policyState     atomic.Pointer[policySnapshotData]
+	policyRefresh   sync.Mutex
 	TenantRpc       tenantserviceclient.TenantService
 	AppAuthRpc      appauthserviceclient.AppAuthService
 	AppAdminRpc     appadminserviceclient.AppAdminService
@@ -100,9 +100,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	if err != nil {
 		panic("load casbin policies failed: " + err.Error())
 	}
+	if resp.GetRevision() <= 0 {
+		panic("启动时权限策略快照缺少有效版本")
+	}
 	rules := make([]casbinauth.PolicyRule, 0, len(resp.Rules))
 	for _, r := range resp.Rules {
-		rules = append(rules, casbinauth.PolicyRule{Ptype: r.Ptype, V0: r.V0, V1: r.V1, V2: r.V2, V3: r.V3, V4: r.V4, V5: r.V5})
+		rules = append(rules, casbinauth.PolicyRule{Ptype: r.GetPtype(), V0: r.GetV0(), V1: r.GetV1(), V2: r.GetV2(), V3: r.GetV3(), V4: r.GetV4(), V5: r.GetV5()})
 	}
 	holder, err := casbinauth.NewHolder(rules)
 	if err != nil {
@@ -148,7 +151,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		ignoreRPCContent(aipb.File_application_ai_rpc_desc_ai_proto)
 		svcCtx.AiRpc = aiserviceclient.NewAiService(zrpc.MustNewClient(*c.AiRpc))
 	}
-	go svcCtx.watchPolicyChanges()
+	go casbinauth.WatchChanges(rdb, svcCtx.refreshPoliciesContext)
 
 	return svcCtx
 }
@@ -163,32 +166,6 @@ func ignoreRPCContent(descriptor protoreflect.FileDescriptor) {
 	}
 }
 
-// watchPolicyChanges 订阅 Redis 频道刷新策略；pub/sub 丢失消息不可恢复，另有定时全量兜底
-func (s *ServiceContext) watchPolicyChanges() {
-	for {
-		pubSub := s.Redis.Subscribe(context.Background(), PolicySyncChannel)
-		ch := pubSub.Channel()
-		ticker := time.NewTicker(60 * time.Second)
-	Loop:
-		for {
-			select {
-			case _, ok := <-ch:
-				if !ok {
-					// 订阅通道断开（Redis 重启等），退避后重订阅
-					logx.Error("casbin policy channel closed, resubscribing")
-					break Loop
-				}
-				s.refreshPolicies()
-			case <-ticker.C:
-				s.refreshPolicies()
-			}
-		}
-		ticker.Stop()
-		_ = pubSub.Close()
-		time.Sleep(5 * time.Second)
-	}
-}
-
 func (s *ServiceContext) PolicySnapshot() (revision, generatedAt, loadedAt int64) {
 	state := s.policyState.Load()
 	if state == nil {
@@ -198,22 +175,27 @@ func (s *ServiceContext) PolicySnapshot() (revision, generatedAt, loadedAt int64
 }
 
 // refreshPolicies 全量拉取并原子替换 enforcer；失败保留旧实例
-func (s *ServiceContext) refreshPolicies() {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+func (s *ServiceContext) refreshPoliciesContext(ctx context.Context) error {
 	resp, err := s.CasbinRpc.ListPolicies(ctx, &adminpb.ListPoliciesRequest{})
 	if err != nil {
-		logx.Errorf("refresh policies error: %v", err)
-		return
+		return err
+	}
+	if resp.GetRevision() <= 0 {
+		return errors.New("权限策略快照缺少有效版本")
+	}
+	s.policyRefresh.Lock()
+	defer s.policyRefresh.Unlock()
+	if current := s.policyState.Load(); current != nil && current.revision >= resp.Revision {
+		return nil
 	}
 	rules := make([]casbinauth.PolicyRule, 0, len(resp.Rules))
 	for _, r := range resp.Rules {
-		rules = append(rules, casbinauth.PolicyRule{Ptype: r.Ptype, V0: r.V0, V1: r.V1, V2: r.V2, V3: r.V3, V4: r.V4, V5: r.V5})
+		rules = append(rules, casbinauth.PolicyRule{Ptype: r.GetPtype(), V0: r.GetV0(), V1: r.GetV1(), V2: r.GetV2(), V3: r.GetV3(), V4: r.GetV4(), V5: r.GetV5()})
 	}
 	if err := s.Enforcer.Swap(rules); err != nil {
-		logx.Errorf("rebuild enforcer error: %v", err)
-		return
+		return err
 	}
 	s.policyState.Store(&policySnapshotData{revision: resp.Revision, generatedAt: resp.GeneratedAt, loadedAt: time.Now().Unix()})
 	logx.Infof("casbin policies refreshed revision=%d", resp.Revision)
+	return nil
 }

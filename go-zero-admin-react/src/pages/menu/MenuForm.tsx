@@ -18,10 +18,10 @@ const defaults: CreateMenuReq = {
   icon: '', sort: 0, visible: true, status: 1, api_ids: [],
 };
 
-function editableValues(menu: MenuInfo): CreateMenuReq {
+function editableValues(menu: Awaited<ReturnType<typeof fetchMenu>>): CreateMenuReq {
   return { parent_id: menu.parent_id, title: menu.title, name: menu.name, type: menu.type,
     path: menu.path, component: menu.component, perm_code: menu.perm_code, icon: menu.icon,
-    sort: menu.sort, visible: menu.visible, status: menu.status, api_ids: menu.api_ids ?? [] };
+    sort: menu.sort, visible: menu.visible, status: menu.status, api_ids: menu.api_ids };
 }
 
 export function MenuForm({ editor, resources, resourcesReady, onClose }: Props) {
@@ -46,7 +46,13 @@ export function MenuForm({ editor, resources, resourcesReady, onClose }: Props) 
         data.type = 3;
         data.name ||= data.perm_code?.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64) ?? '';
       }
-      return editor.id === null ? createMenu(data) : updateMenu(editor.id, data);
+      if (editor.id === null) return createMenu(data);
+      const selected = new Set(data.api_ids);
+      const original = initialValues?.api_ids ?? [];
+      if (!form.isFieldTouched('api_ids') || original.length === selected.size && original.every(id => selected.has(id))) {
+        delete data.api_ids;
+      }
+      return updateMenu(editor.id, data);
     },
     onSuccess: async () => {
       await invalidateMenuData(queryClient);

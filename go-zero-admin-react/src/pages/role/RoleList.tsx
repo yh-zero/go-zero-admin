@@ -50,7 +50,7 @@ export default function RoleList() {
           { title: '角色名称', dataIndex: 'name', key: 'name', render: (value: string, row) => <Button type="link" className="table-primary" onClick={() => setDetailId(row.id)}>{value}</Button> },
           { title: '角色编码', dataIndex: 'code', key: 'code', render: (value: string) => <span className="code-text">{value}</span> },
           { title: '说明', dataIndex: 'description', key: 'description', ellipsis: true, render: (value: string) => value || '—' },
-          { title: '数据范围', dataIndex: 'data_scope', key: 'data_scope', render: (value: string) => dataScopeOptions.find((item) => item.value === value)?.label ?? value },
+          { title: '基础数据范围', dataIndex: 'data_scope', key: 'data_scope', render: (value: string) => dataScopeOptions.find((item) => item.value === value)?.label ?? value },
           { title: '排序', dataIndex: 'sort', key: 'sort' },
           { title: '状态', dataIndex: 'status', key: 'status', render: (status: number) => <StatusTag status={status} /> },
           { title: '操作', key: 'actions', width: 280, render: (_, row) => <Space wrap>

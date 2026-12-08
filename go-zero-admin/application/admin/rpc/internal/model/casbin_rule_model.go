@@ -2,6 +2,10 @@ package model
 
 import (
 	"context"
+	"fmt"
+
+	"go-zero-admin/pkg/casbinauth"
+
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
@@ -13,7 +17,7 @@ type (
 	// and implement the added methods in customCasbinRuleModel.
 	CasbinRuleModel interface {
 		casbinRuleModel
-		ListActivePolicies(ctx context.Context) ([]PolicyRow, error)
+		ReadPolicySnapshot(ctx context.Context) (int64, []casbinauth.PolicyRule, error)
 	}
 
 	customCasbinRuleModel struct {
@@ -21,31 +25,45 @@ type (
 	}
 )
 
-type PolicyRow struct {
-	Ptype string `db:"ptype"`
-	V0    string `db:"v0"`
-	V1    string `db:"v1"`
-	V2    string `db:"v2"`
-	V3    string `db:"v3"`
-	V4    string `db:"v4"`
-	V5    string `db:"v5"`
-}
-
-// 保留直接授予 user:N 的 p 规则，同时排除已失效的角色、用户与部门。
-func (m *customCasbinRuleModel) ListActivePolicies(ctx context.Context) ([]PolicyRow, error) {
-	rows := make([]PolicyRow, 0)
-	query := `SELECT c.ptype,c.v0,c.v1,c.v2,c.v3,c.v4,c.v5 FROM casbin_rule c
-WHERE (c.ptype='p'
- AND (EXISTS (SELECT 1 FROM sys_role r WHERE r.code=c.v0 AND r.status=1 AND r.deleted_at IS NULL)
-   OR EXISTS (SELECT 1 FROM sys_user u WHERE c.v0=CONCAT('user:',u.id) AND u.status=1 AND u.deleted_at IS NULL))
- AND (c.v1 IN ('*','dept:0') OR EXISTS (SELECT 1 FROM sys_dept d WHERE c.v1=CONCAT('dept:',d.id) AND d.status=1 AND d.deleted_at IS NULL)))
-OR (c.ptype='g'
- AND EXISTS (SELECT 1 FROM sys_role r WHERE r.code=c.v1 AND r.status=1 AND r.deleted_at IS NULL)
- AND EXISTS (SELECT 1 FROM sys_user u WHERE c.v0=CONCAT('user:',u.id) AND u.status=1 AND u.deleted_at IS NULL)
- AND (c.v2 IN ('*','dept:0') OR EXISTS (SELECT 1 FROM sys_dept d WHERE c.v2=CONCAT('dept:',d.id) AND d.status=1 AND d.deleted_at IS NULL)))
+// 版本和规则必须来自同一数据库状态。持有版本行共享锁时，策略写事务无法提交。
+func (m *customCasbinRuleModel) ReadPolicySnapshot(ctx context.Context) (int64, []casbinauth.PolicyRule, error) {
+	var revision int64
+	var rules []casbinauth.PolicyRule
+	err := m.TransactCtx(ctx, func(ctx context.Context, session sqlx.Session) error {
+		if err := session.QueryRowCtx(ctx, &revision, "SELECT revision FROM sys_policy_state WHERE id=1 FOR SHARE"); err != nil {
+			return err
+		}
+		var rows []struct {
+			casbinauth.PolicyRule
+			Id     int64 `db:"id"`
+			Active bool  `db:"active"`
+		}
+		const query = "SELECT " + casbinauth.PolicyRowColumns + `,
+ ((c.ptype='p' AND (r.status=1 AND r.deleted_at IS NULL OR u.status=1 AND u.deleted_at IS NULL)
+   OR c.ptype='g' AND r.status=1 AND r.deleted_at IS NULL AND u.status=1 AND u.deleted_at IS NULL)
+  AND (IF(c.ptype='p',c.v1,c.v2) IN ('*','dept:0') OR d.status=1 AND d.deleted_at IS NULL)) IS TRUE AS active
+` + casbinauth.PolicyRowSource + `
+LEFT JOIN sys_user u ON u.id=CAST(IF(c.v0 LIKE 'user:%',SUBSTRING(c.v0,6),'0') AS UNSIGNED) AND c.v0=CONCAT('user:',u.id)
+LEFT JOIN sys_dept d ON d.id=CAST(IF(IF(c.ptype='p',c.v1,c.v2) LIKE 'dept:%',SUBSTRING(IF(c.ptype='p',c.v1,c.v2),6),'0') AS UNSIGNED)
+ AND IF(c.ptype='p',c.v1,c.v2)=CONCAT('dept:',d.id)
 ORDER BY c.id`
-	err := m.QueryRowsNoCacheCtx(ctx, &rows, query)
-	return rows, err
+		if err := session.QueryRowsCtx(ctx, &rows, query); err != nil {
+			return err
+		}
+		for _, row := range rows {
+			if err := row.Validate(); err != nil {
+				return fmt.Errorf("casbin_rule.id=%d: %w", row.Id, err)
+			}
+			if row.Active {
+				rules = append(rules, row.PolicyRule)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, nil, err
+	}
+	return revision, rules, nil
 }
 
 // NewCasbinRuleModel returns a model for the database table.

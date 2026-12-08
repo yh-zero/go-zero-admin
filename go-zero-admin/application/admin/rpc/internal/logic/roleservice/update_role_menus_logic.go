@@ -6,6 +6,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/xerr"
 )
@@ -27,10 +28,21 @@ func (l *UpdateRoleMenusLogic) UpdateRoleMenus(in *adminpb.UpdateRoleMenusReques
 	if in.ExpectedMenus == nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	err := l.svcCtx.SysRoleModel.ReplaceMenus(l.ctx, uint64(in.RoleId), in.ExpectedMenus.MenuIds, in.MenuIds)
+	var impact *model.RoleImpactCheck
+	if in.ExpectedImpactSnapshot != "" {
+		viewer, err := menuImpactViewer(l.svcCtx, in.GetActor(), in.RoleId)
+		if err != nil {
+			return nil, err
+		}
+		impact = &model.RoleImpactCheck{Viewer: viewer, Snapshot: in.ExpectedImpactSnapshot}
+	}
+	err := l.svcCtx.SysRoleModel.ReplaceMenus(l.ctx, uint64(in.RoleId), in.ExpectedMenus.MenuIds, in.MenuIds, impact,
+		model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
+	if model.MutationCommitted(err) {
+		l.svcCtx.PublishPolicyChanged(l.ctx)
+	}
 	if err != nil {
 		return nil, roleMutationError(err)
 	}
-	l.svcCtx.PublishPolicyChanged(l.ctx)
 	return &adminpb.NoDataResponse{}, nil
 }

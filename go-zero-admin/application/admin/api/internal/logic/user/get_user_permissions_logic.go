@@ -56,7 +56,8 @@ func (l *GetUserPermissionsLogic) GetUserPermissions(req *types.GetUserPermissio
 		out.Depts = append(out.Depts, &types.UserPermissionDept{Id: dept.Id, Name: dept.Name})
 	}
 	for _, role := range snapshot.Roles {
-		out.Roles = append(out.Roles, &types.UserPermissionRole{Code: role.Code, Domain: role.Domain, DataScope: role.DataScope})
+		out.Roles = append(out.Roles, &types.UserPermissionRole{Code: role.Code, Domain: role.Domain, DataScope: role.DataScope,
+			ReadDataScope: role.ReadDataScope, WriteDataScope: role.WriteDataScope, ExportDataScope: role.ExportDataScope})
 	}
 	sub := fmt.Sprintf("user:%d", req.Id)
 	domain := fmt.Sprintf("dept:%d", snapshot.DeptId)

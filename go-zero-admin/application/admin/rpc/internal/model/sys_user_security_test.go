@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -12,6 +13,86 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/sqlc"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
+
+func TestPasswordResetProtectsGlobalAdministrators(t *testing.T) {
+	db, conn := permissionTestDB(t)
+	ctx := t.Context()
+	users := &customSysUserModel{defaultSysUserModel: &defaultSysUserModel{CachedConn: sqlc.NewConnWithCache(conn, permissionTestCache{})}}
+	code := fmt.Sprintf("pw_guard_%d", time.Now().UnixNano())
+	if _, err := db.ExecContext(ctx, "INSERT INTO sys_role(name,code,data_scope) VALUES (?,?,'DEPT')", code, code); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := db.Exec("DELETE FROM casbin_rule WHERE ptype='p' AND v0=?", code); err != nil {
+			t.Error(err)
+		}
+		if _, err := db.Exec("DELETE FROM sys_role WHERE code=?", code); err != nil {
+			t.Error(err)
+		}
+	})
+	newUser := func(suffix string) int64 {
+		t.Helper()
+		result, err := db.ExecContext(ctx, "INSERT INTO sys_user(username,password_hash,dept_id,status) VALUES (?,'initial',1,1)", code+suffix)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, err := result.LastInsertId()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if _, err := db.Exec("DELETE FROM casbin_rule WHERE ptype='g' AND v0=?", fmt.Sprintf("user:%d", id)); err != nil {
+				t.Error(err)
+			}
+			if _, err := db.Exec("DELETE FROM sys_user WHERE id=?", id); err != nil {
+				t.Error(err)
+			}
+		})
+		return id
+	}
+	delegate, protected, ordinary := newUser("_operator"), newUser("_protected"), newUser("_ordinary")
+	if _, err := db.ExecContext(ctx, `INSERT INTO casbin_rule(ptype,v0,v1,v2,v3) VALUES
+('g',?,?,'dept:1',''),('g',?,'super_admin','*',''),('p',?,'dept:1','/v1/sys/user/:id/password','POST')`,
+		fmt.Sprintf("user:%d", delegate), code, fmt.Sprintf("user:%d", protected), code); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name                               string
+		target                             int64
+		actor                              UserActor
+		expectedHash, nextHash, storedHash string
+		wantErr                            error
+	}{
+		{"部门管理员不能重置特权用户", protected, UserActor{UserId: delegate, DeptId: 1}, "", "unused", "initial", ErrDataScopeDenied},
+		{"部门管理员可重置普通用户", ordinary, UserActor{UserId: delegate, DeptId: 1}, "", "changed", "changed", nil},
+		{"全局管理员可重置特权用户", protected, UserActor{UserId: 1, DeptId: 1}, "", "changed", "changed", nil},
+		{"本人缺少原凭据时拒绝改密", protected, UserActor{UserId: protected, OwnAccount: true}, "", "unused", "changed", ErrDataScopeDenied},
+		{"本人持过期凭据时保留现状", protected, UserActor{UserId: protected, OwnAccount: true}, "initial", "unused", "changed", ErrPasswordChanged},
+		{"特权用户可持当前凭据自助改密", protected, UserActor{UserId: protected, OwnAccount: true}, "changed", "self-changed", "self-changed", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			revocations := 0
+			err := users.UpdatePassword(ctx, uint64(tc.target), tc.actor, tc.expectedHash, tc.nextHash, func(_ context.Context, id int64) error {
+				if id != tc.target {
+					t.Fatalf("撤销会话用户错误：%d", id)
+				}
+				revocations++
+				return nil
+			})
+			wantRevocations := 0
+			if tc.wantErr == nil {
+				wantRevocations = 1
+			}
+			if !errors.Is(err, tc.wantErr) || revocations != wantRevocations {
+				t.Fatalf("改密结果 %v，撤销会话次数 %d", err, revocations)
+			}
+			var hash string
+			if err := db.QueryRowContext(ctx, "SELECT password_hash FROM sys_user WHERE id=?", tc.target).Scan(&hash); err != nil || hash != tc.storedHash {
+				t.Fatalf("改密后凭据状态错误：%v", err)
+			}
+		})
+	}
+}
 
 func TestLoginFailureLockUnlockAndSuccessReset(t *testing.T) {
 	dsn := os.Getenv("GOZERO_ADMIN_TEST_DSN")

@@ -3,6 +3,7 @@ package model
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -25,6 +26,7 @@ type (
 		DescribeUserScope(ctx context.Context, actor UserActor) (UserScopeDescription, error)
 		ImportUsers(ctx context.Context, actor UserActor, candidates []UserImportCandidate, confirmRows []int64) (map[int64]error, error)
 		FindScopedUser(ctx context.Context, userId int64, actor UserActor) (*SysUser, error)
+		FindScopedUserDetail(ctx context.Context, userId int64, actor UserActor) (*SysUser, UserRoleSnapshot, error)
 		UpdateLastLogin(ctx context.Context, userId uint64, ip string) error
 		WithLoginUser(ctx context.Context, userId uint64, expectedHash string, issue func(context.Context, *SysUser) error) error
 		FindOneByUsernameForLogin(ctx context.Context, username string) (*SysUser, error)
@@ -47,6 +49,7 @@ type (
 var (
 	ErrInvalidMutation         = errors.New("参数不合法")
 	ErrRoleAssignmentForbidden = errors.New("仅超级管理员可以分配角色")
+	ErrUserRoleConflict        = errors.New("用户角色绑定已变更，请重新加载用户资料")
 	ErrLastSuperAdmin          = errors.New("不能移除或停用最后一个超级管理员")
 	ErrUserDisabled            = errors.New("用户已停用")
 	ErrPasswordChanged         = errors.New("密码已变化")
@@ -59,6 +62,7 @@ var (
 type UserActor struct {
 	UserId, DeptId int64
 	OwnAccount     bool
+	Action         UserScopeAction
 }
 
 type userDataScope struct {
@@ -70,10 +74,17 @@ type userDataScope struct {
 type scopeQuery func(context.Context, any, string, ...any) error
 
 type UserRoleScope struct {
-	Code           string `db:"code"`
-	DataScope      string `db:"data_scope"`
-	Domain         string `db:"domain"`
-	DepartmentPath string `db:"department_path"`
+	RoleID          int64  `db:"role_id"`
+	ScopeDomain     string `db:"scope_domain"`
+	Code            string `db:"code"`
+	DataScope       string `db:"data_scope"`
+	ReadDataScope   string `db:"read_data_scope"`
+	WriteDataScope  string `db:"write_data_scope"`
+	ExportDataScope string `db:"export_data_scope"`
+	PolicyMethod    string `db:"policy_method"`
+	PolicyPath      string `db:"policy_path"`
+	Domain          string `db:"domain"`
+	DepartmentPath  string `db:"department_path"`
 }
 
 func resolveUserScope(ctx context.Context, query scopeQuery, actor UserActor) (userDataScope, error) {
@@ -100,37 +111,63 @@ func resolveUserScope(ctx context.Context, query scopeQuery, actor UserActor) (u
 
 func loadUserRoleScope(ctx context.Context, query scopeQuery, scope userDataScope) (userDataScope, []UserRoleScope, error) {
 	actor := scope.actor
-	var rows []UserRoleScope
-	err := query(ctx, &rows, `SELECT r.code,r.data_scope,g.v2 AS domain,COALESCE(d.path,'') AS department_path
-FROM casbin_rule g JOIN sys_role r ON r.code=g.v1 AND r.status=1 AND r.deleted_at IS NULL
-JOIN sys_user a ON a.id=? AND a.status=1 AND a.deleted_at IS NULL
-LEFT JOIN sys_dept d ON d.id=? AND d.status=1 AND d.deleted_at IS NULL
-WHERE g.ptype='g' AND g.v0=CONCAT('user:',a.id) AND (g.v2=? OR g.v2='*') AND (?=0 OR d.id IS NOT NULL)`, actor.UserId, actor.DeptId, fmt.Sprintf("dept:%d", actor.DeptId), actor.DeptId)
+	rows, err := userRolePolicies(ctx, query, actor, actor.Action.Method)
 	if err != nil {
 		return scope, nil, err
 	}
+	roles := make([]UserRoleScope, 0, len(rows))
 	for _, role := range rows {
-		if role.Code == "super_admin" && role.Domain == "*" {
-			scope.all = true
-		}
-		switch strings.ToUpper(strings.TrimSpace(role.DataScope)) {
-		case "ALL":
-			scope.all = true
-		case "SELF":
-			scope.self = true
-		case "DEPT":
-			scope.department = true
-		case "DEPT_AND_CHILDREN":
-			scope.department = true
-			if role.DepartmentPath != "" {
-				scope.descendants, scope.departmentPath = true, role.DepartmentPath
-			}
+		scope.includeRole(role, actor.Action)
+		if len(roles) == 0 || roles[len(roles)-1].Code != role.Code || roles[len(roles)-1].Domain != role.Domain {
+			roles = append(roles, role)
 		}
 	}
 	if !scope.all && !scope.self && !scope.department && !scope.descendants {
-		return scope, rows, ErrDataScopeDenied
+		return scope, roles, ErrDataScopeDenied
 	}
-	return scope, rows, nil
+	return scope, roles, nil
+}
+
+func userRolePolicies(ctx context.Context, query scopeQuery, actor UserActor, method string) ([]UserRoleScope, error) {
+	domain := fmt.Sprintf("dept:%d", actor.DeptId)
+	return queryScopePolicies(ctx, query, actor.UserId, method, []string{domain}, false)
+}
+
+// 通过有类型的域表统一核对主部门、附加部门及全局绑定，委派多个部门时也只需一次查询。
+func queryScopePolicies(ctx context.Context, query scopeQuery, userID int64, method string, domains []string, includeDirect bool) ([]UserRoleScope, error) {
+	encoded, err := json.Marshal(domains)
+	if err != nil {
+		return nil, err
+	}
+	statement := `WITH actor AS (
+ SELECT id,dept_id FROM sys_user WHERE id=? AND status=1 AND deleted_at IS NULL
+), bindings AS (
+ SELECT r.id AS role_id,r.code,r.data_scope,r.read_data_scope,r.write_data_scope,r.export_data_scope,g.v2 AS domain
+ FROM actor a JOIN casbin_rule g ON g.ptype=CAST('g' AS BINARY) AND g.v0=CAST(CONCAT('user:',a.id) AS BINARY)
+ AND g.v3='' AND g.v4='' AND g.v5='' JOIN sys_role r ON r.code=g.v1 AND r.status=1 AND r.deleted_at IS NULL
+), eligible AS (
+ SELECT DISTINCT selected.domain AS scope_domain,a.id AS user_id,COALESCE(d.path,'') AS department_path
+ FROM JSON_TABLE(?, '$[*]' COLUMNS(domain VARCHAR(100) PATH '$')) selected CROSS JOIN actor a
+ LEFT JOIN sys_dept d ON d.id=CAST(NULLIF(SUBSTRING(selected.domain,6),'') AS UNSIGNED) AND d.status=1 AND d.deleted_at IS NULL
+ LEFT JOIN sys_dept primary_dept ON primary_dept.id=a.dept_id AND primary_dept.status=1 AND primary_dept.deleted_at IS NULL
+ LEFT JOIN bindings member ON member.domain=CAST(selected.domain AS BINARY) OR (member.code='super_admin' AND member.domain='*')
+ WHERE selected.domain='*' OR (selected.domain='dept:0' AND (primary_dept.id IS NULL OR member.code='super_admin'))
+ OR (d.id IS NOT NULL AND (a.dept_id=d.id OR member.role_id IS NOT NULL))
+)
+SELECT e.scope_domain,r.role_id,r.code,r.data_scope,r.read_data_scope,r.write_data_scope,r.export_data_scope,r.domain,e.department_path,
+COALESCE(p.v2,'') AS policy_path,COALESCE(p.v3,'') AS policy_method FROM eligible e
+JOIN bindings r ON r.domain IN (CAST(e.scope_domain AS BINARY),'*')
+LEFT JOIN casbin_rule p ON p.ptype=CAST('p' AS BINARY) AND p.v0=r.code AND p.v1 IN (CAST(e.scope_domain AS BINARY),'*')
+AND (?='' OR p.v3 IN (CAST(? AS BINARY),'*')) AND p.v4='' AND p.v5=''`
+	if includeDirect {
+		// 用户直授权能证明操作权，但没有角色数据范围，不能为受保护数据动作贡献范围。
+		statement += ` UNION ALL SELECT e.scope_domain,0,CONCAT('user:',e.user_id),'','','','','',e.department_path,p.v2,p.v3 FROM eligible e
+JOIN casbin_rule p ON p.ptype=CAST('p' AS BINARY) AND p.v0=CAST(CONCAT('user:',e.user_id) AS BINARY)
+AND p.v1 IN (CAST(e.scope_domain AS BINARY),'*') AND p.v4='' AND p.v5=''`
+	}
+	var rows []UserRoleScope
+	err = query(ctx, &rows, statement+" ORDER BY scope_domain,role_id,domain", userID, string(encoded), method, method)
+	return rows, err
 }
 
 type UserScopeDescription struct {
@@ -146,6 +183,7 @@ type UserScopeMember struct {
 }
 
 func (m *customSysUserModel) DescribeUserScope(ctx context.Context, actor UserActor) (UserScopeDescription, error) {
+	actor = actor.forUserAction("read", "GET", "/v1/sys/user/list")
 	var description UserScopeDescription
 	err := m.TransactCtx(ctx, func(ctx context.Context, session sqlx.Session) error {
 		scope, rows, err := loadUserRoleScope(ctx, session.QueryRowsCtx, userDataScope{actor: actor})
@@ -181,26 +219,6 @@ func (s userDataScope) labels() []string {
 		labels = append(labels, "SELF")
 	}
 	return labels
-}
-
-// CanDelegateScope 判断当前操作者是否能把指定数据范围授予其他角色。
-func CanDelegateScope(ctx context.Context, query scopeQuery, actor UserActor, next string) (bool, error) {
-	scope, err := resolveUserScope(ctx, query, actor)
-	if err != nil {
-		return false, err
-	}
-	switch next {
-	case "ALL":
-		return scope.all, nil
-	case "DEPT_AND_CHILDREN":
-		return scope.all || scope.descendants, nil
-	case "DEPT":
-		return scope.all || scope.department || scope.descendants, nil
-	case "SELF":
-		return true, nil
-	default:
-		return false, nil
-	}
 }
 
 func (s userDataScope) clause() (string, []any) {
@@ -240,7 +258,18 @@ func (s userDataScope) check(ctx context.Context, query scopeQuery, userId, dept
 }
 
 func (m *customSysUserModel) FindScopedUser(ctx context.Context, userId int64, actor UserActor) (*SysUser, error) {
+	user, _, err := m.readScopedUser(ctx, userId, actor, false)
+	return user, err
+}
+
+func (m *customSysUserModel) FindScopedUserDetail(ctx context.Context, userId int64, actor UserActor) (*SysUser, UserRoleSnapshot, error) {
+	return m.readScopedUser(ctx, userId, actor, true)
+}
+
+func (m *customSysUserModel) readScopedUser(ctx context.Context, userId int64, actor UserActor, includeBindings bool) (*SysUser, UserRoleSnapshot, error) {
+	actor = actor.forUserAction("read", "GET", UserOperationPath(userId, ""))
 	var user SysUser
+	var snapshot UserRoleSnapshot
 	err := m.TransactCtx(ctx, func(ctx context.Context, session sqlx.Session) error {
 		scope, err := resolveUserScope(ctx, session.QueryRowsCtx, actor)
 		if err != nil {
@@ -249,12 +278,18 @@ func (m *customSysUserModel) FindScopedUser(ctx context.Context, userId int64, a
 		if err := session.QueryRowCtx(ctx, &user, "SELECT "+sysUserRows+" FROM sys_user WHERE id=? AND deleted_at IS NULL", userId); err != nil {
 			return err
 		}
-		return scope.check(ctx, session.QueryRowsCtx, userId, user.DeptId.Int64)
+		if err := scope.check(ctx, session.QueryRowsCtx, userId, user.DeptId.Int64); err != nil {
+			return err
+		}
+		if includeBindings {
+			snapshot, err = readUserRoleSnapshot(ctx, session, userId, user.DeptId.Int64, false)
+		}
+		return err
 	})
 	if err != nil {
-		return nil, err
+		return nil, UserRoleSnapshot{}, err
 	}
-	return &user, nil
+	return &user, snapshot, nil
 }
 
 // UserPatch 的指针保留更新字段存在性，不用零值推断是否更新。
@@ -263,6 +298,7 @@ type UserPatch struct {
 	DeptId, AvatarFileId                     *int64
 	Gender, Status                           *int32
 	UpdateRoles                              bool
+	ExpectedRoleBindingsVersion              string
 	RoleIds                                  []int64
 	PrepareAvatar                            AvatarPrepare
 	PrepareStatus                            func(context.Context, int64) error
@@ -325,7 +361,7 @@ func validateUserDepartment(ctx context.Context, s sqlx.Session, id int64) error
 	return nil
 }
 
-func replaceUserRoles(ctx context.Context, s sqlx.Session, userId, actorId, deptId int64, roleIds []int64) error {
+func requireRoleAssignment(ctx context.Context, s sqlx.Session, actorId int64) error {
 	allowed, err := isSuperAdmin(ctx, s, actorId)
 	if err != nil {
 		return err
@@ -333,6 +369,10 @@ func replaceUserRoles(ctx context.Context, s sqlx.Session, userId, actorId, dept
 	if !allowed {
 		return ErrRoleAssignmentForbidden
 	}
+	return nil
+}
+
+func replaceUserRoles(ctx context.Context, s sqlx.Session, userId, deptId int64, roleIds []int64) error {
 	subject := fmt.Sprintf("user:%d", userId)
 	var existing []struct {
 		Code string `db:"code"`
@@ -386,7 +426,7 @@ func replaceUserRoles(ctx context.Context, s sqlx.Session, userId, actorId, dept
 			args = append(args, code)
 		}
 	}
-	_, err = s.ExecCtx(ctx, query, args...)
+	_, err := s.ExecCtx(ctx, query, args...)
 	if err != nil {
 		return err
 	}
@@ -419,6 +459,7 @@ func preserveLastSuperAdmin(ctx context.Context, s sqlx.Session, userId int64, w
 }
 
 func (m *customSysUserModel) CreateWithRoles(ctx context.Context, user *SysUser, actor UserActor, roleIds []int64) error {
+	actor = actor.forUserAction("write", "POST", "/v1/sys/user/create")
 	status, gender := int32(user.Status), int32(user.Gender)
 	deptId, avatarId := user.DeptId.Int64, user.AvatarFileId.Int64
 	if avatarId != 0 {
@@ -427,7 +468,7 @@ func (m *customSysUserModel) CreateWithRoles(ctx context.Context, user *SysUser,
 	if err := validateUserPatch(UserPatch{Status: &status, Gender: &gender, DeptId: &deptId, AvatarFileId: &avatarId, RoleIds: roleIds}); err != nil {
 		return err
 	}
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
 		if _, err := lockActiveDepartments(ctx, s); err != nil {
 			return err
 		}
@@ -458,16 +499,19 @@ func (m *customSysUserModel) CreateWithRoles(ctx context.Context, user *SysUser,
 			return err
 		}
 		if len(roleIds) > 0 {
-			if err := replaceUserRoles(ctx, s, int64(user.Id), actor.UserId, deptId, roleIds); err != nil {
+			if err := requireRoleAssignment(ctx, s, actor.UserId); err != nil {
+				return err
+			}
+			if err := replaceUserRoles(ctx, s, int64(user.Id), deptId, roleIds); err != nil {
 				return err
 			}
 		}
 		return nil
-	})
+	}))
 	if err != nil {
 		return err
 	}
-	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, user.Id), cacheGozeroAdminNewSysUserUsernamePrefix+user.Username)
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, user.Id), cacheGozeroAdminNewSysUserUsernamePrefix+user.Username))
 }
 
 func insertUser(ctx context.Context, session sqlx.Session, user *SysUser) error {
@@ -488,6 +532,7 @@ func insertUser(ctx context.Context, session sqlx.Session, user *SysUser) error 
 }
 
 func (m *customSysUserModel) UpdatePartial(ctx context.Context, userId int64, actor UserActor, p UserPatch) error {
+	actor = actor.forUserAction("write", "PUT", UserOperationPath(userId, ""))
 	if userId <= 0 || actor.UserId <= 0 {
 		return ErrInvalidMutation
 	}
@@ -496,6 +541,11 @@ func (m *customSysUserModel) UpdatePartial(ctx context.Context, userId int64, ac
 	}
 	var username string
 	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+		if p.UpdateRoles || p.DeptId != nil || p.Status != nil {
+			if err := bumpPolicyRevision(ctx, s); err != nil {
+				return err
+			}
+		}
 		if _, err := lockActiveDepartments(ctx, s); err != nil {
 			return err
 		}
@@ -521,24 +571,22 @@ func (m *customSysUserModel) UpdatePartial(ctx context.Context, userId int64, ac
 		deptId := user.DeptId.Int64
 		if p.DeptId != nil {
 			deptId = *p.DeptId
-			if deptId != user.DeptId.Int64 {
-				allowed, err := isSuperAdmin(ctx, s, actor.UserId)
-				if err != nil {
-					return err
-				}
-				if !allowed {
-					return ErrRoleAssignmentForbidden
-				}
+		}
+		if p.UpdateRoles || deptId != user.DeptId.Int64 {
+			if err := requireRoleAssignment(ctx, s, actor.UserId); err != nil {
+				return err
 			}
+			if err := checkUserRoleSnapshot(ctx, s, userId, user.DeptId.Int64, p.ExpectedRoleBindingsVersion); err != nil {
+				return err
+			}
+		}
+		if p.UpdateRoles || p.DeptId != nil {
 			if err := validateUserDepartment(ctx, s, deptId); err != nil {
 				return err
 			}
 		}
 		if p.UpdateRoles {
-			if err := validateUserDepartment(ctx, s, deptId); err != nil {
-				return err
-			}
-			if err := replaceUserRoles(ctx, s, userId, actor.UserId, deptId, p.RoleIds); err != nil {
+			if err := replaceUserRoles(ctx, s, userId, deptId, p.RoleIds); err != nil {
 				return err
 			}
 		}
@@ -605,12 +653,13 @@ func (m *customSysUserModel) UpdatePartial(ctx context.Context, userId int64, ac
 			}
 			add("avatar_file_id", sql.NullInt64{Int64: *p.AvatarFileId, Valid: *p.AvatarFileId > 0})
 		}
-		if len(sets) == 0 {
-			return nil
+		if len(sets) > 0 {
+			args = append(args, userId)
+			if _, err = s.ExecCtx(ctx, "UPDATE sys_user SET "+strings.Join(sets, ",")+" WHERE id=? AND deleted_at IS NULL", args...); err != nil {
+				return err
+			}
 		}
-		args = append(args, userId)
-		_, err = s.ExecCtx(ctx, "UPDATE sys_user SET "+strings.Join(sets, ",")+" WHERE id=? AND deleted_at IS NULL", args...)
-		return err
+		return nil
 	})
 	if err != nil {
 		return err
@@ -662,11 +711,12 @@ func (m *customSysUserModel) ListUserRoleIds(ctx context.Context, userIds []int6
 }
 
 func (m *customSysUserModel) DeleteWithRoles(ctx context.Context, userId int64, actor UserActor) error {
+	actor = actor.forUserAction("write", "DELETE", UserOperationPath(userId, ""))
 	if userId <= 0 {
 		return ErrInvalidMutation
 	}
 	var username string
-	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+	err := m.TransactCtx(ctx, withPolicyRevision(func(ctx context.Context, s sqlx.Session) error {
 		if _, err := lockActiveDepartments(ctx, s); err != nil {
 			return err
 		}
@@ -700,11 +750,11 @@ func (m *customSysUserModel) DeleteWithRoles(ctx context.Context, userId int64, 
 		}
 		_, err = s.ExecCtx(ctx, "DELETE FROM casbin_rule WHERE ptype='g' AND v0=?", fmt.Sprintf("user:%d", userId))
 		return err
-	})
+	}))
 	if err != nil {
 		return err
 	}
-	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username)
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username))
 }
 
 // UserListFilter 用户列表筛选（空值/0 不过滤）
@@ -719,11 +769,21 @@ type UserListFilter struct {
 // 密码变更只写密码列；锁内检查避免旧用户快照恢复已删除用户或覆盖头像引用。
 // expectedHash 为空表示管理员重置，否则用于自助改密的并发校验。
 func (m *customSysUserModel) UpdatePassword(ctx context.Context, userId uint64, actor UserActor, expectedHash, newHash string, revoke func(context.Context, int64) error) error {
+	actor = actor.forUserAction("write", "POST", UserOperationPath(int64(userId), "/password"))
 	if userId == 0 || newHash == "" {
 		return ErrInvalidMutation
 	}
+	if actor.OwnAccount && (actor.UserId != int64(userId) || expectedHash == "") {
+		return ErrDataScopeDenied
+	}
 	var username string
 	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+		// 与角色分配保持一致的锁顺序，避免重置密码期间操作者或目标的特权绑定发生变化。
+		if !actor.OwnAccount {
+			if err := lockSuperAdminRole(ctx, s); err != nil {
+				return err
+			}
+		}
 		var user struct {
 			Username     string `db:"username"`
 			PasswordHash string `db:"password_hash"`
@@ -742,6 +802,21 @@ func (m *customSysUserModel) UpdatePassword(ctx context.Context, userId uint64, 
 		}
 		if user.Status != 1 {
 			return ErrUserDisabled
+		}
+		if !actor.OwnAccount {
+			protected, err := isSuperAdmin(ctx, s, int64(userId))
+			if err != nil {
+				return err
+			}
+			if protected {
+				allowed, err := isSuperAdmin(ctx, s, actor.UserId)
+				if err != nil {
+					return err
+				}
+				if !allowed {
+					return ErrDataScopeDenied
+				}
+			}
 		}
 		if expectedHash != "" && user.PasswordHash != expectedHash {
 			return ErrPasswordChanged
@@ -846,6 +921,7 @@ func (m *customSysUserModel) RecordLoginFailure(ctx context.Context, userId uint
 
 // UnlockLogin 仅清除登录锁定和失败计数，不改变账号启停状态或现有会话。
 func (m *customSysUserModel) UnlockLogin(ctx context.Context, userId int64, actor UserActor) error {
+	actor = actor.forUserAction("write", "POST", UserOperationPath(userId, "/security/unlock"))
 	if userId <= 0 || actor.UserId <= 0 {
 		return ErrInvalidMutation
 	}
@@ -922,6 +998,7 @@ func NewSysUserModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option)
 }
 
 func (m *customSysUserModel) ListUserPage(ctx context.Context, f UserListFilter, page, pageSize int64) ([]*UserRow, int64, error) {
+	f.Actor = f.Actor.forUserAction("read", "GET", "/v1/sys/user/list")
 	scope, err := resolveUserScope(ctx, m.QueryRowsNoCacheCtx, f.Actor)
 	if err != nil {
 		return nil, 0, err

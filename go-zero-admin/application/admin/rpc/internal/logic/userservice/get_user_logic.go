@@ -22,7 +22,7 @@ func NewGetUserLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetUserLo
 }
 
 func (l *GetUserLogic) GetUser(in *adminpb.GetUserRequest) (*adminpb.GetUserResponse, error) {
-	user, err := l.svcCtx.SysUserModel.FindScopedUser(l.ctx, in.UserId, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
+	user, roles, err := l.svcCtx.SysUserModel.FindScopedUserDetail(l.ctx, in.UserId, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
 	if err != nil {
 		return nil, passwordMutationError(err)
 	}
@@ -53,11 +53,8 @@ func (l *GetUserLogic) GetUser(in *adminpb.GetUserRequest) (*adminpb.GetUserResp
 		info.LastLoginAt = user.LastLoginAt.Time.Unix()
 	}
 	info.LastLoginIP = user.LastLoginIp
-	roles, err := l.svcCtx.SysUserModel.ListUserRoleIds(l.ctx, []int64{in.UserId})
-	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
-	}
-	info.RoleIds = roles[in.UserId]
+	info.RoleIds = roles.RoleIds
+	info.RoleBindingsVersion = roles.Version
 	info.IsSuperAdmin, err = l.svcCtx.SysUserModel.IsSuperAdmin(l.ctx, int64(user.Id))
 	if err != nil {
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)

@@ -26,12 +26,10 @@ func (l *CreateMenuLogic) CreateMenu(req *types.CreateMenuReq) (*types.EmptyResp
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	userID := l.ctx.Value(middleware.CtxKeyUserID).(int64)
-	actor := &adminpb.Actor{UserId: userID}
 	_, err := l.svcCtx.MenuRpc.CreateMenu(l.ctx, &adminpb.CreateMenuRequest{
-		Actor: actor, ParentId: req.ParentId, Title: req.Title, Name: req.Name, Type: req.Type,
+		Actor: middleware.ActorFromContext(l.ctx), ParentId: req.ParentId, Title: req.Title, Name: req.Name, Type: req.Type,
 		Path: req.Path, Component: req.Component, PermCode: req.PermCode, Icon: req.Icon,
-		Sort: req.Sort, Visible: req.Visible, Status: req.Status,
+		Sort: req.Sort, Visible: req.Visible, Status: req.Status, ApiIds: req.ApiIds,
 	})
 	return &types.EmptyResp{}, err
 }
