@@ -24,6 +24,14 @@ SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO,STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZE
 CREATE DATABASE IF NOT EXISTS `gozero_admin` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE `gozero_admin`;
 
+-- MySQL DDL 会隐式提交，重建任何业务表之前先使旧的完成标记失效。
+DROP TABLE IF EXISTS `schema_migrations`;
+CREATE TABLE `schema_migrations` (
+  `version` bigint NOT NULL PRIMARY KEY,
+  `dirty` boolean NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (9,1);
+
 -- ai_conversation
 DROP TABLE IF EXISTS `ai_conversation`;
 CREATE TABLE `ai_conversation` (
@@ -391,14 +399,6 @@ CREATE TABLE `sys_policy_state` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='权限策略版本状态';
 INSERT INTO `sys_policy_state` (`id`,`revision`) VALUES (1,1);
-
--- golang-migrate 版本表：全新初始化已完成当前 001/002，无需再执行迁移。
-DROP TABLE IF EXISTS `schema_migrations`;
-CREATE TABLE `schema_migrations` (
-  `version` bigint NOT NULL PRIMARY KEY,
-  `dirty` boolean NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (9,0);
 
 -- sys_audit_log
 DROP TABLE IF EXISTS `sys_audit_log`;
@@ -1237,5 +1237,5 @@ INSERT IGNORE INTO `sys_permission` (`menu_id`,`api_id`) VALUES
 (9001471,150),(9001471,151),(9001471,152),
 (9001473,153),(9001473,154),(9001473,155),(9001473,156);
 
-
--- 初始化完成。
+-- 后续新增的表和种子必须放在此语句之前。
+UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=9 AND `dirty`=1;

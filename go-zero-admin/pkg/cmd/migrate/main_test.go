@@ -156,6 +156,36 @@ func TestPolicyPreflightBlocksUpgradeBeforeDirty(t *testing.T) {
 	assertVersion(t, db, 9)
 }
 
+func TestInitMarksCurrentSchemaCleanOnlyAtEnd(t *testing.T) {
+	raw, err := os.ReadFile("../../../data/db/init/mysql-all.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	for line := range strings.Lines(string(raw)) {
+		if !strings.HasPrefix(strings.TrimSpace(line), "--") {
+			lines = append(lines, line)
+		}
+	}
+	// 只比较版本表的控制语句，忽略排版与标识符引号。
+	compact := strings.ToLower(strings.Join(strings.Fields(strings.ReplaceAll(strings.Join(lines, ""), "`", "")), ""))
+	_, body, found := strings.Cut(compact, "usegozero_admin;droptableifexistsschema_migrations;createtableschema_migrations(")
+	if !found {
+		t.Fatal("重建业务表前必须使原版本失效并创建版本表")
+	}
+	_, body, _ = strings.Cut(body, ";")
+	dirty := fmt.Sprintf("insertintoschema_migrations(version,dirty)values(%d,1);", dbschema.RequiredVersion)
+	body, found = strings.CutPrefix(body, dirty)
+	if !found {
+		t.Fatal("新版本表必须先写入当前版本的 dirty 标记")
+	}
+	clean := fmt.Sprintf("updateschema_migrationssetdirty=0whereversion=%danddirty=1;", dbschema.RequiredVersion)
+	body, found = strings.CutSuffix(body, clean)
+	if !found || strings.Contains(body, "schema_migrations") {
+		t.Fatal("所有结构和种子写入完成后，脚本最后一条语句才能清除 dirty 标记")
+	}
+}
+
 func TestDatabaseReadinessRequiresExactCleanVersion(t *testing.T) {
 	db, _, _ := newMigrationTestDB(t, "gozero_schema_ready")
 	var ready bool

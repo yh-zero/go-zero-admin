@@ -18,7 +18,8 @@
 
 ### 数据库版本化迁移
 
-- 新库初始化预置 `schema_migrations(version=9,dirty=false)`。已有库先备份，再使用 `data/db/migrations/` 和一次性 Docker `migrate` 服务升级。000008 增加角色编码保留名称约束，先按[迁移说明](../go-zero-admin/data/db/migrations/README.md#升级-000008-前检查角色编码)核对存量。000009 增加用户操作数据范围，已有角色默认沿用原有授权。
+- 完整初始化脚本在创建业务表前写入 `version=9, dirty=true`，全部表和种子导入成功后才清除 dirty。首次导入中断时先查 MySQL 导入错误，排除原因后在确认可重建的开发库重新完整导入。
+- 已有库先备份，再使用 `data/db/migrations/` 和一次性 Docker `migrate` 服务升级。000008 增加角色编码保留名称约束，先按[迁移说明](../go-zero-admin/data/db/migrations/README.md#升级-000008-前检查角色编码)核对存量。000009 增加用户操作数据范围，已有角色默认沿用原有授权。
 - `status` 输出 `current_version` 和 `dirty`。已有 version=2 可执行 `up`；**没有版本表的旧库不要直接执行 `up`**，必须先核对基线结构，避免错误迁移留下 dirty。失败时先修复原因，不用 `force` 掩盖结构差异。
 - 已有租户按[租户数据库升级步骤](../go-zero-admin/data/db/migrations/README.md#升级已有租户库)单独备份并迁移。平台及租户的 `/ready` 要求版本记录唯一、等于当前镜像要求且 `dirty=false`。
 
