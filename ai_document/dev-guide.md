@@ -70,6 +70,9 @@ $composeArgs = @('--env-file', '.env.local', '-f', 'docker-compose.yml')
 docker compose @composeArgs up -d --no-recreate --no-build --pull never --wait
 ```
 
+- **宿主调试与容器栈不要同时跑**：宿主 `go run` 调试期间保持容器 `api` 与 5 个 RPC 停止（`docker compose @composeArgs stop api admin-rpc app-rpc file-rpc ai-rpc tenant-rpc`）；`api` 与宿主 API 都占用 `127.0.0.1:7001`，容器 RPC 与宿主 RPC 共用同一套 MySQL/Redis 和策略缓存，混跑会让权限来源不可预测。恢复容器栈前先停掉宿主服务。源码领先镜像时必须先执行 `build-images.ps1`，否则容器会悄悄运行旧代码。
+- RPC 与基础设施服务（admin-rpc、app-rpc、file-rpc、ai-rpc、tenant-rpc、mysql、redis、rustfs、qdrant、swagger-ui）已配置 `restart: unless-stopped`：Docker Desktop 重启后自动恢复，手动 `stop` 的容器保持停止。不带 `--no-recreate` 的 `up -d` 会重建这些容器（策略随之生效），MySQL/Redis/RustFS 有短暂中断，数据卷不受影响；带 `--no-recreate` 时不重建，需要立即生效可用 `docker update --restart unless-stopped <容器名>`。
+
 后端源码已更新或首次构建：
 
 ```powershell
@@ -106,6 +109,8 @@ go run ./application/admin/rpc -f application/admin/rpc/etc/admin.yaml
 
 宿主 API 默认连接宿主 `6001/6003`。确保 admin-rpc 能加载策略、文件操作能访问 file-rpc，端口不要与现有 Compose 冲突。
 
+宿主 API 占用 `7001` 期间，容器 `api` 需保持停止，否则两者争用同一端口；容器 RPC 同样保持停止，避免与宿主 RPC 共用 MySQL/Redis 策略缓存。
+
 ## 3. 日常开发与验证流程
 
 先确认受影响页面、接口和直接调用方。跨端行为先更新[共享契约](api-contract.md)，再按[后端规范](../go-zero-admin/AGENTS.md)或[前端规范](../go-zero-admin-react/AGENTS.md)实现；开发中验证受影响行为，提交前执行该端完整自检。新增页面同时核对菜单可见性和服务端接口授权。
@@ -126,7 +131,7 @@ go run ./application/admin/rpc -f application/admin/rpc/etc/admin.yaml
 
 | 症状 | 定位与复验 |
 |---|---|
-| API 循环退出 | 查看 `docker compose @composeArgs logs --tail 50 api admin-rpc`，核对 RPC、MySQL、Redis 和策略加载；恢复后访问 `/ready`。 |
+| API 循环退出 | 查看 `docker compose @composeArgs logs --tail 50 api admin-rpc`，核对 RPC、MySQL、Redis 和策略加载；RPC 容器全部 Exited 时先 `docker compose @composeArgs up -d` 拉起依赖再观察；恢复后访问 `/ready`。 |
 | Nginx 返回 502 | 核对 Host 和上游地址，先 `nginx -t`，成功后 `nginx -s reload`，再以 `Host: localhost` 访问代理 `/ready`。 |
 | 端口占用或结果来自旧版本 | 用 `netstat -ano` 和 `docker compose @composeArgs ps` 核对 PID、映射和 Vite 代理目标，只操作本项目实例。 |
 | 新 RPC 报 `unknown service` | 核对端点、模块 main 的服务注册和生成脚本告警，重新构建运行产物。 |
