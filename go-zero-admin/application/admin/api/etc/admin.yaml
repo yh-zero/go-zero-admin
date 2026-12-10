@@ -2,6 +2,12 @@ Name: admin-api
 Host: 0.0.0.0
 Port: 7001
 
+# 可观测性：/metrics、/healthz、/debug/pprof；仅绑定回环，避免暴露到局域网
+DevServer:
+  Host: 127.0.0.1
+  Port: 6061
+  EnablePprof: true
+
 AdminRpc:
   Endpoints:
     - 127.0.0.1:6001

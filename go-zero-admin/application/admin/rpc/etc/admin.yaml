@@ -1,6 +1,12 @@
 Name: admin-rpc
 ListenOn: 0.0.0.0:6001
 
+# 可观测性：/metrics、/healthz、/debug/pprof；仅绑定回环，避免暴露到局域网
+DevServer:
+  Host: 127.0.0.1
+  Port: 6062
+  EnablePprof: true
+
 FileRpc:
   Endpoints:
     - 127.0.0.1:6003

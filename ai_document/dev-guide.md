@@ -111,6 +111,25 @@ go run ./application/admin/rpc -f application/admin/rpc/etc/admin.yaml
 
 宿主 API 占用 `7001` 期间，容器 `api` 需保持停止，否则两者争用同一端口；容器 RPC 同样保持停止，避免与宿主 RPC 共用 MySQL/Redis 策略缓存；`nginx` 也一并停止，`api` 不在时它解析不到上游 `platform-api`，会反复重启。
 
+### 可观测端点（DevServer）
+
+各服务配置启用了 go-zero 的 `DevServer`，在独立端口提供指标、健康检查和 pprof（配置见各 `etc/*.yaml` 的 `DevServer` 段）：
+
+| 服务 | 端口 |
+|---|---|
+| admin-api | 6061 |
+| admin-rpc | 6062 |
+| app-rpc | 6063 |
+| file-rpc | 6064 |
+| ai-rpc | 6065 |
+| tenant-rpc | 6066 |
+
+- 宿主配置（`application/*/etc/*.yaml`）只绑定 `127.0.0.1` 并开启 pprof；容器配置（`docker/etc/*.yaml`）监听容器网络、关闭 pprof，compose 不发布这些端口。
+- `/metrics` 是 Prometheus 文本格式；`/healthz` 返回 `OK`；`/debug/pprof/` 仅宿主配置可用，例如 `go tool pprof http://127.0.0.1:6062/debug/pprof/heap`。
+- 各服务端口不同，宿主同时运行多个服务不会互相冲突。
+- 未写 `DevServer` 段时该端点不启动：go-zero 对未出现的 optional 结构体不填默认值，必须显式配置。
+- 启用后 go-zero 的请求指标开始采集（`http_server_requests_*`、`rpc_server_requests_*`），按路由、方法、状态码惰性创建，没有请求经过的服务暂时看不到这些指标。
+
 ## 3. 日常开发与验证流程
 
 先确认受影响页面、接口和直接调用方。跨端行为先更新[共享契约](api-contract.md)，再按[后端规范](../go-zero-admin/AGENTS.md)或[前端规范](../go-zero-admin-react/AGENTS.md)实现；开发中验证受影响行为，提交前执行该端完整自检。新增页面同时核对菜单可见性和服务端接口授权。

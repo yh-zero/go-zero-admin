@@ -1,6 +1,12 @@
 Name: admin-rpc
 ListenOn: 0.0.0.0:6001
 
+# 可观测性：/metrics、/healthz；容器内监听，不发布宿主端口，pprof 关闭
+DevServer:
+  Host: 0.0.0.0
+  Port: 6062
+  EnablePprof: false
+
 FileRpc:
   Endpoints:
     - file-rpc:6003
