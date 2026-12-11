@@ -1,0 +1,336 @@
+# promtool 单元测试：验证告警规则在合成数据下的触发与不触发。
+# 运行：docker run --rm --entrypoint promtool -v <本目录>:/work:ro -w /work prom/prometheus:v3.16.0 test rules prometheus.rules.test.yml
+rule_files:
+  - prometheus.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # ServiceDown：持续 2 分钟才触发，1 分钟时仍为 pending
+  - interval: 1m
+    input_series:
+      - series: 'up{instance="api:6061",job="gozero-platform"}'
+        values: '0+0x5'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ServiceDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels:
+              instance: api:6061
+              job: gozero-platform
+              severity: critical
+            exp_annotations:
+              summary: "api:6061 采集失败"
+              description: "Prometheus 连续 2 分钟抓不到该实例，服务可能已停止或端口不可达。"
+
+  # RpcTransportErrorHigh：业务错误 Unknown(2) 不触发
+  - interval: 1m
+    input_series:
+      - series: 'rpc_server_requests_code_total{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/Login",code="2"}'
+        values: '0+600x10'
+      - series: 'rpc_server_requests_code_total{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/Login",code="0"}'
+        values: '0+400x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: RpcTransportErrorHigh
+        exp_alerts: []
+
+  # RpcTransportErrorHigh：传输错误 Unavailable(14) 占比 20% 触发
+  - interval: 1m
+    input_series:
+      - series: 'rpc_server_requests_code_total{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/Login",code="14"}'
+        values: '0+100x10'
+      - series: 'rpc_server_requests_code_total{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/Login",code="0"}'
+        values: '0+400x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: RpcTransportErrorHigh
+        exp_alerts:
+          - exp_labels:
+              instance: admin-rpc:6062
+              severity: warning
+            exp_annotations:
+              summary: "admin-rpc:6062 RPC 传输级错误比例超过 5%"
+              description: "只统计 DeadlineExceeded(4)、ResourceExhausted(8)、Internal(13)、Unavailable(14)；业务错误为 Unknown(2)，不计入。"
+
+  # HttpP95LatencyHigh：普通路径 P95 约 4.8 秒触发；流式路径被排除
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="200",le="1000"}'
+        values: '0+0x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="200",le="5000"}'
+        values: '0+100x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="200",le="+Inf"}'
+        values: '0+100x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/ai/messages/stream",method="POST",code="200",le="1000"}'
+        values: '0+0x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/ai/messages/stream",method="POST",code="200",le="5000"}'
+        values: '0+100x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/ai/messages/stream",method="POST",code="200",le="+Inf"}'
+        values: '0+100x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HttpP95LatencyHigh
+        exp_alerts:
+          - exp_labels:
+              instance: api:6061
+              severity: warning
+            exp_annotations:
+              summary: "api:6061 HTTP P95 超过 3 秒"
+              description: "排除 AI、租户、App、文件上传、SSE 流式与下载等长超时路径；普通路径阈值 3000 ms。"
+
+  # RpcP95LatencyHigh：admin-rpc 触发；ai-rpc 走 30 秒阈值，不触发 1 秒规则
+  - interval: 1m
+    input_series:
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/ListUsers",le="1000"}'
+        values: '0+0x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/ListUsers",le="5000"}'
+        values: '0+100x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/ListUsers",le="+Inf"}'
+        values: '0+100x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="1000"}'
+        values: '0+0x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="5000"}'
+        values: '0+100x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="+Inf"}'
+        values: '0+100x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: RpcP95LatencyHigh
+        exp_alerts:
+          - exp_labels:
+              instance: admin-rpc:6062
+              severity: warning
+            exp_annotations:
+              summary: "admin-rpc:6062 RPC P95 超过 1 秒"
+              description: "admin-rpc 默认超时 2 秒，阈值 1000 ms。"
+      - eval_time: 10m
+        alertname: RpcP95LatencyHighLongTimeout
+        exp_alerts: []
+
+  # ApiBusinessErrorRatioHigh：30% 触发
+  - interval: 1m
+    input_series:
+      - series: 'gozero_admin_api_errors_total{instance="api:6061",job="gozero-platform",code="10002",source="logic"}'
+        values: '0+300x10'
+      - series: 'http_server_requests_code_total{instance="api:6061",job="gozero-platform",path="/v1/sys/auth/login",method="POST",code="200"}'
+        values: '0+1000x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ApiBusinessErrorRatioHigh
+        exp_alerts:
+          - exp_labels:
+              instance: api:6061
+              severity: warning
+            exp_annotations:
+              summary: "api:6061 业务失败率超过 20%"
+              description: "包含密码错误、越权、参数错误等业务失败；阈值 20% 以避免登录失败高峰误报。"
+
+  # ApiBusinessErrorRatioHigh：5% 不触发
+  - interval: 1m
+    input_series:
+      - series: 'gozero_admin_api_errors_total{instance="api:6061",job="gozero-platform",code="10002",source="logic"}'
+        values: '0+50x10'
+      - series: 'http_server_requests_code_total{instance="api:6061",job="gozero-platform",path="/v1/sys/auth/login",method="POST",code="200"}'
+        values: '0+1000x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ApiBusinessErrorRatioHigh
+        exp_alerts: []
+
+  # ApiSystemErrorPresent：数据库错误码 505 出现即触发
+  - interval: 1m
+    input_series:
+      - series: 'gozero_admin_api_errors_total{instance="api:6061",job="gozero-platform",code="505",source="rpc"}'
+        values: '0+1x10'
+      - series: 'gozero_admin_api_errors_total{instance="api:6061",job="gozero-platform",code="10002",source="logic"}'
+        values: '0+100x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ApiSystemErrorPresent
+        exp_alerts:
+          - exp_labels:
+              instance: api:6061
+              severity: critical
+            exp_annotations:
+              summary: "api:6061 出现系统级业务错误"
+              description: "业务码 500/503/505/506 对应通用错误、服务不可用、数据库错误与更新影响行数为零。"
+
+  # SqlConnectionsSaturated：60/64 触发
+  - interval: 1m
+    input_series:
+      - series: 'sql_client_open_connections{instance="admin-rpc:6062",job="gozero-platform",db_name="gozero_admin",hash="abc"}'
+        values: '60+0x10'
+      - series: 'sql_client_max_open_connections{instance="admin-rpc:6062",job="gozero-platform",db_name="gozero_admin",hash="abc"}'
+        values: '64+0x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: SqlConnectionsSaturated
+        exp_alerts:
+          - exp_labels:
+              instance: admin-rpc:6062
+              job: gozero-platform
+              db_name: gozero_admin
+              hash: abc
+              severity: warning
+            exp_annotations:
+              summary: "admin-rpc:6062 数据库连接使用率超过 80%"
+              description: "打开连接数占上限的比例超过 80%。"
+
+  # SqlConnectionsSaturated：10/64 不触发
+  - interval: 1m
+    input_series:
+      - series: 'sql_client_open_connections{instance="admin-rpc:6062",job="gozero-platform",db_name="gozero_admin",hash="abc"}'
+        values: '10+0x10'
+      - series: 'sql_client_max_open_connections{instance="admin-rpc:6062",job="gozero-platform",db_name="gozero_admin",hash="abc"}'
+        values: '64+0x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: SqlConnectionsSaturated
+        exp_alerts: []
+
+  # RedisPoolTimeout：超时计数增长触发
+  - interval: 1m
+    input_series:
+      - series: 'redis_client_pool_timeout_total{instance="admin-rpc:6062",job="gozero-platform"}'
+        values: '0+5x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: RedisPoolTimeout
+        exp_alerts:
+          - exp_labels:
+              instance: admin-rpc:6062
+              job: gozero-platform
+              severity: warning
+            exp_annotations:
+              summary: "admin-rpc:6062 Redis 连接池出现超时"
+              description: "最近 5 分钟连接池等待超时速率大于 0。"
+  # Http5xxRatioHigh：10% 触发，2% 不触发
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_code_total{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="500"}'
+        values: '0+100x10'
+      - series: 'http_server_requests_code_total{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="200"}'
+        values: '0+900x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: Http5xxRatioHigh
+        exp_alerts:
+          - exp_labels:
+              instance: api:6061
+              severity: warning
+            exp_annotations:
+              summary: "api:6061 HTTP 5xx 比例超过 5%"
+              description: "最近 5 分钟 5xx 占比超过 5%；业务错误返回 200，不计入。"
+
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_code_total{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="500"}'
+        values: '0+20x10'
+      - series: 'http_server_requests_code_total{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="200"}'
+        values: '0+980x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: Http5xxRatioHigh
+        exp_alerts: []
+  # RpcP95LatencyHighMediumTimeout：app-rpc 约 4.8 秒不触发，file-rpc 约 9.8 秒触发
+  - interval: 1m
+    input_series:
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="app-rpc:6063",job="gozero-platform",method="/apppb.AppService/GetProfile",le="1000"}'
+        values: '0+0x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="app-rpc:6063",job="gozero-platform",method="/apppb.AppService/GetProfile",le="5000"}'
+        values: '0+100x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="app-rpc:6063",job="gozero-platform",method="/apppb.AppService/GetProfile",le="+Inf"}'
+        values: '0+100x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="file-rpc:6064",job="gozero-platform",method="/filepb.FileService/Upload",le="5000"}'
+        values: '0+0x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="file-rpc:6064",job="gozero-platform",method="/filepb.FileService/Upload",le="10000"}'
+        values: '0+100x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="file-rpc:6064",job="gozero-platform",method="/filepb.FileService/Upload",le="+Inf"}'
+        values: '0+100x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: RpcP95LatencyHighMediumTimeout
+        exp_alerts:
+          - exp_labels:
+              instance: file-rpc:6064
+              severity: warning
+            exp_annotations:
+              summary: "file-rpc:6064 RPC P95 超过 5 秒"
+              description: "app-rpc 超时 12 秒、file-rpc 超时 35 秒，统一阈值 5000 ms。"
+
+  # RpcP95LatencyHighLongTimeout：ai-rpc 超过 30 秒才触发
+  - interval: 1m
+    input_series:
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="30000"}'
+        values: '0+0x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="60000"}'
+        values: '0+100x10'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="+Inf"}'
+        values: '0+100x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: RpcP95LatencyHighLongTimeout
+        exp_alerts:
+          - exp_labels:
+              instance: ai-rpc:6065
+              severity: warning
+            exp_annotations:
+              summary: "ai-rpc:6065 RPC P95 超过 30 秒"
+              description: "ai-rpc 与 tenant-rpc 的超时为 120 秒，阈值单独放宽。"
+
+  # HTTP 长超时路由：分别进入 30 秒、15 秒和 5 秒规则，不进入普通 3 秒规则
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/conversations",method="POST",code="200",le="30000"}'
+        values: '0+0x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/conversations",method="POST",code="200",le="60000"}'
+        values: '0+100x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/conversations",method="POST",code="200",le="+Inf"}'
+        values: '0+100x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/file/upload",method="POST",code="200",le="15000"}'
+        values: '0+0x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/file/upload",method="POST",code="200",le="30000"}'
+        values: '0+100x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/file/upload",method="POST",code="200",le="+Inf"}'
+        values: '0+100x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/app/profile",method="PUT",code="200",le="5000"}'
+        values: '0+0x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/app/profile",method="PUT",code="200",le="10000"}'
+        values: '0+100x10'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/app/profile",method="PUT",code="200",le="+Inf"}'
+        values: '0+100x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HttpP95LatencyHigh
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: HttpP95LatencyHighLongTimeout
+        exp_alerts:
+          - exp_labels:
+              instance: api:6061
+              severity: warning
+            exp_annotations:
+              summary: "api:6061 长超时 HTTP 路由 P95 超过 30 秒"
+              description: "AI 与租户路由超时为 120 秒，阈值 30000 ms。"
+      - eval_time: 10m
+        alertname: HttpP95LatencyHighFileUpload
+        exp_alerts:
+          - exp_labels:
+              instance: api:6061
+              severity: warning
+            exp_annotations:
+              summary: "api:6061 文件上传 P95 超过 15 秒"
+              description: "文件上传路由超时为 45 秒，阈值 15000 ms。"
+      - eval_time: 10m
+        alertname: HttpP95LatencyHighApp
+        exp_alerts:
+          - exp_labels:
+              instance: api:6061
+              severity: warning
+            exp_annotations:
+              summary: "api:6061 App HTTP P95 超过 5 秒"
+              description: "App 路由超时为 20 秒，阈值 5000 ms。"

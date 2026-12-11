@@ -1,0 +1,137 @@
+# Prometheus 告警规则（gozero-observability 项目）
+# 指标来源：go-zero DevServer 暴露的 http_server_*、rpc_server_*、redis_client_*、sql_client_*、up，
+# 以及 pkg/xerr 的业务失败指标 gozero_admin_api_errors_total。
+#
+# 本项目的错误模型：业务错误统一返回 HTTP 200 + 业务码；RPC 侧统一为 gRPC Unknown(2)。
+# 因此不能按「HTTP 5xx」或「gRPC 非 0 状态码」判断业务失败，业务失败只看 gozero_admin_api_errors_total。
+# go-zero 的熔断/丢弃数只在日志里（core/load 无 Prometheus 指标），无法用规则告警。
+
+groups:
+  - name: gozero-platform
+    interval: 30s
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} 采集失败"
+          description: "Prometheus 连续 2 分钟抓不到该实例，服务可能已停止或端口不可达。"
+
+      - alert: Http5xxRatioHigh
+        expr: sum by (instance) (rate(http_server_requests_code_total{code=~"5.."}[5m])) / clamp_min(sum by (instance) (rate(http_server_requests_code_total[5m])), 0.0001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} HTTP 5xx 比例超过 5%"
+          description: "最近 5 分钟 5xx 占比超过 5%；业务错误返回 200，不计入。"
+
+      - alert: HttpP95LatencyHigh
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path!~"/v1/sys/ai/.*|/v1/sys/tenant/.*|/v1/sys/file/upload|/v1/app/.*|.*(stream|download).*"}[5m]))) > 3000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} HTTP P95 超过 3 秒"
+          description: "排除 AI、租户、App、文件上传、SSE 流式与下载等长超时路径；普通路径阈值 3000 ms。"
+
+      - alert: HttpP95LatencyHighLongTimeout
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path=~"/v1/sys/ai/.*|/v1/sys/tenant/.*"}[5m]))) > 30000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} 长超时 HTTP 路由 P95 超过 30 秒"
+          description: "AI 与租户路由超时为 120 秒，阈值 30000 ms。"
+
+      - alert: HttpP95LatencyHighFileUpload
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path="/v1/sys/file/upload"}[5m]))) > 15000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} 文件上传 P95 超过 15 秒"
+          description: "文件上传路由超时为 45 秒，阈值 15000 ms。"
+
+      - alert: HttpP95LatencyHighApp
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path=~"/v1/app/.*"}[5m]))) > 5000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} App HTTP P95 超过 5 秒"
+          description: "App 路由超时为 20 秒，阈值 5000 ms。"
+
+      - alert: RpcP95LatencyHigh
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"admin-rpc.*"}[5m]))) > 1000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} RPC P95 超过 1 秒"
+          description: "admin-rpc 默认超时 2 秒，阈值 1000 ms。"
+
+      - alert: RpcP95LatencyHighMediumTimeout
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"(app-rpc|file-rpc).*"}[5m]))) > 5000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} RPC P95 超过 5 秒"
+          description: "app-rpc 超时 12 秒、file-rpc 超时 35 秒，统一阈值 5000 ms。"
+
+      - alert: RpcP95LatencyHighLongTimeout
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"(ai-rpc|tenant-rpc).*"}[5m]))) > 30000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} RPC P95 超过 30 秒"
+          description: "ai-rpc 与 tenant-rpc 的超时为 120 秒，阈值单独放宽。"
+
+      - alert: RpcTransportErrorHigh
+        expr: sum by (instance) (rate(rpc_server_requests_code_total{code=~"4|8|13|14"}[5m])) / clamp_min(sum by (instance) (rate(rpc_server_requests_code_total[5m])), 0.0001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} RPC 传输级错误比例超过 5%"
+          description: "只统计 DeadlineExceeded(4)、ResourceExhausted(8)、Internal(13)、Unavailable(14)；业务错误为 Unknown(2)，不计入。"
+
+      - alert: ApiBusinessErrorRatioHigh
+        expr: sum by (instance) (rate(gozero_admin_api_errors_total[5m])) / clamp_min(sum by (instance) (rate(http_server_requests_code_total[5m])), 0.0001) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} 业务失败率超过 20%"
+          description: "包含密码错误、越权、参数错误等业务失败；阈值 20% 以避免登录失败高峰误报。"
+
+      - alert: ApiSystemErrorPresent
+        expr: sum by (instance) (rate(gozero_admin_api_errors_total{code=~"500|503|505|506"}[5m])) > 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} 出现系统级业务错误"
+          description: "业务码 500/503/505/506 对应通用错误、服务不可用、数据库错误与更新影响行数为零。"
+
+      - alert: RedisPoolTimeout
+        expr: rate(redis_client_pool_timeout_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} Redis 连接池出现超时"
+          description: "最近 5 分钟连接池等待超时速率大于 0。"
+
+      - alert: SqlConnectionsSaturated
+        expr: sql_client_open_connections / clamp_min(sql_client_max_open_connections, 1) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} 数据库连接使用率超过 80%"
+          description: "打开连接数占上限的比例超过 80%。"

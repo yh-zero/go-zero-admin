@@ -1,0 +1,87 @@
+name: gozero-observability
+
+# 可观测栈（可选）：Prometheus 采集各服务 DevServer 的 /metrics，Grafana 提供看板与告警。
+# 与平台栈解耦：平台栈的 docker compose up 不会启动本文件，需要显式 -f 才会拉起。
+# 用法见 ai_document/dev-guide.md 的“指标采集与看板”。
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      # 不启用 --web.enable-lifecycle：它会暴露无鉴权的 /-/reload 与 /-/quit
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./docker/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/observability/prometheus.rules.yml:/etc/prometheus/prometheus.rules.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - platform
+    # 内存硬上限：超出即被 OOM 杀掉，避免观测组件拖垮宿主机
+    mem_limit: 512m
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    # 优先使用同目录的 alertmanager.local.yml（被 *.local.yaml 忽略，可放接收端凭据）；
+    # 不存在时使用不含凭据的默认配置，告警只进入 Alertmanager，不外发。
+    # 镜像 ENTRYPOINT 是 /bin/alertmanager，必须用 entrypoint 覆盖才能先跑 shell 选配置。
+    entrypoint:
+      - /bin/sh
+      - -c
+    command:
+      - |
+        if [ -f /etc/alertmanager/alertmanager.local.yml ]; then
+          cfg=/etc/alertmanager/alertmanager.local.yml
+        else
+          cfg=/etc/alertmanager/alertmanager.yml
+        fi
+        exec /bin/alertmanager --config.file="$$cfg" --storage.path=/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./docker/observability/alertmanager:/etc/alertmanager:ro
+      - alertmanager_data:/alertmanager
+    networks:
+      - platform
+    mem_limit: 128m
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    depends_on:
+      - prometheus
+    # 管理员密码来自独立本地文件，避免把 .env.local 中的 AI/SMTP 密钥一并传入 Grafana。
+    # docker/observability/grafana.local.env 只放 GF_SECURITY_ADMIN_PASSWORD（被 *.local.env 忽略）。
+    # 未设置时 Grafana 回退为默认 admin/admin，务必在首次启动前写入 .env.local。
+    env_file:
+      - path: ./docker/observability/grafana.local.env
+        required: false
+    environment:
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/gozero-overview.json
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./docker/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    networks:
+      - platform
+    # 实测空闲约 240 MB，256 MB 余量过小
+    mem_limit: 512m
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  alertmanager_data:
+
+networks:
+  # 复用平台栈默认网络，才能按服务名抓到容器内 DevServer 端口
+  platform:
+    name: gozero-platform_default
+    external: true

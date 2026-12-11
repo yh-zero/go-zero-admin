@@ -1,0 +1,33 @@
+# Alertmanager 配置（gozero-observability 项目）
+#
+# 默认路由到不含任何 notifier 的接收端：告警只进入 Alertmanager（UI 与 API 可见），不外发。
+# 需要真实通知时：把本文件复制为同目录的 alertmanager.local.yml（被 *.local.yaml 忽略），
+# 在副本里填写接收端后重启 alertmanager；副本不会进入版本库。
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: local-null
+  group_by: ['alertname', 'instance']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 2h
+
+receivers:
+  - name: local-null
+    # 不配置 notifier：不发送通知。
+
+# 邮件示例（写在 alertmanager.local.yml 中，密码用邮箱授权码，不要提交）：
+# route:
+#   receiver: ops-mail
+# receivers:
+#   - name: ops-mail
+#     email_configs:
+#       - to: 'ops@example.test'
+#         from: 'alert@example.test'
+#         smarthost: 'smtp.example.test:465'
+#         auth_username: 'alert@example.test'
+#         auth_password: '<授权码>'
+#         require_tls: true
+#
+# 钉钉/企业微信等：改用 webhook_configs 指向自建转发服务（官方机器人签名需在转发层处理）。

@@ -130,6 +130,38 @@ go run ./application/admin/rpc -f application/admin/rpc/etc/admin.yaml
 - 未写 `DevServer` 段时该端点不启动：go-zero 对未出现的 optional 结构体不填默认值，必须显式配置。
 - 启用后 go-zero 的请求指标开始采集（`http_server_requests_*`、`rpc_server_requests_*`），按路由、方法、状态码惰性创建，没有请求经过的服务暂时看不到这些指标。
 
+### 指标采集与看板（可选）
+
+`docker-compose.observability.yml` 是独立 compose 项目，提供 Prometheus、Alertmanager 与 Grafana，不随平台栈启动；不拉取或停止它们都不影响项目服务。所有 compose 命令都不需要额外环境变量。
+
+```powershell
+# 在后端目录；镜像固定为 prom/prometheus:v3.16.0、prom/alertmanager:v0.35.1、grafana/grafana:13.4.0
+docker compose -f docker-compose.observability.yml up -d
+```
+
+- **Grafana 密码**：在 `docker/observability/grafana.local.env`（被 `*.local.env` 忽略）里只写 `GF_SECURITY_ADMIN_PASSWORD=<本地密码>`，不要把整个 `.env.local` 传给 Grafana。未设置时 Grafana 回退为默认 `admin/admin`。密码只在数据卷为空时生效，之后改环境变量不会改密码，需要在界面里改，或删除 `gozero-observability_grafana_data` 卷后重建。
+- Prometheus 抓取平台栈容器网络内的服务名加 DevServer 端口（`api:6061`、`admin-rpc:6062` 等；`api` 服务的网络别名是 `platform-api`，采集用服务名 `api`），因此需要平台栈的服务容器在运行。
+- **宿主 `go run` 模式下 6 个目标恒为 DOWN**（端口绑 `127.0.0.1`，容器抓不到），`ServiceDown` 会持续 firing。此时建议直接停掉观测栈，避免状态噪声和约 310 MB 内存占用。
+- 访问 <http://127.0.0.1:9090>（Prometheus）、<http://127.0.0.1:9093>（Alertmanager）与 <http://127.0.0.1:3000>（Grafana，账号 `admin`）。
+- 停止：`docker compose -f docker-compose.observability.yml stop`；连数据一起清掉用 `down -v`。
+- 实测占用：Prometheus 约 32 MB、Grafana 约 260 MB、Alertmanager 约 14 MB，合计约 310 MB；内存上限 512 / 512 / 128 MB（`mem_limit`，超出即被 OOM 杀掉）。数据卷 `gozero-observability_prometheus_data`、`grafana_data`、`alertmanager_data`。
+- 采集间隔 30 秒、保留 15 天；`api` 的指标按路由 × 方法 × 状态码展开，是 series 的主要来源。
+- 观测栈复用平台栈默认网络 `gozero-platform_default`（`external: true`）；平台栈 `down` 后该网络被删除，观测栈 `up` 会失败。
+- Prometheus 未启用 `--web.enable-lifecycle`（它会暴露无鉴权的 `/-/reload` 与 `/-/quit`），因此改采集配置或规则后需要 `up -d` 重建容器，热加载不可用。
+
+#### 告警
+
+- 规则在 `docker/observability/prometheus.rules.yml`，共 14 条；单元测试在 `prometheus.rules.test.yml`：
+
+```powershell
+$dir = (Resolve-Path 'docker/observability').Path
+docker run --rm --entrypoint promtool -v "${dir}:/work:ro" -w /work prom/prometheus:v3.16.0 test rules prometheus.rules.test.yml
+```
+
+- 本项目业务错误统一返回 HTTP 200 + 业务码，RPC 侧统一为 gRPC `Unknown(2)`，因此**不能**用「HTTP 5xx」或「gRPC 非 0 状态码」判断业务失败。业务失败看 `gozero_admin_api_errors_total`（由 `pkg/xerr` 在统一错误出口按业务码与来源计数）。
+- 熔断/丢弃数只在日志里（go-zero `core/load` 无 Prometheus 指标），无法用规则告警。
+- **默认不发送通知**：`docker/observability/alertmanager/alertmanager.yml` 的接收端不含任何 notifier，告警只在 Alertmanager 界面与 API 可见。要接收通知，复制为同目录的 `alertmanager.local.yml`（被 `*.local.yaml` 忽略，不会提交），填好邮件或 webhook 接收端后 `up -d` 重建 alertmanager。
+
 ## 3. 日常开发与验证流程
 
 先确认受影响页面、接口和直接调用方。跨端行为先更新[共享契约](api-contract.md)，再按[后端规范](../go-zero-admin/AGENTS.md)或[前端规范](../go-zero-admin-react/AGENTS.md)实现；开发中验证受影响行为，提交前执行该端完整自检。新增页面同时核对菜单可见性和服务端接口授权。
