@@ -17,6 +17,7 @@ func Success(_ context.Context, data any) any {
 func Handler(ctx context.Context, err error) (int, interface{}) {
 	// 1. 进程内业务错误
 	if ce, ok := AsCodeError(err); ok {
+		observeAPIError(ce.GetErrCode(), "logic")
 		if ce.GetErrCode() == SERVICE_UNAVAILABLE {
 			return http.StatusServiceUnavailable, map[string]any{"code": ce.GetErrCode(), "msg": ce.GetErrMsg()}
 		}
@@ -25,12 +26,15 @@ func Handler(ctx context.Context, err error) (int, interface{}) {
 	// 2. RPC 错误：用 status details 还原业务码（否则退化为 Unknown=2）
 	if _, ok := status.FromError(err); ok {
 		if code, msg, found := FromGRPCError(err); found {
+			observeAPIError(code, "rpc")
 			return http.StatusOK, map[string]interface{}{"code": code, "msg": msg}
 		}
+		observeAPIError(SERVER_COMMON_ERROR, "rpc_transport")
 		// 传输错误只返回通用提示，避免暴露内部地址和底层错误细节。
 		return http.StatusOK, map[string]interface{}{"code": uint32(SERVER_COMMON_ERROR), "msg": MapErrMsg(SERVER_COMMON_ERROR)}
 	}
 	// 3. 参数解析等框架错误：同样走信封，不再返回裸 HTTP 400
+	observeAPIError(REQUEST_PARAM_ERROR, "framework")
 	return http.StatusOK, map[string]interface{}{"code": uint32(REQUEST_PARAM_ERROR), "msg": MapErrMsg(REQUEST_PARAM_ERROR)}
 }
 

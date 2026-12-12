@@ -75,6 +75,9 @@ $composeArgs = @('--env-file', '.env.local', '-f', 'docker-compose.yml')
 docker compose @composeArgs up -d --no-recreate --no-build --pull never --wait
 ```
 
+- **宿主调试与容器栈不要同时跑**：宿主 `go run` 调试期间保持容器 `api`、5 个 RPC 与 `nginx` 停止（`docker compose @composeArgs stop api admin-rpc app-rpc file-rpc ai-rpc tenant-rpc nginx`），手动停止在 Docker Desktop 重启后依然保持；`api` 与宿主 API 都占用 `127.0.0.1:7001`，容器 RPC 与宿主 RPC 共用同一套 MySQL/Redis 和策略缓存，混跑会让权限来源不可预测，`api` 停着时 `nginx` 解析不到上游 `platform-api` 会循环重启。恢复容器栈前先停掉宿主服务。源码领先镜像时必须先执行 `build-images.ps1`，否则容器会悄悄运行旧代码。
+- 12 个服务（nginx、api、admin-rpc、app-rpc、file-rpc、ai-rpc、tenant-rpc、mysql、redis、rustfs、qdrant、swagger-ui）已配置 `restart: unless-stopped`：Docker Desktop 重启后自动恢复，手动 `stop` 的容器保持停止（跨重启保留）。一次性 `migrate` 服务不加策略。不带 `--no-recreate` 的 `up -d` 会重建这些容器（策略随之生效），MySQL/Redis/RustFS 有短暂中断，数据卷不受影响；带 `--no-recreate` 时不重建，需要立即生效可用 `docker update --restart unless-stopped <容器名>`。
+
 后端源码已更新或首次构建：
 
 ```powershell
@@ -111,6 +114,59 @@ go run ./application/admin/rpc -f application/admin/rpc/etc/admin.yaml
 
 宿主 API 默认连接宿主 `6001/6003`。确保 admin-rpc 能加载策略、文件操作能访问 file-rpc，端口不要与现有 Compose 冲突。
 
+宿主 API 占用 `7001` 期间，容器 `api` 需保持停止，否则两者争用同一端口；容器 RPC 同样保持停止，避免与宿主 RPC 共用 MySQL/Redis 策略缓存；`nginx` 也一并停止，`api` 不在时它解析不到上游 `platform-api`，会反复重启。
+
+### 可观测端点（DevServer）
+
+各服务配置启用了 go-zero 的 `DevServer`，在独立端口提供指标、健康检查和 pprof（配置见各 `etc/*.yaml` 的 `DevServer` 段）：
+
+| 服务 | 端口 |
+|---|---|
+| admin-api | 6061 |
+| admin-rpc | 6062 |
+| app-rpc | 6063 |
+| file-rpc | 6064 |
+| ai-rpc | 6065 |
+| tenant-rpc | 6066 |
+
+- 宿主配置（`application/*/etc/*.yaml`）只绑定 `127.0.0.1` 并开启 pprof；容器配置（`docker/etc/*.yaml`）监听容器网络、关闭 pprof，compose 不发布这些端口。
+- `/metrics` 是 Prometheus 文本格式；`/healthz` 返回 `OK`；`/debug/pprof/` 仅宿主配置可用，例如 `go tool pprof http://127.0.0.1:6062/debug/pprof/heap`。
+- 各服务端口不同，宿主同时运行多个服务不会互相冲突。
+- 未写 `DevServer` 段时该端点不启动：go-zero 对未出现的 optional 结构体不填默认值，必须显式配置。
+- 启用后 go-zero 的请求指标开始采集（`http_server_requests_*`、`rpc_server_requests_*`），按路由、方法、状态码惰性创建，没有请求经过的服务暂时看不到这些指标。
+
+### 指标采集与看板（可选）
+
+`docker-compose.observability.yml` 是独立 compose 项目，提供 Prometheus、Alertmanager 与 Grafana，不随平台栈启动；不拉取或停止它们都不影响项目服务。所有 compose 命令都不需要额外环境变量。
+
+```powershell
+# 在后端目录；镜像固定为 prom/prometheus:v3.16.0、prom/alertmanager:v0.35.1、grafana/grafana:13.4.0
+docker compose -f docker-compose.observability.yml up -d
+```
+
+- **Grafana 密码**：在 `docker/observability/grafana.local.env`（被 `*.local.env` 忽略）里只写 `GF_SECURITY_ADMIN_PASSWORD=<本地密码>`，不要把整个 `.env.local` 传给 Grafana。未设置时 Grafana 回退为默认 `admin/admin`。密码只在数据卷为空时生效，之后改环境变量不会改密码，需要在界面里改，或删除 `gozero-observability_grafana_data` 卷后重建。
+- Prometheus 抓取平台栈容器网络内的服务名加 DevServer 端口（`api:6061`、`admin-rpc:6062` 等；`api` 服务的网络别名是 `platform-api`，采集用服务名 `api`），因此需要平台栈的服务容器在运行。
+- **宿主 `go run` 模式下 6 个目标恒为 DOWN**（端口绑 `127.0.0.1`，容器抓不到），`ServiceDown` 会持续 firing。此时建议直接停掉观测栈，避免状态噪声和约 310 MB 内存占用。
+- 访问 <http://127.0.0.1:9090>（Prometheus）、<http://127.0.0.1:9093>（Alertmanager）与 <http://127.0.0.1:3000>（Grafana，账号 `admin`）。
+- 停止：`docker compose -f docker-compose.observability.yml stop`；连数据一起清掉用 `down -v`。
+- 实测占用：Prometheus 约 32 MB、Grafana 约 260 MB、Alertmanager 约 14 MB，合计约 310 MB；内存上限 512 / 512 / 128 MB（`mem_limit`，超出即被 OOM 杀掉）。数据卷 `gozero-observability_prometheus_data`、`grafana_data`、`alertmanager_data`。
+- 采集间隔 30 秒、保留 15 天；`api` 的指标按路由 × 方法 × 状态码展开，是 series 的主要来源。
+- 观测栈复用平台栈默认网络 `gozero-platform_default`（`external: true`）；平台栈 `down` 后该网络被删除，观测栈 `up` 会失败。
+- Prometheus 未启用 `--web.enable-lifecycle`（它会暴露无鉴权的 `/-/reload` 与 `/-/quit`），因此改采集配置或规则后需要 `up -d` 重建容器，热加载不可用。
+
+#### 告警
+
+- 规则在 `docker/observability/prometheus.rules.yml`，共 14 条；单元测试在 `prometheus.rules.test.yml`：
+
+```powershell
+$dir = (Resolve-Path 'docker/observability').Path
+docker run --rm --entrypoint promtool -v "${dir}:/work:ro" -w /work prom/prometheus:v3.16.0 test rules prometheus.rules.test.yml
+```
+
+- 本项目业务错误统一返回 HTTP 200 + 业务码，RPC 侧统一为 gRPC `Unknown(2)`，因此**不能**用「HTTP 5xx」或「gRPC 非 0 状态码」判断业务失败。业务失败看 `gozero_admin_api_errors_total`（由 `pkg/xerr` 在统一错误出口按业务码与来源计数）。
+- 熔断/丢弃数只在日志里（go-zero `core/load` 无 Prometheus 指标），无法用规则告警。
+- **默认不发送通知**：`docker/observability/alertmanager/alertmanager.yml` 的接收端不含任何 notifier，告警只在 Alertmanager 界面与 API 可见。要接收通知，复制为同目录的 `alertmanager.local.yml`（被 `*.local.yaml` 忽略，不会提交），填好邮件或 webhook 接收端后 `up -d` 重建 alertmanager。
+
 ## 3. 日常开发与验证流程
 
 先确认受影响页面、接口和直接调用方。跨端行为先更新[共享契约](api-contract.md)，再按[后端规范](../go-zero-admin/AGENTS.md)或[前端规范](../go-zero-admin-react/AGENTS.md)实现；开发中验证受影响行为，提交前执行该端完整自检。新增页面同时核对菜单可见性和服务端接口授权。
@@ -131,7 +187,7 @@ go run ./application/admin/rpc -f application/admin/rpc/etc/admin.yaml
 
 | 症状 | 定位与复验 |
 |---|---|
-| API 循环退出 | 查看 `docker compose @composeArgs logs --tail 50 api admin-rpc`，核对 RPC、MySQL、Redis 和策略加载；恢复后访问 `/ready`。 |
+| API 循环退出 | 查看 `docker compose @composeArgs logs --tail 50 api admin-rpc`，核对 RPC、MySQL、Redis 和策略加载；RPC 容器全部 Exited 时先 `docker compose @composeArgs up -d` 拉起依赖再观察；恢复后访问 `/ready`。 |
 | Nginx 返回 502 | 核对 Host 和上游地址，先 `nginx -t`，成功后 `nginx -s reload`，再以 `Host: localhost` 访问代理 `/ready`。 |
 | 端口占用或结果来自旧版本 | 用 `netstat -ano` 和 `docker compose @composeArgs ps` 核对 PID、映射和 Vite 代理目标，只操作本项目实例。 |
 | 新 RPC 报 `unknown service` | 核对端点、模块 main 的服务注册和生成脚本告警，重新构建运行产物。 |

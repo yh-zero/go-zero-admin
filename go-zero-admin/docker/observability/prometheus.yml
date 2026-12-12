@@ -1,0 +1,27 @@
+# Prometheus 采集配置（gozero-observability 项目）
+# 目标为平台栈容器网络内的服务名 + DevServer 端口；宿主 go run 模式下这些端口绑定回环，容器无法抓取。
+global:
+  scrape_interval: 30s
+  scrape_timeout: 10s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/prometheus.rules.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+scrape_configs:
+  - job_name: gozero-platform
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - api:6061
+          - admin-rpc:6062
+          - app-rpc:6063
+          - file-rpc:6064
+          - ai-rpc:6065
+          - tenant-rpc:6066

@@ -2,6 +2,12 @@ Name: ai-rpc
 ListenOn: 0.0.0.0:6004
 Timeout: 120000
 
+# 可观测性：/metrics、/healthz；容器内监听，不发布宿主端口，pprof 关闭
+DevServer:
+  Host: 0.0.0.0
+  Port: 6065
+  EnablePprof: false
+
 Mysql:
   DataSource: root:123456@tcp(mysql:3306)/gozero_admin?parseTime=true&charset=utf8mb4&loc=Asia%2FShanghai
 

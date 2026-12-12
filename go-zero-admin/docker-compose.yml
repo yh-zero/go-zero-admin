@@ -10,8 +10,8 @@ name: gozero-platform
 services:
   nginx:
     image: nginx:1.27-alpine
-    # restart 与 compose restart 并行重启时可能先于 api 解析域名而退出，靠重启策略自愈
-    restart: on-failure
+    # 并行重启时可能先于 api 解析域名而退出，靠重启策略自愈；on-failure 在守护进程优雅停止（退出码 0）后不会恢复
+    restart: unless-stopped
     ports: ["80:80"]
     volumes:
       - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
@@ -33,14 +33,17 @@ services:
         aliases: ["platform-api"]
     volumes:
       - ./docker/etc/admin-api.yaml:/app/etc/admin.yaml:ro
-    # 启动时经 admin-rpc 加载 Casbin 策略，rpc 未就绪会 panic，靠 restart 自愈
-    restart: on-failure
+    # 启动时经 admin-rpc 加载 Casbin 策略，rpc 未就绪会 panic，靠 restart 自愈；
+    # on-failure 只看退出码、不认手动停止，守护进程重启会复活，故用 unless-stopped
+    restart: unless-stopped
     depends_on:
       admin-rpc: { condition: service_started }
       file-rpc: { condition: service_started }
 
   admin-rpc:
     build: { context: ., dockerfile: docker/Dockerfile, target: admin-rpc }
+    # Docker 守护进程重启后自动恢复；手动 stop 的容器保持停止
+    restart: unless-stopped
     volumes:
       - ./docker/etc/admin-rpc.yaml:/app/etc/admin.yaml:ro
     depends_on:
@@ -49,6 +52,7 @@ services:
 
   app-rpc:
     build: { context: ., dockerfile: docker/Dockerfile, target: app-rpc }
+    restart: unless-stopped
     volumes:
       - ./docker/etc/app-rpc.yaml:/app/etc/app.yaml:ro
     # AI/SMTP 等密钥统一由 .env.local 注入（gitignore）；文件缺失也可启动，对应功能降级
@@ -61,6 +65,7 @@ services:
 
   file-rpc:
     build: { context: ., dockerfile: docker/Dockerfile, target: file-rpc }
+    restart: unless-stopped
     volumes:
       - ./docker/etc/file-rpc.yaml:/app/etc/file.yaml:ro
     depends_on:
@@ -70,6 +75,7 @@ services:
 
   ai-rpc:
     build: { context: ., dockerfile: docker/Dockerfile, target: ai-rpc }
+    restart: unless-stopped
     volumes:
       - ./docker/etc/ai-rpc.yaml:/app/etc/ai.yaml:ro
     env_file:
@@ -83,6 +89,7 @@ services:
   # 知识库向量索引（仅 ai-rpc 使用）；事实源在 MySQL，本服务数据可从库重建
   qdrant:
     image: qdrant/qdrant:v1.20.0
+    restart: unless-stopped
     # 宿主映射仅供宿主 go run 调试 ai-rpc；16333=REST/面板，16334=gRPC
     ports: ["127.0.0.1:16333:6333", "127.0.0.1:16334:6334"]
     environment:
@@ -93,6 +100,7 @@ services:
 
   tenant-rpc:
     build: { context: ., dockerfile: docker/Dockerfile, target: tenant-rpc }
+    restart: unless-stopped
     environment:
       GOZERO_EDGE_PROXY_IP: "${GOZERO_EDGE_PROXY_IP:-172.21.0.2}"
     volumes:
@@ -109,6 +117,7 @@ services:
   mysql:
     image: mysql:9.7
     container_name: gozero-new-mysql
+    restart: unless-stopped
     ports: ["127.0.0.1:3307:3306"]
     environment:
       MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-123456}"   # 本地开发约定，与各 yaml 声明一致
@@ -141,6 +150,7 @@ services:
   redis:
     image: redis:8
     container_name: gozero-redis8
+    restart: unless-stopped
     ports: ["127.0.0.1:16379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -151,6 +161,7 @@ services:
   rustfs:
     image: rustfs/rustfs:1.0.3
     container_name: gozero-integration-rustfs
+    restart: unless-stopped
     ports: ["127.0.0.1:19000:9000", "127.0.0.1:19001:9001"]
     environment:
       RUSTFS_ACCESS_KEY: "${RUSTFS_ACCESS_KEY:-GOZEROLOCALROOT}"
@@ -162,6 +173,7 @@ services:
 
   swagger-ui:
     image: swaggerapi/swagger-ui:v5.33.0
+    restart: unless-stopped
     volumes:
       - ./data/api/generated:/spec:ro
 

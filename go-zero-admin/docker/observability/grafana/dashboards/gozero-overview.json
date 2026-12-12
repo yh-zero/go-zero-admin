@@ -1,0 +1,63 @@
+{
+  "uid": "gozero-overview",
+  "title": "go-zero-admin 概览",
+  "tags": ["go-zero"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "服务存活",
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "up", "legendFormat": "{{instance}}" }]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "HTTP QPS（admin-api）",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum by (path) (rate(http_server_requests_code_total[5m]))", "legendFormat": "{{path}}" }]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "HTTP P95 延迟（ms）",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_duration_ms_bucket[5m])))", "legendFormat": "p95" }]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "HTTP 5xx 比例",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(rate(http_server_requests_code_total{code=~\"5..\"}[5m])) / clamp_min(sum(rate(http_server_requests_code_total[5m])), 0.0001)", "legendFormat": "5xx 比例" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "RPC QPS 与 P95（admin-rpc）",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(rpc_server_requests_code_total[5m]))", "legendFormat": "QPS" },
+        { "refId": "B", "expr": "histogram_quantile(0.95, sum by (le) (rate(rpc_server_requests_duration_ms_bucket[5m])))", "legendFormat": "P95 ms" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "进程内存（Go 堆 inuse）",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "go_memstats_heap_inuse_bytes", "legendFormat": "{{instance}}" }]
+    }
+  ]
+}

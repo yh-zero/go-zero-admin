@@ -17,6 +17,7 @@ go-zero-admin/docker/tenant-stack/state/
 .env.local
 .env.*.local
 *.local.yaml
+*.local.env
 
 # IDE
 .idea/
