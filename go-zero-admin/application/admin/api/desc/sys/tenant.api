@@ -3,6 +3,7 @@ syntax = "v1"
 type (
 	TenantInfo {
 		Id                int64  `json:"id"`
+		InstanceId        string `json:"instance_id"`
 		Slug              string `json:"slug"`
 		Domain            string `json:"domain"`
 		ComposeProject    string `json:"compose_project"`
@@ -34,11 +35,16 @@ type (
 	TenantIdReq {
 		Id int64 `path:"id" validate:"min=1"`
 	}
+	TenantActionReq {
+		Id         int64  `path:"id" validate:"min=1"`
+		InstanceId string `json:"instance_id" validate:"required,uuid"`
+	}
 	GetTenantResp {
 		Tenant *TenantInfo `json:"tenant"`
 	}
 	DeleteTenantReq {
 		Id          int64  `path:"id" validate:"min=1"`
+		InstanceId  string `json:"instance_id" validate:"required,uuid"`
 		ConfirmSlug string `json:"confirm_slug" validate:"max=32"`
 	}
 	ResetTenantAdminResp {
@@ -62,14 +68,14 @@ service admin {
 	get /:id (TenantIdReq) returns (GetTenantResp)
 
 	@handler startTenant
-	post /:id/start (TenantIdReq) returns (EmptyResp)
+	post /:id/start (TenantActionReq) returns (EmptyResp)
 
 	@handler stopTenant
-	post /:id/stop (TenantIdReq) returns (EmptyResp)
+	post /:id/stop (TenantActionReq) returns (EmptyResp)
 
 	@handler deleteTenant
 	delete /:id (DeleteTenantReq) returns (EmptyResp)
 
 	@handler resetTenantAdmin
-	post /:id/reset-admin (TenantIdReq) returns (ResetTenantAdminResp)
+	post /:id/reset-admin (TenantActionReq) returns (ResetTenantAdminResp)
 }

@@ -7,11 +7,11 @@ import (
 	"github.com/go-playground/validator/v10"
 	"google.golang.org/grpc"
 
+	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/admin/rpc/adminpb"
 	"go-zero-admin/application/admin/rpc/client/userservice"
-	"go-zero-admin/pkg/casbinauth"
 )
 
 type permissionsUserRPC struct {
@@ -28,15 +28,15 @@ func (permissionsUserRPC) GetUserPermissions(_ context.Context, req *adminpb.Get
 }
 
 func TestUserPermissionSeparatesMenuFromAPIAccess(t *testing.T) {
-	enforcer, err := casbinauth.NewHolder([]casbinauth.PolicyRule{
+	policy, err := svc.NewPolicy(&adminpb.ListPoliciesResponse{Revision: 3, Rules: []*adminpb.PolicyRule{
 		{Ptype: "g", V0: "user:7", V1: "reader", V2: "dept:3"},
 		{Ptype: "p", V0: "reader", V1: "*", V2: "/v1/sys/user/list", V3: "GET"},
-	})
+	}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := &svc.ServiceContext{UserRpc: permissionsUserRPC{}, Validator: validator.New(), Enforcer: enforcer}
-	logic := NewGetUserPermissionsLogic(context.Background(), ctx)
+	ctx := &svc.ServiceContext{UserRpc: permissionsUserRPC{}, Validator: validator.New()}
+	logic := NewGetUserPermissionsLogic(context.WithValue(t.Context(), middleware.CtxKeyPolicy, policy), ctx)
 	deptId := int64(3)
 	resp, err := logic.GetUserPermissions(&types.GetUserPermissionsReq{Id: 7, DeptId: &deptId})
 	if err != nil || !resp.Items[0].UiGranted || !resp.Items[0].ApiAllowed || len(resp.VisibleUsers) != 1 || resp.VisibleUserCount != 1 {

@@ -58,7 +58,14 @@ service admin {
 
 	@handler getExportTask
 	get /tasks/:id (GetExportTaskReq) returns (GetExportTaskResp)
+}
 
+@server (
+	prefix: v1/sys/export
+	group: export
+	timeout: 30s
+)
+service admin {
 	@handler downloadExportTask
 	get /tasks/:id/download (DownloadExportTaskReq)
 }

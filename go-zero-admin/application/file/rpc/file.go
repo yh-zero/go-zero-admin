@@ -1,14 +1,17 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
-	"go-zero-admin/pkg/logsafe"
+	"time"
 
 	"go-zero-admin/application/file/rpc/filepb"
 	"go-zero-admin/application/file/rpc/internal/config"
 	fileserviceServer "go-zero-admin/application/file/rpc/internal/server/fileservice"
 	"go-zero-admin/application/file/rpc/internal/svc"
+	"go-zero-admin/pkg/logsafe"
+	"go-zero-admin/pkg/worker"
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/service"
@@ -51,6 +54,10 @@ func main() {
 	// protobuf 字段开销留有余量；实际文件大小仍由业务校验为 10 MiB。
 	s.AddOptions(grpc.MaxRecvMsgSize(12<<20), grpc.MaxSendMsgSize(12<<20))
 	defer s.Stop()
+	if ctx.Store != nil {
+		cleanup := worker.Start(context.Background(), 1, 15*time.Second, ctx.RunUploadCleanup)
+		defer cleanup.Stop()
+	}
 
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)
 	s.Start()

@@ -9,6 +9,7 @@ type (
 	AuditLogInfo {
 		Id         int64  `json:"id"`
 		UserId     int64  `json:"user_id"`
+		DeptId     *int64 `json:"dept_id,optional"`
 		Username   string `json:"username"`
 		Module     string `json:"module"`
 		Action     string `json:"action"`

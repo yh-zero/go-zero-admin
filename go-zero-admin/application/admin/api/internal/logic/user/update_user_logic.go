@@ -26,6 +26,9 @@ func (l *UpdateUserLogic) UpdateUser(req *types.UpdateUserReq) (*types.EmptyResp
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
+	if req.AvatarFileId != nil && l.svcCtx.FileRpc == nil {
+		return nil, xerr.NewErrCodeMsg(xerr.SERVICE_UNAVAILABLE, "文件服务未启用")
+	}
 	_, err := l.svcCtx.UserRpc.UpdateUser(l.ctx, &adminpb.UpdateUserRequest{
 		Actor: middleware.ActorFromContext(l.ctx), RoleIds: req.RoleIds, UpdateRoles: req.RoleIds != nil,
 		ExpectedRoleBindingsVersion: req.ExpectedRoleBindingsVersion,

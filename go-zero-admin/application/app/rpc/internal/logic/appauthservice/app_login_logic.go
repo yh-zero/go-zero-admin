@@ -35,7 +35,7 @@ func (l *AppLoginLogic) AppLogin(in *apppb.AppLoginRequest) (*apppb.AppLoginResp
 	if err := takeLimit(l.ctx, l.svcCtx, "login:account", account, 60, 10); err != nil {
 		return nil, err
 	}
-	user, err := l.svcCtx.AppUserModel.FindOneByAccount(l.ctx, account)
+	user, err := l.svcCtx.AppUserModel.FindCurrentByAccount(l.ctx, account)
 	if errors.Is(err, model.ErrNotFound) {
 		return nil, xerr.NewErrCodeMsg(400, "账号或密码错误")
 	}

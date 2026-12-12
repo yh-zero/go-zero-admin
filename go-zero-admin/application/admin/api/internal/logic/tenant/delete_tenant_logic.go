@@ -26,7 +26,7 @@ func (l *DeleteTenantLogic) DeleteTenant(req *types.DeleteTenantReq) (*types.Emp
 	if err != nil {
 		return nil, err
 	}
-	_, err = l.svcCtx.TenantRpc.DeleteTenant(l.ctx, &tenantpb.DeleteTenantRequest{Actor: actor, TenantID: req.Id, ConfirmSlug: req.ConfirmSlug})
+	_, err = l.svcCtx.TenantRpc.DeleteTenant(l.ctx, &tenantpb.DeleteTenantRequest{Actor: actor, TenantID: req.Id, InstanceId: req.InstanceId, ConfirmSlug: req.ConfirmSlug})
 	if err != nil {
 		return nil, err
 	}

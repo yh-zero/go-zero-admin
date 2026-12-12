@@ -238,7 +238,7 @@ func (q *KbIngestQueue) Enqueue(ctx context.Context, r KbEnqueueRequest, chunks 
 			}
 			if r.Operation == "retry" {
 				var active int64
-				if err := s.QueryRowCtx(ctx, &active, "SELECT COUNT(*) FROM ai_kb_ingest_job WHERE doc_id=? AND status IN ('queued','running')", r.DocId); err != nil {
+				if err := s.QueryRowCtx(ctx, &active, "SELECT COUNT(*) FROM ai_kb_ingest_job WHERE kb_id=? AND doc_id=? AND status IN ('queued','running')", r.KbId, r.DocId); err != nil {
 					return err
 				}
 				if active > 0 || (doc.Status != "failed" && (doc.Status != "pending" || doc.Active)) {
@@ -252,7 +252,7 @@ func (q *KbIngestQueue) Enqueue(ctx context.Context, r KbEnqueueRequest, chunks 
 			var previous []struct {
 				OldIds string `db:"old_chunk_ids"`
 			}
-			if err := s.QueryRowsCtx(ctx, &previous, "SELECT old_chunk_ids FROM ai_kb_ingest_job WHERE doc_id=? AND status IN ('queued','running')", r.DocId); err != nil {
+			if err := s.QueryRowsCtx(ctx, &previous, "SELECT old_chunk_ids FROM ai_kb_ingest_job WHERE kb_id=? AND doc_id=? AND status IN ('queued','running')", r.KbId, r.DocId); err != nil {
 				return err
 			}
 			for _, p := range previous {
@@ -262,7 +262,7 @@ func (q *KbIngestQueue) Enqueue(ctx context.Context, r KbEnqueueRequest, chunks 
 				}
 				oldIds = append(oldIds, more...)
 			}
-			if _, err := s.ExecCtx(ctx, "UPDATE ai_kb_ingest_job SET status='failed',error='文档已有新修订',completed_at=NOW() WHERE doc_id=? AND status IN ('queued','running')", r.DocId); err != nil {
+			if _, err := s.ExecCtx(ctx, "UPDATE ai_kb_ingest_job FORCE INDEX (idx_job_kb_doc) SET status='failed',error='文档已有新修订',completed_at=NOW() WHERE kb_id=? AND doc_id=? AND status IN ('queued','running')", r.KbId, r.DocId); err != nil {
 				return err
 			}
 			if _, err := s.ExecCtx(ctx, "DELETE FROM ai_kb_chunk WHERE doc_id=?", r.DocId); err != nil {

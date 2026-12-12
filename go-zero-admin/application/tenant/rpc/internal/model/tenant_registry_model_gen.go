@@ -46,6 +46,7 @@ type (
 
 	TenantRegistry struct {
 		Id                 uint64        `db:"id"`                    // 主键
+		InstanceId         string        `db:"instance_id"`           // 租户实例标识，重建时更换
 		Slug               string        `db:"slug"`                  // 租户标识（英文小写，子域名前缀）
 		Domain             string        `db:"domain"`                // 完整域名，如 t1.localhost
 		ComposeProject     string        `db:"compose_project"`       // compose 项目名，如 gozero-t-t1
@@ -149,8 +150,8 @@ func (m *defaultTenantRegistryModel) Insert(ctx context.Context, data *TenantReg
 	gozeroAdminTenantRegistryIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminTenantRegistryIdPrefix, data.Id)
 	gozeroAdminTenantRegistrySlugKey := fmt.Sprintf("%s%v", cacheGozeroAdminTenantRegistrySlugPrefix, data.Slug)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
-		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, tenantRegistryRowsExpectAutoSet)
-		return conn.ExecCtx(ctx, query, data.Slug, data.Domain, data.ComposeProject, data.Status, data.MysqlRootPassword, data.JwtAccessSecret, data.AppJwtAccessSecret, data.AdminAccountReady, data.ErrorMsg, data.CurrentStep, data.StepUpdatedAt, data.CreatedBy, data.DeletedAt)
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, tenantRegistryRowsExpectAutoSet)
+		return conn.ExecCtx(ctx, query, data.InstanceId, data.Slug, data.Domain, data.ComposeProject, data.Status, data.MysqlRootPassword, data.JwtAccessSecret, data.AppJwtAccessSecret, data.AdminAccountReady, data.ErrorMsg, data.CurrentStep, data.StepUpdatedAt, data.CreatedBy, data.DeletedAt)
 	}, gozeroAdminTenantRegistryDomainKey, gozeroAdminTenantRegistryIdKey, gozeroAdminTenantRegistrySlugKey)
 	return ret, err
 }
@@ -166,7 +167,7 @@ func (m *defaultTenantRegistryModel) Update(ctx context.Context, newData *Tenant
 	gozeroAdminTenantRegistrySlugKey := fmt.Sprintf("%s%v", cacheGozeroAdminTenantRegistrySlugPrefix, data.Slug)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, tenantRegistryRowsWithPlaceHolder)
-		return conn.ExecCtx(ctx, query, newData.Slug, newData.Domain, newData.ComposeProject, newData.Status, newData.MysqlRootPassword, newData.JwtAccessSecret, newData.AppJwtAccessSecret, newData.AdminAccountReady, newData.ErrorMsg, newData.CurrentStep, newData.StepUpdatedAt, newData.CreatedBy, newData.DeletedAt, newData.Id)
+		return conn.ExecCtx(ctx, query, newData.InstanceId, newData.Slug, newData.Domain, newData.ComposeProject, newData.Status, newData.MysqlRootPassword, newData.JwtAccessSecret, newData.AppJwtAccessSecret, newData.AdminAccountReady, newData.ErrorMsg, newData.CurrentStep, newData.StepUpdatedAt, newData.CreatedBy, newData.DeletedAt, newData.Id)
 	}, gozeroAdminTenantRegistryDomainKey, gozeroAdminTenantRegistryIdKey, gozeroAdminTenantRegistrySlugKey)
 	return err
 }

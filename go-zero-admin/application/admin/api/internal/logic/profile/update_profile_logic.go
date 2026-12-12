@@ -26,6 +26,9 @@ func (l *UpdateProfileLogic) UpdateProfile(req *types.UpdateProfileReq) (*types.
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
+	if req.AvatarFileId != nil && l.svcCtx.FileRpc == nil {
+		return nil, xerr.NewErrCodeMsg(xerr.SERVICE_UNAVAILABLE, "文件服务未启用")
+	}
 	actor := middleware.ActorFromContext(l.ctx)
 	_, err := l.svcCtx.ProfileRpc.UpdateProfile(l.ctx, &adminpb.UpdateProfileRequest{
 		Actor: actor, Nickname: req.Nickname, RealName: req.RealName,

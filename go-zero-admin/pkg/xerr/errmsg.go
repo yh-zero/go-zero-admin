@@ -8,6 +8,10 @@ func MapErrMsg(errcode uint32) string {
 		return "服务器繁忙，请稍后再试"
 	case REQUEST_PARAM_ERROR:
 		return "参数错误"
+	case REQUEST_CANCELED:
+		return "请求已取消，请核对处理结果"
+	case REQUEST_TIMEOUT:
+		return "请求超时，请核对处理结果"
 	case TOKEN_EXPIRE_ERROR:
 		return "登录已过期，请重新登录"
 	case TOKEN_GENERATE_ERROR:

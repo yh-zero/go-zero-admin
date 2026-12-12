@@ -62,6 +62,7 @@ func (l *GetUserPermissionsLogic) GetUserPermissions(req *types.GetUserPermissio
 	sub := fmt.Sprintf("user:%d", req.Id)
 	domain := fmt.Sprintf("dept:%d", snapshot.DeptId)
 	detailPath := fmt.Sprintf("/v1/sys/user/%d", req.Id)
+	policy := middleware.PolicyFromContext(l.ctx)
 	for _, operation := range []struct{ key, label, method, path, permCode string }{
 		{"list", "用户列表", http.MethodGet, "/v1/sys/user/list", ""},
 		{"detail", "用户详情", http.MethodGet, detailPath, ""},
@@ -78,7 +79,7 @@ func (l *GetUserPermissionsLogic) GetUserPermissions(req *types.GetUserPermissio
 				uiRoles = append(uiRoles, resource.RoleCode)
 			}
 		}
-		allowed, role, policyDomain, err := l.svcCtx.Enforcer.Explain(sub, domain, operation.path, operation.method)
+		allowed, role, policyDomain, err := policy.Explain(sub, domain, operation.path, operation.method)
 		if err != nil {
 			l.Error("could not evaluate user permissions")
 			return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)

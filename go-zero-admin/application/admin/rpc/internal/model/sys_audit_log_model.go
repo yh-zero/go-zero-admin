@@ -2,9 +2,12 @@ package model
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 
+	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/cache"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
@@ -17,6 +20,8 @@ var auditPathEscaper = strings.NewReplacer("!", "!!", "%", "!%", "_", "!_")
 type (
 	SysAuditLogModel interface {
 		sysAuditLogModel
+		InsertEvent(ctx context.Context, event *SysAuditLog, occurredAt int64) error
+		WalkExportAudit(ctx context.Context, f AuditLogListFilter, visit func(*AuditLogRow) error) error
 		ListAuditLogPage(ctx context.Context, f AuditLogListFilter, page, pageSize int64) ([]*AuditLogRow, int64, error)
 		PurgeBefore(ctx context.Context, cutoffUnix int64, batchSize int) (int64, error)
 	}
@@ -43,20 +48,48 @@ type AuditLogListFilter struct {
 }
 
 type AuditLogRow struct {
-	Id         int64  `db:"id"`
-	UserId     int64  `db:"user_id"`
-	Username   string `db:"username"`
-	Module     string `db:"module"`
-	Action     string `db:"action"`
-	Method     string `db:"method"`
-	Path       string `db:"path"`
-	Params     string `db:"params"`
-	Result     int32  `db:"result"`
-	ErrorMsg   string `db:"error_msg"`
-	IP         string `db:"ip"`
-	UserAgent  string `db:"user_agent"`
-	DurationMs int32  `db:"duration_ms"`
-	CreatedAt  int64  `db:"created_at"`
+	Id         int64         `db:"id"`
+	UserId     int64         `db:"user_id"`
+	DeptId     sql.NullInt64 `db:"dept_id"`
+	Username   string        `db:"username"`
+	Module     string        `db:"module"`
+	Action     string        `db:"action"`
+	Method     string        `db:"method"`
+	Path       string        `db:"path"`
+	Params     string        `db:"params"`
+	Result     int32         `db:"result"`
+	ErrorMsg   string        `db:"error_msg"`
+	IP         string        `db:"ip"`
+	UserAgent  string        `db:"user_agent"`
+	DurationMs int32         `db:"duration_ms"`
+	CreatedAt  int64         `db:"created_at"`
+}
+
+// DepartmentID 区分未记录的历史部门与明确选择的无部门身份。
+func (r *AuditLogRow) DepartmentID() *int64 {
+	if !r.DeptId.Valid {
+		return nil
+	}
+	return &r.DeptId.Int64
+}
+
+// InsertEvent 使用请求结束时间，避免异步排队改变筛选和保留期限。旧 API 缺少时间时沿用数据库时钟。
+func (m *customSysAuditLogModel) InsertEvent(ctx context.Context, event *SysAuditLog, occurredAt int64) error {
+	const query = `INSERT INTO sys_audit_log
+ (user_id,dept_id,username,module,action,method,path,params,result,error_msg,ip,user_agent,duration_ms,created_at)
+ VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,IF(?=0,NOW(),FROM_UNIXTIME(?)))`
+	result, err := m.ExecNoCacheCtx(ctx, query, event.UserId, event.DeptId, event.Username, event.Module,
+		event.Action, event.Method, event.Path, event.Params, event.Result, event.ErrorMsg, event.Ip,
+		event.UserAgent, event.DurationMs, occurredAt, occurredAt)
+	if err != nil {
+		return err
+	}
+	// 提交成功后只失效新主键的缓存，缓存故障不能触发审计重复入库。
+	id, err := result.LastInsertId()
+	if err != nil || m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysAuditLogIdPrefix, id)) != nil {
+		logx.WithContext(ctx).Error("审计已写入，新记录缓存失效未确认")
+	}
+	return nil
 }
 
 func NewSysAuditLogModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) SysAuditLogModel {
@@ -139,7 +172,7 @@ func (m *customSysAuditLogModel) ListAuditLogPage(ctx context.Context, f AuditLo
 	}
 	var rows []*AuditLogRow
 	err = m.QueryRowsNoCacheCtx(ctx, &rows,
-		"SELECT id, COALESCE(user_id,0) AS user_id, username, module, action, method, path, COALESCE(params,'') AS params, "+
+		"SELECT id, COALESCE(user_id,0) AS user_id, dept_id, username, module, action, method, path, COALESCE(params,'') AS params, "+
 			"result, error_msg, ip, user_agent, duration_ms, UNIX_TIMESTAMP(created_at) AS created_at "+
 			"FROM sys_audit_log WHERE "+where+" ORDER BY id DESC LIMIT ? OFFSET ?",
 		append(args, pageSize, (page-1)*pageSize)...)
@@ -151,7 +184,7 @@ func (m *customSysAuditLogModel) PurgeBefore(ctx context.Context, cutoffUnix int
 	if cutoffUnix <= 0 || batchSize <= 0 {
 		return 0, ErrInvalidAuditFilter
 	}
-	result, err := m.ExecNoCacheCtx(ctx, "DELETE FROM sys_audit_log WHERE created_at<FROM_UNIXTIME(?) LIMIT ?", cutoffUnix, batchSize)
+	result, err := m.ExecNoCacheCtx(ctx, "DELETE FROM sys_audit_log WHERE created_at<FROM_UNIXTIME(?)"+retentionGuard+" ORDER BY created_at,id LIMIT ?", cutoffUnix, batchSize)
 	if err != nil {
 		return 0, err
 	}

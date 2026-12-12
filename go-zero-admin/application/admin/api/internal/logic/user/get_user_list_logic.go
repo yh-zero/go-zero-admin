@@ -43,20 +43,24 @@ func (l *GetUserListLogic) GetUserList(req *types.GetUserListReq) (resp *types.G
 	}
 	list := make([]*types.UserInfo, 0, len(rpcResp.List))
 	for _, u := range rpcResp.List {
-		info := userInfo(u)
+		info := userInfo(u, l.svcCtx.FileRpc != nil)
 		list = append(list, &info)
 	}
 	return &types.GetUserListResp{List: list, Total: rpcResp.Page.Total}, nil
 }
 
-func userInfo(u *adminpb.UserInfo) types.UserInfo {
-	return types.UserInfo{
+func userInfo(u *adminpb.UserInfo, filesEnabled bool) types.UserInfo {
+	info := types.UserInfo{
 		Id: u.Id, Username: u.Username, Nickname: u.Nickname,
 		RealName: u.RealName, Email: u.Email, Phone: u.Phone,
 		DeptId: u.DeptId, DeptName: u.DeptName,
-		AvatarFileId: u.AvatarFileId, AvatarUrl: u.AvatarUrl, Gender: u.Gender, Status: u.Status,
+		Gender: u.Gender, Status: u.Status,
 		Remark: u.Remark, LastLoginAt: u.LastLoginAt, LastLoginIp: u.LastLoginIP,
 		FailedLoginCount: u.FailedLoginCount, LockedUntil: u.LockedUntil,
 		CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt, RoleIds: append([]int64{}, u.RoleIds...),
 	}
+	if filesEnabled {
+		info.AvatarFileId, info.AvatarUrl = u.AvatarFileId, u.AvatarUrl
+	}
+	return info
 }

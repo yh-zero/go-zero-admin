@@ -18,6 +18,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -69,6 +70,16 @@ func (l *CreateTenantLogic) CreateTenant(in *tenantpb.CreateTenantRequest) (*ten
 	if len(password) < 8 || len(password) > 72 {
 		return nil, xerr.NewErrCodeMsg(400, "管理员密码须为 8-72 字节")
 	}
+	parent, done, ok := l.svcCtx.Creations.Reserve()
+	if !ok {
+		return nil, xerr.NewErrCodeMsg(400, "租户创建任务繁忙，请稍后重试")
+	}
+	handedOff := false
+	defer func() {
+		if !handedOff {
+			done()
+		}
+	}()
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
@@ -81,20 +92,19 @@ func (l *CreateTenantLogic) CreateTenant(in *tenantpb.CreateTenantRequest) (*ten
 	if err != nil {
 		return nil, err
 	}
-	handedOff := false
 	defer func() {
 		if !handedOff {
 			release()
 		}
 	}()
-	existing, err := l.svcCtx.TenantRegistryModel.FindOneBySlug(l.ctx, slug)
+	existing, err := l.svcCtx.TenantRegistryModel.FindSlugFresh(l.ctx, slug)
 	if err == nil && !existing.DeletedAt.Valid {
 		return nil, xerr.NewErrCodeMsg(400, "租户标识已存在")
 	}
 	if err != nil && !errors.Is(err, sqlx.ErrNotFound) {
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)
 	}
-	tenant := &model.TenantRegistry{Slug: slug, Domain: slug + "." + suffix, ComposeProject: "gozero-t-" + slug, Status: "creating", CreatedBy: sql.NullInt64{Int64: in.Actor.UserID, Valid: true}, CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	tenant := &model.TenantRegistry{InstanceId: uuid.NewString(), Slug: slug, Domain: slug + "." + suffix, ComposeProject: "gozero-t-" + slug, Status: "creating", CreatedBy: sql.NullInt64{Int64: in.Actor.UserID, Valid: true}, CreatedAt: time.Now(), UpdatedAt: time.Now()}
 	if existing != nil { // 复活软删记录：复用 id 保持审计连续，栈资源已全清
 		tenant.Id = existing.Id
 		tenant.CreatedAt = existing.CreatedAt
@@ -116,7 +126,7 @@ func (l *CreateTenantLogic) CreateTenant(in *tenantpb.CreateTenantRequest) (*ten
 	}
 	if existing != nil {
 		// 软删复活：全字段重置（密钥/状态/域名），deleted_at 置空
-		if err = l.svcCtx.TenantRegistryModel.Update(l.ctx, tenant); err != nil {
+		if err = l.svcCtx.TenantRegistryModel.Revive(l.ctx, existing, tenant); err != nil {
 			return nil, xerr.NewErrCode(xerr.DB_ERROR)
 		}
 	} else {
@@ -133,13 +143,14 @@ func (l *CreateTenantLogic) CreateTenant(in *tenantpb.CreateTenantRequest) (*ten
 	response := mapTenant(tenant)
 	handedOff = true
 	go func() {
+		defer done()
 		defer release()
 		defer func() {
 			if recover() != nil {
 				_ = tenantFailure(l.svcCtx, tenant, "创建租户异常中断", nil)
 			}
 		}()
-		l.provisionTenant(tenant, username, string(hash))
+		l.provisionTenant(parent, tenant, username, string(hash))
 	}()
 	return &tenantpb.CreateTenantResponse{Tenant: response, AdminPassword: password}, nil
 }
@@ -164,8 +175,8 @@ func checkTenantResources(ctx context.Context, s *svc.ServiceContext, tenant *mo
 	return err
 }
 
-func (l *CreateTenantLogic) provisionTenant(tenant *model.TenantRegistry, username, passwordHash string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+func (l *CreateTenantLogic) provisionTenant(parent context.Context, tenant *model.TenantRegistry, username, passwordHash string) {
+	ctx, cancel := context.WithTimeout(parent, 5*time.Minute)
 	defer cancel()
 	storage, err := tenantStorage(l.svcCtx, tenant)
 	if err != nil {
@@ -196,7 +207,11 @@ func (l *CreateTenantLogic) provisionTenant(tenant *model.TenantRegistry, userna
 	}
 	reportStep(l.svcCtx, tenant, "init_db")
 	if err = createTenantBuckets(ctx, storage, tenant); err != nil {
-		_ = tenantFailure(l.svcCtx, tenant, "创建租户存储空间失败", err)
+		message := "创建租户存储空间失败"
+		if errors.Is(err, errBucketCleanup) {
+			message = "租户桶归属标记失败且无法确认空桶已回收，请核查对象存储"
+		}
+		_ = tenantFailure(l.svcCtx, tenant, message, err)
 		reportStep(l.svcCtx, tenant, "create_buckets")
 		return
 	}
@@ -219,15 +234,8 @@ func (l *CreateTenantLogic) provisionTenant(tenant *model.TenantRegistry, userna
 		return
 	}
 	reportStep(l.svcCtx, tenant, "wait_ready")
-	if err = routeTenant(ctx, l.svcCtx, tenant, true); err != nil {
-		_ = tenantFailure(l.svcCtx, tenant, "生成租户路由失败", err)
-		reportStep(l.svcCtx, tenant, "route")
-		return
-	}
+	_ = publishTenant(ctx, l.svcCtx, tenant, routeTenant)
 	reportStep(l.svcCtx, tenant, "route")
-	if err = l.svcCtx.TenantRegistryModel.SetState(ctx, tenant, "active", "", true); err != nil {
-		_ = tenantFailure(l.svcCtx, tenant, "保存租户就绪状态失败", err)
-	}
 }
 
 func renderTenantEnv(s *svc.ServiceContext, t *model.TenantRegistry, storage objectstorage.Config) error {
@@ -267,7 +275,7 @@ func renderTenantEnv(s *svc.ServiceContext, t *model.TenantRegistry, storage obj
 		value any
 	}{{"API_CONFIG_B64", api}, {"ADMIN_CONFIG_B64", admin}, {"APP_CONFIG_B64", app}, {"FILE_CONFIG_B64", file}, {"AI_CONFIG_B64", ai}}
 	var output strings.Builder
-	fmt.Fprintf(&output, "TENANT_SLUG=%s\nMYSQL_ROOT_PASSWORD=%s\nEDGE_NETWORK=%s\n", t.Slug, t.MysqlRootPassword, cfg.EdgeNetwork)
+	fmt.Fprintf(&output, "TENANT_SLUG=%s\nTENANT_INSTANCE_ID=%s\nMYSQL_ROOT_PASSWORD=%s\nEDGE_NETWORK=%s\n", t.Slug, t.InstanceId, t.MysqlRootPassword, cfg.EdgeNetwork)
 	for _, entry := range configs {
 		data, err := json.Marshal(entry.value)
 		if err != nil {
@@ -318,6 +326,9 @@ func missingBucket(err error) bool {
 	var apiError interface{ ErrorCode() string }
 	return errors.As(err, &apiError) && (apiError.ErrorCode() == "NotFound" || apiError.ErrorCode() == "NoSuchBucket" || apiError.ErrorCode() == "404")
 }
+
+var errBucketCleanup = errors.New("cannot confirm tenant bucket cleanup after tagging failure")
+
 func createTenantBuckets(ctx context.Context, config objectstorage.Config, t *model.TenantRegistry) error {
 	client := tenantS3(config)
 	for _, bucket := range []string{config.PublicBucket, config.PrivateBucket} {
@@ -330,10 +341,14 @@ func createTenantBuckets(ctx context.Context, config objectstorage.Config, t *mo
 		if _, err := client.CreateBucket(ctx, &s3.CreateBucketInput{Bucket: aws.String(bucket)}); err != nil {
 			return errors.New("cannot create tenant bucket")
 		}
-		tags := []s3types.Tag{{Key: aws.String("TenantProject"), Value: aws.String(t.ComposeProject)}, {Key: aws.String("TenantRegistryId"), Value: aws.String(fmt.Sprint(t.Id))}}
+		tags := []s3types.Tag{{Key: aws.String("TenantProject"), Value: aws.String(t.ComposeProject)}, {Key: aws.String("TenantRegistryId"), Value: aws.String(fmt.Sprint(t.Id))}, {Key: aws.String("TenantInstanceId"), Value: aws.String(t.InstanceId)}}
 		if _, err := client.PutBucketTagging(ctx, &s3.PutBucketTaggingInput{Bucket: aws.String(bucket), Tagging: &s3types.Tagging{TagSet: tags}}); err != nil {
-			// 该桶刚由当前调用创建且尚未写入对象，标记失败时立即回收，避免留下无法证明归属的桶。
-			_, _ = client.DeleteBucket(ctx, &s3.DeleteBucketInput{Bucket: aws.String(bucket)})
+			// 原请求可能已取消。仅补偿本次确认创建的桶，非空时由存储服务拒绝，绝不清对象。
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			if _, cleanupErr := client.DeleteBucket(cleanup, &s3.DeleteBucketInput{Bucket: aws.String(bucket)}); cleanupErr != nil && !missingBucket(cleanupErr) {
+				return errBucketCleanup
+			}
 			return errors.New("cannot mark tenant bucket")
 		}
 	}

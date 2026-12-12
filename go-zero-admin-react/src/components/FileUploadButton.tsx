@@ -9,13 +9,13 @@ import { useAuthStore } from '../stores/auth';
 import { queryKeys } from '../utils/queryKeys';
 
 interface Props {
-  scene?: UploadFileReq['scene']; visibility?: UploadFileReq['visibility']; disabled?: boolean;
+  scene?: UploadFileReq['scene']; visibility?: UploadFileReq['visibility']; canUpload?: boolean; disabled?: boolean;
   value?: number; previewUrl?: string; onChange?: (id: number) => void; onUploaded?: (file: FileInfo) => void;
   onUploadingChange?: (uploading: boolean) => void;
 }
 type UploadInput = { file: File; scene: UploadFileReq['scene']; visibility: UploadFileReq['visibility'] };
 
-export function FileUploadButton({ scene = 'common', visibility = 'private', disabled, value, previewUrl, onChange, onUploaded, onUploadingChange }: Props) {
+export function FileUploadButton({ scene = 'common', visibility = 'private', canUpload = true, disabled, value, previewUrl, onChange, onUploaded, onUploadingChange }: Props) {
   const { message } = App.useApp();
   const client = useQueryClient();
   const avatar = scene === 'avatar';
@@ -61,10 +61,10 @@ export function FileUploadButton({ scene = 'common', visibility = 'private', dis
   const imageUrl = value && mutation.data?.id === value ? mutation.data.url : value ? previewUrl : undefined;
   return <Space wrap>
     {avatar && <Avatar size={48} src={imageUrl || undefined} icon={<UserOutlined />} />}
-    <Upload accept={avatar ? 'image/png,image/jpeg,image/gif' : undefined} maxCount={1} multiple={false}
+    {canUpload && <Upload accept={avatar ? 'image/png,image/jpeg,image/gif' : undefined} maxCount={1} multiple={false}
       showUploadList={false} disabled={disabled || uploading} beforeUpload={beforeUpload} customRequest={customRequest}>
       <Button icon={<UploadOutlined />} loading={uploading} disabled={disabled}>{avatar ? '上传头像' : '上传文件'}</Button>
-    </Upload>
+    </Upload>}
     {avatar && !!value && <Button icon={<DeleteOutlined />} disabled={disabled || uploading} onClick={() => onChange?.(0)}>移除头像</Button>}
   </Space>;
 }

@@ -1,0 +1,11 @@
+# 源码模式本地构建，发布包只将此文件替换为同版镜像引用。
+x-build: &build
+  context: ../../..
+  dockerfile: go-zero-admin/docker/quickstart/Dockerfile
+services:
+  core:
+    build: { <<: *build, target: core }
+  web:
+    build: { <<: *build, target: web }
+  migrate:
+    build: { <<: *build, target: migrate }

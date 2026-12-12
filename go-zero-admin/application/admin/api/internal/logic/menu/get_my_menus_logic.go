@@ -3,6 +3,7 @@ package menu
 import (
 	"context"
 	"go-zero-admin/pkg/xerr"
+	"strings"
 
 	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
@@ -33,6 +34,9 @@ func (l *GetMyMenusLogic) GetMyMenus(req *types.GetMyMenusReq) (resp *types.GetM
 	}
 	list := make([]*types.MenuInfo, 0, len(rpcResp.List))
 	for _, m := range rpcResp.List {
+		if l.svcCtx.FileRpc == nil && (strings.TrimRight(m.Path, "/") == "/sys/file" || m.Component == "file" || filePermission(m.PermCode)) {
+			continue
+		}
 		list = append(list, mapMenuInfo(m))
 	}
 	return &types.GetMyMenusResp{List: list}, nil

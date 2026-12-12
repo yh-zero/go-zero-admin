@@ -18,6 +18,7 @@ message TenantInfo {
   string status = 5; string ErrorMsg = 6; int64 CreatedBy = 7;
   int64 created_at = 8; int64 UpdatedAt = 9;
   bool admin_account_ready = 10;  // 初始管理员是否就绪
+  string instance_id = 11; // 同名重建时重新签发
 }
 
 message CreateTenantRequest {
@@ -34,11 +35,11 @@ message GetTenantListResponse { repeated TenantInfo List = 1; PageResponse Page 
 message GetTenantRequest { Actor Actor = 1; int64 TenantID = 2; }
 message GetTenantResponse { TenantInfo Tenant = 1; }
 
-message StopTenantRequest { Actor Actor = 1; int64 TenantID = 2; }
-message StartTenantRequest { Actor Actor = 1; int64 TenantID = 2; }
-message DeleteTenantRequest { Actor Actor = 1; int64 TenantID = 2; string ConfirmSlug = 3; }  // 需二次确认
+message StopTenantRequest { Actor Actor = 1; int64 TenantID = 2; string instance_id = 3; }
+message StartTenantRequest { Actor Actor = 1; int64 TenantID = 2; string instance_id = 3; }
+message DeleteTenantRequest { Actor Actor = 1; int64 TenantID = 2; string ConfirmSlug = 3; string instance_id = 4; }  // 需二次确认
 
-message ResetTenantAdminRequest { Actor Actor = 1; int64 TenantID = 2; }
+message ResetTenantAdminRequest { Actor Actor = 1; int64 TenantID = 2; string instance_id = 3; }
 message ResetTenantAdminResponse { string NewPassword = 1; }
 
 // ============================================

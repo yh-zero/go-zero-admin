@@ -4,7 +4,6 @@ import (
 	"context"
 	"go-zero-admin/pkg/xerr"
 
-	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	filepb "go-zero-admin/application/file/rpc/filepb"
@@ -26,9 +25,9 @@ func (l *GetFileListLogic) GetFileList(req *types.GetFileListReq) (resp *types.G
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	viewer, _ := l.ctx.Value(middleware.CtxKeyUserID).(int64)
-	if viewer <= 0 {
-		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
+	viewer, err := fileUserID(l.ctx, l.svcCtx)
+	if err != nil {
+		return nil, err
 	}
 	rpcResp, err := l.svcCtx.FileRpc.GetFileList(l.ctx, &filepb.GetFileListRequest{
 		Actor:      &filepb.Actor{UserID: viewer},

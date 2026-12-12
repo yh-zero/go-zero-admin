@@ -38,7 +38,7 @@ func CurrentAppUser(ctx context.Context, s *svc.ServiceContext, token string) (*
 	if err != nil {
 		return nil, nil, sessionError(err)
 	}
-	u, err := s.AppUserModel.FindOne(ctx, uint64(c.UserID))
+	u, err := s.AppUserModel.FindCurrent(ctx, uint64(c.UserID))
 	if errors.Is(err, model.ErrNotFound) {
 		return nil, nil, xerr.NewErrCode(xerr.TOKEN_EXPIRE_ERROR)
 	}

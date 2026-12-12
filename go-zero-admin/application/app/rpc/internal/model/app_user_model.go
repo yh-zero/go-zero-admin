@@ -5,10 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/zeromicro/go-zero/core/stores/cache"
-	"github.com/zeromicro/go-zero/core/stores/sqlx"
 	"strings"
 	"time"
+
+	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/stores/cache"
+	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
 
 var _ AppUserModel = (*customAppUserModel)(nil)
@@ -18,6 +20,9 @@ type (
 	// and implement the added methods in customAppUserModel.
 	AppUserModel interface {
 		appUserModel
+		FindCurrent(context.Context, uint64) (*AppUser, error)
+		FindCurrentByAccount(context.Context, string) (*AppUser, error)
+		CreatePending(context.Context, *AppUser) error
 		List(context.Context, string, string, int64, int64) ([]AppUserRow, int64, error)
 		WithLoginUser(context.Context, uint64, string, func(context.Context) error) error
 		SetNickname(context.Context, uint64, string) error
@@ -40,18 +45,45 @@ func NewAppUserModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option)
 	}
 }
 
-func (m *customAppUserModel) updateFields(ctx context.Context, id uint64, assignments string, args ...any) error {
-	user, err := m.FindOne(ctx, id)
+// 认证、审核和个人资料直接读主库。保留软删标记以区分注销账号和从未注册的账号。
+func (m *customAppUserModel) FindCurrent(ctx context.Context, id uint64) (*AppUser, error) {
+	var user AppUser
+	err := m.QueryRowNoCacheCtx(ctx, &user, "SELECT "+appUserRows+" FROM app_user WHERE id=?", id)
+	return &user, err
+}
+
+func (m *customAppUserModel) FindCurrentByAccount(ctx context.Context, account string) (*AppUser, error) {
+	var user AppUser
+	err := m.QueryRowNoCacheCtx(ctx, &user, "SELECT "+appUserRows+" FROM app_user WHERE account=?", account)
+	return &user, err
+}
+
+// 自增主键在插入后才确定，按实际 ID 和账号清理可能存在的空值缓存。
+func (m *customAppUserModel) CreatePending(ctx context.Context, user *AppUser) error {
+	result, err := m.ExecNoCacheCtx(ctx, "INSERT INTO app_user(account,identity_kind,password_hash,nickname,status,email_verified_at) VALUES (?,?,?,?,'pending',?)", user.Account, user.IdentityKind, user.PasswordHash, user.Nickname, user.EmailVerifiedAt)
 	if err != nil {
 		return err
 	}
-	if user.DeletedAt.Valid {
-		return ErrNotFound
+	id, err := result.LastInsertId()
+	if err != nil {
+		id = 0
+		logx.WithContext(ctx).Error("App 注册已提交，未取得自增 ID")
 	}
-	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (sql.Result, error) {
-		return conn.ExecCtx(ctx, "UPDATE app_user SET "+assignments+",updated_at=NOW() WHERE id=? AND deleted_at IS NULL", append(args, id)...)
-	}, fmt.Sprintf("%s%d", cacheGozeroAdminAppUserIdPrefix, id), cacheGozeroAdminAppUserAccountPrefix+user.Account)
-	return err
+	m.invalidateUser(ctx, uint64(id), user.Account)
+	return nil
+}
+
+// 仅在提交后调用。关键读取不依赖缓存，失效失败不能触发撤销新会话或跳过头像引用清理。
+func (m *customAppUserModel) invalidateUser(ctx context.Context, id uint64, account string) {
+	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+	defer cancel()
+	keys := []string{cacheGozeroAdminAppUserAccountPrefix + account}
+	if id != 0 {
+		keys = append(keys, fmt.Sprintf("%s%d", cacheGozeroAdminAppUserIdPrefix, id))
+	}
+	if err := m.DelCacheCtx(cleanup, keys...); err != nil {
+		logx.WithContext(ctx).Error("App 用户变更已提交，缓存失效失败")
+	}
 }
 
 var (
@@ -61,7 +93,7 @@ var (
 	ErrCommittedCacheInvalidation = errors.New("business update committed but cache invalidation failed")
 )
 
-// WithLoginUser 把会话创建与审核串行化，缓存中的旧密码或状态不能签发新会话。
+// WithLoginUser 把会话创建与审核串行化，校验密码后再次复核凭据和状态。
 func (m *customAppUserModel) WithLoginUser(ctx context.Context, id uint64, expectedHash string, issue func(context.Context) error) error {
 	var account string
 	err := m.TransactCtx(ctx, func(ctx context.Context, session sqlx.Session) error {
@@ -89,10 +121,12 @@ func (m *customAppUserModel) WithLoginUser(ctx context.Context, id uint64, expec
 	if err != nil {
 		return err
 	}
-	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminAppUserIdPrefix, id), cacheGozeroAdminAppUserAccountPrefix+account)
+	m.invalidateUser(ctx, id, account)
+	return nil
 }
+
 func (m *customAppUserModel) SetNickname(ctx context.Context, id uint64, name string) error {
-	return m.updateFields(ctx, id, "nickname=?", name)
+	return m.PatchAdminProfile(ctx, id, &name, nil)
 }
 
 func (m *customAppUserModel) PatchAdminProfile(ctx context.Context, id uint64, nickname, remark *string) error {
@@ -118,9 +152,7 @@ func (m *customAppUserModel) PatchAdminProfile(ctx context.Context, id uint64, n
 	if err != nil {
 		return err
 	}
-	if err := m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminAppUserIdPrefix, id), cacheGozeroAdminAppUserAccountPrefix+account); err != nil {
-		return fmt.Errorf("%w: %v", ErrCommittedCacheInvalidation, err)
-	}
+	m.invalidateUser(ctx, id, account)
 	return nil
 }
 
@@ -156,8 +188,10 @@ func (m *customAppUserModel) SetReview(ctx context.Context, id uint64, expected,
 	if err != nil {
 		return err
 	}
-	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminAppUserIdPrefix, id), cacheGozeroAdminAppUserAccountPrefix+account)
+	m.invalidateUser(ctx, id, account)
+	return nil
 }
+
 func (m *customAppUserModel) SetAvatar(ctx context.Context, id uint64, fileId int64, prepare func(context.Context, int64, int64) error) error {
 	var account string
 	err := m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
@@ -178,7 +212,8 @@ func (m *customAppUserModel) SetAvatar(ctx context.Context, id uint64, fileId in
 	if err != nil {
 		return err
 	}
-	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminAppUserIdPrefix, id), cacheGozeroAdminAppUserAccountPrefix+account)
+	m.invalidateUser(ctx, id, account)
+	return nil
 }
 
 func (m *customAppUserModel) ReconcileAvatar(ctx context.Context, id uint64, reconcile func(context.Context, int64) error) error {

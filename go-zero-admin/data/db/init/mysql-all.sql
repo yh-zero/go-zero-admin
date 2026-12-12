@@ -30,7 +30,7 @@ CREATE TABLE `schema_migrations` (
   `version` bigint NOT NULL PRIMARY KEY,
   `dirty` boolean NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (9,1);
+INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (12,1);
 
 -- ai_conversation
 DROP TABLE IF EXISTS `ai_conversation`;
@@ -97,7 +97,8 @@ CREATE TABLE `ai_task` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_owner_request` (`created_by`,`request_id`),
   KEY `idx_workflow` (`workflow_id`),
-  KEY `idx_status` (`status`)
+  KEY `idx_status` (`status`),
+  KEY `idx_task_stale` (`status`,`updated_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 任务';
 
 -- ai_kb_feedback：本人分析结果评价及人工复核，来源快照不可变。
@@ -268,7 +269,8 @@ CREATE TABLE `ai_kb_ingest_job` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_owner_request` (`owner_id`,`request_id`),
   KEY `idx_status_id` (`status`,`id`),
-  KEY `idx_batch_id` (`batch_id`,`id`)
+  KEY `idx_batch_id` (`batch_id`,`id`),
+  KEY `idx_job_kb_doc` (`kb_id`,`doc_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI资料后台摄取作业';
 
 -- ai_kb_chunk：文档分块。向量与过滤 payload 在 Qdrant，point_id = 本表 id。
@@ -405,6 +407,7 @@ DROP TABLE IF EXISTS `sys_audit_log`;
 CREATE TABLE `sys_audit_log` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
   `user_id` bigint unsigned DEFAULT NULL COMMENT '操作人ID',
+  `dept_id` bigint unsigned DEFAULT NULL COMMENT '操作时部门ID，0 表示无部门，NULL 表示未记录',
   `username` varchar(64) NOT NULL DEFAULT '' COMMENT '操作人用户名',
   `module` varchar(64) NOT NULL COMMENT '模块（如 sys/user）',
   `action` varchar(64) NOT NULL COMMENT '操作（如 create/update/delete/login）',
@@ -490,6 +493,20 @@ CREATE TABLE `sys_file` (
   KEY `idx_mime` (`mime`),
   KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='文件资源';
+
+DROP TABLE IF EXISTS `sys_file_upload_intent`;
+CREATE TABLE `sys_file_upload_intent` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `bucket` varchar(64) NOT NULL,
+  `object_key` varchar(512) NOT NULL,
+  `visibility` varchar(16) NOT NULL,
+  `next_attempt_at` datetime NOT NULL,
+  `attempts` int unsigned NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_upload_object` (`bucket`,`object_key`),
+  KEY `idx_upload_due` (`next_attempt_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='上传确认与对象清理';
 
 -- sys_file_reference
 DROP TABLE IF EXISTS `sys_file_reference`;
@@ -599,6 +616,7 @@ CREATE TABLE `sys_user` (
 DROP TABLE IF EXISTS `tenant_registry`;
 CREATE TABLE `tenant_registry` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `instance_id` char(36) NOT NULL DEFAULT '' COMMENT '租户实例标识，重建时更换',
   `slug` varchar(32) NOT NULL COMMENT '租户标识（英文小写，子域名前缀）',
   `domain` varchar(128) NOT NULL COMMENT '完整域名，如 t1.localhost',
   `compose_project` varchar(64) NOT NULL COMMENT 'compose 项目名，如 gozero-t-t1',
@@ -1202,6 +1220,7 @@ CREATE TABLE IF NOT EXISTS `sys_export_task` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `type` varchar(32) NOT NULL COMMENT 'users/audit',
   `status` varchar(16) NOT NULL DEFAULT 'pending',
+  `claim_token` char(36) NOT NULL DEFAULT '' COMMENT '本次领取标识',
   `params` text,
   `result_name` varchar(255) NOT NULL DEFAULT '',
   `result_content` mediumtext,
@@ -1214,6 +1233,8 @@ CREATE TABLE IF NOT EXISTS `sys_export_task` (
   `completed_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_status` (`status`),
+  KEY `idx_export_stale` (`status`,`started_at`),
+  KEY `idx_export_completed` (`completed_at`,`id`),
   KEY `idx_creator` (`created_by`,`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='异步导出任务';
 
@@ -1238,4 +1259,4 @@ INSERT IGNORE INTO `sys_permission` (`menu_id`,`api_id`) VALUES
 (9001473,153),(9001473,154),(9001473,155),(9001473,156);
 
 -- 后续新增的表和种子必须放在此语句之前。
-UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=9 AND `dirty`=1;
+UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=12 AND `dirty`=1;

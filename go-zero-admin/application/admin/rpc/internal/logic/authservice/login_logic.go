@@ -146,7 +146,6 @@ func (l *LoginLogic) Login(in *adminpb.LoginRequest) (*adminpb.LoginResponse, er
 
 	// 7. 更新最后登录信息（best effort，失败不阻断登录）
 	l.updateLastLogin(int64(user.Id), in.Ip)
-	l.maybeRecordAbnormalLogin(int64(user.Id), user.Username, in.Ip, in.UserAgent)
 	l.recordSecurityEvent(int64(user.Id), user.Username, securityevent.ActionLoginSuccess, 1, in.Ip, in.UserAgent, "登录成功")
 
 	return &adminpb.LoginResponse{
@@ -221,47 +220,8 @@ func loginLockSeconds(value int64) int64 {
 }
 
 func (l *LoginLogic) recordSecurityEvent(userID int64, username, action string, result int32, ip, userAgent, detail string) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(l.ctx), time.Second)
-	defer cancel()
-	if err := securityevent.Record(ctx, l.svcCtx.SysAuditLogModel, securityevent.Event{
+	securityevent.Submit(l.svcCtx.SecurityEvents, securityevent.Event{
 		UserID: userID, Username: username, Action: action, Method: "POST", Path: "/v1/sys/auth/login",
 		IP: ip, UserAgent: userAgent, Detail: detail, Result: result,
-	}); err != nil {
-		l.Errorf("record security event failed: %v", err)
-	}
-}
-
-func (l *LoginLogic) maybeRecordAbnormalLogin(userID int64, username, ip, userAgent string) {
-	days := l.svcCtx.Config.Security.AbnormalLoginLookbackDays
-	if days <= 0 {
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(l.ctx), 2*time.Second)
-	defer cancel()
-	rows, total, err := l.svcCtx.SysAuditLogModel.ListAuditLogPage(ctx, model.AuditLogListFilter{
-		Module: securityevent.Module, Action: securityevent.ActionLoginSuccess, UserId: userID,
-		StartTime: time.Now().Add(-time.Duration(days) * 24 * time.Hour).Unix(),
-	}, 1, 100)
-	if err != nil {
-		l.Errorf("query login history failed: %v", err)
-		return
-	}
-	if total == 0 {
-		return
-	}
-	knownIP := false
-	knownDevice := false
-	device := jwtx.DeviceName(userAgent)
-	for _, row := range rows {
-		if row.IP == ip {
-			knownIP = true
-		}
-		if jwtx.DeviceName(row.UserAgent) == device {
-			knownDevice = true
-		}
-	}
-	if knownIP || knownDevice {
-		return
-	}
-	l.recordSecurityEvent(userID, username, securityevent.ActionAbnormalLogin, 1, ip, userAgent, "检测到新设备和新 IP 登录")
+	})
 }

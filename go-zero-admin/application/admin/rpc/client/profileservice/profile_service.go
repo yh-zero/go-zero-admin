@@ -14,14 +14,17 @@ import (
 )
 
 type (
-	Actor                = adminpb.Actor
-	GetProfileRequest    = adminpb.GetProfileRequest
-	GetProfileResponse   = adminpb.GetProfileResponse
-	NoDataResponse       = adminpb.NoDataResponse
-	UpdateProfileRequest = adminpb.UpdateProfileRequest
-	UserInfo             = adminpb.UserInfo
+	Actor                    = adminpb.Actor
+	GetAccessContextRequest  = adminpb.GetAccessContextRequest
+	GetAccessContextResponse = adminpb.GetAccessContextResponse
+	GetProfileRequest        = adminpb.GetProfileRequest
+	GetProfileResponse       = adminpb.GetProfileResponse
+	NoDataResponse           = adminpb.NoDataResponse
+	UpdateProfileRequest     = adminpb.UpdateProfileRequest
+	UserInfo                 = adminpb.UserInfo
 
 	ProfileService interface {
+		GetAccessContext(ctx context.Context, in *GetAccessContextRequest, opts ...grpc.CallOption) (*GetAccessContextResponse, error)
 		GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error)
 		UpdateProfile(ctx context.Context, in *UpdateProfileRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 	}
@@ -35,6 +38,11 @@ func NewProfileService(cli zrpc.Client) ProfileService {
 	return &defaultProfileService{
 		cli: cli,
 	}
+}
+
+func (m *defaultProfileService) GetAccessContext(ctx context.Context, in *GetAccessContextRequest, opts ...grpc.CallOption) (*GetAccessContextResponse, error) {
+	client := adminpb.NewProfileServiceClient(m.cli.Conn())
+	return client.GetAccessContext(ctx, in, opts...)
 }
 
 func (m *defaultProfileService) GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error) {

@@ -23,6 +23,11 @@ type (
 	// and implement the added methods in customTenantRegistryModel.
 	TenantRegistryModel interface {
 		tenantRegistryModel
+		FindFresh(ctx context.Context, id uint64) (*TenantRegistry, error)
+		FindSlugFresh(ctx context.Context, slug string) (*TenantRegistry, error)
+		Revive(ctx context.Context, old, next *TenantRegistry) error
+		FinishDelete(ctx context.Context, t *TenantRegistry) error
+		StaleCreations(ctx context.Context, after uint64, limit int) ([]CreationCandidate, error)
 		List(ctx context.Context, page, pageSize int64, status string) ([]TenantListRow, int64, error)
 		SetState(ctx context.Context, tenant *TenantRegistry, status, reason string, ready bool) error
 		SetStep(ctx context.Context, tenant *TenantRegistry, step string) error
@@ -34,6 +39,7 @@ type (
 )
 
 type TenantListRow struct {
+	InstanceId        string `db:"instance_id"`
 	Id                int64  `db:"id"`
 	Slug              string `db:"slug"`
 	Domain            string `db:"domain"`
@@ -60,24 +66,100 @@ func (m *customTenantRegistryModel) List(ctx context.Context, page, size int64, 
 		return nil, 0, err
 	}
 	rows := make([]TenantListRow, 0)
-	err := m.QueryRowsNoCacheCtx(ctx, &rows, "SELECT id,slug,domain,compose_project,status,error_msg,COALESCE(created_by,0) AS created_by,UNIX_TIMESTAMP(created_at) AS created_at,UNIX_TIMESTAMP(updated_at) AS updated_at,admin_account_ready FROM tenant_registry WHERE "+where+" ORDER BY id DESC LIMIT ? OFFSET ?", append(args, size, (page-1)*size)...)
+	err := m.QueryRowsNoCacheCtx(ctx, &rows, "SELECT id,instance_id,slug,domain,compose_project,status,error_msg,COALESCE(created_by,0) AS created_by,UNIX_TIMESTAMP(created_at) AS created_at,UNIX_TIMESTAMP(updated_at) AS updated_at,admin_account_ready FROM tenant_registry WHERE "+where+" ORDER BY id DESC LIMIT ? OFFSET ?", append(args, size, (page-1)*size)...)
 	return rows, count.Total, err
+}
+
+// 生命周期操作必须以当前登记为准，不能依赖软删除前或旧版本服务留下的缓存。
+func (m *customTenantRegistryModel) FindFresh(ctx context.Context, id uint64) (*TenantRegistry, error) {
+	var t TenantRegistry
+	if err := m.QueryRowNoCacheCtx(ctx, &t, "SELECT "+tenantRegistryRows+" FROM tenant_registry WHERE id=?", id); err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
+func (m *customTenantRegistryModel) FindSlugFresh(ctx context.Context, slug string) (*TenantRegistry, error) {
+	var t TenantRegistry
+	if err := m.QueryRowNoCacheCtx(ctx, &t, "SELECT "+tenantRegistryRows+" FROM tenant_registry WHERE slug=?", slug); err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
+type CreationCandidate struct {
+	Id         uint64 `db:"id"`
+	InstanceId string `db:"instance_id"`
+	Slug       string `db:"slug"`
+}
+
+func (m *customTenantRegistryModel) StaleCreations(ctx context.Context, after uint64, limit int) ([]CreationCandidate, error) {
+	var rows []CreationCandidate
+	err := m.QueryRowsNoCacheCtx(ctx, &rows, "SELECT id,instance_id,slug FROM tenant_registry WHERE status='creating' AND deleted_at IS NULL AND updated_at < NOW() - INTERVAL 10 MINUTE AND id>? ORDER BY id LIMIT ?", after, limit)
+	return rows, err
+}
+
+func tenantCacheKeys(t *TenantRegistry) []string {
+	return []string{fmt.Sprintf("%s%d", cacheGozeroAdminTenantRegistryIdPrefix, t.Id), cacheGozeroAdminTenantRegistrySlugPrefix + t.Slug, cacheGozeroAdminTenantRegistryDomainPrefix + t.Domain}
+}
+
+func (m *customTenantRegistryModel) Revive(ctx context.Context, old, next *TenantRegistry) error {
+	keys := append(tenantCacheKeys(old), cacheGozeroAdminTenantRegistryDomainPrefix+next.Domain)
+	return m.changeInstance(ctx, keys, `UPDATE tenant_registry SET instance_id=?, domain=?, compose_project=?, status='creating',
+ mysql_root_password=?,jwt_access_secret=?,app_jwt_access_secret=?,admin_account_ready=0,error_msg='',current_step='',step_updated_at=NULL,created_by=?,deleted_at=NULL,updated_at=NOW()
+ WHERE id=? AND slug=? AND instance_id=? AND deleted_at IS NOT NULL`, next.InstanceId, next.Domain, next.ComposeProject, next.MysqlRootPassword, next.JwtAccessSecret, next.AppJwtAccessSecret, next.CreatedBy, old.Id, next.Slug, old.InstanceId)
+}
+
+func (m *customTenantRegistryModel) FinishDelete(ctx context.Context, t *TenantRegistry) error {
+	return m.changeInstance(ctx, tenantCacheKeys(t), "UPDATE tenant_registry SET deleted_at=NOW(),status='stopped',error_msg='',admin_account_ready=0 WHERE id=? AND instance_id=? AND status='deleting' AND deleted_at IS NULL", t.Id, t.InstanceId)
+}
+
+func (m *customTenantRegistryModel) changeInstance(ctx context.Context, keys []string, query string, args ...any) error {
+	result, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (sql.Result, error) {
+		return conn.ExecCtx(ctx, query, args...)
+	}, keys...)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (m *customTenantRegistryModel) SetState(ctx context.Context, tenant *TenantRegistry, status, reason string, ready bool) error {
 	if utf8.RuneCountInString(reason) > 512 {
 		reason = string([]rune(reason)[:512])
 	}
-	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (sql.Result, error) {
-		return conn.ExecCtx(ctx, "UPDATE tenant_registry SET status=?,error_msg=?,admin_account_ready=?,updated_at=NOW() WHERE id=? AND deleted_at IS NULL", status, reason, ready, tenant.Id)
-	}, fmt.Sprintf("%s%d", cacheGozeroAdminTenantRegistryIdPrefix, tenant.Id), cacheGozeroAdminTenantRegistrySlugPrefix+tenant.Slug, cacheGozeroAdminTenantRegistryDomainPrefix+tenant.Domain)
-	return err
+	result, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (sql.Result, error) {
+		return conn.ExecCtx(ctx, "UPDATE tenant_registry SET status=?,error_msg=?,admin_account_ready=?,updated_at=NOW() WHERE id=? AND instance_id=? AND status=? AND deleted_at IS NULL", status, reason, ready, tenant.Id, tenant.InstanceId, tenant.Status)
+	}, tenantCacheKeys(tenant)...)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil || n > 0 {
+		return err
+	}
+	// MySQL 同秒幂等写入也可能返回 0，复核目标状态，避免将竞争丢失当作成功。
+	current, err := m.FindFresh(ctx, tenant.Id)
+	if err != nil {
+		return err
+	}
+	if current.DeletedAt.Valid || current.InstanceId != tenant.InstanceId || current.Status != status || current.ErrorMsg != reason || (current.AdminAccountReady == 1) != ready {
+		return ErrNotFound
+	}
+	return nil
 }
 
 func (m *customTenantRegistryModel) SetStep(ctx context.Context, tenant *TenantRegistry, step string) error {
 	result, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (sql.Result, error) {
-		return conn.ExecCtx(ctx, "UPDATE tenant_registry SET current_step=?,step_updated_at=NOW() WHERE id=? AND deleted_at IS NULL", step, tenant.Id)
-	}, fmt.Sprintf("%s%d", cacheGozeroAdminTenantRegistryIdPrefix, tenant.Id), cacheGozeroAdminTenantRegistrySlugPrefix+tenant.Slug, cacheGozeroAdminTenantRegistryDomainPrefix+tenant.Domain)
+		return conn.ExecCtx(ctx, "UPDATE tenant_registry SET current_step=?,step_updated_at=NOW() WHERE id=? AND instance_id=? AND deleted_at IS NULL", step, tenant.Id, tenant.InstanceId)
+	}, tenantCacheKeys(tenant)...)
 	if err != nil && result != nil {
 		return fmt.Errorf("%w: %w", ErrStepCacheInvalidation, err)
 	}

@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/url"
 	"strings"
-	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -16,6 +16,7 @@ import (
 	"go-zero-admin/pkg/agenttools"
 	"go-zero-admin/pkg/llm"
 	"go-zero-admin/pkg/vectordb"
+	"go-zero-admin/pkg/worker"
 )
 
 type ServiceContext struct {
@@ -27,12 +28,11 @@ type ServiceContext struct {
 	UsageGovernor *UsageGovernor
 
 	// 知识库检索：Qdrant.Address 或 Embedding 未配置时为 nil，对应功能按契约降级
-	VectorStore        vectordb.Store
-	Embedder           *llm.Embedder
-	KbSearcher         agenttools.KbSearcher
-	KbIngestQueue      *model.KbIngestQueue
-	kbIngestNotifyOnce sync.Once
-	kbIngestNotify     chan struct{}
+	VectorStore   vectordb.Store
+	Embedder      *llm.Embedder
+	KbSearcher    agenttools.KbSearcher
+	KbIngestQueue *model.KbIngestQueue
+	kbIngestPool  atomic.Pointer[worker.Pool]
 
 	AiConversationModel model.AiConversationModel
 	AiMessageModel      model.AiMessageModel
@@ -99,10 +99,10 @@ func NewServiceContext(c config.Config) *ServiceContext {
 }
 
 // newEmbedder 组装知识库 Embedding 客户端；固定走 EmbeddingProvider（当前仅 qwen，密钥取 QwenKey），未配置返回 nil。
-func newEmbedder(ai config.ConfigAI, hooks ...llm.UsageHook) *llm.Embedder {
-	var hook llm.UsageHook
-	if len(hooks) > 0 {
-		hook = hooks[0]
+func newEmbedder(ai config.ConfigAI, hook llm.UsageHook) *llm.Embedder {
+	// 没有用量治理时不创建可发起供应商调用的客户端。
+	if hook == nil {
+		return nil
 	}
 	if !strings.EqualFold(strings.TrimSpace(ai.EmbeddingProvider), "qwen") {
 		return nil
@@ -161,10 +161,10 @@ func newLLMEnabled(ai config.ConfigAI) bool {
 }
 
 // newLLMClient 校验配置并组装 LLM client；未启用或配置无效时返回 nil，由 AI 接口返回降级提示。
-func newLLMClient(ai config.ConfigAI, hooks ...llm.UsageHook) *llm.Client {
-	var hook llm.UsageHook
-	if len(hooks) > 0 {
-		hook = hooks[0]
+func newLLMClient(ai config.ConfigAI, hook llm.UsageHook) *llm.Client {
+	// 没有用量治理时不创建可发起供应商调用的客户端。
+	if hook == nil {
+		return nil
 	}
 	if !ai.Enabled {
 		return nil

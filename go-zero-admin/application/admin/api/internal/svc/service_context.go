@@ -47,7 +47,6 @@ type ServiceContext struct {
 	Config          config.Config
 	AdminRpc        zrpc.Client
 	FileRpcConn     zrpc.Client
-	Enforcer        *casbinauth.Holder
 	AuthRpc         authserviceclient.AuthService
 	UserRpc         userserviceclient.UserService
 	DeptRpc         deptserviceclient.DeptService
@@ -65,7 +64,7 @@ type ServiceContext struct {
 	Sessions        *jwtx.SessionStore
 	HealthRpc       healthserviceclient.HealthService
 	ApiRoutes       []*adminpb.ApiRoute
-	policyState     atomic.Pointer[policySnapshotData]
+	policyState     atomic.Pointer[Policy]
 	policyRefresh   sync.Mutex
 	TenantRpc       tenantserviceclient.TenantService
 	AppAuthRpc      appauthserviceclient.AppAuthService
@@ -75,15 +74,44 @@ type ServiceContext struct {
 	Validator *validator.Validate
 }
 
-type policySnapshotData struct {
+// Policy 将版本与执行器一起发布，外部只能读取，不能替换已发布的规则。
+type Policy struct {
 	revision, generatedAt, loadedAt int64
+	enforcer                        *casbinauth.Holder
+}
+
+func NewPolicy(resp *adminpb.ListPoliciesResponse) (*Policy, error) {
+	if resp.GetRevision() <= 0 {
+		return nil, errors.New("权限策略快照缺少有效版本")
+	}
+	rules := make([]casbinauth.PolicyRule, 0, len(resp.Rules))
+	for _, r := range resp.Rules {
+		rules = append(rules, casbinauth.PolicyRule{Ptype: r.GetPtype(), V0: r.GetV0(), V1: r.GetV1(), V2: r.GetV2(), V3: r.GetV3(), V4: r.GetV4(), V5: r.GetV5()})
+	}
+	enforcer, err := casbinauth.NewHolder(rules)
+	if err != nil {
+		return nil, err
+	}
+	return &Policy{revision: resp.Revision, generatedAt: resp.GeneratedAt, loadedAt: time.Now().Unix(), enforcer: enforcer}, nil
+}
+
+func (p *Policy) Enforce(sub, dom, obj, act string) (bool, error) {
+	if p == nil || p.enforcer == nil {
+		return false, errors.New("请求缺少策略快照")
+	}
+	return p.enforcer.Enforce(sub, dom, obj, act)
+}
+
+func (p *Policy) Explain(sub, dom, obj, act string) (bool, string, string, error) {
+	if p == nil || p.enforcer == nil {
+		return false, "", "", errors.New("请求缺少策略快照")
+	}
+	return p.enforcer.Explain(sub, dom, obj, act)
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	ignoreRPCContent(adminpb.File_application_admin_rpc_desc_admin_proto)
-	ignoreRPCContent(filepb.File_application_file_rpc_desc_file_proto)
 	adminRpc := zrpc.MustNewClient(c.AdminRpc)
-	fileRpcConn := zrpc.MustNewClient(c.FileRpc, zrpc.WithDialOption(grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(12<<20), grpc.MaxCallRecvMsgSize(12<<20))))
 
 	redisOptions := &goredis.Options{Addr: c.Redis.Host, Username: c.Redis.User, Password: c.Redis.Pass}
 	if c.Redis.Tls {
@@ -100,14 +128,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	if err != nil {
 		panic("load casbin policies failed: " + err.Error())
 	}
-	if resp.GetRevision() <= 0 {
-		panic("启动时权限策略快照缺少有效版本")
-	}
-	rules := make([]casbinauth.PolicyRule, 0, len(resp.Rules))
-	for _, r := range resp.Rules {
-		rules = append(rules, casbinauth.PolicyRule{Ptype: r.GetPtype(), V0: r.GetV0(), V1: r.GetV1(), V2: r.GetV2(), V3: r.GetV3(), V4: r.GetV4(), V5: r.GetV5()})
-	}
-	holder, err := casbinauth.NewHolder(rules)
+	policy, err := NewPolicy(resp)
 	if err != nil {
 		panic("create enforcer failed: " + err.Error())
 	}
@@ -115,15 +136,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	svcCtx := &ServiceContext{
 		Config:          c,
 		AdminRpc:        adminRpc,
-		FileRpcConn:     fileRpcConn,
 		HealthRpc:       healthserviceclient.NewHealthService(adminRpc),
 		Sessions:        jwtx.NewSessionStore(rdb, "admin"),
-		Enforcer:        holder,
 		AuthRpc:         authserviceclient.NewAuthService(adminRpc),
 		UserRpc:         userserviceclient.NewUserService(adminRpc),
 		DeptRpc:         deptserviceclient.NewDeptService(adminRpc),
 		RoleRpc:         roleserviceclient.NewRoleService(adminRpc),
-		FileRpc:         fileserviceclient.NewFileService(fileRpcConn),
 		CasbinRpc:       casbinSvc,
 		NotificationRpc: notificationserviceclient.NewNotificationService(adminRpc),
 		ExportRpc:       exportserviceclient.NewExportService(adminRpc),
@@ -135,8 +153,13 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		Redis:           rdb,
 		Validator:       NewValidator(),
 	}
-	svcCtx.policyState.Store(&policySnapshotData{revision: resp.Revision, generatedAt: resp.GeneratedAt, loadedAt: time.Now().Unix()})
+	svcCtx.policyState.Store(policy)
 
+	if c.FileRpc != nil && !c.DisableFileService {
+		ignoreRPCContent(filepb.File_application_file_rpc_desc_file_proto)
+		svcCtx.FileRpcConn = zrpc.MustNewClient(*c.FileRpc, zrpc.WithDialOption(grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(12<<20), grpc.MaxCallRecvMsgSize(12<<20))))
+		svcCtx.FileRpc = fileserviceclient.NewFileService(svcCtx.FileRpcConn)
+	}
 	if c.TenantRpc != nil {
 		ignoreRPCContent(tenantpb.File_application_tenant_rpc_desc_tenant_proto)
 		svcCtx.TenantRpc = tenantserviceclient.NewTenantService(zrpc.MustNewClient(*c.TenantRpc))
@@ -174,28 +197,51 @@ func (s *ServiceContext) PolicySnapshot() (revision, generatedAt, loadedAt int64
 	return state.revision, state.generatedAt, state.loadedAt
 }
 
-// refreshPolicies 全量拉取并原子替换 enforcer；失败保留旧实例
+// PolicyForRevision 返回与身份版本匹配的快照，后续刷新不影响本次请求。
+func (s *ServiceContext) PolicyForRevision(ctx context.Context, revision int64) (*Policy, error) {
+	if revision <= 0 {
+		return nil, errors.New("身份快照缺少策略版本")
+	}
+	current := s.policyState.Load()
+	if current == nil || current.revision < revision {
+		if err := s.refreshPoliciesAtLeast(ctx, revision); err != nil {
+			return nil, err
+		}
+		current = s.policyState.Load()
+	}
+	if current == nil || current.revision != revision {
+		return nil, errors.New("身份与策略版本不一致，请重新获取身份")
+	}
+	return current, nil
+}
+
+// 全量拉取并原子替换 enforcer；失败保留旧实例
 func (s *ServiceContext) refreshPoliciesContext(ctx context.Context) error {
+	return s.refreshPoliciesAtLeast(ctx, 0)
+}
+
+func (s *ServiceContext) refreshPoliciesAtLeast(ctx context.Context, required int64) error {
+	// 同版并发请求只拉取一次全量策略。订阅通知没有目标版本，仍需主动核对。
+	s.policyRefresh.Lock()
+	defer s.policyRefresh.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if current, _, _ := s.PolicySnapshot(); required > 0 && current >= required {
+		return nil
+	}
 	resp, err := s.CasbinRpc.ListPolicies(ctx, &adminpb.ListPoliciesRequest{})
 	if err != nil {
 		return err
 	}
-	if resp.GetRevision() <= 0 {
-		return errors.New("权限策略快照缺少有效版本")
-	}
-	s.policyRefresh.Lock()
-	defer s.policyRefresh.Unlock()
-	if current := s.policyState.Load(); current != nil && current.revision >= resp.Revision {
+	if current := s.policyState.Load(); current != nil && resp.GetRevision() > 0 && current.revision >= resp.Revision {
 		return nil
 	}
-	rules := make([]casbinauth.PolicyRule, 0, len(resp.Rules))
-	for _, r := range resp.Rules {
-		rules = append(rules, casbinauth.PolicyRule{Ptype: r.GetPtype(), V0: r.GetV0(), V1: r.GetV1(), V2: r.GetV2(), V3: r.GetV3(), V4: r.GetV4(), V5: r.GetV5()})
-	}
-	if err := s.Enforcer.Swap(rules); err != nil {
+	policy, err := NewPolicy(resp)
+	if err != nil {
 		return err
 	}
-	s.policyState.Store(&policySnapshotData{revision: resp.Revision, generatedAt: resp.GeneratedAt, loadedAt: time.Now().Unix()})
+	s.policyState.Store(policy)
 	logx.Infof("casbin policies refreshed revision=%d", resp.Revision)
 	return nil
 }

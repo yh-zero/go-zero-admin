@@ -5,6 +5,9 @@ import (
 	"github.com/zeromicro/go-zero/zrpc"
 )
 
+// AbnormalLoginSummaryDays 是安全中心和工作区共同展示的异常登录统计窗口。
+const AbnormalLoginSummaryDays = 7
+
 type Config struct {
 	zrpc.RpcServerConf
 
@@ -12,8 +15,9 @@ type Config struct {
 		DataSource string
 	}
 
-	CacheRedis cache.CacheConf
-	FileRpc    zrpc.RpcClientConf
+	CacheRedis         cache.CacheConf
+	FileRpc            *zrpc.RpcClientConf `json:",optional"`
+	DisableFileService bool                `json:",optional,env=GOZERO_DISABLE_FILE_SERVICE"`
 
 	JwtAuth struct {
 		AccessSecret  string
@@ -36,8 +40,15 @@ type Config struct {
 
 	// Audit 审计保留策略；RetentionDays=0 默认关闭自动删除。
 	Audit struct {
-		RetentionDays          int `json:",default=0"`
+		RetentionDays          int `json:",default=0,env=GOZERO_AUDIT_RETENTION_DAYS"`
 		CleanupIntervalSeconds int `json:",default=3600"`
 		CleanupBatchSize       int `json:",default=1000"`
+	}
+
+	// 导出正文与终态任务一同删除，默认保留。单批限制更小，避免大文件放大事务。
+	Export struct {
+		RetentionDays          int `json:",default=0,env=GOZERO_EXPORT_RETENTION_DAYS"`
+		CleanupIntervalSeconds int `json:",default=3600"`
+		CleanupBatchSize       int `json:",default=10"`
 	}
 }

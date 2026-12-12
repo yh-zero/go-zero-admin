@@ -53,7 +53,7 @@ func mapTenantInfo(t *tenantpb.TenantInfo) *types.TenantInfo {
 	if t == nil {
 		return nil
 	}
-	return &types.TenantInfo{Id: t.Id, Slug: t.Slug, Domain: t.Domain, ComposeProject: t.ComposeProject, Status: t.Status, ErrorMsg: t.ErrorMsg, CreatedBy: t.CreatedBy, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, AdminAccountReady: t.AdminAccountReady}
+	return &types.TenantInfo{Id: t.Id, InstanceId: t.InstanceId, Slug: t.Slug, Domain: t.Domain, ComposeProject: t.ComposeProject, Status: t.Status, ErrorMsg: t.ErrorMsg, CreatedBy: t.CreatedBy, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, AdminAccountReady: t.AdminAccountReady}
 }
 func mapTenantList(list []*tenantpb.TenantInfo) []*types.TenantInfo {
 	result := make([]*types.TenantInfo, 0, len(list))

@@ -23,6 +23,11 @@ func NewProfileServiceServer(svcCtx *svc.ServiceContext) *ProfileServiceServer {
 	}
 }
 
+func (s *ProfileServiceServer) GetAccessContext(ctx context.Context, in *adminpb.GetAccessContextRequest) (*adminpb.GetAccessContextResponse, error) {
+	l := profileservicelogic.NewGetAccessContextLogic(ctx, s.svcCtx)
+	return l.GetAccessContext(in)
+}
+
 func (s *ProfileServiceServer) GetProfile(ctx context.Context, in *adminpb.GetProfileRequest) (*adminpb.GetProfileResponse, error) {
 	l := profileservicelogic.NewGetProfileLogic(ctx, s.svcCtx)
 	return l.GetProfile(in)

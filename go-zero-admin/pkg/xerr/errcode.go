@@ -11,6 +11,8 @@ const (
 	PERMISSION_DENIED       = 403
 	NOT_FOUND               = 404
 	SERVICE_UNAVAILABLE     = 503
+	REQUEST_CANCELED        = 499
+	REQUEST_TIMEOUT         = 504
 	DB_ERROR                = 505
 	DB_UPDATE_AFFECTED_ZERO = 506
 

@@ -6,23 +6,15 @@ package export
 import (
 	"context"
 
-	"encoding/json"
 	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/pkg/exportcsv"
 	"go-zero-admin/pkg/xerr"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
-
-func validExportParams(params string) bool {
-	if params == "" {
-		return true
-	}
-	var object map[string]any
-	return json.Unmarshal([]byte(params), &object) == nil && object != nil
-}
 
 type CreateExportTaskLogic struct {
 	logx.Logger
@@ -39,7 +31,7 @@ func NewCreateExportTaskLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 }
 
 func (l *CreateExportTaskLogic) CreateExportTask(req *types.CreateExportTaskReq) (resp *types.CreateExportTaskResp, err error) {
-	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil || !validExportParams(req.Params) {
+	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil || !exportcsv.ValidTaskParams(req.Params) {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
 	params := req.Params

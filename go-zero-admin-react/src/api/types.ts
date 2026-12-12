@@ -149,7 +149,7 @@ export interface UploadFileReq {
 }
 export interface UploadFileResp { file: FileInfo }
 export interface AuditLogInfo {
-  id: number; user_id: number; username: string; module: string; action: string; method: string;
+  id: number; user_id: number; dept_id?: number | null; username: string; module: string; action: string; method: string;
   path: string; result: number; error_msg: string; ip: string; user_agent: string; duration_ms: number; created_at: number;
 }
 export interface GetAuditLogListReq extends PageParams {
@@ -197,6 +197,7 @@ export interface UpdateAppFeedbackReq { reply?: string; status?: AppFeedbackStat
 // ===== 租户管理（仅平台栈） =====
 export interface TenantInfo {
   id: number;
+  instance_id: string;
   slug: string;
   domain: string;
   compose_project: string;

@@ -7,13 +7,13 @@ import (
 
 func TestPolicySnapshotConcurrentReadWrite(t *testing.T) {
 	s := &ServiceContext{}
-	s.policyState.Store(&policySnapshotData{})
+	s.policyState.Store(&Policy{})
 	var wg sync.WaitGroup
 	for i := 1; i <= 100; i++ {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			s.policyState.Store(&policySnapshotData{revision: int64(i), generatedAt: int64(i), loadedAt: int64(i)})
+			s.policyState.Store(&Policy{revision: int64(i), generatedAt: int64(i), loadedAt: int64(i)})
 		}(i)
 		revision, generatedAt, loadedAt := s.PolicySnapshot()
 		if revision != generatedAt || generatedAt != loadedAt {

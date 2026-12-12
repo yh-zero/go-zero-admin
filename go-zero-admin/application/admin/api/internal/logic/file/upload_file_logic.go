@@ -35,9 +35,9 @@ func (l *UploadFileLogic) UploadFile(req *types.UploadFileReq) (resp *types.Uplo
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	userId, _ := l.ctx.Value(middleware.CtxKeyUserID).(int64)
-	if userId <= 0 {
-		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
+	userId, err := fileUserID(l.ctx, l.svcCtx)
+	if err != nil {
+		return nil, err
 	}
 	const maxBytes = 10 << 20
 	if len(req.ContentBase64) == 0 || len(req.ContentBase64) > base64.StdEncoding.EncodedLen(maxBytes) || strings.ContainsAny(req.ContentBase64, "\r\n") {

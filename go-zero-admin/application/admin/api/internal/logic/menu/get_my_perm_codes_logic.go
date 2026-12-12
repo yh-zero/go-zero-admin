@@ -3,6 +3,7 @@ package menu
 import (
 	"context"
 	"go-zero-admin/pkg/xerr"
+	"strings"
 
 	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
@@ -31,5 +32,16 @@ func (l *GetMyPermCodesLogic) GetMyPermCodes(req *types.GetMyPermCodesReq) (resp
 	if err != nil {
 		return nil, err
 	}
-	return &types.GetMyPermCodesResp{Codes: rpcResp.Codes}, nil
+	codes := make([]string, 0, len(rpcResp.Codes))
+	for _, code := range rpcResp.Codes {
+		if l.svcCtx.FileRpc == nil && filePermission(code) {
+			continue
+		}
+		codes = append(codes, code)
+	}
+	return &types.GetMyPermCodesResp{Codes: codes}, nil
+}
+
+func filePermission(code string) bool {
+	return strings.HasPrefix(code, "sys:file:") || code == "sys:app:user:avatar"
 }

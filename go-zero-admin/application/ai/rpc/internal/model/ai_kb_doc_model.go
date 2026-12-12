@@ -201,7 +201,8 @@ func (m *customAiKbDocModel) DeleteOwned(ctx context.Context, kbId, docId, owner
 		if _, err := session.ExecCtx(ctx, "UPDATE ai_kb_doc SET deleted_at=NOW() WHERE id=?", docId); err != nil {
 			return err
 		}
-		_, err = session.ExecCtx(ctx, "UPDATE ai_kb_ingest_job SET status='cancelled',error='文档已删除',completed_at=NOW(),lease_until=NULL WHERE doc_id=? AND status IN ('queued','running')", docId)
+		// 按已加锁的知识库和文档定位作业，避免全局状态索引与其他作业的主键形成反向锁序。
+		_, err = session.ExecCtx(ctx, "UPDATE ai_kb_ingest_job FORCE INDEX (idx_job_kb_doc) SET status='cancelled',error='文档已删除',completed_at=NOW(),lease_until=NULL WHERE kb_id=? AND doc_id=? AND status IN ('queued','running')", kbId, docId)
 		return err
 	})
 	if err != nil {

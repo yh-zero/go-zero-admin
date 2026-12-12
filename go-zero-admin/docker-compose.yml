@@ -1,11 +1,7 @@
 name: gozero-platform
 
-# 平台栈（第 0 号租户）：nginx + api + 5rpc + mysql + redis + rustfs + swagger-ui
-# 一键启动全部后端：docker compose up -d --build
-# 配置双套：容器内服务读 docker/etc/*.yaml（卷挂载，容器网络地址）；
-#           宿主 go run 开发读 application/*/etc/*.yaml（127.0.0.1 + 宿主映射端口）。
-# 数据卷复用本地既有卷（gozero-new-mysql-data / gozero-integration-rustfs-data），MySQL 空卷首次启动时
-# 自动从 data/db/init/mysql-all.sql 导入 gozero_admin 单库，见 dev-guide.md 的“数据初始化”。
+# 平台栈首次构建或源码更新时先编译后端，见 ai_document/dev-guide.md 的“完整平台开发栈”。
+# 容器使用 docker/etc/，宿主配置见手册“宿主与容器配置”。仅 MySQL 空卷自动导入完整初始化 SQL。
 
 services:
   nginx:
@@ -41,6 +37,9 @@ services:
       file-rpc: { condition: service_started }
 
   admin-rpc:
+    environment:
+      GOZERO_AUDIT_RETENTION_DAYS:
+      GOZERO_EXPORT_RETENTION_DAYS:
     build: { context: ., dockerfile: docker/Dockerfile, target: admin-rpc }
     # Docker 守护进程重启后自动恢复；手动 stop 的容器保持停止
     restart: unless-stopped
@@ -133,12 +132,11 @@ services:
       timeout: 3s
       retries: 30
 
-  # 一次性数据库迁移：docker compose --profile migrate run --rm migrate up
-  # 默认 profile 不启动，避免生产发布被意外迁移。
+  # 迁移服务仅按需启动。升级前先备份并预检，见 data/db/migrations/README.md。
   migrate:
     profiles: ["migrate"]
     build: { context: ., dockerfile: docker/Dockerfile, target: migrate }
-    command: ["up"]
+    command: ["status"]
     environment:
       MYSQL_DATASOURCE: "${MYSQL_DATASOURCE:-}"
     volumes:

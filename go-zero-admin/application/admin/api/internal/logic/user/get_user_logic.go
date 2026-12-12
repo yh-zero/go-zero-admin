@@ -31,5 +31,5 @@ func (l *GetUserLogic) GetUser(req *types.GetUserReq) (resp *types.GetUserResp, 
 		return nil, err
 	}
 	u := rpcResp.User
-	return &types.GetUserResp{User: &types.UserDetail{UserInfo: userInfo(u), RoleBindingsVersion: u.RoleBindingsVersion}}, nil
+	return &types.GetUserResp{User: &types.UserDetail{UserInfo: userInfo(u, l.svcCtx.FileRpc != nil), RoleBindingsVersion: u.RoleBindingsVersion}}, nil
 }

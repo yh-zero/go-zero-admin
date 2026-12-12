@@ -31,6 +31,11 @@ func openPreflightDB(dsn string) (*sql.DB, error) {
 			}
 			params.Del("tls")
 		}
+		for _, table := range params["x-migrations-table"] {
+			if table != "" && table != "schema_migrations" {
+				return nil, errors.New("迁移版本表必须是 schema_migrations")
+			}
+		}
 		for name := range params {
 			if strings.HasPrefix(name, "x-") {
 				params.Del(name)

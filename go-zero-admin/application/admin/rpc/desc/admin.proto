@@ -58,7 +58,11 @@ message RefreshTokenResponse {
   string session_id = 5;
 }
 
-message LogoutRequest { string AccessToken = 1; bool AllDevices = 2; }
+message LogoutRequest {
+  string AccessToken = 1;
+  bool AllDevices = 2;
+  optional int64 dept_id = 3; // 仅供安全事件记录，来自 API 鉴权上下文。
+}
 
 // 设备会话
 message DeviceSessionInfo {
@@ -397,6 +401,16 @@ message GetProfileRequest {
   Actor actor = 1;
 }
 message GetProfileResponse { UserInfo User = 1; }
+// 后台鉴权只读取身份与可选部门，不加载头像和个人资料。
+message GetAccessContextRequest { int64 user_id = 1; }
+message GetAccessContextResponse {
+  int64 user_id = 1;
+  string username = 2;
+  int32 status = 3;
+  int64 dept_id = 4;
+  repeated int64 department_ids = 5;
+  int64 policy_revision = 6;
+}
 message UpdateProfileRequest {
   Actor actor = 1;
   optional string nickname = 2;
@@ -799,6 +813,7 @@ message AuditLogInfo {
   string user_agent = 12;
   int32 duration_ms = 13;
   int64 created_at = 14;
+  optional int64 dept_id = 15; // 历史记录无部门快照，0 表示明确无部门。
 }
 message GetAuditLogListRequest {
   Actor actor = 1;
@@ -865,6 +880,7 @@ service UserService {
 }
 
 service ProfileService {
+  rpc GetAccessContext(GetAccessContextRequest) returns (GetAccessContextResponse);
   rpc GetProfile(GetProfileRequest) returns (GetProfileResponse);
   rpc UpdateProfile(UpdateProfileRequest) returns (NoDataResponse);
 }
@@ -921,6 +937,7 @@ message CreateAuditLogRequest {
   int32 result = 6;
   string error_msg = 7;
   int64 duration_ms = 8;
+  int64 occurred_at = 9; // API 入队前记录的请求结束时间（Unix 秒），旧客户端缺省为 0。
 }
 
 message CheckHealthRequest {}

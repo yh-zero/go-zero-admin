@@ -684,6 +684,7 @@ type LogoutRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AccessToken   string                 `protobuf:"bytes,1,opt,name=AccessToken,proto3" json:"AccessToken,omitempty"`
 	AllDevices    bool                   `protobuf:"varint,2,opt,name=AllDevices,proto3" json:"AllDevices,omitempty"`
+	DeptId        *int64                 `protobuf:"varint,3,opt,name=dept_id,json=deptId,proto3,oneof" json:"dept_id,omitempty"` // 仅供安全事件记录，来自 API 鉴权上下文。
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -730,6 +731,13 @@ func (x *LogoutRequest) GetAllDevices() bool {
 		return x.AllDevices
 	}
 	return false
+}
+
+func (x *LogoutRequest) GetDeptId() int64 {
+	if x != nil && x.DeptId != nil {
+		return *x.DeptId
+	}
+	return 0
 }
 
 // 设备会话
@@ -4137,6 +4145,135 @@ func (x *GetProfileResponse) GetUser() *UserInfo {
 	return nil
 }
 
+// 后台鉴权只读取身份与可选部门，不加载头像和个人资料。
+type GetAccessContextRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAccessContextRequest) Reset() {
+	*x = GetAccessContextRequest{}
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAccessContextRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAccessContextRequest) ProtoMessage() {}
+
+func (x *GetAccessContextRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAccessContextRequest.ProtoReflect.Descriptor instead.
+func (*GetAccessContextRequest) Descriptor() ([]byte, []int) {
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *GetAccessContextRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type GetAccessContextResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	UserId         int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Username       string                 `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
+	Status         int32                  `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`
+	DeptId         int64                  `protobuf:"varint,4,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`
+	DepartmentIds  []int64                `protobuf:"varint,5,rep,packed,name=department_ids,json=departmentIds,proto3" json:"department_ids,omitempty"`
+	PolicyRevision int64                  `protobuf:"varint,6,opt,name=policy_revision,json=policyRevision,proto3" json:"policy_revision,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetAccessContextResponse) Reset() {
+	*x = GetAccessContextResponse{}
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAccessContextResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAccessContextResponse) ProtoMessage() {}
+
+func (x *GetAccessContextResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAccessContextResponse.ProtoReflect.Descriptor instead.
+func (*GetAccessContextResponse) Descriptor() ([]byte, []int) {
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *GetAccessContextResponse) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *GetAccessContextResponse) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *GetAccessContextResponse) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *GetAccessContextResponse) GetDeptId() int64 {
+	if x != nil {
+		return x.DeptId
+	}
+	return 0
+}
+
+func (x *GetAccessContextResponse) GetDepartmentIds() []int64 {
+	if x != nil {
+		return x.DepartmentIds
+	}
+	return nil
+}
+
+func (x *GetAccessContextResponse) GetPolicyRevision() int64 {
+	if x != nil {
+		return x.PolicyRevision
+	}
+	return 0
+}
+
 type UpdateProfileRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
@@ -4152,7 +4289,7 @@ type UpdateProfileRequest struct {
 
 func (x *UpdateProfileRequest) Reset() {
 	*x = UpdateProfileRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[60]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4164,7 +4301,7 @@ func (x *UpdateProfileRequest) String() string {
 func (*UpdateProfileRequest) ProtoMessage() {}
 
 func (x *UpdateProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[60]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4177,7 +4314,7 @@ func (x *UpdateProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProfileRequest.ProtoReflect.Descriptor instead.
 func (*UpdateProfileRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{60}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *UpdateProfileRequest) GetActor() *Actor {
@@ -4254,7 +4391,7 @@ type RoleInfo struct {
 
 func (x *RoleInfo) Reset() {
 	*x = RoleInfo{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[61]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4266,7 +4403,7 @@ func (x *RoleInfo) String() string {
 func (*RoleInfo) ProtoMessage() {}
 
 func (x *RoleInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[61]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4279,7 +4416,7 @@ func (x *RoleInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleInfo.ProtoReflect.Descriptor instead.
 func (*RoleInfo) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{61}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *RoleInfo) GetId() int64 {
@@ -4393,7 +4530,7 @@ type GetRoleListRequest struct {
 
 func (x *GetRoleListRequest) Reset() {
 	*x = GetRoleListRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[62]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4405,7 +4542,7 @@ func (x *GetRoleListRequest) String() string {
 func (*GetRoleListRequest) ProtoMessage() {}
 
 func (x *GetRoleListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[62]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4418,7 +4555,7 @@ func (x *GetRoleListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoleListRequest.ProtoReflect.Descriptor instead.
 func (*GetRoleListRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{62}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *GetRoleListRequest) GetActor() *Actor {
@@ -4466,7 +4603,7 @@ type GetRoleListResponse struct {
 
 func (x *GetRoleListResponse) Reset() {
 	*x = GetRoleListResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[63]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4478,7 +4615,7 @@ func (x *GetRoleListResponse) String() string {
 func (*GetRoleListResponse) ProtoMessage() {}
 
 func (x *GetRoleListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[63]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4491,7 +4628,7 @@ func (x *GetRoleListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoleListResponse.ProtoReflect.Descriptor instead.
 func (*GetRoleListResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{63}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *GetRoleListResponse) GetList() []*RoleInfo {
@@ -4519,7 +4656,7 @@ type GetRoleRequest struct {
 
 func (x *GetRoleRequest) Reset() {
 	*x = GetRoleRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[64]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4531,7 +4668,7 @@ func (x *GetRoleRequest) String() string {
 func (*GetRoleRequest) ProtoMessage() {}
 
 func (x *GetRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[64]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4544,7 +4681,7 @@ func (x *GetRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoleRequest.ProtoReflect.Descriptor instead.
 func (*GetRoleRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{64}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *GetRoleRequest) GetActor() *Actor {
@@ -4579,7 +4716,7 @@ type RoleImpactDepartment struct {
 
 func (x *RoleImpactDepartment) Reset() {
 	*x = RoleImpactDepartment{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[65]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4591,7 +4728,7 @@ func (x *RoleImpactDepartment) String() string {
 func (*RoleImpactDepartment) ProtoMessage() {}
 
 func (x *RoleImpactDepartment) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[65]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4604,7 +4741,7 @@ func (x *RoleImpactDepartment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleImpactDepartment.ProtoReflect.Descriptor instead.
 func (*RoleImpactDepartment) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{65}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *RoleImpactDepartment) GetId() int64 {
@@ -4642,7 +4779,7 @@ type RoleMenuImpact struct {
 
 func (x *RoleMenuImpact) Reset() {
 	*x = RoleMenuImpact{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[66]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4654,7 +4791,7 @@ func (x *RoleMenuImpact) String() string {
 func (*RoleMenuImpact) ProtoMessage() {}
 
 func (x *RoleMenuImpact) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[66]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4667,7 +4804,7 @@ func (x *RoleMenuImpact) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleMenuImpact.ProtoReflect.Descriptor instead.
 func (*RoleMenuImpact) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{66}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *RoleMenuImpact) GetBoundUserCount() int64 {
@@ -4722,7 +4859,7 @@ type GetRoleResponse struct {
 
 func (x *GetRoleResponse) Reset() {
 	*x = GetRoleResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[67]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4734,7 +4871,7 @@ func (x *GetRoleResponse) String() string {
 func (*GetRoleResponse) ProtoMessage() {}
 
 func (x *GetRoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[67]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4747,7 +4884,7 @@ func (x *GetRoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoleResponse.ProtoReflect.Descriptor instead.
 func (*GetRoleResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{67}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *GetRoleResponse) GetRole() *RoleInfo {
@@ -4783,7 +4920,7 @@ type CreateRoleRequest struct {
 
 func (x *CreateRoleRequest) Reset() {
 	*x = CreateRoleRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[68]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4795,7 +4932,7 @@ func (x *CreateRoleRequest) String() string {
 func (*CreateRoleRequest) ProtoMessage() {}
 
 func (x *CreateRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[68]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4808,7 +4945,7 @@ func (x *CreateRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRoleRequest.ProtoReflect.Descriptor instead.
 func (*CreateRoleRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{68}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *CreateRoleRequest) GetActor() *Actor {
@@ -4900,7 +5037,7 @@ type RoleScopeValues struct {
 
 func (x *RoleScopeValues) Reset() {
 	*x = RoleScopeValues{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[69]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4912,7 +5049,7 @@ func (x *RoleScopeValues) String() string {
 func (*RoleScopeValues) ProtoMessage() {}
 
 func (x *RoleScopeValues) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[69]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4925,7 +5062,7 @@ func (x *RoleScopeValues) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleScopeValues.ProtoReflect.Descriptor instead.
 func (*RoleScopeValues) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{69}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *RoleScopeValues) GetDataScope() string {
@@ -4979,7 +5116,7 @@ type UpdateRoleRequest struct {
 
 func (x *UpdateRoleRequest) Reset() {
 	*x = UpdateRoleRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[70]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4991,7 +5128,7 @@ func (x *UpdateRoleRequest) String() string {
 func (*UpdateRoleRequest) ProtoMessage() {}
 
 func (x *UpdateRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[70]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5004,7 +5141,7 @@ func (x *UpdateRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRoleRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRoleRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{70}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *UpdateRoleRequest) GetActor() *Actor {
@@ -5122,7 +5259,7 @@ type DeleteRoleRequest struct {
 
 func (x *DeleteRoleRequest) Reset() {
 	*x = DeleteRoleRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[71]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5134,7 +5271,7 @@ func (x *DeleteRoleRequest) String() string {
 func (*DeleteRoleRequest) ProtoMessage() {}
 
 func (x *DeleteRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[71]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5147,7 +5284,7 @@ func (x *DeleteRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRoleRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRoleRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{71}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *DeleteRoleRequest) GetActor() *Actor {
@@ -5177,7 +5314,7 @@ type UpdateRoleMenusRequest struct {
 
 func (x *UpdateRoleMenusRequest) Reset() {
 	*x = UpdateRoleMenusRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[72]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5189,7 +5326,7 @@ func (x *UpdateRoleMenusRequest) String() string {
 func (*UpdateRoleMenusRequest) ProtoMessage() {}
 
 func (x *UpdateRoleMenusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[72]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5202,7 +5339,7 @@ func (x *UpdateRoleMenusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRoleMenusRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRoleMenusRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{72}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *UpdateRoleMenusRequest) GetActor() *Actor {
@@ -5265,7 +5402,7 @@ type MenuInfo struct {
 
 func (x *MenuInfo) Reset() {
 	*x = MenuInfo{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[73]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5277,7 +5414,7 @@ func (x *MenuInfo) String() string {
 func (*MenuInfo) ProtoMessage() {}
 
 func (x *MenuInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[73]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5290,7 +5427,7 @@ func (x *MenuInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuInfo.ProtoReflect.Descriptor instead.
 func (*MenuInfo) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{73}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *MenuInfo) GetId() int64 {
@@ -5402,7 +5539,7 @@ type GetMenuTreeRequest struct {
 
 func (x *GetMenuTreeRequest) Reset() {
 	*x = GetMenuTreeRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[74]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5414,7 +5551,7 @@ func (x *GetMenuTreeRequest) String() string {
 func (*GetMenuTreeRequest) ProtoMessage() {}
 
 func (x *GetMenuTreeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[74]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5427,7 +5564,7 @@ func (x *GetMenuTreeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMenuTreeRequest.ProtoReflect.Descriptor instead.
 func (*GetMenuTreeRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{74}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *GetMenuTreeRequest) GetActor() *Actor {
@@ -5460,7 +5597,7 @@ type GetMenuTreeResponse struct {
 
 func (x *GetMenuTreeResponse) Reset() {
 	*x = GetMenuTreeResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[75]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5472,7 +5609,7 @@ func (x *GetMenuTreeResponse) String() string {
 func (*GetMenuTreeResponse) ProtoMessage() {}
 
 func (x *GetMenuTreeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[75]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5485,7 +5622,7 @@ func (x *GetMenuTreeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMenuTreeResponse.ProtoReflect.Descriptor instead.
 func (*GetMenuTreeResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{75}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *GetMenuTreeResponse) GetList() []*MenuInfo {
@@ -5507,7 +5644,7 @@ type GetMenuListRequest struct {
 
 func (x *GetMenuListRequest) Reset() {
 	*x = GetMenuListRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[76]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5519,7 +5656,7 @@ func (x *GetMenuListRequest) String() string {
 func (*GetMenuListRequest) ProtoMessage() {}
 
 func (x *GetMenuListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[76]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5532,7 +5669,7 @@ func (x *GetMenuListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMenuListRequest.ProtoReflect.Descriptor instead.
 func (*GetMenuListRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{76}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *GetMenuListRequest) GetActor() *Actor {
@@ -5573,7 +5710,7 @@ type GetMenuListResponse struct {
 
 func (x *GetMenuListResponse) Reset() {
 	*x = GetMenuListResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[77]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5585,7 +5722,7 @@ func (x *GetMenuListResponse) String() string {
 func (*GetMenuListResponse) ProtoMessage() {}
 
 func (x *GetMenuListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[77]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5598,7 +5735,7 @@ func (x *GetMenuListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMenuListResponse.ProtoReflect.Descriptor instead.
 func (*GetMenuListResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{77}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *GetMenuListResponse) GetList() []*MenuInfo {
@@ -5625,7 +5762,7 @@ type GetMenuRequest struct {
 
 func (x *GetMenuRequest) Reset() {
 	*x = GetMenuRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[78]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5637,7 +5774,7 @@ func (x *GetMenuRequest) String() string {
 func (*GetMenuRequest) ProtoMessage() {}
 
 func (x *GetMenuRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[78]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5650,7 +5787,7 @@ func (x *GetMenuRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMenuRequest.ProtoReflect.Descriptor instead.
 func (*GetMenuRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{78}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *GetMenuRequest) GetActor() *Actor {
@@ -5676,7 +5813,7 @@ type GetMenuResponse struct {
 
 func (x *GetMenuResponse) Reset() {
 	*x = GetMenuResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[79]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5688,7 +5825,7 @@ func (x *GetMenuResponse) String() string {
 func (*GetMenuResponse) ProtoMessage() {}
 
 func (x *GetMenuResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[79]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5701,7 +5838,7 @@ func (x *GetMenuResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMenuResponse.ProtoReflect.Descriptor instead.
 func (*GetMenuResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{79}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *GetMenuResponse) GetMenu() *MenuInfo {
@@ -5732,7 +5869,7 @@ type CreateMenuRequest struct {
 
 func (x *CreateMenuRequest) Reset() {
 	*x = CreateMenuRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[80]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5744,7 +5881,7 @@ func (x *CreateMenuRequest) String() string {
 func (*CreateMenuRequest) ProtoMessage() {}
 
 func (x *CreateMenuRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[80]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5757,7 +5894,7 @@ func (x *CreateMenuRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateMenuRequest.ProtoReflect.Descriptor instead.
 func (*CreateMenuRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{80}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *CreateMenuRequest) GetActor() *Actor {
@@ -5875,7 +6012,7 @@ type UpdateMenuRequest struct {
 
 func (x *UpdateMenuRequest) Reset() {
 	*x = UpdateMenuRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[81]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5887,7 +6024,7 @@ func (x *UpdateMenuRequest) String() string {
 func (*UpdateMenuRequest) ProtoMessage() {}
 
 func (x *UpdateMenuRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[81]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5900,7 +6037,7 @@ func (x *UpdateMenuRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMenuRequest.ProtoReflect.Descriptor instead.
 func (*UpdateMenuRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{81}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *UpdateMenuRequest) GetActor() *Actor {
@@ -6018,7 +6155,7 @@ type DeleteMenuRequest struct {
 
 func (x *DeleteMenuRequest) Reset() {
 	*x = DeleteMenuRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[82]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6030,7 +6167,7 @@ func (x *DeleteMenuRequest) String() string {
 func (*DeleteMenuRequest) ProtoMessage() {}
 
 func (x *DeleteMenuRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[82]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6043,7 +6180,7 @@ func (x *DeleteMenuRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMenuRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMenuRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{82}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *DeleteMenuRequest) GetActor() *Actor {
@@ -6069,7 +6206,7 @@ type GetMyMenusRequest struct {
 
 func (x *GetMyMenusRequest) Reset() {
 	*x = GetMyMenusRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[83]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6081,7 +6218,7 @@ func (x *GetMyMenusRequest) String() string {
 func (*GetMyMenusRequest) ProtoMessage() {}
 
 func (x *GetMyMenusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[83]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6094,7 +6231,7 @@ func (x *GetMyMenusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyMenusRequest.ProtoReflect.Descriptor instead.
 func (*GetMyMenusRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{83}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *GetMyMenusRequest) GetActor() *Actor {
@@ -6113,7 +6250,7 @@ type GetMyMenusResponse struct {
 
 func (x *GetMyMenusResponse) Reset() {
 	*x = GetMyMenusResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[84]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6125,7 +6262,7 @@ func (x *GetMyMenusResponse) String() string {
 func (*GetMyMenusResponse) ProtoMessage() {}
 
 func (x *GetMyMenusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[84]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6138,7 +6275,7 @@ func (x *GetMyMenusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyMenusResponse.ProtoReflect.Descriptor instead.
 func (*GetMyMenusResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{84}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *GetMyMenusResponse) GetList() []*MenuInfo {
@@ -6157,7 +6294,7 @@ type GetMyPermCodesRequest struct {
 
 func (x *GetMyPermCodesRequest) Reset() {
 	*x = GetMyPermCodesRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[85]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6169,7 +6306,7 @@ func (x *GetMyPermCodesRequest) String() string {
 func (*GetMyPermCodesRequest) ProtoMessage() {}
 
 func (x *GetMyPermCodesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[85]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6182,7 +6319,7 @@ func (x *GetMyPermCodesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyPermCodesRequest.ProtoReflect.Descriptor instead.
 func (*GetMyPermCodesRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{85}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *GetMyPermCodesRequest) GetActor() *Actor {
@@ -6201,7 +6338,7 @@ type GetMyPermCodesResponse struct {
 
 func (x *GetMyPermCodesResponse) Reset() {
 	*x = GetMyPermCodesResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[86]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6213,7 +6350,7 @@ func (x *GetMyPermCodesResponse) String() string {
 func (*GetMyPermCodesResponse) ProtoMessage() {}
 
 func (x *GetMyPermCodesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[86]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6226,7 +6363,7 @@ func (x *GetMyPermCodesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyPermCodesResponse.ProtoReflect.Descriptor instead.
 func (*GetMyPermCodesResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{86}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *GetMyPermCodesResponse) GetCodes() []string {
@@ -6260,7 +6397,7 @@ type DeptInfo struct {
 
 func (x *DeptInfo) Reset() {
 	*x = DeptInfo{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[87]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6272,7 +6409,7 @@ func (x *DeptInfo) String() string {
 func (*DeptInfo) ProtoMessage() {}
 
 func (x *DeptInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[87]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6285,7 +6422,7 @@ func (x *DeptInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeptInfo.ProtoReflect.Descriptor instead.
 func (*DeptInfo) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{87}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *DeptInfo) GetId() int64 {
@@ -6390,7 +6527,7 @@ type GetDeptTreeRequest struct {
 
 func (x *GetDeptTreeRequest) Reset() {
 	*x = GetDeptTreeRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[88]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6402,7 +6539,7 @@ func (x *GetDeptTreeRequest) String() string {
 func (*GetDeptTreeRequest) ProtoMessage() {}
 
 func (x *GetDeptTreeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[88]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6415,7 +6552,7 @@ func (x *GetDeptTreeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeptTreeRequest.ProtoReflect.Descriptor instead.
 func (*GetDeptTreeRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{88}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *GetDeptTreeRequest) GetActor() *Actor {
@@ -6448,7 +6585,7 @@ type GetDeptTreeResponse struct {
 
 func (x *GetDeptTreeResponse) Reset() {
 	*x = GetDeptTreeResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[89]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6460,7 +6597,7 @@ func (x *GetDeptTreeResponse) String() string {
 func (*GetDeptTreeResponse) ProtoMessage() {}
 
 func (x *GetDeptTreeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[89]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6473,7 +6610,7 @@ func (x *GetDeptTreeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeptTreeResponse.ProtoReflect.Descriptor instead.
 func (*GetDeptTreeResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{89}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *GetDeptTreeResponse) GetList() []*DeptInfo {
@@ -6500,7 +6637,7 @@ type CreateDeptRequest struct {
 
 func (x *CreateDeptRequest) Reset() {
 	*x = CreateDeptRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[90]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6512,7 +6649,7 @@ func (x *CreateDeptRequest) String() string {
 func (*CreateDeptRequest) ProtoMessage() {}
 
 func (x *CreateDeptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[90]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6525,7 +6662,7 @@ func (x *CreateDeptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDeptRequest.ProtoReflect.Descriptor instead.
 func (*CreateDeptRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{90}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *CreateDeptRequest) GetActor() *Actor {
@@ -6609,7 +6746,7 @@ type UpdateDeptRequest struct {
 
 func (x *UpdateDeptRequest) Reset() {
 	*x = UpdateDeptRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[91]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6621,7 +6758,7 @@ func (x *UpdateDeptRequest) String() string {
 func (*UpdateDeptRequest) ProtoMessage() {}
 
 func (x *UpdateDeptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[91]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6634,7 +6771,7 @@ func (x *UpdateDeptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDeptRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDeptRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{91}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *UpdateDeptRequest) GetActor() *Actor {
@@ -6716,7 +6853,7 @@ type GetMyDeptsRequest struct {
 
 func (x *GetMyDeptsRequest) Reset() {
 	*x = GetMyDeptsRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[92]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6728,7 +6865,7 @@ func (x *GetMyDeptsRequest) String() string {
 func (*GetMyDeptsRequest) ProtoMessage() {}
 
 func (x *GetMyDeptsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[92]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6741,7 +6878,7 @@ func (x *GetMyDeptsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyDeptsRequest.ProtoReflect.Descriptor instead.
 func (*GetMyDeptsRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{92}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *GetMyDeptsRequest) GetActor() *Actor {
@@ -6760,7 +6897,7 @@ type GetMyDeptsResponse struct {
 
 func (x *GetMyDeptsResponse) Reset() {
 	*x = GetMyDeptsResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[93]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6772,7 +6909,7 @@ func (x *GetMyDeptsResponse) String() string {
 func (*GetMyDeptsResponse) ProtoMessage() {}
 
 func (x *GetMyDeptsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[93]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6785,7 +6922,7 @@ func (x *GetMyDeptsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyDeptsResponse.ProtoReflect.Descriptor instead.
 func (*GetMyDeptsResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{93}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *GetMyDeptsResponse) GetList() []*DeptInfo {
@@ -6807,7 +6944,7 @@ type GetDepartmentDirectoryRequest struct {
 
 func (x *GetDepartmentDirectoryRequest) Reset() {
 	*x = GetDepartmentDirectoryRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[94]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6819,7 +6956,7 @@ func (x *GetDepartmentDirectoryRequest) String() string {
 func (*GetDepartmentDirectoryRequest) ProtoMessage() {}
 
 func (x *GetDepartmentDirectoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[94]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6832,7 +6969,7 @@ func (x *GetDepartmentDirectoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDepartmentDirectoryRequest.ProtoReflect.Descriptor instead.
 func (*GetDepartmentDirectoryRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{94}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *GetDepartmentDirectoryRequest) GetActor() *Actor {
@@ -6874,7 +7011,7 @@ type DepartmentDirectoryMember struct {
 
 func (x *DepartmentDirectoryMember) Reset() {
 	*x = DepartmentDirectoryMember{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[95]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6886,7 +7023,7 @@ func (x *DepartmentDirectoryMember) String() string {
 func (*DepartmentDirectoryMember) ProtoMessage() {}
 
 func (x *DepartmentDirectoryMember) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[95]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6899,7 +7036,7 @@ func (x *DepartmentDirectoryMember) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DepartmentDirectoryMember.ProtoReflect.Descriptor instead.
 func (*DepartmentDirectoryMember) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{95}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *DepartmentDirectoryMember) GetId() int64 {
@@ -6934,7 +7071,7 @@ type GetDepartmentDirectoryResponse struct {
 
 func (x *GetDepartmentDirectoryResponse) Reset() {
 	*x = GetDepartmentDirectoryResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[96]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6946,7 +7083,7 @@ func (x *GetDepartmentDirectoryResponse) String() string {
 func (*GetDepartmentDirectoryResponse) ProtoMessage() {}
 
 func (x *GetDepartmentDirectoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[96]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6959,7 +7096,7 @@ func (x *GetDepartmentDirectoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDepartmentDirectoryResponse.ProtoReflect.Descriptor instead.
 func (*GetDepartmentDirectoryResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{96}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *GetDepartmentDirectoryResponse) GetDeptName() string {
@@ -6993,7 +7130,7 @@ type DeleteDeptRequest struct {
 
 func (x *DeleteDeptRequest) Reset() {
 	*x = DeleteDeptRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[97]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7005,7 +7142,7 @@ func (x *DeleteDeptRequest) String() string {
 func (*DeleteDeptRequest) ProtoMessage() {}
 
 func (x *DeleteDeptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[97]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7018,7 +7155,7 @@ func (x *DeleteDeptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDeptRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDeptRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{97}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *DeleteDeptRequest) GetActor() *Actor {
@@ -7049,7 +7186,7 @@ type DictItem struct {
 
 func (x *DictItem) Reset() {
 	*x = DictItem{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[98]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7061,7 +7198,7 @@ func (x *DictItem) String() string {
 func (*DictItem) ProtoMessage() {}
 
 func (x *DictItem) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[98]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7074,7 +7211,7 @@ func (x *DictItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DictItem.ProtoReflect.Descriptor instead.
 func (*DictItem) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{98}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *DictItem) GetLabel() string {
@@ -7114,7 +7251,7 @@ type DictInfo struct {
 
 func (x *DictInfo) Reset() {
 	*x = DictInfo{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[99]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7126,7 +7263,7 @@ func (x *DictInfo) String() string {
 func (*DictInfo) ProtoMessage() {}
 
 func (x *DictInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[99]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7139,7 +7276,7 @@ func (x *DictInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DictInfo.ProtoReflect.Descriptor instead.
 func (*DictInfo) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{99}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *DictInfo) GetId() int64 {
@@ -7211,7 +7348,7 @@ type GetDictListRequest struct {
 
 func (x *GetDictListRequest) Reset() {
 	*x = GetDictListRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[100]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7223,7 +7360,7 @@ func (x *GetDictListRequest) String() string {
 func (*GetDictListRequest) ProtoMessage() {}
 
 func (x *GetDictListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[100]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7236,7 +7373,7 @@ func (x *GetDictListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDictListRequest.ProtoReflect.Descriptor instead.
 func (*GetDictListRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{100}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *GetDictListRequest) GetActor() *Actor {
@@ -7284,7 +7421,7 @@ type GetDictListResponse struct {
 
 func (x *GetDictListResponse) Reset() {
 	*x = GetDictListResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[101]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7296,7 +7433,7 @@ func (x *GetDictListResponse) String() string {
 func (*GetDictListResponse) ProtoMessage() {}
 
 func (x *GetDictListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[101]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7309,7 +7446,7 @@ func (x *GetDictListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDictListResponse.ProtoReflect.Descriptor instead.
 func (*GetDictListResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{101}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *GetDictListResponse) GetList() []*DictInfo {
@@ -7335,7 +7472,7 @@ type GetDictByCodeRequest struct {
 
 func (x *GetDictByCodeRequest) Reset() {
 	*x = GetDictByCodeRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[102]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7347,7 +7484,7 @@ func (x *GetDictByCodeRequest) String() string {
 func (*GetDictByCodeRequest) ProtoMessage() {}
 
 func (x *GetDictByCodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[102]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7360,7 +7497,7 @@ func (x *GetDictByCodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDictByCodeRequest.ProtoReflect.Descriptor instead.
 func (*GetDictByCodeRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{102}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *GetDictByCodeRequest) GetCode() string {
@@ -7379,7 +7516,7 @@ type GetDictByCodeResponse struct {
 
 func (x *GetDictByCodeResponse) Reset() {
 	*x = GetDictByCodeResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[103]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7391,7 +7528,7 @@ func (x *GetDictByCodeResponse) String() string {
 func (*GetDictByCodeResponse) ProtoMessage() {}
 
 func (x *GetDictByCodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[103]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7404,7 +7541,7 @@ func (x *GetDictByCodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDictByCodeResponse.ProtoReflect.Descriptor instead.
 func (*GetDictByCodeResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{103}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *GetDictByCodeResponse) GetDict() *DictInfo {
@@ -7428,7 +7565,7 @@ type CreateDictRequest struct {
 
 func (x *CreateDictRequest) Reset() {
 	*x = CreateDictRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[104]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7440,7 +7577,7 @@ func (x *CreateDictRequest) String() string {
 func (*CreateDictRequest) ProtoMessage() {}
 
 func (x *CreateDictRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[104]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7453,7 +7590,7 @@ func (x *CreateDictRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDictRequest.ProtoReflect.Descriptor instead.
 func (*CreateDictRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{104}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *CreateDictRequest) GetActor() *Actor {
@@ -7514,7 +7651,7 @@ type UpdateDictRequest struct {
 
 func (x *UpdateDictRequest) Reset() {
 	*x = UpdateDictRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[105]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7526,7 +7663,7 @@ func (x *UpdateDictRequest) String() string {
 func (*UpdateDictRequest) ProtoMessage() {}
 
 func (x *UpdateDictRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[105]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7539,7 +7676,7 @@ func (x *UpdateDictRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDictRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDictRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{105}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *UpdateDictRequest) GetActor() *Actor {
@@ -7608,7 +7745,7 @@ type DeleteDictRequest struct {
 
 func (x *DeleteDictRequest) Reset() {
 	*x = DeleteDictRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[106]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7620,7 +7757,7 @@ func (x *DeleteDictRequest) String() string {
 func (*DeleteDictRequest) ProtoMessage() {}
 
 func (x *DeleteDictRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[106]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7633,7 +7770,7 @@ func (x *DeleteDictRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDictRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDictRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{106}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *DeleteDictRequest) GetActor() *Actor {
@@ -7667,7 +7804,7 @@ type ApiInfo struct {
 
 func (x *ApiInfo) Reset() {
 	*x = ApiInfo{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[107]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7679,7 +7816,7 @@ func (x *ApiInfo) String() string {
 func (*ApiInfo) ProtoMessage() {}
 
 func (x *ApiInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[107]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7692,7 +7829,7 @@ func (x *ApiInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApiInfo.ProtoReflect.Descriptor instead.
 func (*ApiInfo) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{107}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *ApiInfo) GetId() int64 {
@@ -7750,7 +7887,7 @@ type GetApiListRequest struct {
 
 func (x *GetApiListRequest) Reset() {
 	*x = GetApiListRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[108]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7762,7 +7899,7 @@ func (x *GetApiListRequest) String() string {
 func (*GetApiListRequest) ProtoMessage() {}
 
 func (x *GetApiListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[108]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7775,7 +7912,7 @@ func (x *GetApiListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApiListRequest.ProtoReflect.Descriptor instead.
 func (*GetApiListRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{108}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *GetApiListRequest) GetActor() *Actor {
@@ -7823,7 +7960,7 @@ type GetApiListResponse struct {
 
 func (x *GetApiListResponse) Reset() {
 	*x = GetApiListResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[109]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7835,7 +7972,7 @@ func (x *GetApiListResponse) String() string {
 func (*GetApiListResponse) ProtoMessage() {}
 
 func (x *GetApiListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[109]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7848,7 +7985,7 @@ func (x *GetApiListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApiListResponse.ProtoReflect.Descriptor instead.
 func (*GetApiListResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{109}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *GetApiListResponse) GetList() []*ApiInfo {
@@ -7875,7 +8012,7 @@ type DeleteApiRequest struct {
 
 func (x *DeleteApiRequest) Reset() {
 	*x = DeleteApiRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[110]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7887,7 +8024,7 @@ func (x *DeleteApiRequest) String() string {
 func (*DeleteApiRequest) ProtoMessage() {}
 
 func (x *DeleteApiRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[110]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7900,7 +8037,7 @@ func (x *DeleteApiRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteApiRequest.ProtoReflect.Descriptor instead.
 func (*DeleteApiRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{110}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *DeleteApiRequest) GetActor() *Actor {
@@ -7927,7 +8064,7 @@ type SyncApiRequest struct {
 
 func (x *SyncApiRequest) Reset() {
 	*x = SyncApiRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[111]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7939,7 +8076,7 @@ func (x *SyncApiRequest) String() string {
 func (*SyncApiRequest) ProtoMessage() {}
 
 func (x *SyncApiRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[111]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7952,7 +8089,7 @@ func (x *SyncApiRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncApiRequest.ProtoReflect.Descriptor instead.
 func (*SyncApiRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{111}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *SyncApiRequest) GetActor() *Actor {
@@ -7981,7 +8118,7 @@ type ApiRoute struct {
 
 func (x *ApiRoute) Reset() {
 	*x = ApiRoute{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[112]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7993,7 +8130,7 @@ func (x *ApiRoute) String() string {
 func (*ApiRoute) ProtoMessage() {}
 
 func (x *ApiRoute) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[112]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8006,7 +8143,7 @@ func (x *ApiRoute) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApiRoute.ProtoReflect.Descriptor instead.
 func (*ApiRoute) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{112}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *ApiRoute) GetMethod() string {
@@ -8048,7 +8185,7 @@ type SyncApiResponse struct {
 
 func (x *SyncApiResponse) Reset() {
 	*x = SyncApiResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[113]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8060,7 +8197,7 @@ func (x *SyncApiResponse) String() string {
 func (*SyncApiResponse) ProtoMessage() {}
 
 func (x *SyncApiResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[113]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8073,7 +8210,7 @@ func (x *SyncApiResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncApiResponse.ProtoReflect.Descriptor instead.
 func (*SyncApiResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{113}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *SyncApiResponse) GetAdded() int64 {
@@ -8116,13 +8253,14 @@ type AuditLogInfo struct {
 	UserAgent     string                 `protobuf:"bytes,12,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
 	DurationMs    int32                  `protobuf:"varint,13,opt,name=duration_ms,json=durationMs,proto3" json:"duration_ms,omitempty"`
 	CreatedAt     int64                  `protobuf:"varint,14,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	DeptId        *int64                 `protobuf:"varint,15,opt,name=dept_id,json=deptId,proto3,oneof" json:"dept_id,omitempty"` // 历史记录无部门快照，0 表示明确无部门。
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AuditLogInfo) Reset() {
 	*x = AuditLogInfo{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[114]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8134,7 +8272,7 @@ func (x *AuditLogInfo) String() string {
 func (*AuditLogInfo) ProtoMessage() {}
 
 func (x *AuditLogInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[114]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8147,7 +8285,7 @@ func (x *AuditLogInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditLogInfo.ProtoReflect.Descriptor instead.
 func (*AuditLogInfo) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{114}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *AuditLogInfo) GetId() int64 {
@@ -8248,6 +8386,13 @@ func (x *AuditLogInfo) GetCreatedAt() int64 {
 	return 0
 }
 
+func (x *AuditLogInfo) GetDeptId() int64 {
+	if x != nil && x.DeptId != nil {
+		return *x.DeptId
+	}
+	return 0
+}
+
 type GetAuditLogListRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
@@ -8270,7 +8415,7 @@ type GetAuditLogListRequest struct {
 
 func (x *GetAuditLogListRequest) Reset() {
 	*x = GetAuditLogListRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[115]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8282,7 +8427,7 @@ func (x *GetAuditLogListRequest) String() string {
 func (*GetAuditLogListRequest) ProtoMessage() {}
 
 func (x *GetAuditLogListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[115]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8295,7 +8440,7 @@ func (x *GetAuditLogListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAuditLogListRequest.ProtoReflect.Descriptor instead.
 func (*GetAuditLogListRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{115}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *GetAuditLogListRequest) GetActor() *Actor {
@@ -8406,7 +8551,7 @@ type GetAuditLogListResponse struct {
 
 func (x *GetAuditLogListResponse) Reset() {
 	*x = GetAuditLogListResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[116]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8418,7 +8563,7 @@ func (x *GetAuditLogListResponse) String() string {
 func (*GetAuditLogListResponse) ProtoMessage() {}
 
 func (x *GetAuditLogListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[116]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8431,7 +8576,7 @@ func (x *GetAuditLogListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAuditLogListResponse.ProtoReflect.Descriptor instead.
 func (*GetAuditLogListResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{116}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *GetAuditLogListResponse) GetList() []*AuditLogInfo {
@@ -8458,13 +8603,14 @@ type CreateAuditLogRequest struct {
 	Result        int32                  `protobuf:"varint,6,opt,name=result,proto3" json:"result,omitempty"`
 	ErrorMsg      string                 `protobuf:"bytes,7,opt,name=error_msg,json=errorMsg,proto3" json:"error_msg,omitempty"`
 	DurationMs    int64                  `protobuf:"varint,8,opt,name=duration_ms,json=durationMs,proto3" json:"duration_ms,omitempty"`
+	OccurredAt    int64                  `protobuf:"varint,9,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"` // API 入队前记录的请求结束时间（Unix 秒），旧客户端缺省为 0。
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateAuditLogRequest) Reset() {
 	*x = CreateAuditLogRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[117]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8476,7 +8622,7 @@ func (x *CreateAuditLogRequest) String() string {
 func (*CreateAuditLogRequest) ProtoMessage() {}
 
 func (x *CreateAuditLogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[117]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8489,7 +8635,7 @@ func (x *CreateAuditLogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAuditLogRequest.ProtoReflect.Descriptor instead.
 func (*CreateAuditLogRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{117}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *CreateAuditLogRequest) GetActor() *Actor {
@@ -8548,6 +8694,13 @@ func (x *CreateAuditLogRequest) GetDurationMs() int64 {
 	return 0
 }
 
+func (x *CreateAuditLogRequest) GetOccurredAt() int64 {
+	if x != nil {
+		return x.OccurredAt
+	}
+	return 0
+}
+
 type CheckHealthRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -8556,7 +8709,7 @@ type CheckHealthRequest struct {
 
 func (x *CheckHealthRequest) Reset() {
 	*x = CheckHealthRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[118]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8568,7 +8721,7 @@ func (x *CheckHealthRequest) String() string {
 func (*CheckHealthRequest) ProtoMessage() {}
 
 func (x *CheckHealthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[118]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8581,7 +8734,7 @@ func (x *CheckHealthRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckHealthRequest.ProtoReflect.Descriptor instead.
 func (*CheckHealthRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{118}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{120}
 }
 
 type CheckHealthResponse struct {
@@ -8593,7 +8746,7 @@ type CheckHealthResponse struct {
 
 func (x *CheckHealthResponse) Reset() {
 	*x = CheckHealthResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[119]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8605,7 +8758,7 @@ func (x *CheckHealthResponse) String() string {
 func (*CheckHealthResponse) ProtoMessage() {}
 
 func (x *CheckHealthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[119]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8618,7 +8771,7 @@ func (x *CheckHealthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckHealthResponse.ProtoReflect.Descriptor instead.
 func (*CheckHealthResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{119}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *CheckHealthResponse) GetReady() bool {
@@ -8646,7 +8799,7 @@ type PolicyRule struct {
 
 func (x *PolicyRule) Reset() {
 	*x = PolicyRule{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[120]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8658,7 +8811,7 @@ func (x *PolicyRule) String() string {
 func (*PolicyRule) ProtoMessage() {}
 
 func (x *PolicyRule) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[120]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8671,7 +8824,7 @@ func (x *PolicyRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PolicyRule.ProtoReflect.Descriptor instead.
 func (*PolicyRule) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{120}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *PolicyRule) GetPtype() string {
@@ -8731,7 +8884,7 @@ type ListPoliciesRequest struct {
 
 func (x *ListPoliciesRequest) Reset() {
 	*x = ListPoliciesRequest{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[121]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8743,7 +8896,7 @@ func (x *ListPoliciesRequest) String() string {
 func (*ListPoliciesRequest) ProtoMessage() {}
 
 func (x *ListPoliciesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[121]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8756,7 +8909,7 @@ func (x *ListPoliciesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPoliciesRequest.ProtoReflect.Descriptor instead.
 func (*ListPoliciesRequest) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{121}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{123}
 }
 
 type ListPoliciesResponse struct {
@@ -8770,7 +8923,7 @@ type ListPoliciesResponse struct {
 
 func (x *ListPoliciesResponse) Reset() {
 	*x = ListPoliciesResponse{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[122]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8782,7 +8935,7 @@ func (x *ListPoliciesResponse) String() string {
 func (*ListPoliciesResponse) ProtoMessage() {}
 
 func (x *ListPoliciesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[122]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8795,7 +8948,7 @@ func (x *ListPoliciesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPoliciesResponse.ProtoReflect.Descriptor instead.
 func (*ListPoliciesResponse) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{122}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *ListPoliciesResponse) GetRules() []*PolicyRule {
@@ -8829,7 +8982,7 @@ type RoleMenuSnapshot struct {
 
 func (x *RoleMenuSnapshot) Reset() {
 	*x = RoleMenuSnapshot{}
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[123]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8841,7 +8994,7 @@ func (x *RoleMenuSnapshot) String() string {
 func (*RoleMenuSnapshot) ProtoMessage() {}
 
 func (x *RoleMenuSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[123]
+	mi := &file_application_admin_rpc_desc_admin_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8854,7 +9007,7 @@ func (x *RoleMenuSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleMenuSnapshot.ProtoReflect.Descriptor instead.
 func (*RoleMenuSnapshot) Descriptor() ([]byte, []int) {
-	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{123}
+	return file_application_admin_rpc_desc_admin_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *RoleMenuSnapshot) GetMenuIds() []int64 {
@@ -8919,12 +9072,15 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"\rrefresh_token\x18\x03 \x01(\tR\frefreshToken\x12,\n" +
 	"\x12refresh_expires_at\x18\x04 \x01(\x03R\x10refreshExpiresAt\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x05 \x01(\tR\tsessionId\"Q\n" +
+	"session_id\x18\x05 \x01(\tR\tsessionId\"{\n" +
 	"\rLogoutRequest\x12 \n" +
 	"\vAccessToken\x18\x01 \x01(\tR\vAccessToken\x12\x1e\n" +
 	"\n" +
 	"AllDevices\x18\x02 \x01(\bR\n" +
-	"AllDevices\"\x8a\x02\n" +
+	"AllDevices\x12\x1c\n" +
+	"\adept_id\x18\x03 \x01(\x03H\x00R\x06deptId\x88\x01\x01B\n" +
+	"\n" +
+	"\b_dept_id\"\x8a\x02\n" +
 	"\x11DeviceSessionInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1f\n" +
@@ -9223,7 +9379,16 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"\x11GetProfileRequest\x12$\n" +
 	"\x05actor\x18\x01 \x01(\v2\x0e.adminpb.ActorR\x05actor\";\n" +
 	"\x12GetProfileResponse\x12%\n" +
-	"\x04User\x18\x01 \x01(\v2\x11.adminpb.UserInfoR\x04User\"\xca\x02\n" +
+	"\x04User\x18\x01 \x01(\v2\x11.adminpb.UserInfoR\x04User\"2\n" +
+	"\x17GetAccessContextRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\xd0\x01\n" +
+	"\x18GetAccessContextResponse\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1a\n" +
+	"\busername\x18\x02 \x01(\tR\busername\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\x05R\x06status\x12\x17\n" +
+	"\adept_id\x18\x04 \x01(\x03R\x06deptId\x12%\n" +
+	"\x0edepartment_ids\x18\x05 \x03(\x03R\rdepartmentIds\x12'\n" +
+	"\x0fpolicy_revision\x18\x06 \x01(\x03R\x0epolicyRevision\"\xca\x02\n" +
 	"\x14UpdateProfileRequest\x12$\n" +
 	"\x05actor\x18\x01 \x01(\v2\x0e.adminpb.ActorR\x05actor\x12\x1f\n" +
 	"\bnickname\x18\x02 \x01(\tH\x00R\bnickname\x88\x01\x01\x12 \n" +
@@ -9597,7 +9762,7 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"\x0fSyncApiResponse\x12\x14\n" +
 	"\x05added\x18\x01 \x01(\x03R\x05added\x12\x18\n" +
 	"\aupdated\x18\x02 \x01(\x03R\aupdated\x12\x18\n" +
-	"\aremoved\x18\x03 \x01(\x03R\aremoved\"\xeb\x02\n" +
+	"\aremoved\x18\x03 \x01(\x03R\aremoved\"\x95\x03\n" +
 	"\fAuditLogInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1a\n" +
@@ -9616,7 +9781,10 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"\vduration_ms\x18\r \x01(\x05R\n" +
 	"durationMs\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x0e \x01(\x03R\tcreatedAt\"\xab\x03\n" +
+	"created_at\x18\x0e \x01(\x03R\tcreatedAt\x12\x1c\n" +
+	"\adept_id\x18\x0f \x01(\x03H\x00R\x06deptId\x88\x01\x01B\n" +
+	"\n" +
+	"\b_dept_id\"\xab\x03\n" +
 	"\x16GetAuditLogListRequest\x12$\n" +
 	"\x05actor\x18\x01 \x01(\v2\x0e.adminpb.ActorR\x05actor\x12(\n" +
 	"\x04page\x18\x02 \x01(\v2\x14.adminpb.PageRequestR\x04page\x12\x16\n" +
@@ -9636,7 +9804,7 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"\x0fmax_duration_ms\x18\x0e \x01(\x03R\rmaxDurationMs\"o\n" +
 	"\x17GetAuditLogListResponse\x12)\n" +
 	"\x04list\x18\x01 \x03(\v2\x15.adminpb.AuditLogInfoR\x04list\x12)\n" +
-	"\x04page\x18\x02 \x01(\v2\x15.adminpb.PageResponseR\x04page\"\xef\x01\n" +
+	"\x04page\x18\x02 \x01(\v2\x15.adminpb.PageResponseR\x04page\"\x90\x02\n" +
 	"\x15CreateAuditLogRequest\x12$\n" +
 	"\x05actor\x18\x01 \x01(\v2\x0e.adminpb.ActorR\x05actor\x12\x16\n" +
 	"\x06module\x18\x02 \x01(\tR\x06module\x12\x16\n" +
@@ -9646,7 +9814,9 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"\x06result\x18\x06 \x01(\x05R\x06result\x12\x1b\n" +
 	"\terror_msg\x18\a \x01(\tR\berrorMsg\x12\x1f\n" +
 	"\vduration_ms\x18\b \x01(\x03R\n" +
-	"durationMs\"\x14\n" +
+	"durationMs\x12\x1f\n" +
+	"\voccurred_at\x18\t \x01(\x03R\n" +
+	"occurredAt\"\x14\n" +
 	"\x12CheckHealthRequest\"+\n" +
 	"\x13CheckHealthResponse\x12\x14\n" +
 	"\x05ready\x18\x01 \x01(\bR\x05ready\"\x82\x01\n" +
@@ -9702,8 +9872,9 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"\x16ListUserSecurityEvents\x12&.adminpb.ListUserSecurityEventsRequest\x1a#.adminpb.ListSecurityEventsResponse\x12I\n" +
 	"\n" +
 	"UnlockUser\x12\".adminpb.UserSecurityActionRequest\x1a\x17.adminpb.NoDataResponse\x12Q\n" +
-	"\x12RevokeUserSessions\x12\".adminpb.UserSecurityActionRequest\x1a\x17.adminpb.NoDataResponse2\xa0\x01\n" +
-	"\x0eProfileService\x12E\n" +
+	"\x12RevokeUserSessions\x12\".adminpb.UserSecurityActionRequest\x1a\x17.adminpb.NoDataResponse2\xf9\x01\n" +
+	"\x0eProfileService\x12W\n" +
+	"\x10GetAccessContext\x12 .adminpb.GetAccessContextRequest\x1a!.adminpb.GetAccessContextResponse\x12E\n" +
 	"\n" +
 	"GetProfile\x12\x1a.adminpb.GetProfileRequest\x1a\x1b.adminpb.GetProfileResponse\x12G\n" +
 	"\rUpdateProfile\x12\x1d.adminpb.UpdateProfileRequest\x1a\x17.adminpb.NoDataResponse2\xab\x03\n" +
@@ -9776,7 +9947,7 @@ func file_application_admin_rpc_desc_admin_proto_rawDescGZIP() []byte {
 	return file_application_admin_rpc_desc_admin_proto_rawDescData
 }
 
-var file_application_admin_rpc_desc_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 124)
+var file_application_admin_rpc_desc_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 126)
 var file_application_admin_rpc_desc_admin_proto_goTypes = []any{
 	(*PageRequest)(nil),                    // 0: adminpb.PageRequest
 	(*PageResponse)(nil),                   // 1: adminpb.PageResponse
@@ -9838,70 +10009,72 @@ var file_application_admin_rpc_desc_admin_proto_goTypes = []any{
 	(*ChangePasswordRequest)(nil),          // 57: adminpb.ChangePasswordRequest
 	(*GetProfileRequest)(nil),              // 58: adminpb.GetProfileRequest
 	(*GetProfileResponse)(nil),             // 59: adminpb.GetProfileResponse
-	(*UpdateProfileRequest)(nil),           // 60: adminpb.UpdateProfileRequest
-	(*RoleInfo)(nil),                       // 61: adminpb.RoleInfo
-	(*GetRoleListRequest)(nil),             // 62: adminpb.GetRoleListRequest
-	(*GetRoleListResponse)(nil),            // 63: adminpb.GetRoleListResponse
-	(*GetRoleRequest)(nil),                 // 64: adminpb.GetRoleRequest
-	(*RoleImpactDepartment)(nil),           // 65: adminpb.RoleImpactDepartment
-	(*RoleMenuImpact)(nil),                 // 66: adminpb.RoleMenuImpact
-	(*GetRoleResponse)(nil),                // 67: adminpb.GetRoleResponse
-	(*CreateRoleRequest)(nil),              // 68: adminpb.CreateRoleRequest
-	(*RoleScopeValues)(nil),                // 69: adminpb.RoleScopeValues
-	(*UpdateRoleRequest)(nil),              // 70: adminpb.UpdateRoleRequest
-	(*DeleteRoleRequest)(nil),              // 71: adminpb.DeleteRoleRequest
-	(*UpdateRoleMenusRequest)(nil),         // 72: adminpb.UpdateRoleMenusRequest
-	(*MenuInfo)(nil),                       // 73: adminpb.MenuInfo
-	(*GetMenuTreeRequest)(nil),             // 74: adminpb.GetMenuTreeRequest
-	(*GetMenuTreeResponse)(nil),            // 75: adminpb.GetMenuTreeResponse
-	(*GetMenuListRequest)(nil),             // 76: adminpb.GetMenuListRequest
-	(*GetMenuListResponse)(nil),            // 77: adminpb.GetMenuListResponse
-	(*GetMenuRequest)(nil),                 // 78: adminpb.GetMenuRequest
-	(*GetMenuResponse)(nil),                // 79: adminpb.GetMenuResponse
-	(*CreateMenuRequest)(nil),              // 80: adminpb.CreateMenuRequest
-	(*UpdateMenuRequest)(nil),              // 81: adminpb.UpdateMenuRequest
-	(*DeleteMenuRequest)(nil),              // 82: adminpb.DeleteMenuRequest
-	(*GetMyMenusRequest)(nil),              // 83: adminpb.GetMyMenusRequest
-	(*GetMyMenusResponse)(nil),             // 84: adminpb.GetMyMenusResponse
-	(*GetMyPermCodesRequest)(nil),          // 85: adminpb.GetMyPermCodesRequest
-	(*GetMyPermCodesResponse)(nil),         // 86: adminpb.GetMyPermCodesResponse
-	(*DeptInfo)(nil),                       // 87: adminpb.DeptInfo
-	(*GetDeptTreeRequest)(nil),             // 88: adminpb.GetDeptTreeRequest
-	(*GetDeptTreeResponse)(nil),            // 89: adminpb.GetDeptTreeResponse
-	(*CreateDeptRequest)(nil),              // 90: adminpb.CreateDeptRequest
-	(*UpdateDeptRequest)(nil),              // 91: adminpb.UpdateDeptRequest
-	(*GetMyDeptsRequest)(nil),              // 92: adminpb.GetMyDeptsRequest
-	(*GetMyDeptsResponse)(nil),             // 93: adminpb.GetMyDeptsResponse
-	(*GetDepartmentDirectoryRequest)(nil),  // 94: adminpb.GetDepartmentDirectoryRequest
-	(*DepartmentDirectoryMember)(nil),      // 95: adminpb.DepartmentDirectoryMember
-	(*GetDepartmentDirectoryResponse)(nil), // 96: adminpb.GetDepartmentDirectoryResponse
-	(*DeleteDeptRequest)(nil),              // 97: adminpb.DeleteDeptRequest
-	(*DictItem)(nil),                       // 98: adminpb.DictItem
-	(*DictInfo)(nil),                       // 99: adminpb.DictInfo
-	(*GetDictListRequest)(nil),             // 100: adminpb.GetDictListRequest
-	(*GetDictListResponse)(nil),            // 101: adminpb.GetDictListResponse
-	(*GetDictByCodeRequest)(nil),           // 102: adminpb.GetDictByCodeRequest
-	(*GetDictByCodeResponse)(nil),          // 103: adminpb.GetDictByCodeResponse
-	(*CreateDictRequest)(nil),              // 104: adminpb.CreateDictRequest
-	(*UpdateDictRequest)(nil),              // 105: adminpb.UpdateDictRequest
-	(*DeleteDictRequest)(nil),              // 106: adminpb.DeleteDictRequest
-	(*ApiInfo)(nil),                        // 107: adminpb.ApiInfo
-	(*GetApiListRequest)(nil),              // 108: adminpb.GetApiListRequest
-	(*GetApiListResponse)(nil),             // 109: adminpb.GetApiListResponse
-	(*DeleteApiRequest)(nil),               // 110: adminpb.DeleteApiRequest
-	(*SyncApiRequest)(nil),                 // 111: adminpb.SyncApiRequest
-	(*ApiRoute)(nil),                       // 112: adminpb.ApiRoute
-	(*SyncApiResponse)(nil),                // 113: adminpb.SyncApiResponse
-	(*AuditLogInfo)(nil),                   // 114: adminpb.AuditLogInfo
-	(*GetAuditLogListRequest)(nil),         // 115: adminpb.GetAuditLogListRequest
-	(*GetAuditLogListResponse)(nil),        // 116: adminpb.GetAuditLogListResponse
-	(*CreateAuditLogRequest)(nil),          // 117: adminpb.CreateAuditLogRequest
-	(*CheckHealthRequest)(nil),             // 118: adminpb.CheckHealthRequest
-	(*CheckHealthResponse)(nil),            // 119: adminpb.CheckHealthResponse
-	(*PolicyRule)(nil),                     // 120: adminpb.PolicyRule
-	(*ListPoliciesRequest)(nil),            // 121: adminpb.ListPoliciesRequest
-	(*ListPoliciesResponse)(nil),           // 122: adminpb.ListPoliciesResponse
-	(*RoleMenuSnapshot)(nil),               // 123: adminpb.RoleMenuSnapshot
+	(*GetAccessContextRequest)(nil),        // 60: adminpb.GetAccessContextRequest
+	(*GetAccessContextResponse)(nil),       // 61: adminpb.GetAccessContextResponse
+	(*UpdateProfileRequest)(nil),           // 62: adminpb.UpdateProfileRequest
+	(*RoleInfo)(nil),                       // 63: adminpb.RoleInfo
+	(*GetRoleListRequest)(nil),             // 64: adminpb.GetRoleListRequest
+	(*GetRoleListResponse)(nil),            // 65: adminpb.GetRoleListResponse
+	(*GetRoleRequest)(nil),                 // 66: adminpb.GetRoleRequest
+	(*RoleImpactDepartment)(nil),           // 67: adminpb.RoleImpactDepartment
+	(*RoleMenuImpact)(nil),                 // 68: adminpb.RoleMenuImpact
+	(*GetRoleResponse)(nil),                // 69: adminpb.GetRoleResponse
+	(*CreateRoleRequest)(nil),              // 70: adminpb.CreateRoleRequest
+	(*RoleScopeValues)(nil),                // 71: adminpb.RoleScopeValues
+	(*UpdateRoleRequest)(nil),              // 72: adminpb.UpdateRoleRequest
+	(*DeleteRoleRequest)(nil),              // 73: adminpb.DeleteRoleRequest
+	(*UpdateRoleMenusRequest)(nil),         // 74: adminpb.UpdateRoleMenusRequest
+	(*MenuInfo)(nil),                       // 75: adminpb.MenuInfo
+	(*GetMenuTreeRequest)(nil),             // 76: adminpb.GetMenuTreeRequest
+	(*GetMenuTreeResponse)(nil),            // 77: adminpb.GetMenuTreeResponse
+	(*GetMenuListRequest)(nil),             // 78: adminpb.GetMenuListRequest
+	(*GetMenuListResponse)(nil),            // 79: adminpb.GetMenuListResponse
+	(*GetMenuRequest)(nil),                 // 80: adminpb.GetMenuRequest
+	(*GetMenuResponse)(nil),                // 81: adminpb.GetMenuResponse
+	(*CreateMenuRequest)(nil),              // 82: adminpb.CreateMenuRequest
+	(*UpdateMenuRequest)(nil),              // 83: adminpb.UpdateMenuRequest
+	(*DeleteMenuRequest)(nil),              // 84: adminpb.DeleteMenuRequest
+	(*GetMyMenusRequest)(nil),              // 85: adminpb.GetMyMenusRequest
+	(*GetMyMenusResponse)(nil),             // 86: adminpb.GetMyMenusResponse
+	(*GetMyPermCodesRequest)(nil),          // 87: adminpb.GetMyPermCodesRequest
+	(*GetMyPermCodesResponse)(nil),         // 88: adminpb.GetMyPermCodesResponse
+	(*DeptInfo)(nil),                       // 89: adminpb.DeptInfo
+	(*GetDeptTreeRequest)(nil),             // 90: adminpb.GetDeptTreeRequest
+	(*GetDeptTreeResponse)(nil),            // 91: adminpb.GetDeptTreeResponse
+	(*CreateDeptRequest)(nil),              // 92: adminpb.CreateDeptRequest
+	(*UpdateDeptRequest)(nil),              // 93: adminpb.UpdateDeptRequest
+	(*GetMyDeptsRequest)(nil),              // 94: adminpb.GetMyDeptsRequest
+	(*GetMyDeptsResponse)(nil),             // 95: adminpb.GetMyDeptsResponse
+	(*GetDepartmentDirectoryRequest)(nil),  // 96: adminpb.GetDepartmentDirectoryRequest
+	(*DepartmentDirectoryMember)(nil),      // 97: adminpb.DepartmentDirectoryMember
+	(*GetDepartmentDirectoryResponse)(nil), // 98: adminpb.GetDepartmentDirectoryResponse
+	(*DeleteDeptRequest)(nil),              // 99: adminpb.DeleteDeptRequest
+	(*DictItem)(nil),                       // 100: adminpb.DictItem
+	(*DictInfo)(nil),                       // 101: adminpb.DictInfo
+	(*GetDictListRequest)(nil),             // 102: adminpb.GetDictListRequest
+	(*GetDictListResponse)(nil),            // 103: adminpb.GetDictListResponse
+	(*GetDictByCodeRequest)(nil),           // 104: adminpb.GetDictByCodeRequest
+	(*GetDictByCodeResponse)(nil),          // 105: adminpb.GetDictByCodeResponse
+	(*CreateDictRequest)(nil),              // 106: adminpb.CreateDictRequest
+	(*UpdateDictRequest)(nil),              // 107: adminpb.UpdateDictRequest
+	(*DeleteDictRequest)(nil),              // 108: adminpb.DeleteDictRequest
+	(*ApiInfo)(nil),                        // 109: adminpb.ApiInfo
+	(*GetApiListRequest)(nil),              // 110: adminpb.GetApiListRequest
+	(*GetApiListResponse)(nil),             // 111: adminpb.GetApiListResponse
+	(*DeleteApiRequest)(nil),               // 112: adminpb.DeleteApiRequest
+	(*SyncApiRequest)(nil),                 // 113: adminpb.SyncApiRequest
+	(*ApiRoute)(nil),                       // 114: adminpb.ApiRoute
+	(*SyncApiResponse)(nil),                // 115: adminpb.SyncApiResponse
+	(*AuditLogInfo)(nil),                   // 116: adminpb.AuditLogInfo
+	(*GetAuditLogListRequest)(nil),         // 117: adminpb.GetAuditLogListRequest
+	(*GetAuditLogListResponse)(nil),        // 118: adminpb.GetAuditLogListResponse
+	(*CreateAuditLogRequest)(nil),          // 119: adminpb.CreateAuditLogRequest
+	(*CheckHealthRequest)(nil),             // 120: adminpb.CheckHealthRequest
+	(*CheckHealthResponse)(nil),            // 121: adminpb.CheckHealthResponse
+	(*PolicyRule)(nil),                     // 122: adminpb.PolicyRule
+	(*ListPoliciesRequest)(nil),            // 123: adminpb.ListPoliciesRequest
+	(*ListPoliciesResponse)(nil),           // 124: adminpb.ListPoliciesResponse
+	(*RoleMenuSnapshot)(nil),               // 125: adminpb.RoleMenuSnapshot
 }
 var file_application_admin_rpc_desc_admin_proto_depIdxs = []int32{
 	4,   // 0: adminpb.GetCaptchaResponse.Captcha:type_name -> adminpb.CaptchaInfo
@@ -9961,66 +10134,66 @@ var file_application_admin_rpc_desc_admin_proto_depIdxs = []int32{
 	3,   // 54: adminpb.UpdateProfileRequest.actor:type_name -> adminpb.Actor
 	3,   // 55: adminpb.GetRoleListRequest.actor:type_name -> adminpb.Actor
 	0,   // 56: adminpb.GetRoleListRequest.page:type_name -> adminpb.PageRequest
-	61,  // 57: adminpb.GetRoleListResponse.list:type_name -> adminpb.RoleInfo
+	63,  // 57: adminpb.GetRoleListResponse.list:type_name -> adminpb.RoleInfo
 	1,   // 58: adminpb.GetRoleListResponse.page:type_name -> adminpb.PageResponse
 	3,   // 59: adminpb.GetRoleRequest.actor:type_name -> adminpb.Actor
-	65,  // 60: adminpb.RoleMenuImpact.departments:type_name -> adminpb.RoleImpactDepartment
-	61,  // 61: adminpb.GetRoleResponse.Role:type_name -> adminpb.RoleInfo
-	66,  // 62: adminpb.GetRoleResponse.menu_impact:type_name -> adminpb.RoleMenuImpact
+	67,  // 60: adminpb.RoleMenuImpact.departments:type_name -> adminpb.RoleImpactDepartment
+	63,  // 61: adminpb.GetRoleResponse.Role:type_name -> adminpb.RoleInfo
+	68,  // 62: adminpb.GetRoleResponse.menu_impact:type_name -> adminpb.RoleMenuImpact
 	3,   // 63: adminpb.CreateRoleRequest.actor:type_name -> adminpb.Actor
 	3,   // 64: adminpb.UpdateRoleRequest.actor:type_name -> adminpb.Actor
-	123, // 65: adminpb.UpdateRoleRequest.expected_menus:type_name -> adminpb.RoleMenuSnapshot
-	69,  // 66: adminpb.UpdateRoleRequest.expected_scope_values:type_name -> adminpb.RoleScopeValues
+	125, // 65: adminpb.UpdateRoleRequest.expected_menus:type_name -> adminpb.RoleMenuSnapshot
+	71,  // 66: adminpb.UpdateRoleRequest.expected_scope_values:type_name -> adminpb.RoleScopeValues
 	3,   // 67: adminpb.DeleteRoleRequest.actor:type_name -> adminpb.Actor
 	3,   // 68: adminpb.UpdateRoleMenusRequest.actor:type_name -> adminpb.Actor
-	123, // 69: adminpb.UpdateRoleMenusRequest.expected_menus:type_name -> adminpb.RoleMenuSnapshot
+	125, // 69: adminpb.UpdateRoleMenusRequest.expected_menus:type_name -> adminpb.RoleMenuSnapshot
 	3,   // 70: adminpb.GetMenuTreeRequest.actor:type_name -> adminpb.Actor
-	73,  // 71: adminpb.GetMenuTreeResponse.list:type_name -> adminpb.MenuInfo
+	75,  // 71: adminpb.GetMenuTreeResponse.list:type_name -> adminpb.MenuInfo
 	3,   // 72: adminpb.GetMenuListRequest.actor:type_name -> adminpb.Actor
 	0,   // 73: adminpb.GetMenuListRequest.page:type_name -> adminpb.PageRequest
-	73,  // 74: adminpb.GetMenuListResponse.list:type_name -> adminpb.MenuInfo
+	75,  // 74: adminpb.GetMenuListResponse.list:type_name -> adminpb.MenuInfo
 	1,   // 75: adminpb.GetMenuListResponse.page:type_name -> adminpb.PageResponse
 	3,   // 76: adminpb.GetMenuRequest.actor:type_name -> adminpb.Actor
-	73,  // 77: adminpb.GetMenuResponse.Menu:type_name -> adminpb.MenuInfo
+	75,  // 77: adminpb.GetMenuResponse.Menu:type_name -> adminpb.MenuInfo
 	3,   // 78: adminpb.CreateMenuRequest.actor:type_name -> adminpb.Actor
 	3,   // 79: adminpb.UpdateMenuRequest.actor:type_name -> adminpb.Actor
 	3,   // 80: adminpb.DeleteMenuRequest.actor:type_name -> adminpb.Actor
 	3,   // 81: adminpb.GetMyMenusRequest.actor:type_name -> adminpb.Actor
-	73,  // 82: adminpb.GetMyMenusResponse.list:type_name -> adminpb.MenuInfo
+	75,  // 82: adminpb.GetMyMenusResponse.list:type_name -> adminpb.MenuInfo
 	3,   // 83: adminpb.GetMyPermCodesRequest.actor:type_name -> adminpb.Actor
 	3,   // 84: adminpb.GetDeptTreeRequest.actor:type_name -> adminpb.Actor
-	87,  // 85: adminpb.GetDeptTreeResponse.list:type_name -> adminpb.DeptInfo
+	89,  // 85: adminpb.GetDeptTreeResponse.list:type_name -> adminpb.DeptInfo
 	3,   // 86: adminpb.CreateDeptRequest.actor:type_name -> adminpb.Actor
 	3,   // 87: adminpb.UpdateDeptRequest.actor:type_name -> adminpb.Actor
 	3,   // 88: adminpb.GetMyDeptsRequest.actor:type_name -> adminpb.Actor
-	87,  // 89: adminpb.GetMyDeptsResponse.list:type_name -> adminpb.DeptInfo
+	89,  // 89: adminpb.GetMyDeptsResponse.list:type_name -> adminpb.DeptInfo
 	3,   // 90: adminpb.GetDepartmentDirectoryRequest.actor:type_name -> adminpb.Actor
-	95,  // 91: adminpb.GetDepartmentDirectoryResponse.list:type_name -> adminpb.DepartmentDirectoryMember
+	97,  // 91: adminpb.GetDepartmentDirectoryResponse.list:type_name -> adminpb.DepartmentDirectoryMember
 	3,   // 92: adminpb.DeleteDeptRequest.actor:type_name -> adminpb.Actor
-	98,  // 93: adminpb.DictInfo.items:type_name -> adminpb.DictItem
+	100, // 93: adminpb.DictInfo.items:type_name -> adminpb.DictItem
 	3,   // 94: adminpb.GetDictListRequest.actor:type_name -> adminpb.Actor
 	0,   // 95: adminpb.GetDictListRequest.page:type_name -> adminpb.PageRequest
-	99,  // 96: adminpb.GetDictListResponse.list:type_name -> adminpb.DictInfo
+	101, // 96: adminpb.GetDictListResponse.list:type_name -> adminpb.DictInfo
 	1,   // 97: adminpb.GetDictListResponse.page:type_name -> adminpb.PageResponse
-	99,  // 98: adminpb.GetDictByCodeResponse.Dict:type_name -> adminpb.DictInfo
+	101, // 98: adminpb.GetDictByCodeResponse.Dict:type_name -> adminpb.DictInfo
 	3,   // 99: adminpb.CreateDictRequest.actor:type_name -> adminpb.Actor
-	98,  // 100: adminpb.CreateDictRequest.items:type_name -> adminpb.DictItem
+	100, // 100: adminpb.CreateDictRequest.items:type_name -> adminpb.DictItem
 	3,   // 101: adminpb.UpdateDictRequest.actor:type_name -> adminpb.Actor
-	98,  // 102: adminpb.UpdateDictRequest.items:type_name -> adminpb.DictItem
+	100, // 102: adminpb.UpdateDictRequest.items:type_name -> adminpb.DictItem
 	3,   // 103: adminpb.DeleteDictRequest.actor:type_name -> adminpb.Actor
 	3,   // 104: adminpb.GetApiListRequest.actor:type_name -> adminpb.Actor
 	0,   // 105: adminpb.GetApiListRequest.page:type_name -> adminpb.PageRequest
-	107, // 106: adminpb.GetApiListResponse.list:type_name -> adminpb.ApiInfo
+	109, // 106: adminpb.GetApiListResponse.list:type_name -> adminpb.ApiInfo
 	1,   // 107: adminpb.GetApiListResponse.page:type_name -> adminpb.PageResponse
 	3,   // 108: adminpb.DeleteApiRequest.actor:type_name -> adminpb.Actor
 	3,   // 109: adminpb.SyncApiRequest.actor:type_name -> adminpb.Actor
-	112, // 110: adminpb.SyncApiRequest.routes:type_name -> adminpb.ApiRoute
+	114, // 110: adminpb.SyncApiRequest.routes:type_name -> adminpb.ApiRoute
 	3,   // 111: adminpb.GetAuditLogListRequest.actor:type_name -> adminpb.Actor
 	0,   // 112: adminpb.GetAuditLogListRequest.page:type_name -> adminpb.PageRequest
-	114, // 113: adminpb.GetAuditLogListResponse.list:type_name -> adminpb.AuditLogInfo
+	116, // 113: adminpb.GetAuditLogListResponse.list:type_name -> adminpb.AuditLogInfo
 	1,   // 114: adminpb.GetAuditLogListResponse.page:type_name -> adminpb.PageResponse
 	3,   // 115: adminpb.CreateAuditLogRequest.actor:type_name -> adminpb.Actor
-	120, // 116: adminpb.ListPoliciesResponse.Rules:type_name -> adminpb.PolicyRule
+	122, // 116: adminpb.ListPoliciesResponse.Rules:type_name -> adminpb.PolicyRule
 	5,   // 117: adminpb.AuthService.GetCaptcha:input_type -> adminpb.GetCaptchaRequest
 	7,   // 118: adminpb.AuthService.Login:input_type -> adminpb.LoginRequest
 	9,   // 119: adminpb.AuthService.RefreshToken:input_type -> adminpb.RefreshTokenRequest
@@ -10049,104 +10222,106 @@ var file_application_admin_rpc_desc_admin_proto_depIdxs = []int32{
 	19,  // 142: adminpb.UserService.ListUserSecurityEvents:input_type -> adminpb.ListUserSecurityEventsRequest
 	21,  // 143: adminpb.UserService.UnlockUser:input_type -> adminpb.UserSecurityActionRequest
 	21,  // 144: adminpb.UserService.RevokeUserSessions:input_type -> adminpb.UserSecurityActionRequest
-	58,  // 145: adminpb.ProfileService.GetProfile:input_type -> adminpb.GetProfileRequest
-	60,  // 146: adminpb.ProfileService.UpdateProfile:input_type -> adminpb.UpdateProfileRequest
-	62,  // 147: adminpb.RoleService.GetRoleList:input_type -> adminpb.GetRoleListRequest
-	64,  // 148: adminpb.RoleService.GetRole:input_type -> adminpb.GetRoleRequest
-	68,  // 149: adminpb.RoleService.CreateRole:input_type -> adminpb.CreateRoleRequest
-	70,  // 150: adminpb.RoleService.UpdateRole:input_type -> adminpb.UpdateRoleRequest
-	71,  // 151: adminpb.RoleService.DeleteRole:input_type -> adminpb.DeleteRoleRequest
-	72,  // 152: adminpb.RoleService.UpdateRoleMenus:input_type -> adminpb.UpdateRoleMenusRequest
-	74,  // 153: adminpb.MenuService.GetMenuTree:input_type -> adminpb.GetMenuTreeRequest
-	76,  // 154: adminpb.MenuService.GetMenuList:input_type -> adminpb.GetMenuListRequest
-	78,  // 155: adminpb.MenuService.GetMenu:input_type -> adminpb.GetMenuRequest
-	80,  // 156: adminpb.MenuService.CreateMenu:input_type -> adminpb.CreateMenuRequest
-	81,  // 157: adminpb.MenuService.UpdateMenu:input_type -> adminpb.UpdateMenuRequest
-	82,  // 158: adminpb.MenuService.DeleteMenu:input_type -> adminpb.DeleteMenuRequest
-	83,  // 159: adminpb.MenuService.GetMyMenus:input_type -> adminpb.GetMyMenusRequest
-	85,  // 160: adminpb.MenuService.GetMyPermCodes:input_type -> adminpb.GetMyPermCodesRequest
-	92,  // 161: adminpb.DeptService.GetMyDepts:input_type -> adminpb.GetMyDeptsRequest
-	94,  // 162: adminpb.DeptService.GetDepartmentDirectory:input_type -> adminpb.GetDepartmentDirectoryRequest
-	88,  // 163: adminpb.DeptService.GetDeptTree:input_type -> adminpb.GetDeptTreeRequest
-	90,  // 164: adminpb.DeptService.CreateDept:input_type -> adminpb.CreateDeptRequest
-	91,  // 165: adminpb.DeptService.UpdateDept:input_type -> adminpb.UpdateDeptRequest
-	97,  // 166: adminpb.DeptService.DeleteDept:input_type -> adminpb.DeleteDeptRequest
-	100, // 167: adminpb.DictService.GetDictList:input_type -> adminpb.GetDictListRequest
-	102, // 168: adminpb.DictService.GetDictByCode:input_type -> adminpb.GetDictByCodeRequest
-	104, // 169: adminpb.DictService.CreateDict:input_type -> adminpb.CreateDictRequest
-	105, // 170: adminpb.DictService.UpdateDict:input_type -> adminpb.UpdateDictRequest
-	106, // 171: adminpb.DictService.DeleteDict:input_type -> adminpb.DeleteDictRequest
-	108, // 172: adminpb.ApiService.GetApiList:input_type -> adminpb.GetApiListRequest
-	110, // 173: adminpb.ApiService.DeleteApi:input_type -> adminpb.DeleteApiRequest
-	111, // 174: adminpb.ApiService.SyncApi:input_type -> adminpb.SyncApiRequest
-	118, // 175: adminpb.HealthService.CheckHealth:input_type -> adminpb.CheckHealthRequest
-	117, // 176: adminpb.AuditService.CreateAuditLog:input_type -> adminpb.CreateAuditLogRequest
-	115, // 177: adminpb.AuditService.GetAuditLogList:input_type -> adminpb.GetAuditLogListRequest
-	121, // 178: adminpb.CasbinService.ListPolicies:input_type -> adminpb.ListPoliciesRequest
-	6,   // 179: adminpb.AuthService.GetCaptcha:output_type -> adminpb.GetCaptchaResponse
-	8,   // 180: adminpb.AuthService.Login:output_type -> adminpb.LoginResponse
-	10,  // 181: adminpb.AuthService.RefreshToken:output_type -> adminpb.RefreshTokenResponse
-	2,   // 182: adminpb.AuthService.Logout:output_type -> adminpb.NoDataResponse
-	14,  // 183: adminpb.AuthService.ListDeviceSessions:output_type -> adminpb.ListDeviceSessionsResponse
-	2,   // 184: adminpb.AuthService.RevokeDeviceSession:output_type -> adminpb.NoDataResponse
-	20,  // 185: adminpb.AuthService.ListMySecurityEvents:output_type -> adminpb.ListSecurityEventsResponse
-	24,  // 186: adminpb.NotificationService.ListMyNotifications:output_type -> adminpb.ListMyNotificationsResponse
-	2,   // 187: adminpb.NotificationService.ReadNotification:output_type -> adminpb.NoDataResponse
-	27,  // 188: adminpb.NotificationService.ListNotifications:output_type -> adminpb.ListNotificationsResponse
-	22,  // 189: adminpb.NotificationService.CreateNotification:output_type -> adminpb.NotificationInfo
-	2,   // 190: adminpb.NotificationService.OfflineNotification:output_type -> adminpb.NoDataResponse
-	32,  // 191: adminpb.ExportService.CreateExportTask:output_type -> adminpb.CreateExportTaskResponse
-	34,  // 192: adminpb.ExportService.ListExportTasks:output_type -> adminpb.ListExportTasksResponse
-	36,  // 193: adminpb.ExportService.GetExportTask:output_type -> adminpb.GetExportTaskResponse
-	38,  // 194: adminpb.ExportService.DownloadExportTask:output_type -> adminpb.DownloadExportTaskResponse
-	40,  // 195: adminpb.UserService.GetUserList:output_type -> adminpb.GetUserListResponse
-	42,  // 196: adminpb.UserService.GetUser:output_type -> adminpb.GetUserResponse
-	48,  // 197: adminpb.UserService.GetUserPermissions:output_type -> adminpb.GetUserPermissionsResponse
-	2,   // 198: adminpb.UserService.CreateUser:output_type -> adminpb.NoDataResponse
-	52,  // 199: adminpb.UserService.ImportUsers:output_type -> adminpb.ImportUsersResponse
-	2,   // 200: adminpb.UserService.UpdateUser:output_type -> adminpb.NoDataResponse
-	2,   // 201: adminpb.UserService.DeleteUser:output_type -> adminpb.NoDataResponse
-	2,   // 202: adminpb.UserService.ResetPassword:output_type -> adminpb.NoDataResponse
-	2,   // 203: adminpb.UserService.ChangePassword:output_type -> adminpb.NoDataResponse
-	20,  // 204: adminpb.UserService.ListUserSecurityEvents:output_type -> adminpb.ListSecurityEventsResponse
-	2,   // 205: adminpb.UserService.UnlockUser:output_type -> adminpb.NoDataResponse
-	2,   // 206: adminpb.UserService.RevokeUserSessions:output_type -> adminpb.NoDataResponse
-	59,  // 207: adminpb.ProfileService.GetProfile:output_type -> adminpb.GetProfileResponse
-	2,   // 208: adminpb.ProfileService.UpdateProfile:output_type -> adminpb.NoDataResponse
-	63,  // 209: adminpb.RoleService.GetRoleList:output_type -> adminpb.GetRoleListResponse
-	67,  // 210: adminpb.RoleService.GetRole:output_type -> adminpb.GetRoleResponse
-	2,   // 211: adminpb.RoleService.CreateRole:output_type -> adminpb.NoDataResponse
-	2,   // 212: adminpb.RoleService.UpdateRole:output_type -> adminpb.NoDataResponse
-	2,   // 213: adminpb.RoleService.DeleteRole:output_type -> adminpb.NoDataResponse
-	2,   // 214: adminpb.RoleService.UpdateRoleMenus:output_type -> adminpb.NoDataResponse
-	75,  // 215: adminpb.MenuService.GetMenuTree:output_type -> adminpb.GetMenuTreeResponse
-	77,  // 216: adminpb.MenuService.GetMenuList:output_type -> adminpb.GetMenuListResponse
-	79,  // 217: adminpb.MenuService.GetMenu:output_type -> adminpb.GetMenuResponse
-	2,   // 218: adminpb.MenuService.CreateMenu:output_type -> adminpb.NoDataResponse
-	2,   // 219: adminpb.MenuService.UpdateMenu:output_type -> adminpb.NoDataResponse
-	2,   // 220: adminpb.MenuService.DeleteMenu:output_type -> adminpb.NoDataResponse
-	84,  // 221: adminpb.MenuService.GetMyMenus:output_type -> adminpb.GetMyMenusResponse
-	86,  // 222: adminpb.MenuService.GetMyPermCodes:output_type -> adminpb.GetMyPermCodesResponse
-	93,  // 223: adminpb.DeptService.GetMyDepts:output_type -> adminpb.GetMyDeptsResponse
-	96,  // 224: adminpb.DeptService.GetDepartmentDirectory:output_type -> adminpb.GetDepartmentDirectoryResponse
-	89,  // 225: adminpb.DeptService.GetDeptTree:output_type -> adminpb.GetDeptTreeResponse
-	2,   // 226: adminpb.DeptService.CreateDept:output_type -> adminpb.NoDataResponse
-	2,   // 227: adminpb.DeptService.UpdateDept:output_type -> adminpb.NoDataResponse
-	2,   // 228: adminpb.DeptService.DeleteDept:output_type -> adminpb.NoDataResponse
-	101, // 229: adminpb.DictService.GetDictList:output_type -> adminpb.GetDictListResponse
-	103, // 230: adminpb.DictService.GetDictByCode:output_type -> adminpb.GetDictByCodeResponse
-	2,   // 231: adminpb.DictService.CreateDict:output_type -> adminpb.NoDataResponse
-	2,   // 232: adminpb.DictService.UpdateDict:output_type -> adminpb.NoDataResponse
-	2,   // 233: adminpb.DictService.DeleteDict:output_type -> adminpb.NoDataResponse
-	109, // 234: adminpb.ApiService.GetApiList:output_type -> adminpb.GetApiListResponse
-	2,   // 235: adminpb.ApiService.DeleteApi:output_type -> adminpb.NoDataResponse
-	113, // 236: adminpb.ApiService.SyncApi:output_type -> adminpb.SyncApiResponse
-	119, // 237: adminpb.HealthService.CheckHealth:output_type -> adminpb.CheckHealthResponse
-	2,   // 238: adminpb.AuditService.CreateAuditLog:output_type -> adminpb.NoDataResponse
-	116, // 239: adminpb.AuditService.GetAuditLogList:output_type -> adminpb.GetAuditLogListResponse
-	122, // 240: adminpb.CasbinService.ListPolicies:output_type -> adminpb.ListPoliciesResponse
-	179, // [179:241] is the sub-list for method output_type
-	117, // [117:179] is the sub-list for method input_type
+	60,  // 145: adminpb.ProfileService.GetAccessContext:input_type -> adminpb.GetAccessContextRequest
+	58,  // 146: adminpb.ProfileService.GetProfile:input_type -> adminpb.GetProfileRequest
+	62,  // 147: adminpb.ProfileService.UpdateProfile:input_type -> adminpb.UpdateProfileRequest
+	64,  // 148: adminpb.RoleService.GetRoleList:input_type -> adminpb.GetRoleListRequest
+	66,  // 149: adminpb.RoleService.GetRole:input_type -> adminpb.GetRoleRequest
+	70,  // 150: adminpb.RoleService.CreateRole:input_type -> adminpb.CreateRoleRequest
+	72,  // 151: adminpb.RoleService.UpdateRole:input_type -> adminpb.UpdateRoleRequest
+	73,  // 152: adminpb.RoleService.DeleteRole:input_type -> adminpb.DeleteRoleRequest
+	74,  // 153: adminpb.RoleService.UpdateRoleMenus:input_type -> adminpb.UpdateRoleMenusRequest
+	76,  // 154: adminpb.MenuService.GetMenuTree:input_type -> adminpb.GetMenuTreeRequest
+	78,  // 155: adminpb.MenuService.GetMenuList:input_type -> adminpb.GetMenuListRequest
+	80,  // 156: adminpb.MenuService.GetMenu:input_type -> adminpb.GetMenuRequest
+	82,  // 157: adminpb.MenuService.CreateMenu:input_type -> adminpb.CreateMenuRequest
+	83,  // 158: adminpb.MenuService.UpdateMenu:input_type -> adminpb.UpdateMenuRequest
+	84,  // 159: adminpb.MenuService.DeleteMenu:input_type -> adminpb.DeleteMenuRequest
+	85,  // 160: adminpb.MenuService.GetMyMenus:input_type -> adminpb.GetMyMenusRequest
+	87,  // 161: adminpb.MenuService.GetMyPermCodes:input_type -> adminpb.GetMyPermCodesRequest
+	94,  // 162: adminpb.DeptService.GetMyDepts:input_type -> adminpb.GetMyDeptsRequest
+	96,  // 163: adminpb.DeptService.GetDepartmentDirectory:input_type -> adminpb.GetDepartmentDirectoryRequest
+	90,  // 164: adminpb.DeptService.GetDeptTree:input_type -> adminpb.GetDeptTreeRequest
+	92,  // 165: adminpb.DeptService.CreateDept:input_type -> adminpb.CreateDeptRequest
+	93,  // 166: adminpb.DeptService.UpdateDept:input_type -> adminpb.UpdateDeptRequest
+	99,  // 167: adminpb.DeptService.DeleteDept:input_type -> adminpb.DeleteDeptRequest
+	102, // 168: adminpb.DictService.GetDictList:input_type -> adminpb.GetDictListRequest
+	104, // 169: adminpb.DictService.GetDictByCode:input_type -> adminpb.GetDictByCodeRequest
+	106, // 170: adminpb.DictService.CreateDict:input_type -> adminpb.CreateDictRequest
+	107, // 171: adminpb.DictService.UpdateDict:input_type -> adminpb.UpdateDictRequest
+	108, // 172: adminpb.DictService.DeleteDict:input_type -> adminpb.DeleteDictRequest
+	110, // 173: adminpb.ApiService.GetApiList:input_type -> adminpb.GetApiListRequest
+	112, // 174: adminpb.ApiService.DeleteApi:input_type -> adminpb.DeleteApiRequest
+	113, // 175: adminpb.ApiService.SyncApi:input_type -> adminpb.SyncApiRequest
+	120, // 176: adminpb.HealthService.CheckHealth:input_type -> adminpb.CheckHealthRequest
+	119, // 177: adminpb.AuditService.CreateAuditLog:input_type -> adminpb.CreateAuditLogRequest
+	117, // 178: adminpb.AuditService.GetAuditLogList:input_type -> adminpb.GetAuditLogListRequest
+	123, // 179: adminpb.CasbinService.ListPolicies:input_type -> adminpb.ListPoliciesRequest
+	6,   // 180: adminpb.AuthService.GetCaptcha:output_type -> adminpb.GetCaptchaResponse
+	8,   // 181: adminpb.AuthService.Login:output_type -> adminpb.LoginResponse
+	10,  // 182: adminpb.AuthService.RefreshToken:output_type -> adminpb.RefreshTokenResponse
+	2,   // 183: adminpb.AuthService.Logout:output_type -> adminpb.NoDataResponse
+	14,  // 184: adminpb.AuthService.ListDeviceSessions:output_type -> adminpb.ListDeviceSessionsResponse
+	2,   // 185: adminpb.AuthService.RevokeDeviceSession:output_type -> adminpb.NoDataResponse
+	20,  // 186: adminpb.AuthService.ListMySecurityEvents:output_type -> adminpb.ListSecurityEventsResponse
+	24,  // 187: adminpb.NotificationService.ListMyNotifications:output_type -> adminpb.ListMyNotificationsResponse
+	2,   // 188: adminpb.NotificationService.ReadNotification:output_type -> adminpb.NoDataResponse
+	27,  // 189: adminpb.NotificationService.ListNotifications:output_type -> adminpb.ListNotificationsResponse
+	22,  // 190: adminpb.NotificationService.CreateNotification:output_type -> adminpb.NotificationInfo
+	2,   // 191: adminpb.NotificationService.OfflineNotification:output_type -> adminpb.NoDataResponse
+	32,  // 192: adminpb.ExportService.CreateExportTask:output_type -> adminpb.CreateExportTaskResponse
+	34,  // 193: adminpb.ExportService.ListExportTasks:output_type -> adminpb.ListExportTasksResponse
+	36,  // 194: adminpb.ExportService.GetExportTask:output_type -> adminpb.GetExportTaskResponse
+	38,  // 195: adminpb.ExportService.DownloadExportTask:output_type -> adminpb.DownloadExportTaskResponse
+	40,  // 196: adminpb.UserService.GetUserList:output_type -> adminpb.GetUserListResponse
+	42,  // 197: adminpb.UserService.GetUser:output_type -> adminpb.GetUserResponse
+	48,  // 198: adminpb.UserService.GetUserPermissions:output_type -> adminpb.GetUserPermissionsResponse
+	2,   // 199: adminpb.UserService.CreateUser:output_type -> adminpb.NoDataResponse
+	52,  // 200: adminpb.UserService.ImportUsers:output_type -> adminpb.ImportUsersResponse
+	2,   // 201: adminpb.UserService.UpdateUser:output_type -> adminpb.NoDataResponse
+	2,   // 202: adminpb.UserService.DeleteUser:output_type -> adminpb.NoDataResponse
+	2,   // 203: adminpb.UserService.ResetPassword:output_type -> adminpb.NoDataResponse
+	2,   // 204: adminpb.UserService.ChangePassword:output_type -> adminpb.NoDataResponse
+	20,  // 205: adminpb.UserService.ListUserSecurityEvents:output_type -> adminpb.ListSecurityEventsResponse
+	2,   // 206: adminpb.UserService.UnlockUser:output_type -> adminpb.NoDataResponse
+	2,   // 207: adminpb.UserService.RevokeUserSessions:output_type -> adminpb.NoDataResponse
+	61,  // 208: adminpb.ProfileService.GetAccessContext:output_type -> adminpb.GetAccessContextResponse
+	59,  // 209: adminpb.ProfileService.GetProfile:output_type -> adminpb.GetProfileResponse
+	2,   // 210: adminpb.ProfileService.UpdateProfile:output_type -> adminpb.NoDataResponse
+	65,  // 211: adminpb.RoleService.GetRoleList:output_type -> adminpb.GetRoleListResponse
+	69,  // 212: adminpb.RoleService.GetRole:output_type -> adminpb.GetRoleResponse
+	2,   // 213: adminpb.RoleService.CreateRole:output_type -> adminpb.NoDataResponse
+	2,   // 214: adminpb.RoleService.UpdateRole:output_type -> adminpb.NoDataResponse
+	2,   // 215: adminpb.RoleService.DeleteRole:output_type -> adminpb.NoDataResponse
+	2,   // 216: adminpb.RoleService.UpdateRoleMenus:output_type -> adminpb.NoDataResponse
+	77,  // 217: adminpb.MenuService.GetMenuTree:output_type -> adminpb.GetMenuTreeResponse
+	79,  // 218: adminpb.MenuService.GetMenuList:output_type -> adminpb.GetMenuListResponse
+	81,  // 219: adminpb.MenuService.GetMenu:output_type -> adminpb.GetMenuResponse
+	2,   // 220: adminpb.MenuService.CreateMenu:output_type -> adminpb.NoDataResponse
+	2,   // 221: adminpb.MenuService.UpdateMenu:output_type -> adminpb.NoDataResponse
+	2,   // 222: adminpb.MenuService.DeleteMenu:output_type -> adminpb.NoDataResponse
+	86,  // 223: adminpb.MenuService.GetMyMenus:output_type -> adminpb.GetMyMenusResponse
+	88,  // 224: adminpb.MenuService.GetMyPermCodes:output_type -> adminpb.GetMyPermCodesResponse
+	95,  // 225: adminpb.DeptService.GetMyDepts:output_type -> adminpb.GetMyDeptsResponse
+	98,  // 226: adminpb.DeptService.GetDepartmentDirectory:output_type -> adminpb.GetDepartmentDirectoryResponse
+	91,  // 227: adminpb.DeptService.GetDeptTree:output_type -> adminpb.GetDeptTreeResponse
+	2,   // 228: adminpb.DeptService.CreateDept:output_type -> adminpb.NoDataResponse
+	2,   // 229: adminpb.DeptService.UpdateDept:output_type -> adminpb.NoDataResponse
+	2,   // 230: adminpb.DeptService.DeleteDept:output_type -> adminpb.NoDataResponse
+	103, // 231: adminpb.DictService.GetDictList:output_type -> adminpb.GetDictListResponse
+	105, // 232: adminpb.DictService.GetDictByCode:output_type -> adminpb.GetDictByCodeResponse
+	2,   // 233: adminpb.DictService.CreateDict:output_type -> adminpb.NoDataResponse
+	2,   // 234: adminpb.DictService.UpdateDict:output_type -> adminpb.NoDataResponse
+	2,   // 235: adminpb.DictService.DeleteDict:output_type -> adminpb.NoDataResponse
+	111, // 236: adminpb.ApiService.GetApiList:output_type -> adminpb.GetApiListResponse
+	2,   // 237: adminpb.ApiService.DeleteApi:output_type -> adminpb.NoDataResponse
+	115, // 238: adminpb.ApiService.SyncApi:output_type -> adminpb.SyncApiResponse
+	121, // 239: adminpb.HealthService.CheckHealth:output_type -> adminpb.CheckHealthResponse
+	2,   // 240: adminpb.AuditService.CreateAuditLog:output_type -> adminpb.NoDataResponse
+	118, // 241: adminpb.AuditService.GetAuditLogList:output_type -> adminpb.GetAuditLogListResponse
+	124, // 242: adminpb.CasbinService.ListPolicies:output_type -> adminpb.ListPoliciesResponse
+	180, // [180:243] is the sub-list for method output_type
+	117, // [117:180] is the sub-list for method input_type
 	117, // [117:117] is the sub-list for extension type_name
 	117, // [117:117] is the sub-list for extension extendee
 	0,   // [0:117] is the sub-list for field type_name
@@ -10157,23 +10332,25 @@ func file_application_admin_rpc_desc_admin_proto_init() {
 	if File_application_admin_rpc_desc_admin_proto != nil {
 		return
 	}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[11].OneofWrappers = []any{}
 	file_application_admin_rpc_desc_admin_proto_msgTypes[43].OneofWrappers = []any{}
 	file_application_admin_rpc_desc_admin_proto_msgTypes[54].OneofWrappers = []any{}
-	file_application_admin_rpc_desc_admin_proto_msgTypes[60].OneofWrappers = []any{}
-	file_application_admin_rpc_desc_admin_proto_msgTypes[68].OneofWrappers = []any{}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[62].OneofWrappers = []any{}
 	file_application_admin_rpc_desc_admin_proto_msgTypes[70].OneofWrappers = []any{}
-	file_application_admin_rpc_desc_admin_proto_msgTypes[80].OneofWrappers = []any{}
-	file_application_admin_rpc_desc_admin_proto_msgTypes[81].OneofWrappers = []any{}
-	file_application_admin_rpc_desc_admin_proto_msgTypes[91].OneofWrappers = []any{}
-	file_application_admin_rpc_desc_admin_proto_msgTypes[104].OneofWrappers = []any{}
-	file_application_admin_rpc_desc_admin_proto_msgTypes[105].OneofWrappers = []any{}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[72].OneofWrappers = []any{}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[82].OneofWrappers = []any{}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[83].OneofWrappers = []any{}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[93].OneofWrappers = []any{}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[106].OneofWrappers = []any{}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[107].OneofWrappers = []any{}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[116].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_application_admin_rpc_desc_admin_proto_rawDesc), len(file_application_admin_rpc_desc_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   124,
+			NumMessages:   126,
 			NumExtensions: 0,
 			NumServices:   13,
 		},

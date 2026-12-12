@@ -39,8 +39,8 @@ func (l *RevokeUserSessionsLogic) RevokeUserSessions(in *adminpb.UserSecurityAct
 		l.Errorf("revoke user sessions failed: %v", err)
 		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
 	}
-	recordSecurityEvent(l.ctx, l.svcCtx, l.Logger, securityevent.Event{
-		UserID: in.UserId, Username: user.Username, Action: securityevent.ActionAdminForceLogout,
+	securityevent.Submit(l.svcCtx.SecurityEvents, securityevent.Event{
+		UserID: in.UserId, DeptID: &in.Actor.DeptId, Username: user.Username, Action: securityevent.ActionAdminForceLogout,
 		Method: "POST", Path: "/v1/sys/user/:id/security/revoke-sessions", IP: in.GetActor().GetIp(), UserAgent: in.GetActor().GetUserAgent(),
 		Detail: "管理员强制退出全部设备", Result: 1,
 	})

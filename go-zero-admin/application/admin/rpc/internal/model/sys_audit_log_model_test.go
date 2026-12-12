@@ -41,7 +41,7 @@ func TestAuditFiltersAndRetention(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { _ = db.Close() })
 	username := "audit-enhance-" + time.Now().Format("20060102150405.000000000")
 	old := time.Now().Add(-72 * time.Hour)
 	recent := time.Now().Add(-time.Hour)

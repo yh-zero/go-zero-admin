@@ -11,9 +11,8 @@ import (
 	"go-zero-admin/application/admin/api/internal/logic/audit"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
+	"go-zero-admin/pkg/exportcsv"
 )
-
-var auditCSVHeader = []string{"id", "user_id", "username", "module", "action", "method", "path", "result", "error_msg", "ip", "user_agent", "duration_ms", "created_at"}
 
 func ExportAuditLogsHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -32,13 +31,14 @@ func ExportAuditLogsHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		_, _ = w.Write([]byte{0xef, 0xbb, 0xbf})
 		writer := csv.NewWriter(w)
-		_ = writer.Write(auditCSVHeader)
+		_ = writer.Write(exportcsv.AuditHeader())
 		for _, row := range rows {
 			_ = writer.Write([]string{
 				strconv.FormatInt(row.Id, 10), strconv.FormatInt(row.UserId, 10),
 				csvSafe(row.Username), csvSafe(row.Module), csvSafe(row.Action), csvSafe(row.Method), csvSafe(row.Path),
 				strconv.FormatInt(int64(row.Result), 10), csvSafe(row.ErrorMsg), csvSafe(row.Ip), csvSafe(row.UserAgent),
 				strconv.FormatInt(int64(row.DurationMs), 10), time.Unix(row.CreatedAt, 0).In(time.FixedZone("Asia/Shanghai", 8*3600)).Format("2006-01-02 15:04:05"),
+				exportcsv.AuditDepartment(row.DeptId),
 			})
 		}
 		writer.Flush()
@@ -52,7 +52,7 @@ func csvSafe(value string) string {
 		return value
 	}
 	switch trimmed[0] {
-	case '=', '+', '-', '@', '	', '':
+	case '=', '+', '-', '@', '	', '\r':
 		return "'" + value
 	default:
 		return value

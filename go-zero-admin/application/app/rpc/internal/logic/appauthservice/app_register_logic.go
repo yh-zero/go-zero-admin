@@ -45,7 +45,7 @@ func (l *AppRegisterLogic) AppRegister(in *apppb.AppRegisterRequest) (*apppb.NoD
 	if err = takeLimit(l.ctx, l.svcCtx, "register:account", account, 3600, 5); err != nil {
 		return nil, err
 	}
-	_, err = l.svcCtx.AppUserModel.FindOneByAccount(l.ctx, account)
+	_, err = l.svcCtx.AppUserModel.FindCurrentByAccount(l.ctx, account)
 	if err == nil {
 		return nil, xerr.NewErrCodeMsg(400, "账号已存在")
 	}
@@ -77,8 +77,8 @@ return 0`
 		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
 	}
 	now := time.Now()
-	user := &model.AppUser{Account: account, IdentityKind: "email", PasswordHash: string(hash), Nickname: in.Nickname, Status: "pending", CreatedAt: now, UpdatedAt: now, EmailVerifiedAt: sql.NullTime{Time: now, Valid: verified}}
-	if _, err = l.svcCtx.AppUserModel.Insert(l.ctx, user); err != nil {
+	user := &model.AppUser{Account: account, IdentityKind: "email", PasswordHash: string(hash), Nickname: in.Nickname, EmailVerifiedAt: sql.NullTime{Time: now, Valid: verified}}
+	if err = l.svcCtx.AppUserModel.CreatePending(l.ctx, user); err != nil {
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)
 	}
 	return &apppb.NoDataResponse{}, nil

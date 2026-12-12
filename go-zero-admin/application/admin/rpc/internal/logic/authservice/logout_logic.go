@@ -2,7 +2,6 @@ package authservicelogic
 
 import (
 	"context"
-	"time"
 
 	"go-zero-admin/pkg/jwtx"
 	"go-zero-admin/pkg/xerr"
@@ -45,13 +44,9 @@ func (l *LogoutLogic) Logout(in *adminpb.LogoutRequest) (*adminpb.NoDataResponse
 	if err != nil {
 		return nil, sessionError(err)
 	}
-	recordCtx, cancel := context.WithTimeout(context.WithoutCancel(l.ctx), time.Second)
-	defer cancel()
-	if err := securityevent.Record(recordCtx, l.svcCtx.SysAuditLogModel, securityevent.Event{
-		UserID: claims.UserID, Username: session.Username, Action: action, Method: "POST", Path: "/v1/sys/auth/logout",
+	securityevent.Submit(l.svcCtx.SecurityEvents, securityevent.Event{
+		UserID: claims.UserID, DeptID: in.DeptId, Username: session.Username, Action: action, Method: "POST", Path: "/v1/sys/auth/logout",
 		IP: session.Ip, UserAgent: session.UserAgent, Detail: detail, Result: 1,
-	}); err != nil {
-		l.Errorf("record security event failed: %v", err)
-	}
+	})
 	return &adminpb.NoDataResponse{}, nil
 }

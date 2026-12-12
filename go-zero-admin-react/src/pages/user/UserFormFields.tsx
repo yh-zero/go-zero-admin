@@ -2,20 +2,19 @@ import { Form, Input, Select } from 'antd';
 import type { DeptInfo, RoleInfo } from '../../api/types';
 import { newPasswordRules } from '../../utils/passwordRules';
 import { genderOptions, statusOptions } from '../../utils/formOptions';
-import { FileUploadButton } from '../../components/FileUploadButton';
+import { AvatarFormItem } from '../../components/AvatarFormItem';
 
-interface Props { editing: boolean; depts: DeptInfo[]; currentDeptId?: number; currentDeptName?: string; canAssignRoles: boolean; roles: RoleInfo[]; rolesLoading: boolean; currentRoleIds: number[]; avatarUrl?: string; disabled?: boolean; onUploadingChange: (uploading: boolean) => void }
+interface Props { editing: boolean; depts: DeptInfo[]; currentDeptId?: number; currentDeptName?: string; canAssignRoles: boolean; roles: RoleInfo[]; rolesLoading: boolean; currentRoleIds: number[]; avatarFileId?: number; avatarUrl?: string; disabled?: boolean; onUploadingChange: (uploading: boolean) => void }
 
-export function UserFormFields({ editing, depts, currentDeptId = 0, currentDeptName, canAssignRoles, roles, rolesLoading, currentRoleIds, avatarUrl, disabled, onUploadingChange }: Props) {
+export function UserFormFields({ editing, depts, currentDeptId = 0, currentDeptName, canAssignRoles, roles, rolesLoading, currentRoleIds, avatarFileId, avatarUrl, disabled, onUploadingChange }: Props) {
   const options = depts.map((dept) => ({ label: dept.name, value: dept.id }));
   if (currentDeptId > 0 && !depts.some((dept) => dept.id === currentDeptId)) {
     options.push({ label: currentDeptName || `部门 ${currentDeptId}`, value: currentDeptId });
   }
   options.unshift({ label: '未分配', value: 0 });
   return <>
-    {editing && <Form.Item name="avatar_file_id" label="头像" className="field-full" extra="上传公开头像后保存用户，或移除现有头像。">
-      <FileUploadButton scene="avatar" visibility="public" previewUrl={avatarUrl} disabled={disabled} onUploadingChange={onUploadingChange} />
-    </Form.Item>}
+    {editing && <AvatarFormItem fileId={avatarFileId} previewUrl={avatarUrl}
+      disabled={disabled} onUploadingChange={onUploadingChange} />}
     <Form.Item name="username" label="用户名" rules={[{ required: true, whitespace: true }, { max: 64 }]}>
       <Input disabled={editing} autoComplete="off" />
     </Form.Item>

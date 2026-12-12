@@ -2,10 +2,12 @@
 
 ## 1. 开发环境与配置
 
-### 配置双套制
+### 宿主与容器配置
 
-- 容器读取 `docker/etc/*.yaml`，宿主调试读取 `application/<模块>/etc/*.yaml`。修改后同步两处；租户配置还需核对模板。Go 进程不自动读取 `.env.local`，Compose 的 `--env-file` 只负责编排插值。
-- 本地密钥放在被忽略的配置或进程环境中，公开主线不提交真实凭据。示例配置见后端 `.env.local.example`。
+除特别说明外，路径和命令均以 **`go-zero-admin/` 后端目录**为准。
+
+- 容器读取 `docker/etc/*.yaml`。宿主 API 使用 `application/admin/api/etc/admin.yaml`，RPC 使用 `application/<模块>/rpc/etc/<模块>.yaml`。修改后同步两套配置，涉及租户时还要核对模板。
+- 本地密钥放在被忽略的配置或进程环境中，示例见 [.env.local.example](../go-zero-admin/.env.local.example)。Compose 的 `--env-file` 负责插值，服务通过 `env_file` 或 `environment` 接收变量。直接 `go run` 前需在当前终端设置变量，Go 进程不会自动读取 `.env.local`。
 
 ### AI 与邮件
 
@@ -14,21 +16,26 @@
 
 ### 数据初始化
 
-新库以 `data/db/init/mysql-all.sql` 为唯一初始化来源，不要用业务服务启动代替迁移。生成 model 前按[后端规范](../go-zero-admin/AGENTS.md)准备新开发库，禁止用生成操作重置现有业务库。
+新库用[完整初始化 SQL](../go-zero-admin/data/db/init/mysql-all.sql) 建表并导入种子。脚本先写入目标版本和 `dirty=true`，全部成功后才清除 dirty。首次导入中断时先查 MySQL 错误，排除原因后仅在确认可重建的开发库重新完整导入。生成 model 时按[后端规范](../go-zero-admin/AGENTS.md)准备新开发库，禁止重置现有业务库。
 
 ### 数据库版本化迁移
 
-- 完整初始化脚本在创建业务表前写入 `version=9, dirty=true`，全部表和种子导入成功后才清除 dirty。首次导入中断时先查 MySQL 导入错误，排除原因后在确认可重建的开发库重新完整导入。
-- 已有库先备份，再使用 `data/db/migrations/` 和一次性 Docker `migrate` 服务升级。000008 增加角色编码保留名称约束，先按[迁移说明](../go-zero-admin/data/db/migrations/README.md#升级-000008-前检查角色编码)核对存量。000009 增加用户操作数据范围，已有角色默认沿用原有授权。
-- `status` 输出 `current_version` 和 `dirty`。已有 version=2 可执行 `up`；**没有版本表的旧库不要直接执行 `up`**，必须先核对基线结构，避免错误迁移留下 dirty。失败时先修复原因，不用 `force` 掩盖结构差异。
-- 已有租户按[租户数据库升级步骤](../go-zero-admin/data/db/migrations/README.md#升级已有租户库)单独备份并迁移。平台及租户的 `/ready` 要求版本记录唯一、等于当前镜像要求且 `dirty=false`。
+已有库不会随业务服务启动自动升级。按[迁移说明](../go-zero-admin/data/db/migrations/README.md)确认目标、暂停写入并备份。迁移命令默认为只读 `status`，显式 `up` 自动检查版本、迁移脚本和权限策略，升级后复核目标版本与 dirty 状态。平台升级不覆盖租户，须[逐个升级已有租户库](../go-zero-admin/data/db/migrations/README.md#升级已有租户库)。
 
-```powershell
-# 在后端目录执行；详细参数见 data/db/migrations/README.md
-docker compose --profile migrate run --rm migrate status
-docker compose --profile migrate run --rm migrate preflight
-docker compose --profile migrate run --rm migrate up
-```
+### 审计与导出保留期
+
+基础后台和完整平台都可在 Compose 项目环境文件中设置以下变量，或直接配置 admin-rpc 的 YAML。环境变量优先，默认均为 0，保留全部历史。正值会在 admin-rpc 启动后开始清理，启用前先备份并确认保留要求。同一库的各实例保持一致，修改环境后重新创建 admin-rpc。每批删除都在同一条 SQL 内校验版本记录唯一、版本正确且 `dirty=false`，不满足时不删除。
+
+| 变量 | YAML | 清理范围 | 默认每批 |
+|---|---|---|---|
+| `GOZERO_AUDIT_RETENTION_DAYS` | `Audit.RetentionDays` | 按事件时间清理审计记录（含安全事件） | 1000 条 |
+| `GOZERO_EXPORT_RETENTION_DAYS` | `Export.RetentionDays` | 按完成时间清理成功、失败的导出任务和 CSV 正文，过期即不可见 | 10 条 |
+
+审计表同时提供登录检测历史。正数保留期必须至少为 `Security.AbnormalLoginLookbackDays`（默认 30 天）和 7 天提醒窗口中的较大值，否则 admin-rpc 在启动清理前报错。升级前检查已有的短保留期设置。导出保留期独立设置，按完成时间从旧到新清理。
+
+分别在 `Audit`、`Export` 下用 `CleanupIntervalSeconds`（默认 3600，最小 60）和 `CleanupBatchSize` 调整频率与批量。保留期最大 365000 天，单批上限分别为 10000 和 100。满批后间隔 1 秒继续，日志连续出现 `full_batch=true` 表示可能有积压。检查 `retention cleanup failed` 和数据库负载。删除记录不会立即缩小数据文件。
+
+平台和租户的 `/ready` 均要求 `schema_migrations` 只有一条记录、版本等于运行镜像的 [RequiredVersion](../go-zero-admin/pkg/dbschema/ready.go) 且 `dirty=false`。
 
 ### 数据库备份
 
@@ -53,15 +60,28 @@ services:
 
 ### 基础后台演示
 
-从仓库根目录运行 `docker compose up -d --build --wait`。首次启动会在空卷中导入初始化 SQL，包括 Web、API、admin-rpc、file-rpc、MySQL、Redis 和 RustFS。
+在**发布包解压目录**或**仓库根目录**按[快速开始](../README.md#快速开始)启动。两者默认使用同一个项目名 `gozero-quickstart`，更换目录不会隔离数据。首次启动会在空卷中导入初始化 SQL。已有卷须先按[数据库版本化迁移](#数据库版本化迁移)升级。不要将两个版本同时连接到同一卷。
 
-保留已有演示卷升级时，先停止演示应用并备份，在仓库根目录运行 `docker compose --profile migrate build migrate`，然后依次执行[数据库版本化迁移](#数据库版本化迁移)中的 `status`、`preflight` 和 `up`。这些命令在根目录使用快速开始项目的 MySQL。确认版本后重新构建并启动演示。
+- [基础版](../compose.yaml)启动 Web、API、admin-rpc、MySQL、Redis。源码模式用 `docker compose up -d --build --wait`，发布包去掉 `--build`。
+- 需要文件管理、头像时，所有命令均使用 `docker compose -f compose.yaml -f compose.files.yaml`。这会同时启用 API 与 admin-rpc 的文件客户端、file-rpc、RustFS 及一次性存储初始化。已有文件和头像随原卷保留。切回基础版前，用这两个文件执行 `down`，不要加 `-v`，再用基础版命令启动并刷新浏览器。旧版默认启用了文件服务，升级时若要继续使用，须带上第二个文件。
+- 独立部署时在 API 和 admin-rpc 同时省略 `FileRpc` 或设置 `GOZERO_DISABLE_FILE_SERVICE=true`。关闭后只隐藏头像绑定，仍可修改其他资料，删除已绑定头像的用户需重新启用文件服务。完整平台和租户栈仍默认配置文件服务。
+
+[演示 Web](../go-zero-admin/docker/quickstart/nginx.conf) 对带哈希的静态产物缓存一年，入口 HTML 和未版本化资源每次重新验证。大于等于 1 KiB 的 JS、CSS、WASM 等按请求启用 gzip。API 和流式响应不使用这组规则。
 
 打开 <http://127.0.0.1:18080/ready>，确认 `code=200` 且 `result.ready=true`，再按[快速开始](../README.md#快速开始)登录。端口冲突时设置 `GOZERO_DEMO_PORT` 或 `GOZERO_DEMO_STORAGE_PORT` 后重新启动。`docker compose stop` 保留数据卷。
 
+### 发布免编译部署包
+
+[CI](../.github/workflows/ci.yml) 在推送 `v主版本.次版本.修订号` 标签时运行发布任务，也支持 `-rc.1` 等预发行后缀。同一标签串行执行。CI 在推送镜像前和创建 Release 前核对标签指向、正式发布和草稿，拒绝覆盖已有版本。每次构建分别给 core、web、migrate 使用带运行编号和重试次数的候选标签。
+
+独立运行器以匿名身份按摘要从 GHCR 拉取镜像，核对校验值，分别解压两种部署包并验证基础版与文件版，全部通过后才创建 Release。若首次推送的镜像包为私有，发布会中止，确认三个包可公开后将可见性设为公开再重跑。失败重跑会生成新候选；清理历史候选前，确认没有已发布的部署包引用对应摘要。
+
+- `go-zero-admin-compose-*.tar.gz` 只含运行配置、初始化及迁移 SQL 和固定摘要的镜像引用，需要能拉取对应的 GHCR 镜像。
+- `go-zero-admin-linux-amd64-*.tar.gz` 另含同一批应用镜像，须先执行 `docker load -i images.tar`。三个应用镜像只从本地加载，不访问 GHCR。两种方式均需预备或拉取 MySQL、Redis 和可选的 RustFS。
+
 ### 完整平台开发栈
 
-准备 Docker Compose 2.24+、Go 1.27.3、Node.js 24 和 pnpm 11.28.5。后端目录先准备 `.env.local`，在同一 PowerShell 终端设置：
+在 **`go-zero-admin/`** 使用[平台栈](../go-zero-admin/docker-compose.yml)。准备 Docker Compose 2.24+ 和 [go.mod](../go-zero-admin/go.mod) 指定的 Go 工具链。首次运行按示例创建 `.env.local`，在同一 PowerShell 终端设置参数。
 
 ```powershell
 $composeArgs = @('--env-file', '.env.local', '-f', 'docker-compose.yml')
@@ -69,30 +89,31 @@ $composeArgs = @('--env-file', '.env.local', '-f', 'docker-compose.yml')
 # $composeArgs += @('-f', 'docker-compose.ai-dev.local.yaml')
 ```
 
-恢复已有栈：
+从[宿主调试](#宿主单服务调试)切回容器前先停掉宿主 API 和 RPC。已有镜像与配置未变时，直接恢复已有栈。
 
 ```powershell
 docker compose @composeArgs up -d --no-recreate --no-build --pull never --wait
 ```
 
-- **宿主调试与容器栈不要同时跑**：宿主 `go run` 调试期间保持容器 `api`、5 个 RPC 与 `nginx` 停止（`docker compose @composeArgs stop api admin-rpc app-rpc file-rpc ai-rpc tenant-rpc nginx`），手动停止在 Docker Desktop 重启后依然保持；`api` 与宿主 API 都占用 `127.0.0.1:7001`，容器 RPC 与宿主 RPC 共用同一套 MySQL/Redis 和策略缓存，混跑会让权限来源不可预测，`api` 停着时 `nginx` 解析不到上游 `platform-api` 会循环重启。恢复容器栈前先停掉宿主服务。源码领先镜像时必须先执行 `build-images.ps1`，否则容器会悄悄运行旧代码。
-- 12 个服务（nginx、api、admin-rpc、app-rpc、file-rpc、ai-rpc、tenant-rpc、mysql、redis、rustfs、qdrant、swagger-ui）已配置 `restart: unless-stopped`：Docker Desktop 重启后自动恢复，手动 `stop` 的容器保持停止（跨重启保留）。一次性 `migrate` 服务不加策略。不带 `--no-recreate` 的 `up -d` 会重建这些容器（策略随之生效），MySQL/Redis/RustFS 有短暂中断，数据卷不受影响；带 `--no-recreate` 时不重建，需要立即生效可用 `docker update --restart unless-stopped <容器名>`。
+常驻服务使用 `restart: unless-stopped`，Docker Desktop 重启后手动停止的容器仍保持停止。一次性 `migrate` 不自动重启。`--no-recreate` 保留原容器配置。只更新重启策略可用 `docker update --restart unless-stopped <容器名>`。重建依赖容器可能使 MySQL、Redis 或 RustFS 短暂中断。
 
-后端源码已更新或首次构建：
+首次构建或源码更新时，先用[构建脚本](../go-zero-admin/data/scripts/build-images.ps1)交叉编译 Linux 二进制到 `docker/.build/`。[平台 Dockerfile](../go-zero-admin/docker/Dockerfile) 直接复制这些产物。若需[升级已有库](#数据库版本化迁移)，编译后先完成迁移，再启动平台。
+
+#### 编译后端
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ./data/scripts/build-images.ps1
 if ($LASTEXITCODE -ne 0) { throw "后端编译失败" }
+```
+
+#### 启动平台
+
+```powershell
 docker compose @composeArgs up -d --build --wait
 if ($LASTEXITCODE -ne 0) { throw "Compose 启动失败" }
 ```
 
-前端从 `go-zero-admin-react/` 启动：
-
-```powershell
-pnpm install --frozen-lockfile  # 已安装且声明未变时可省略
-pnpm dev
-```
+另开终端，按[前端本地开发](../go-zero-admin-react/README.md#本地开发)安装依赖、启动 Vite 并核对代理。
 
 ### 就绪检查
 
@@ -105,16 +126,15 @@ if ($ready.code -ne 200 -or -not $ready.result.ready) { throw "平台 API 尚未
 
 ### 宿主单服务调试
 
-从后端目录先启动依赖，再按目标服务配置启动 RPC/API：
+宿主 API 和容器 API 都占用 `7001`，两套 RPC 共用 MySQL、Redis 和策略缓存。先在后端目录用[平台参数](#完整平台开发栈)停止容器应用，连同依赖 `platform-api` 的 nginx 一起停止，避免上游不可用时循环重启。以下以调试 admin-rpc 为例。
 
 ```powershell
-docker compose --env-file .env.local up -d mysql redis rustfs
+docker compose @composeArgs stop api admin-rpc app-rpc file-rpc ai-rpc tenant-rpc nginx
+docker compose @composeArgs up -d mysql redis rustfs
 go run ./application/admin/rpc -f application/admin/rpc/etc/admin.yaml
 ```
 
 宿主 API 默认连接宿主 `6001/6003`。确保 admin-rpc 能加载策略、文件操作能访问 file-rpc，端口不要与现有 Compose 冲突。
-
-宿主 API 占用 `7001` 期间，容器 `api` 需保持停止，否则两者争用同一端口；容器 RPC 同样保持停止，避免与宿主 RPC 共用 MySQL/Redis 策略缓存；`nginx` 也一并停止，`api` 不在时它解析不到上游 `platform-api`，会反复重启。
 
 ### 可观测端点（DevServer）
 
@@ -129,7 +149,7 @@ go run ./application/admin/rpc -f application/admin/rpc/etc/admin.yaml
 | ai-rpc | 6065 |
 | tenant-rpc | 6066 |
 
-- 宿主配置（`application/*/etc/*.yaml`）只绑定 `127.0.0.1` 并开启 pprof；容器配置（`docker/etc/*.yaml`）监听容器网络、关闭 pprof，compose 不发布这些端口。
+- [宿主配置](#宿主与容器配置)只绑定 `127.0.0.1` 并开启 pprof。容器配置监听容器网络、关闭 pprof，Compose 不发布这些端口。
 - `/metrics` 是 Prometheus 文本格式；`/healthz` 返回 `OK`；`/debug/pprof/` 仅宿主配置可用，例如 `go tool pprof http://127.0.0.1:6062/debug/pprof/heap`。
 - 各服务端口不同，宿主同时运行多个服务不会互相冲突。
 - 未写 `DevServer` 段时该端点不启动：go-zero 对未出现的 optional 结构体不填默认值，必须显式配置。
@@ -137,26 +157,19 @@ go run ./application/admin/rpc -f application/admin/rpc/etc/admin.yaml
 
 ### 指标采集与看板（可选）
 
-`docker-compose.observability.yml` 是独立 compose 项目，提供 Prometheus、Alertmanager 与 Grafana，不随平台栈启动；不拉取或停止它们都不影响项目服务。所有 compose 命令都不需要额外环境变量。
+[观测栈](../go-zero-admin/docker-compose.observability.yml)独立启动，复用平台网络 `gozero-platform_default`。先启动平台容器，再在被忽略的 `docker/observability/grafana.local.env` 中单独设置 `GF_SECURITY_ADMIN_PASSWORD`，勿传入整份 `.env.local`。该值仅用于空卷初始化，已有实例请在 Grafana 界面改密。
 
 ```powershell
-# 在后端目录；镜像固定为 prom/prometheus:v3.16.0、prom/alertmanager:v0.35.1、grafana/grafana:13.4.0
 docker compose -f docker-compose.observability.yml up -d
 ```
 
-- **Grafana 密码**：在 `docker/observability/grafana.local.env`（被 `*.local.env` 忽略）里只写 `GF_SECURITY_ADMIN_PASSWORD=<本地密码>`，不要把整个 `.env.local` 传给 Grafana。未设置时 Grafana 回退为默认 `admin/admin`。密码只在数据卷为空时生效，之后改环境变量不会改密码，需要在界面里改，或删除 `gozero-observability_grafana_data` 卷后重建。
-- Prometheus 抓取平台栈容器网络内的服务名加 DevServer 端口（`api:6061`、`admin-rpc:6062` 等；`api` 服务的网络别名是 `platform-api`，采集用服务名 `api`），因此需要平台栈的服务容器在运行。
-- **宿主 `go run` 模式下 6 个目标恒为 DOWN**（端口绑 `127.0.0.1`，容器抓不到），`ServiceDown` 会持续 firing。此时建议直接停掉观测栈，避免状态噪声和约 310 MB 内存占用。
-- 访问 <http://127.0.0.1:9090>（Prometheus）、<http://127.0.0.1:9093>（Alertmanager）与 <http://127.0.0.1:3000>（Grafana，账号 `admin`）。
-- 停止：`docker compose -f docker-compose.observability.yml stop`；连数据一起清掉用 `down -v`。
-- 实测占用：Prometheus 约 32 MB、Grafana 约 260 MB、Alertmanager 约 14 MB，合计约 310 MB；内存上限 512 / 512 / 128 MB（`mem_limit`，超出即被 OOM 杀掉）。数据卷 `gozero-observability_prometheus_data`、`grafana_data`、`alertmanager_data`。
-- 采集间隔 30 秒、保留 15 天；`api` 的指标按路由 × 方法 × 状态码展开，是 series 的主要来源。
-- 观测栈复用平台栈默认网络 `gozero-platform_default`（`external: true`）；平台栈 `down` 后该网络被删除，观测栈 `up` 会失败。
-- Prometheus 未启用 `--web.enable-lifecycle`（它会暴露无鉴权的 `/-/reload` 与 `/-/quit`），因此改采集配置或规则后需要 `up -d` 重建容器，热加载不可用。
+- 打开 [Prometheus](http://127.0.0.1:9090)、[Alertmanager](http://127.0.0.1:9093) 或 [Grafana](http://127.0.0.1:3000)（账号 `admin`）。
+- Prometheus 每 30 秒按[服务名和端口](../go-zero-admin/docker/observability/prometheus.yml)采集，保留 15 天。宿主调试时容器无法采集回环地址，会持续触发 `ServiceDown`，可用 `docker compose -f docker-compose.observability.yml stop` 暂停观测并保留数据。
+- Prometheus 未启用 HTTP 重载。修改采集配置或规则后执行 `docker compose -f docker-compose.observability.yml up -d --force-recreate prometheus`。
 
 #### 告警
 
-- 规则在 `docker/observability/prometheus.rules.yml`，共 14 条；单元测试在 `prometheus.rules.test.yml`：
+改动[告警规则](../go-zero-admin/docker/observability/prometheus.rules.yml)后运行以下测试。
 
 ```powershell
 $dir = (Resolve-Path 'docker/observability').Path
@@ -165,13 +178,11 @@ docker run --rm --entrypoint promtool -v "${dir}:/work:ro" -w /work prom/prometh
 
 - 本项目业务错误统一返回 HTTP 200 + 业务码，RPC 侧统一为 gRPC `Unknown(2)`，因此**不能**用「HTTP 5xx」或「gRPC 非 0 状态码」判断业务失败。业务失败看 `gozero_admin_api_errors_total`（由 `pkg/xerr` 在统一错误出口按业务码与来源计数）。
 - 熔断/丢弃数只在日志里（go-zero `core/load` 无 Prometheus 指标），无法用规则告警。
-- **默认不发送通知**：`docker/observability/alertmanager/alertmanager.yml` 的接收端不含任何 notifier，告警只在 Alertmanager 界面与 API 可见。要接收通知，复制为同目录的 `alertmanager.local.yml`（被 `*.local.yaml` 忽略，不会提交），填好邮件或 webhook 接收端后 `up -d` 重建 alertmanager。
+- **默认不发送通知**。告警只在 Alertmanager 界面与 API 可见。要外发通知，将 `docker/observability/alertmanager/alertmanager.yml` 复制为同目录下已被 Git 忽略的 `alertmanager.local.yml`，配置邮件或 webhook 接收端，再执行 `docker compose -f docker-compose.observability.yml up -d --force-recreate alertmanager`。
 
 ## 3. 日常开发与验证流程
 
-先确认受影响页面、接口和直接调用方。跨端行为先更新[共享契约](api-contract.md)，再按[后端规范](../go-zero-admin/AGENTS.md)或[前端规范](../go-zero-admin-react/AGENTS.md)实现；开发中验证受影响行为，提交前执行该端完整自检。新增页面同时核对菜单可见性和服务端接口授权。
-
-后端运行 `./data/scripts/verify.ps1`，前端执行 `pnpm exec tsc -b`、`pnpm lint`、`pnpm exec vite build`。AI 的 `GOZERO_AI_TEST_DSN` 和 `GOZERO_AI_TEST_REDIS` 只指向隔离实例，测试输出中的跳过项不得写成已通过。真实服务、浏览器桩和付费调用分别记录覆盖范围。
+按[根规范的验收项](../AGENTS.md#9-任务完成定义)选择定向回归，提交前执行[对应端自检](../AGENTS.md#6-提交与交付规范)。AI 测试的 `GOZERO_AI_TEST_DSN` 和 `GOZERO_AI_TEST_REDIS` 只指向隔离实例。区分跳过和通过，分别记录真实服务、浏览器桩及付费调用的覆盖范围。
 
 ### 用量治理与持久结构维护
 

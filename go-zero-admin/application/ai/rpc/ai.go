@@ -48,6 +48,8 @@ func main() {
 	defer stopKbWorkers()
 	stopKbReconciler := ctx.StartKbIndexReconciler(context.Background())
 	defer stopKbReconciler()
+	stopWorkflows := ctx.StartWorkflowRecovery(context.Background())
+	defer stopWorkflows()
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		aipb.RegisterAiServiceServer(grpcServer, aiserviceServer.NewAiServiceServer(ctx))

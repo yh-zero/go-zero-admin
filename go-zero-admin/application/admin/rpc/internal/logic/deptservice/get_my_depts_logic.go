@@ -29,7 +29,7 @@ func (l *GetMyDeptsLogic) GetMyDepts(in *adminpb.GetMyDeptsRequest) (*adminpb.Ge
 	if userId <= 0 {
 		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
 	}
-	user, err := l.svcCtx.SysUserModel.FindOne(l.ctx, uint64(userId))
+	user, err := l.svcCtx.SysUserModel.FindCurrent(l.ctx, uint64(userId))
 	if err != nil || user.DeletedAt.Valid {
 		return nil, xerr.NewErrCode(xerr.USER_NOT_FOUND)
 	}

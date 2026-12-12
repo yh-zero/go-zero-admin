@@ -24,7 +24,7 @@ var (
 	sysAuditLogRowsExpectAutoSet   = strings.Join(stringx.Remove(sysAuditLogFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), ",")
 	sysAuditLogRowsWithPlaceHolder = strings.Join(stringx.Remove(sysAuditLogFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), "=?,") + "=?"
 
-	cacheGozeroAdminNewSysAuditLogIdPrefix = "cache:gozeroAdminNew:sysAuditLog:id:"
+	cacheGozeroAdminSysAuditLogIdPrefix = "cache:gozeroAdmin:sysAuditLog:id:"
 )
 
 type (
@@ -43,6 +43,7 @@ type (
 	SysAuditLog struct {
 		Id         uint64         `db:"id"`          // 主键
 		UserId     sql.NullInt64  `db:"user_id"`     // 操作人ID
+		DeptId     sql.NullInt64  `db:"dept_id"`     // 操作时部门ID，0 表示无部门，NULL 表示未记录
 		Username   string         `db:"username"`    // 操作人用户名
 		Module     string         `db:"module"`      // 模块（如 sys/user）
 		Action     string         `db:"action"`      // 操作（如 create/update/delete/login）
@@ -66,18 +67,18 @@ func newSysAuditLogModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Opt
 }
 
 func (m *defaultSysAuditLogModel) Delete(ctx context.Context, id uint64) error {
-	gozeroAdminNewSysAuditLogIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysAuditLogIdPrefix, id)
+	gozeroAdminSysAuditLogIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysAuditLogIdPrefix, id)
 	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
 		return conn.ExecCtx(ctx, query, id)
-	}, gozeroAdminNewSysAuditLogIdKey)
+	}, gozeroAdminSysAuditLogIdKey)
 	return err
 }
 
 func (m *defaultSysAuditLogModel) FindOne(ctx context.Context, id uint64) (*SysAuditLog, error) {
-	gozeroAdminNewSysAuditLogIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysAuditLogIdPrefix, id)
+	gozeroAdminSysAuditLogIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysAuditLogIdPrefix, id)
 	var resp SysAuditLog
-	err := m.QueryRowCtx(ctx, &resp, gozeroAdminNewSysAuditLogIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
+	err := m.QueryRowCtx(ctx, &resp, gozeroAdminSysAuditLogIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
 		query := fmt.Sprintf("select %s from %s where `id` = ? limit 1", sysAuditLogRows, m.table)
 		return conn.QueryRowCtx(ctx, v, query, id)
 	})
@@ -92,25 +93,25 @@ func (m *defaultSysAuditLogModel) FindOne(ctx context.Context, id uint64) (*SysA
 }
 
 func (m *defaultSysAuditLogModel) Insert(ctx context.Context, data *SysAuditLog) (sql.Result, error) {
-	gozeroAdminNewSysAuditLogIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysAuditLogIdPrefix, data.Id)
+	gozeroAdminSysAuditLogIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysAuditLogIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
-		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, sysAuditLogRowsExpectAutoSet)
-		return conn.ExecCtx(ctx, query, data.UserId, data.Username, data.Module, data.Action, data.Method, data.Path, data.Params, data.Result, data.ErrorMsg, data.Ip, data.UserAgent, data.DurationMs)
-	}, gozeroAdminNewSysAuditLogIdKey)
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, sysAuditLogRowsExpectAutoSet)
+		return conn.ExecCtx(ctx, query, data.UserId, data.DeptId, data.Username, data.Module, data.Action, data.Method, data.Path, data.Params, data.Result, data.ErrorMsg, data.Ip, data.UserAgent, data.DurationMs)
+	}, gozeroAdminSysAuditLogIdKey)
 	return ret, err
 }
 
 func (m *defaultSysAuditLogModel) Update(ctx context.Context, data *SysAuditLog) error {
-	gozeroAdminNewSysAuditLogIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysAuditLogIdPrefix, data.Id)
+	gozeroAdminSysAuditLogIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysAuditLogIdPrefix, data.Id)
 	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, sysAuditLogRowsWithPlaceHolder)
-		return conn.ExecCtx(ctx, query, data.UserId, data.Username, data.Module, data.Action, data.Method, data.Path, data.Params, data.Result, data.ErrorMsg, data.Ip, data.UserAgent, data.DurationMs, data.Id)
-	}, gozeroAdminNewSysAuditLogIdKey)
+		return conn.ExecCtx(ctx, query, data.UserId, data.DeptId, data.Username, data.Module, data.Action, data.Method, data.Path, data.Params, data.Result, data.ErrorMsg, data.Ip, data.UserAgent, data.DurationMs, data.Id)
+	}, gozeroAdminSysAuditLogIdKey)
 	return err
 }
 
 func (m *defaultSysAuditLogModel) formatPrimary(primary any) string {
-	return fmt.Sprintf("%s%v", cacheGozeroAdminNewSysAuditLogIdPrefix, primary)
+	return fmt.Sprintf("%s%v", cacheGozeroAdminSysAuditLogIdPrefix, primary)
 }
 
 func (m *defaultSysAuditLogModel) queryPrimary(ctx context.Context, conn sqlx.SqlConn, v, primary any) error {

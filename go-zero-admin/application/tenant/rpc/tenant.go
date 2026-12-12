@@ -1,9 +1,13 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
+	tenantlogic "go-zero-admin/application/tenant/rpc/internal/logic/tenantservice"
 	"go-zero-admin/pkg/logsafe"
+	"go-zero-admin/pkg/worker"
+	"time"
 
 	"go-zero-admin/application/tenant/rpc/internal/config"
 	tenantserviceServer "go-zero-admin/application/tenant/rpc/internal/server/tenantservice"
@@ -43,6 +47,9 @@ func main() {
 		}
 	})
 	defer s.Stop()
+	defer ctx.Creations.Stop()
+	reconcile := worker.Start(context.Background(), 1, time.Minute, tenantlogic.NewCreationReconciler(ctx))
+	defer reconcile.Stop()
 
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)
 	s.Start()

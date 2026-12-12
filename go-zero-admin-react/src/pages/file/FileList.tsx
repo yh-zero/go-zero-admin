@@ -19,9 +19,17 @@ import { useTablePagination } from '../../hooks/useTablePagination';
 type FileForm = GetFileListReq & { start_time?: Dayjs; end_time?: Dayjs };
 const seconds = (value?: Dayjs) => value?.unix();
 
+function FileUploadControls() {
+  const [uploadVisibility, setUploadVisibility] = useState<'public' | 'private'>('private');
+  return <Space wrap>
+    <Select aria-label="上传文件可见性" value={uploadVisibility} onChange={setUploadVisibility}
+      options={[{ value: 'private', label: '私有文件' }, { value: 'public', label: '公开文件' }]} />
+    <FileUploadButton visibility={uploadVisibility} />
+  </Space>;
+}
+
 export default function FileList() {
   const [form] = Form.useForm<FileForm>();
-  const [uploadVisibility, setUploadVisibility] = useState<'public' | 'private'>('private');
   const [params, setParams] = useState<GetFileListReq>({ page: 1, page_size: 20 });
   const [linkFile, setLinkFile] = useState<Pick<FileInfo, 'id' | 'visibility'> | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
@@ -67,11 +75,8 @@ export default function FileList() {
       <Form.Item><Space><Button type="primary" htmlType="submit">查询</Button><Button onClick={() => { form.resetFields(); setParams({ page: 1, page_size: params.page_size }); setShowAdvanced(false); }}>重置</Button><Button aria-label="刷新文件列表" icon={<ReloadOutlined />} onClick={() => void query.refetch()} />
         <AdvancedFilterToggle open={showAdvanced} activeCount={advancedCount} onChange={setShowAdvanced} /></Space></Form.Item>
     </Form></Card>
-    <Card className="data-card" title="文件列表" extra={<Space wrap>
-      <Select aria-label="上传文件可见性" value={uploadVisibility} onChange={setUploadVisibility}
-        options={[{ value: 'private', label: '私有文件' }, { value: 'public', label: '公开文件' }]} />
-      <FileUploadButton visibility={uploadVisibility} />
-    </Space>}><QueryState isPending={query.isPending} error={query.error} onRetry={() => query.refetch()} />
+    <Card className="data-card" title="文件列表" extra={<Auth code="sys:file:upload"><FileUploadControls /></Auth>}>
+      <QueryState isPending={query.isPending} error={query.error} onRetry={() => query.refetch()} />
       <Table<FileInfo> rowKey="id" dataSource={query.data?.list ?? []} loading={query.isFetching} scroll={{ x: 1200 }} pagination={pagination} columns={[
         { title: '文件名称', dataIndex: 'original_name', ellipsis: true, render: (value: string, row) => <Space><span className="table-primary">{value}</span>{row.cleanup_pending && <Tag color="orange">待确认清理</Tag>}</Space> },
         { title: '类型', dataIndex: 'mime' }, { title: '大小', dataIndex: 'size', render: formatBytes },

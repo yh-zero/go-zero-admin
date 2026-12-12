@@ -2,9 +2,11 @@ package xerr
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/zeromicro/go-zero/rest/httpx"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
@@ -22,6 +24,18 @@ func Handler(ctx context.Context, err error) (int, interface{}) {
 			return http.StatusServiceUnavailable, map[string]any{"code": ce.GetErrCode(), "msg": ce.GetErrMsg()}
 		}
 		return http.StatusOK, map[string]interface{}{"code": ce.GetErrCode(), "msg": ce.GetErrMsg()}
+	}
+	// 超时或取消不代表业务已回滚，避免误报为参数错误并引导重复提交。
+	var interrupted uint32
+	switch {
+	case errors.Is(err, context.DeadlineExceeded) || status.Code(err) == codes.DeadlineExceeded:
+		interrupted = REQUEST_TIMEOUT
+	case errors.Is(err, context.Canceled) || status.Code(err) == codes.Canceled:
+		interrupted = REQUEST_CANCELED
+	}
+	if interrupted != 0 {
+		observeAPIError(interrupted, "timeout_or_cancel")
+		return http.StatusOK, map[string]any{"code": interrupted, "msg": MapErrMsg(interrupted)}
 	}
 	// 2. RPC 错误：用 status details 还原业务码（否则退化为 Unknown=2）
 	if _, ok := status.FromError(err); ok {

@@ -32,7 +32,7 @@ func (l *ChangePasswordLogic) ChangePassword(in *adminpb.ChangePasswordRequest) 
 	if in.GetActor().GetUserId() <= 0 {
 		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
 	}
-	user, err := l.svcCtx.SysUserModel.FindOne(l.ctx, uint64(in.GetActor().GetUserId()))
+	user, err := l.svcCtx.SysUserModel.FindCurrent(l.ctx, uint64(in.GetActor().GetUserId()))
 	if err != nil {
 		return nil, xerr.NewErrCode(xerr.USER_NOT_FOUND)
 	}
@@ -61,8 +61,8 @@ func (l *ChangePasswordLogic) ChangePassword(in *adminpb.ChangePasswordRequest) 
 	if err != nil {
 		return nil, passwordMutationError(err)
 	}
-	recordSecurityEvent(l.ctx, l.svcCtx, l.Logger, securityevent.Event{
-		UserID: in.GetActor().GetUserId(), Username: user.Username, Action: securityevent.ActionPasswordChanged,
+	securityevent.Submit(l.svcCtx.SecurityEvents, securityevent.Event{
+		UserID: in.GetActor().GetUserId(), DeptID: &in.Actor.DeptId, Username: user.Username, Action: securityevent.ActionPasswordChanged,
 		Method: "POST", Path: "/v1/sys/user/password/change", IP: in.GetActor().GetIp(), UserAgent: in.GetActor().GetUserAgent(),
 		Detail: "修改密码成功，已退出全部设备", Result: 1,
 	})

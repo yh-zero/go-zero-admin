@@ -24,7 +24,7 @@ func NewResetTenantAdminLogic(ctx context.Context, s *svc.ServiceContext) *Reset
 	return &ResetTenantAdminLogic{ctx: ctx, svcCtx: s, Logger: logx.WithContext(ctx)}
 }
 func (l *ResetTenantAdminLogic) ResetTenantAdmin(in *tenantpb.ResetTenantAdminRequest) (*tenantpb.ResetTenantAdminResponse, error) {
-	tenant, release, err := managedTenant(l.ctx, l.svcCtx, in.Actor, in.TenantID)
+	tenant, release, err := managedTenant(l.ctx, l.svcCtx, in.Actor, in.TenantID, in.InstanceId)
 	if err != nil {
 		return nil, err
 	}

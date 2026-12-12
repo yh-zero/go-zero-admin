@@ -26,7 +26,7 @@ func (l *GetTenantLogic) GetTenant(in *tenantpb.GetTenantRequest) (*tenantpb.Get
 	if in.TenantID <= 0 {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	r, err := l.svcCtx.TenantRegistryModel.FindOne(l.ctx, uint64(in.TenantID))
+	r, err := l.svcCtx.TenantRegistryModel.FindFresh(l.ctx, uint64(in.TenantID))
 	if errors.Is(err, sqlx.ErrNotFound) {
 		return nil, xerr.NewErrCode(xerr.NOT_FOUND)
 	}

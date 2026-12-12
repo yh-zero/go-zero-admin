@@ -75,7 +75,7 @@ export function UserEditor({ id, depts, onClose }: Props) {
       onFinish={(values) => { if (!uploadingAvatar && !conflict) save.mutate(values); }}
       initialValues={defaults}>
       <UserFormFields editing={id !== undefined} depts={depts} currentDeptId={user.data?.dept_id} currentDeptName={user.data?.dept_name}
-        avatarUrl={user.data?.avatar_url} disabled={unavailable || save.isPending} onUploadingChange={setUploadingAvatar}
+        avatarFileId={user.data?.avatar_file_id} avatarUrl={user.data?.avatar_url} disabled={unavailable || save.isPending} onUploadingChange={setUploadingAvatar}
         canAssignRoles={canAssignRoles} roles={roles.data ?? []} rolesLoading={roles.isFetching} currentRoleIds={user.data?.role_ids ?? []} />
     </Form>
   </Modal>;

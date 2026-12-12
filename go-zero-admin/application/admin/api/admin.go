@@ -74,10 +74,12 @@ func main() {
 
 	// 请求元数据（真实 IP/UA 供登录限流与溯源）
 	server.Use(requestMeta)
-	server.Use(middleware.Audit(ctx.AuditRpc))
+	audit := middleware.NewAuditQueue(ctx.AuditRpc)
+	defer audit.Stop()
+	server.Use(middleware.Audit(audit))
 
 	// Casbin Authority 全局中间件：deny-by-default，仅 publicPaths 白名单放行
-	authority := middleware.NewAuthority(ctx.Enforcer, c.Auth.AccessSecret, ctx.Sessions, ctx.ProfileRpc, ctx.DeptRpc)
+	authority := middleware.NewAuthority(c.Auth.AccessSecret, ctx.Sessions, ctx.ProfileRpc, ctx.PolicyForRevision)
 	appAuth := middleware.NewAppAuthMiddleware(ctx)
 	server.Use(func(next http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {

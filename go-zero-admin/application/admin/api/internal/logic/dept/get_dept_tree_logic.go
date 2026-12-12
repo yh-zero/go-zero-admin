@@ -28,7 +28,7 @@ func (l *GetDeptTreeLogic) GetDeptTree(req *types.GetDeptTreeReq) (resp *types.G
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
 	actor := middleware.ActorFromContext(l.ctx)
-	includeMembers, err := departmentMembersReadable(l.svcCtx, actor)
+	includeMembers, err := departmentMembersReadable(l.ctx, actor)
 	if err != nil {
 		l.Error(err)
 		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
@@ -53,15 +53,15 @@ func mapDeptInfo(d *adminpb.DeptInfo) *types.DeptInfo {
 	}
 }
 
-func departmentMembersReadable(svcCtx *svc.ServiceContext, actor *adminpb.Actor) (bool, error) {
-	return svcCtx.Enforcer.Enforce(fmt.Sprintf("user:%d", actor.GetUserId()), fmt.Sprintf("dept:%d", actor.GetDeptId()), "/v1/sys/user/list", "GET")
+func departmentMembersReadable(ctx context.Context, actor *adminpb.Actor) (bool, error) {
+	return middleware.PolicyFromContext(ctx).Enforce(fmt.Sprintf("user:%d", actor.GetUserId()), fmt.Sprintf("dept:%d", actor.GetDeptId()), "/v1/sys/user/list", "GET")
 }
 
-func checkDepartmentLeaderAccess(svcCtx *svc.ServiceContext, actor *adminpb.Actor, leaderUserId int64) error {
+func checkDepartmentLeaderAccess(ctx context.Context, actor *adminpb.Actor, leaderUserId int64) error {
 	if leaderUserId <= 0 {
 		return nil
 	}
-	allowed, err := departmentMembersReadable(svcCtx, actor)
+	allowed, err := departmentMembersReadable(ctx, actor)
 	if err != nil {
 		return xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
 	}

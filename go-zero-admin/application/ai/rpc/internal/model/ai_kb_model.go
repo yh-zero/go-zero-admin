@@ -203,7 +203,7 @@ func (m *customAiKbModel) DeleteOwned(ctx context.Context, id, ownerId int64) ([
 		if _, err := session.ExecCtx(ctx, "UPDATE ai_kb SET deleted_at=NOW() WHERE id=?", id); err != nil {
 			return err
 		}
-		_, err = session.ExecCtx(ctx, "UPDATE ai_kb_ingest_job SET status='cancelled',error='知识库已删除',completed_at=NOW(),lease_until=NULL WHERE kb_id=? AND status IN ('queued','running')", id)
+		_, err = session.ExecCtx(ctx, "UPDATE ai_kb_ingest_job FORCE INDEX (idx_job_kb_doc) SET status='cancelled',error='知识库已删除',completed_at=NOW(),lease_until=NULL WHERE kb_id=? AND status IN ('queued','running')", id)
 		return err
 	})
 	if err != nil {

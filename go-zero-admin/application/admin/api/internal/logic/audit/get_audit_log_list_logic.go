@@ -38,7 +38,7 @@ func (l *GetAuditLogListLogic) GetAuditLogList(req *types.GetAuditLogListReq) (r
 	list := make([]*types.AuditLogInfo, 0, len(rpcResp.List))
 	for _, a := range rpcResp.List {
 		list = append(list, &types.AuditLogInfo{
-			Id: a.Id, UserId: a.UserId, Username: a.Username, Module: a.Module, Action: a.Action,
+			Id: a.Id, UserId: a.UserId, DeptId: a.DeptId, Username: a.Username, Module: a.Module, Action: a.Action,
 			Method: a.Method, Path: a.Path, Result: a.Result, ErrorMsg: a.ErrorMsg,
 			Ip: a.Ip, UserAgent: a.UserAgent, DurationMs: a.DurationMs, CreatedAt: a.CreatedAt,
 		})

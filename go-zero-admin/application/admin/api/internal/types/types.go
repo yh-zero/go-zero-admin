@@ -1010,6 +1010,7 @@ type AppUserInfo struct {
 type AuditLogInfo struct {
 	Id         int64  `json:"id"`
 	UserId     int64  `json:"user_id"`
+	DeptId     *int64 `json:"dept_id,optional"`
 	Username   string `json:"username"`
 	Module     string `json:"module"`
 	Action     string `json:"action"`
@@ -1147,6 +1148,7 @@ type DeleteRoleReq struct {
 
 type DeleteTenantReq struct {
 	Id          int64  `path:"id" validate:"min=1"`
+	InstanceId  string `json:"instance_id" validate:"required,uuid"`
 	ConfirmSlug string `json:"confirm_slug" validate:"max=32"`
 }
 
@@ -1791,12 +1793,18 @@ type SyncApiResp struct {
 	Removed int64 `json:"removed"`
 }
 
+type TenantActionReq struct {
+	Id         int64  `path:"id" validate:"min=1"`
+	InstanceId string `json:"instance_id" validate:"required,uuid"`
+}
+
 type TenantIdReq struct {
 	Id int64 `path:"id" validate:"min=1"`
 }
 
 type TenantInfo struct {
 	Id                int64  `json:"id"`
+	InstanceId        string `json:"instance_id"`
 	Slug              string `json:"slug"`
 	Domain            string `json:"domain"`
 	ComposeProject    string `json:"compose_project"`

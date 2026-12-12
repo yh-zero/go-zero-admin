@@ -18,7 +18,7 @@ type StartTenantLogic struct {
 func NewStartTenantLogic(ctx context.Context, s *svc.ServiceContext) *StartTenantLogic {
 	return &StartTenantLogic{ctx: ctx, svcCtx: s, Logger: logx.WithContext(ctx)}
 }
-func (l *StartTenantLogic) StartTenant(req *types.TenantIdReq) (*types.EmptyResp, error) {
+func (l *StartTenantLogic) StartTenant(req *types.TenantActionReq) (*types.EmptyResp, error) {
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
@@ -26,7 +26,7 @@ func (l *StartTenantLogic) StartTenant(req *types.TenantIdReq) (*types.EmptyResp
 	if err != nil {
 		return nil, err
 	}
-	_, err = l.svcCtx.TenantRpc.StartTenant(l.ctx, &tenantpb.StartTenantRequest{Actor: actor, TenantID: req.Id})
+	_, err = l.svcCtx.TenantRpc.StartTenant(l.ctx, &tenantpb.StartTenantRequest{Actor: actor, TenantID: req.Id, InstanceId: req.InstanceId})
 	if err != nil {
 		return nil, err
 	}

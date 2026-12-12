@@ -9,7 +9,10 @@ import (
 	"unicode/utf8"
 
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/config"
 	"go-zero-admin/application/admin/rpc/internal/model"
+	"go-zero-admin/pkg/jwtx"
+	"go-zero-admin/pkg/worker"
 )
 
 const (
@@ -31,6 +34,7 @@ var ErrInvalidFilter = errors.New("invalid security event filter")
 
 type Event struct {
 	UserID    int64
+	DeptID    *int64 // 实际操作部门，不能从被操作用户的当前主部门推断。
 	Username  string
 	Action    string
 	Method    string
@@ -41,16 +45,67 @@ type Event struct {
 	Result    int32
 }
 
-// Record 只写安全字段；调用方负责决定是否影响主流程。
-func Record(ctx context.Context, auditModel model.SysAuditLogModel, event Event) error {
-	if auditModel == nil || event.UserID < 0 || (event.Result != 1 && event.Result != 2) || event.Action == "" {
-		return ErrInvalidFilter
+var metrics = worker.NewAuditMetrics("rpc_security")
+
+// NewQueue 独立于普通审计，串行处理同一进程的登录，避免本次登录污染自己的历史。
+func NewQueue(audit model.SysAuditLogModel, lookbackDays int) *worker.AuditQueue[model.SysAuditLog] {
+	return worker.NewAuditQueue(metrics, 1, func(ctx context.Context, row model.SysAuditLog) error {
+		var historyErr, alertErr error
+		if row.Action == ActionLoginSuccess && lookbackDays > 0 {
+			var abnormal bool
+			abnormal, historyErr = abnormalLogin(ctx, audit, row, lookbackDays)
+			if abnormal {
+				alert := row
+				alert.Action, alert.ErrorMsg = ActionAbnormalLogin, "检测到新设备和新 IP 登录"
+				alertErr = insert(ctx, audit, &alert)
+			}
+		}
+		// 查询历史或写入告警失败，仍尝试保留原始登录记录。
+		return errors.Join(historyErr, alertErr, insert(ctx, audit, &row))
+	})
+}
+
+func insert(ctx context.Context, audit model.SysAuditLogModel, row *model.SysAuditLog) error {
+	write, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	return audit.InsertEvent(write, row, row.CreatedAt.Unix())
+}
+
+func abnormalLogin(ctx context.Context, audit model.SysAuditLogModel, row model.SysAuditLog, days int) (bool, error) {
+	lookup, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	rows, total, err := audit.ListAuditLogPage(lookup, model.AuditLogListFilter{
+		Module: Module, Action: ActionLoginSuccess, UserId: row.UserId.Int64,
+		StartTime: row.CreatedAt.Add(-time.Duration(days) * 24 * time.Hour).Unix(), EndTime: row.CreatedAt.Unix(),
+	}, 1, 100)
+	if err != nil || total == 0 {
+		return false, err
 	}
-	_, err := auditModel.Insert(ctx, &model.SysAuditLog{
+	device := jwtx.DeviceName(row.UserAgent)
+	for _, prior := range rows {
+		if prior.IP == row.Ip || jwtx.DeviceName(prior.UserAgent) == device {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// Submit 只保留安全字段的值，不持有请求、操作者指针或会话信息。
+func Submit(queue *worker.AuditQueue[model.SysAuditLog], event Event) bool {
+	if queue == nil || event.UserID < 0 || (event.Result != 1 && event.Result != 2) || event.Action == "" {
+		return false
+	}
+	var dept sql.NullInt64
+	if event.DeptID != nil {
+		dept = sql.NullInt64{Int64: *event.DeptID, Valid: true}
+	}
+	return queue.Submit(model.SysAuditLog{
+		CreatedAt: time.Now(),
 		UserId:    sql.NullInt64{Int64: event.UserID, Valid: event.UserID > 0},
+		DeptId:    dept,
 		Username:  safeText(event.Username, 64),
 		Module:    Module,
-		Action:    safeText(event.Action, 64),
+		Action:    safeText(event.Action, 32),
 		Method:    safeText(event.Method, 8),
 		Path:      safeText(event.Path, 255),
 		Result:    int64(event.Result),
@@ -58,7 +113,6 @@ func Record(ctx context.Context, auditModel model.SysAuditLogModel, event Event)
 		Ip:        safeText(event.IP, 64),
 		UserAgent: safeText(event.UserAgent, 512),
 	})
-	return err
 }
 
 func List(ctx context.Context, auditModel model.SysAuditLogModel, userID int64, action string, page, pageSize int64) (*adminpb.ListSecurityEventsResponse, error) {
@@ -71,7 +125,7 @@ func List(ctx context.Context, auditModel model.SysAuditLogModel, userID int64, 
 		return nil, err
 	}
 	_, abnormal, err := auditModel.ListAuditLogPage(ctx, model.AuditLogListFilter{
-		Module: Module, UserId: userID, Action: ActionAbnormalLogin, StartTime: time.Now().Add(-7 * 24 * time.Hour).Unix(),
+		Module: Module, UserId: userID, Action: ActionAbnormalLogin, StartTime: time.Now().Add(-config.AbnormalLoginSummaryDays * 24 * time.Hour).Unix(),
 	}, 1, 1)
 	if err != nil {
 		return nil, err
@@ -101,9 +155,11 @@ func safeText(value string, limit int) string {
 	if !utf8.ValidString(value) {
 		return ""
 	}
-	runes := []rune(value)
-	if len(runes) > limit {
-		return string(runes[:limit])
+	for i := range value {
+		if limit == 0 {
+			return strings.Clone(value[:i])
+		}
+		limit--
 	}
-	return value
+	return strings.Clone(value)
 }

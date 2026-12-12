@@ -117,7 +117,7 @@ func liveAppUser(ctx context.Context, s *svc.ServiceContext, id int64) (*model.A
 	if id <= 0 {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	u, err := s.AppUserModel.FindOne(ctx, uint64(id))
+	u, err := s.AppUserModel.FindCurrent(ctx, uint64(id))
 	if errors.Is(err, model.ErrNotFound) {
 		return nil, xerr.NewErrCode(xerr.NOT_FOUND)
 	}

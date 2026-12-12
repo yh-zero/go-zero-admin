@@ -36,7 +36,7 @@ func (l *ImportUsersLogic) ImportUsers(req *types.ImportUsersReq) (*types.Import
 	if actor.GetUserId() <= 0 {
 		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
 	}
-	allowed, err := l.svcCtx.Enforcer.Enforce(fmt.Sprintf("user:%d", actor.GetUserId()), fmt.Sprintf("dept:%d", actor.GetDeptId()), "/v1/sys/user/create", "POST")
+	allowed, err := middleware.PolicyFromContext(l.ctx).Enforce(fmt.Sprintf("user:%d", actor.GetUserId()), fmt.Sprintf("dept:%d", actor.GetDeptId()), "/v1/sys/user/create", "POST")
 	if err != nil {
 		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
 	}

@@ -3,6 +3,7 @@ package file
 import (
 	"context"
 	"io"
+	"time"
 
 	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
@@ -23,23 +24,32 @@ func NewUploadMultipartLogic(ctx context.Context, svcCtx *svc.ServiceContext) *U
 	return &UploadMultipartLogic{ctx: ctx, svcCtx: svcCtx, Logger: logx.WithContext(ctx)}
 }
 
-func (l *UploadMultipartLogic) UploadMultipart(req *types.UploadMultipartReq, fileName string, content io.Reader) (*types.UploadFileResp, error) {
+func (l *UploadMultipartLogic) UploadMultipart(req *types.UploadMultipartReq, fileName string, size int64, content io.Reader) (*types.UploadFileResp, error) {
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	userId, _ := l.ctx.Value(middleware.CtxKeyUserID).(int64)
-	if userId <= 0 {
-		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
+	userId, err := fileUserID(l.ctx, l.svcCtx)
+	if err != nil {
+		return nil, err
 	}
 	username, _ := l.ctx.Value(middleware.CtxKeyUsername).(string)
 	deptId, _ := l.ctx.Value(middleware.CtxKeyDeptId).(int64)
 	ip, _ := l.ctx.Value(middleware.CtxKeyClientIP).(string)
 	userAgent, _ := l.ctx.Value(middleware.CtxKeyUserAgent).(string)
-	stream, err := l.svcCtx.FileRpc.UploadFileStream(l.ctx)
+	// go-zero 的客户端超时拦截器只作用于一元调用。流式上传也沿用 FileRpc 预算。
+	var ctx context.Context
+	var cancel context.CancelFunc
+	if cfg := l.svcCtx.Config.FileRpc; cfg != nil && cfg.Timeout > 0 {
+		ctx, cancel = context.WithTimeout(l.ctx, time.Duration(cfg.Timeout)*time.Millisecond)
+	} else {
+		ctx, cancel = context.WithCancel(l.ctx)
+	}
+	// 服务端把正常 EOF 当成发布信号，读取或发送失败时只能取消流。
+	defer cancel()
+	stream, err := l.svcCtx.FileRpc.UploadFileStream(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = stream.CloseSend() }()
 	if err = stream.Send(&filepb.UploadFileChunk{
 		Actor:        &filepb.Actor{UserID: userId, Username: username, DeptId: deptId, IP: ip, UserAgent: userAgent},
 		OriginalName: fileName, Scene: req.Scene, Visibility: req.Visibility,
@@ -47,8 +57,16 @@ func (l *UploadMultipartLogic) UploadMultipart(req *types.UploadMultipartReq, fi
 		return nil, err
 	}
 	buffer := make([]byte, 256<<10)
+	var sent int64
 	for {
 		n, readErr := content.Read(buffer)
+		if readErr != nil && readErr != io.EOF {
+			return nil, readErr
+		}
+		sent += int64(n)
+		if sent > size || (readErr == io.EOF && sent != size) {
+			return nil, xerr.NewErrCodeMsg(xerr.REQUEST_PARAM_ERROR, "上传文件大小与表单不符")
+		}
 		if n > 0 {
 			if err = stream.Send(&filepb.UploadFileChunk{Content: buffer[:n]}); err != nil {
 				return nil, err
@@ -56,9 +74,6 @@ func (l *UploadMultipartLogic) UploadMultipart(req *types.UploadMultipartReq, fi
 		}
 		if readErr == io.EOF {
 			break
-		}
-		if readErr != nil {
-			return nil, readErr
 		}
 	}
 	response, err := stream.CloseAndRecv()

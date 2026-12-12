@@ -244,6 +244,7 @@ type TenantInfo struct {
 	CreatedAt         int64                  `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt         int64                  `protobuf:"varint,9,opt,name=UpdatedAt,proto3" json:"UpdatedAt,omitempty"`
 	AdminAccountReady bool                   `protobuf:"varint,10,opt,name=admin_account_ready,json=adminAccountReady,proto3" json:"admin_account_ready,omitempty"` // 初始管理员是否就绪
+	InstanceId        string                 `protobuf:"bytes,11,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`                         // 同名重建时重新签发
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -346,6 +347,13 @@ func (x *TenantInfo) GetAdminAccountReady() bool {
 		return x.AdminAccountReady
 	}
 	return false
+}
+
+func (x *TenantInfo) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
 }
 
 type CreateTenantRequest struct {
@@ -680,6 +688,7 @@ type StopTenantRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=Actor,proto3" json:"Actor,omitempty"`
 	TenantID      int64                  `protobuf:"varint,2,opt,name=TenantID,proto3" json:"TenantID,omitempty"`
+	InstanceId    string                 `protobuf:"bytes,3,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -728,10 +737,18 @@ func (x *StopTenantRequest) GetTenantID() int64 {
 	return 0
 }
 
+func (x *StopTenantRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
 type StartTenantRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=Actor,proto3" json:"Actor,omitempty"`
 	TenantID      int64                  `protobuf:"varint,2,opt,name=TenantID,proto3" json:"TenantID,omitempty"`
+	InstanceId    string                 `protobuf:"bytes,3,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -780,11 +797,19 @@ func (x *StartTenantRequest) GetTenantID() int64 {
 	return 0
 }
 
+func (x *StartTenantRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
 type DeleteTenantRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=Actor,proto3" json:"Actor,omitempty"`
 	TenantID      int64                  `protobuf:"varint,2,opt,name=TenantID,proto3" json:"TenantID,omitempty"`
 	ConfirmSlug   string                 `protobuf:"bytes,3,opt,name=ConfirmSlug,proto3" json:"ConfirmSlug,omitempty"`
+	InstanceId    string                 `protobuf:"bytes,4,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -840,10 +865,18 @@ func (x *DeleteTenantRequest) GetConfirmSlug() string {
 	return ""
 }
 
+func (x *DeleteTenantRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
 type ResetTenantAdminRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=Actor,proto3" json:"Actor,omitempty"`
 	TenantID      int64                  `protobuf:"varint,2,opt,name=TenantID,proto3" json:"TenantID,omitempty"`
+	InstanceId    string                 `protobuf:"bytes,3,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -890,6 +923,13 @@ func (x *ResetTenantAdminRequest) GetTenantID() int64 {
 		return x.TenantID
 	}
 	return 0
+}
+
+func (x *ResetTenantAdminRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
 }
 
 type ResetTenantAdminResponse struct {
@@ -952,7 +992,7 @@ const file_application_tenant_rpc_desc_tenant_proto_rawDesc = "" +
 	"\bUsername\x18\x02 \x01(\tR\bUsername\x12\x16\n" +
 	"\x06DeptId\x18\x03 \x01(\x03R\x06DeptId\x12\x0e\n" +
 	"\x02IP\x18\x04 \x01(\tR\x02IP\x12\x1c\n" +
-	"\tUserAgent\x18\x05 \x01(\tR\tUserAgent\"\xaf\x02\n" +
+	"\tUserAgent\x18\x05 \x01(\tR\tUserAgent\"\xd0\x02\n" +
 	"\n" +
 	"TenantInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
@@ -966,7 +1006,9 @@ const file_application_tenant_rpc_desc_tenant_proto_rawDesc = "" +
 	"created_at\x18\b \x01(\x03R\tcreatedAt\x12\x1c\n" +
 	"\tUpdatedAt\x18\t \x01(\x03R\tUpdatedAt\x12.\n" +
 	"\x13admin_account_ready\x18\n" +
-	" \x01(\bR\x11adminAccountReady\"\x9e\x01\n" +
+	" \x01(\bR\x11adminAccountReady\x12\x1f\n" +
+	"\vinstance_id\x18\v \x01(\tR\n" +
+	"instanceId\"\x9e\x01\n" +
 	"\x13CreateTenantRequest\x12%\n" +
 	"\x05actor\x18\x01 \x01(\v2\x0f.tenantpb.ActorR\x05actor\x12\x12\n" +
 	"\x04slug\x18\x02 \x01(\tR\x04slug\x12%\n" +
@@ -986,20 +1028,28 @@ const file_application_tenant_rpc_desc_tenant_proto_rawDesc = "" +
 	"\x05Actor\x18\x01 \x01(\v2\x0f.tenantpb.ActorR\x05Actor\x12\x1a\n" +
 	"\bTenantID\x18\x02 \x01(\x03R\bTenantID\"A\n" +
 	"\x11GetTenantResponse\x12,\n" +
-	"\x06Tenant\x18\x01 \x01(\v2\x14.tenantpb.TenantInfoR\x06Tenant\"V\n" +
+	"\x06Tenant\x18\x01 \x01(\v2\x14.tenantpb.TenantInfoR\x06Tenant\"w\n" +
 	"\x11StopTenantRequest\x12%\n" +
 	"\x05Actor\x18\x01 \x01(\v2\x0f.tenantpb.ActorR\x05Actor\x12\x1a\n" +
-	"\bTenantID\x18\x02 \x01(\x03R\bTenantID\"W\n" +
+	"\bTenantID\x18\x02 \x01(\x03R\bTenantID\x12\x1f\n" +
+	"\vinstance_id\x18\x03 \x01(\tR\n" +
+	"instanceId\"x\n" +
 	"\x12StartTenantRequest\x12%\n" +
 	"\x05Actor\x18\x01 \x01(\v2\x0f.tenantpb.ActorR\x05Actor\x12\x1a\n" +
-	"\bTenantID\x18\x02 \x01(\x03R\bTenantID\"z\n" +
+	"\bTenantID\x18\x02 \x01(\x03R\bTenantID\x12\x1f\n" +
+	"\vinstance_id\x18\x03 \x01(\tR\n" +
+	"instanceId\"\x9b\x01\n" +
 	"\x13DeleteTenantRequest\x12%\n" +
 	"\x05Actor\x18\x01 \x01(\v2\x0f.tenantpb.ActorR\x05Actor\x12\x1a\n" +
 	"\bTenantID\x18\x02 \x01(\x03R\bTenantID\x12 \n" +
-	"\vConfirmSlug\x18\x03 \x01(\tR\vConfirmSlug\"\\\n" +
+	"\vConfirmSlug\x18\x03 \x01(\tR\vConfirmSlug\x12\x1f\n" +
+	"\vinstance_id\x18\x04 \x01(\tR\n" +
+	"instanceId\"}\n" +
 	"\x17ResetTenantAdminRequest\x12%\n" +
 	"\x05Actor\x18\x01 \x01(\v2\x0f.tenantpb.ActorR\x05Actor\x12\x1a\n" +
-	"\bTenantID\x18\x02 \x01(\x03R\bTenantID\"<\n" +
+	"\bTenantID\x18\x02 \x01(\x03R\bTenantID\x12\x1f\n" +
+	"\vinstance_id\x18\x03 \x01(\tR\n" +
+	"instanceId\"<\n" +
 	"\x18ResetTenantAdminResponse\x12 \n" +
 	"\vNewPassword\x18\x01 \x01(\tR\vNewPassword2\xa6\x04\n" +
 	"\rTenantService\x12M\n" +

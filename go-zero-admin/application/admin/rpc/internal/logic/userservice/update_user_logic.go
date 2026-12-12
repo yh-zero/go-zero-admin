@@ -63,6 +63,9 @@ func ReconcileUserAvatar(ctx context.Context, s *svc.ServiceContext, userId int6
 	if userId <= 0 || actor.GetUserId() <= 0 {
 		return xerr.NewErrCode(xerr.PERMISSION_DENIED)
 	}
+	if s.FileRpc == nil {
+		return nil
+	}
 	// 补偿不复用已取消的 HTTP/RPC deadline，但独立截止时间限制持锁时长。
 	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 4*time.Second)
 	defer cancel()
@@ -77,6 +80,13 @@ func ReconcileUserAvatar(ctx context.Context, s *svc.ServiceContext, userId int6
 }
 
 func UpdateUserWithAvatar(ctx context.Context, s *svc.ServiceContext, userId int64, actor *adminpb.Actor, p model.UserPatch) error {
+	if actor.GetUserId() <= 0 {
+		return xerr.NewErrCode(xerr.PERMISSION_DENIED)
+	}
+	// 显式解绑也依赖引用同步，在事务和会话撤销之前拒绝。
+	if p.AvatarFileId != nil && s.FileRpc == nil {
+		return xerr.NewErrCodeMsg(xerr.SERVICE_UNAVAILABLE, "文件服务未启用")
+	}
 	attempted := false
 	p.PrepareAvatar = prepareAvatar(s, actor, &attempted)
 	p.PrepareStatus = func(ctx context.Context, targetId int64) error {
@@ -101,7 +111,7 @@ func UpdateUserWithAvatar(ctx context.Context, s *svc.ServiceContext, userId int
 
 // URL 仅按真实调用者解析；私有文件无权限或文件服务暂不可用时不泄露地址，也不影响认证读取用户状态。
 func ResolveAvatarURL(ctx context.Context, s *svc.ServiceContext, fileId int64, actor *adminpb.Actor) string {
-	if fileId <= 0 || actor.GetUserId() <= 0 {
+	if fileId <= 0 || actor.GetUserId() <= 0 || s.FileRpc == nil {
 		return ""
 	}
 	lookupCtx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)

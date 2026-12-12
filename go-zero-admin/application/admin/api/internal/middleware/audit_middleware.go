@@ -7,9 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zeromicro/go-zero/core/logx"
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
-	"go-zero-admin/application/admin/rpc/client/auditservice"
 )
 
 const auditContextKey ctxKey = "audit_state"
@@ -59,7 +57,7 @@ func (w *auditWriter) Write(data []byte) (int, error) {
 func (w *auditWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 // Audit 在认证外层记录写请求结果，既不读取请求体也不缓冲含令牌的响应。
-func Audit(client auditservice.AuditService) func(http.HandlerFunc) http.HandlerFunc {
+func Audit(queue *AuditQueue) func(http.HandlerFunc) http.HandlerFunc {
 	return func(next http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
@@ -71,14 +69,15 @@ func Audit(client auditservice.AuditService) func(http.HandlerFunc) http.Handler
 			writer := &auditWriter{ResponseWriter: w}
 			started := time.Now()
 			completed := false
-			defer func() { persistAudit(ctx, client, r, state, writer.status, started, completed) }()
+			defer func() { queue.Submit(auditSnapshot(ctx, r, state, writer.status, started, completed)) }()
 			next(writer, r.WithContext(ctx))
 			completed = true
 		}
 	}
 }
 
-func persistAudit(ctx context.Context, client auditservice.AuditService, r *http.Request, state *auditState, status int, started time.Time, completed bool) {
+func auditSnapshot(ctx context.Context, r *http.Request, state *auditState, status int, started time.Time, completed bool) *adminpb.CreateAuditLogRequest {
+	ended := time.Now()
 	state.mutex.Lock()
 	actor := &adminpb.Actor{UserId: state.userId, Username: state.username, DeptId: state.deptId}
 	failed := state.failed || status >= 400 || !completed
@@ -97,12 +96,25 @@ func persistAudit(ctx context.Context, client auditservice.AuditService, r *http
 	if failed {
 		result, errorMessage = 2, "请求失败"
 	}
-	auditCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
-	defer cancel()
-	_, err := client.CreateAuditLog(auditCtx, &adminpb.CreateAuditLogRequest{Actor: actor, Module: module, Action: action, Method: r.Method, Path: r.URL.Path, Result: result, ErrorMsg: errorMessage, DurationMs: time.Since(started).Milliseconds()})
-	if err != nil {
-		logx.WithContext(ctx).Error("audit record could not be persisted")
+	actor.Ip = boundedAuditText(actor.Ip, 64)
+	actor.Username = boundedAuditText(actor.Username, 64)
+	actor.UserAgent = boundedAuditText(actor.UserAgent, 512)
+	return &adminpb.CreateAuditLogRequest{
+		Actor: actor, Module: boundedAuditText(module, 64), Action: boundedAuditText(action, 32),
+		Method: boundedAuditText(r.Method, 8), Path: boundedAuditText(r.URL.Path, 255),
+		Result: result, ErrorMsg: errorMessage, DurationMs: ended.Sub(started).Milliseconds(), OccurredAt: ended.Unix(),
 	}
+}
+
+// 截断并复制请求中的字符串，避免异步队列持有完整报文或超长标头。
+func boundedAuditText(s string, limit int) string {
+	for i := range s {
+		if limit == 0 {
+			return strings.Clone(s[:i])
+		}
+		limit--
+	}
+	return strings.Clone(s)
 }
 
 const (

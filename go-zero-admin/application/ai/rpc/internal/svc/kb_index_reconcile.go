@@ -11,6 +11,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"go-zero-admin/pkg/vectordb"
+	"go-zero-admin/pkg/worker"
 )
 
 const kbIndexReconcileBatchSize = 500
@@ -26,23 +27,20 @@ func (s *ServiceContext) startKbIndexReconciler(parent context.Context, initial,
 	if s.Redis == nil || s.VectorStore == nil || s.AiKbChunkModel == nil {
 		return func() {}
 	}
-	ctx, cancel := context.WithCancel(parent)
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		timer := time.NewTimer(initial)
-		defer timer.Stop()
-		for {
+	// 单槽串行执行，保留启动宽限和每轮结束后的固定间隔。
+	pool := worker.Start(parent, 1, interval, func(ctx context.Context) bool {
+		if initial > 0 {
 			select {
 			case <-ctx.Done():
-				return
-			case <-timer.C:
-				s.runKbIndexReconcile(ctx)
-				timer.Reset(interval)
+				return false
+			case <-time.After(initial):
 			}
+			initial = 0
 		}
-	}()
-	return func() { cancel(); <-done }
+		s.runKbIndexReconcile(ctx)
+		return false
+	})
+	return pool.Stop
 }
 
 func (s *ServiceContext) runKbIndexReconcile(parent context.Context) {

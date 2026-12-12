@@ -1,27 +1,118 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/golang-migrate/migrate/v4/source"
 	"go-zero-admin/pkg/casbinauth"
 )
 
-// 允许维护者用仅含历史迁移的目录回归旧版本；只有包含实际 000008 的升级才要求新规则。
-func includesPolicyMigration(src source.Driver) (bool, error) {
-	file, _, err := src.ReadUp(8)
-	if errors.Is(err, os.ErrNotExist) {
-		return false, nil
-	}
+// 迁移驱动初始化会创建版本表。只读诊断和所有升级前检查均绕开该驱动。
+func readVersion(ctx context.Context, dsn string) (uint, bool, error) {
+	db, err := openPreflightDB(dsn)
 	if err != nil {
-		return false, err
+		return 0, false, errors.New("无法读取迁移数据库配置")
 	}
-	defer file.Close()
-	return true, nil
+	defer db.Close()
+	var count uint
+	var version sql.Null[uint]
+	var dirty sql.NullBool
+	err = db.QueryRowContext(ctx, "SELECT COUNT(*), MAX(version), MAX(dirty) FROM schema_migrations").Scan(&count, &version, &dirty)
+	if err != nil {
+		return 0, false, errors.New("无法读取 schema_migrations，请核对连接、权限和版本基线")
+	}
+	if count != 1 {
+		return 0, false, fmt.Errorf("schema_migrations 应有且仅有一条记录，实际 %d 条", count)
+	}
+	if !version.Valid || !dirty.Valid {
+		return 0, false, errors.New("版本和 dirty 标记不能为空")
+	}
+	return version.V, dirty.Bool, nil
+}
+
+func preflight(ctx context.Context, dsn string, src source.Driver, opts options, target uint) (uint, error) {
+	version, dirty, err := readVersion(ctx, dsn)
+	if err != nil {
+		return 0, err
+	}
+	if opts.action == "status" {
+		return version, printStatus(src, version, dirty)
+	}
+	if version < 2 || version > target {
+		return 0, fmt.Errorf("当前版本 %d 不在支持范围 2 到 %d 内", version, target)
+	}
+	if opts.action == "force" {
+		return uint(opts.version), nil
+	}
+	if dirty {
+		return 0, fmt.Errorf("无法执行 %s，当前 version=%d dirty=true", opts.action, version)
+	}
+	if opts.action == "down" {
+		return downTarget(src, version, opts.steps)
+	}
+	if err := checkSource(src, version, target); err != nil {
+		return 0, err
+	}
+	if target >= 8 {
+		if err := policyPreflight(ctx, dsn); err != nil {
+			return 0, fmt.Errorf("权限策略预检失败: %w", err)
+		}
+	}
+	fmt.Printf("preflight=ok current_version=%d target_version=%d\n", version, target)
+	return target, nil
+}
+
+// golang-migrate 会跳过缺号版本，并把缺少 down 的迁移视为空操作。先核对整段回退链。
+func downTarget(src source.Driver, current uint, steps int) (uint, error) {
+	if current <= 2 || steps <= 0 || uint(steps) > current-2 {
+		return 0, errors.New("回退步数必须为正且不能越过初始化基线 version=2")
+	}
+	target := current - uint(steps)
+	for v := current; v > target; v-- {
+		prev, err := src.Prev(v)
+		if err != nil || prev != v-1 {
+			return 0, fmt.Errorf("回退版本 %d 缺少连续的前一版本 %d", v, v-1)
+		}
+		file, _, err := src.ReadDown(v)
+		if err != nil {
+			return 0, fmt.Errorf("无法打开版本 %d 的回退脚本: %w", v, err)
+		}
+		body, err := io.ReadAll(file)
+		if err = errors.Join(err, file.Close()); err != nil {
+			return 0, fmt.Errorf("无法读取版本 %d 的回退脚本: %w", v, err)
+		}
+		if len(bytes.TrimSpace(body)) == 0 {
+			return 0, fmt.Errorf("版本 %d 的回退脚本为空", v)
+		}
+	}
+	return target, nil
+}
+
+// golang-migrate 允许跳号和只有 down 的迁移，须先确认待升级区间每一步都能读到 up。
+func checkSource(src source.Driver, current, target uint) error {
+	for v := current; v <= target; v++ {
+		file, _, err := src.ReadUp(v)
+		if v == current && errors.Is(err, os.ErrNotExist) {
+			file, _, err = src.ReadDown(v)
+		}
+		if err != nil {
+			return fmt.Errorf("迁移源无法读取版本 %d: %w", v, err)
+		}
+		_ = file.Close()
+	}
+	if next, err := src.Next(target); !errors.Is(err, os.ErrNotExist) {
+		if err != nil {
+			return fmt.Errorf("检查迁移目标: %w", err)
+		}
+		return fmt.Errorf("迁移源版本 %d 超过目标版本 %d", next, target)
+	}
+	return nil
 }
 
 func policyPreflight(ctx context.Context, dsn string) error {

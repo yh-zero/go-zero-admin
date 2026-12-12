@@ -73,22 +73,28 @@ func parseWorkflow(raw string) (*workflowDefinition, error) {
 	return &definition, nil
 }
 
+// 工作流执行器只能提交步骤进度或补记迟到用量，不得自行创建、领取或重新启动任务。
+type workflowProgress interface {
+	AdvanceRecorded(ctx context.Context, id, ownerId, expectedStep, nextStep int64, status, result, errorMessage string, records []model.WorkflowStepRecord) error
+	StoreTerminalStepUsage(ctx context.Context, id, ownerId int64, expected model.WorkflowStepRecord, usage model.WorkflowStepUsage) (string, error)
+}
+
 // executeWorkflow 只执行已领取的 running 任务；审批步执行前持久化断点。
-func executeWorkflow(ctx context.Context, svcCtx *svc.ServiceContext, task *model.TaskRow, approved bool) (string, error) {
+func executeWorkflow(ctx context.Context, progress workflowProgress, task *model.TaskRow, approved bool) (string, error) {
 	definition, err := parseWorkflow(task.WorkflowSnapshot)
 	if err != nil {
-		return failWorkflow(ctx, svcCtx, task, "工作流快照无效")
+		return failWorkflow(ctx, progress, task, "工作流快照无效")
 	}
 	if task.NextStep < 0 || task.NextStep >= int64(len(definition.Steps)) {
-		return failWorkflow(ctx, svcCtx, task, "工作流断点无效")
+		return failWorkflow(ctx, progress, task, "工作流断点无效")
 	}
 	records, err := model.ReadWorkflowStepRecords(task.StepRecords)
 	if err != nil || len(records) < int(task.NextStep) {
-		return failWorkflow(ctx, svcCtx, task, "历史任务缺少有效步骤记录，不能安全续跑")
+		return failWorkflow(ctx, progress, task, "历史任务缺少有效步骤记录，不能安全续跑")
 	}
 	for task.NextStep < int64(len(definition.Steps)) {
 		if ctx.Err() != nil {
-			return failWorkflow(ctx, svcCtx, task, "工作流执行已取消或超时")
+			return failWorkflow(ctx, progress, task, "工作流执行已取消或超时")
 		}
 		step := definition.Steps[task.NextStep]
 		var input json.RawMessage
@@ -98,7 +104,7 @@ func executeWorkflow(ctx context.Context, svcCtx *svc.ServiceContext, task *mode
 		} else {
 			input, err = resolveWorkflowInput(definition, task.NextStep, task.Input, records)
 			if err != nil {
-				return failWorkflow(ctx, svcCtx, task, "步骤参数解析失败："+err.Error())
+				return failWorkflow(ctx, progress, task, "步骤参数解析失败："+err.Error())
 			}
 		}
 		record := model.WorkflowStepRecord{Index: task.NextStep, Id: step.Id, Name: step.Name, Tool: step.Tool, Input: string(input), Status: "running", StartedAt: time.Now().UnixMilli()}
@@ -107,35 +113,35 @@ func executeWorkflow(ctx context.Context, svcCtx *svc.ServiceContext, task *mode
 		} else if int64(len(records)) == task.NextStep+1 {
 			records[task.NextStep] = record
 		} else {
-			return failWorkflow(ctx, svcCtx, task, "步骤记录与断点不一致")
+			return failWorkflow(ctx, progress, task, "步骤记录与断点不一致")
 		}
 		if step.Approval && !approved {
 			records[task.NextStep].Status = "pending_approval"
 			records[task.NextStep].StartedAt = 0
-			if err := persistWorkflowStep(ctx, svcCtx, task, task.NextStep, "pending_approval", task.Result, "", records); err != nil {
+			if err := persistWorkflowStep(ctx, progress, task, task.NextStep, "pending_approval", task.Result, "", records); err != nil {
 				return "", aiModelError(err)
 			}
 			return "pending_approval", nil
 		}
 		approved = false
-		if err := persistWorkflowStep(ctx, svcCtx, task, task.NextStep, "running", task.Result, "", records); err != nil {
+		if err := persistWorkflowStep(ctx, progress, task, task.NextStep, "running", task.Result, "", records); err != nil {
 			return "", aiModelError(err)
 		}
 		tool, ok := agenttools.Get(step.Tool)
 		if !ok {
-			return failWorkflow(ctx, svcCtx, task, "步骤工具不可用")
+			return failWorkflow(ctx, progress, task, "步骤工具不可用")
 		}
 		if ctx.Err() != nil {
-			return failWorkflow(ctx, svcCtx, task, "执行已取消或超时，当前工具结果可能未知")
+			return failWorkflow(ctx, progress, task, "执行已取消或超时，当前工具结果可能未知")
 		}
 		meteredCtx := svc.WithUsageSource(ctx, task.CreatedBy, "analysis", task.RequestId, task.Id, task.NextStep)
 		output, err := tool.Execute(agenttools.WithActor(meteredCtx, task.CreatedBy), input)
 		if err != nil {
 			var safe *agenttools.ExecutionError
 			if errors.As(err, &safe) {
-				return failWorkflow(ctx, svcCtx, task, safe.Message, workflowStepUsage(safe.ModelUsage()))
+				return failWorkflow(ctx, progress, task, safe.Message, workflowStepUsage(safe.ModelUsage()))
 			}
-			return failWorkflow(ctx, svcCtx, task, "步骤工具执行失败")
+			return failWorkflow(ctx, progress, task, "步骤工具执行失败")
 		}
 		var usage *model.WorkflowStepUsage
 		if agenttools.IsWorkflowOnly(tool) {
@@ -145,7 +151,7 @@ func executeWorkflow(ctx context.Context, svcCtx *svc.ServiceContext, task *mode
 			}
 		}
 		if ctx.Err() != nil {
-			return failWorkflow(ctx, svcCtx, task, "执行已取消或超时，当前工具结果可能未知", usage)
+			return failWorkflow(ctx, progress, task, "执行已取消或超时，当前工具结果可能未知", usage)
 		}
 		result := task.Result
 		if result != "" {
@@ -153,7 +159,7 @@ func executeWorkflow(ctx context.Context, svcCtx *svc.ServiceContext, task *mode
 		}
 		result += "[" + strconv.Itoa(int(task.NextStep)+1) + "/" + strconv.Itoa(len(definition.Steps)) + "] " + step.Name + ": " + output
 		if len(result) > 60000 {
-			return failWorkflow(ctx, svcCtx, task, "工作流结果超过大小限制", usage)
+			return failWorkflow(ctx, progress, task, "工作流结果超过大小限制", usage)
 		}
 		status := "running"
 		if task.NextStep+1 == int64(len(definition.Steps)) {
@@ -163,7 +169,7 @@ func executeWorkflow(ctx context.Context, svcCtx *svc.ServiceContext, task *mode
 		records[task.NextStep].Output = output
 		records[task.NextStep].Usage = usage
 		records[task.NextStep].CompletedAt = time.Now().UnixMilli()
-		if err := persistWorkflowStep(ctx, svcCtx, task, task.NextStep+1, status, result, "", records); err != nil {
+		if err := persistWorkflowStep(ctx, progress, task, task.NextStep+1, status, result, "", records); err != nil {
 			return "", aiModelError(err)
 		}
 		task.NextStep++
@@ -175,7 +181,7 @@ func executeWorkflow(ctx context.Context, svcCtx *svc.ServiceContext, task *mode
 	return "", xerr.NewErrCodeMsg(500, "工作流执行状态异常")
 }
 
-func failWorkflow(ctx context.Context, svcCtx *svc.ServiceContext, task *model.TaskRow, message string, usage ...*model.WorkflowStepUsage) (string, error) {
+func failWorkflow(ctx context.Context, progress workflowProgress, task *model.TaskRow, message string, usage ...*model.WorkflowStepUsage) (string, error) {
 	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	records, _ := model.ReadWorkflowStepRecords(task.StepRecords)
@@ -188,11 +194,11 @@ func failWorkflow(ctx context.Context, svcCtx *svc.ServiceContext, task *model.T
 			r.Usage = usage[0]
 		}
 	}
-	if err := persistWorkflowStep(cleanupCtx, svcCtx, task, task.NextStep, "failed", task.Result, message, records); err != nil {
+	if err := persistWorkflowStep(cleanupCtx, progress, task, task.NextStep, "failed", task.Result, message, records); err != nil {
 		if errors.Is(err, model.ErrTaskState) && task.NextStep < int64(len(records)) && records[task.NextStep].Usage != nil {
 			late := *records[task.NextStep].Usage
 			late.Complete = false
-			status, lateErr := svcCtx.AiTaskModel.StoreTerminalStepUsage(cleanupCtx, task.Id, task.CreatedBy, records[task.NextStep], late)
+			status, lateErr := progress.StoreTerminalStepUsage(cleanupCtx, task.Id, task.CreatedBy, records[task.NextStep], late)
 			if lateErr == nil || errors.Is(lateErr, model.ErrTaskCommitted) {
 				if lateErr != nil {
 					logx.WithContext(cleanupCtx).Errorf("workflow task %d late usage committed; cache invalidation failed", task.Id)
@@ -212,8 +218,8 @@ func workflowStepUsage(usage *agenttools.KbAnalysisUsage) *model.WorkflowStepUsa
 	return &model.WorkflowStepUsage{Scope: usage.Scope, PromptTokens: int64(usage.PromptTokens), CompletionTokens: int64(usage.CompletionTokens), TotalTokens: int64(usage.TotalTokens), Complete: usage.Complete}
 }
 
-func persistWorkflowStep(ctx context.Context, svcCtx *svc.ServiceContext, task *model.TaskRow, next int64, status, result, message string, records []model.WorkflowStepRecord) error {
-	if err := svcCtx.AiTaskModel.AdvanceRecorded(ctx, task.Id, task.CreatedBy, task.NextStep, next, status, result, message, records); err != nil {
+func persistWorkflowStep(ctx context.Context, progress workflowProgress, task *model.TaskRow, next int64, status, result, message string, records []model.WorkflowStepRecord) error {
+	if err := progress.AdvanceRecorded(ctx, task.Id, task.CreatedBy, task.NextStep, next, status, result, message, records); err != nil {
 		if !errors.Is(err, model.ErrTaskCommitted) {
 			return err
 		}

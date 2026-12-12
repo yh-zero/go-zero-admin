@@ -26,7 +26,7 @@ func (l *AppRefreshLogic) AppRefresh(in *apppb.AppRefreshRequest) (*apppb.AppRef
 	if err != nil {
 		return nil, sessionError(err)
 	}
-	u, err := l.svcCtx.AppUserModel.FindOne(l.ctx, uint64(old.UserId))
+	u, err := l.svcCtx.AppUserModel.FindCurrent(l.ctx, uint64(old.UserId))
 	if errors.Is(err, model.ErrNotFound) {
 		return nil, xerr.NewErrCode(xerr.TOKEN_EXPIRE_ERROR)
 	}

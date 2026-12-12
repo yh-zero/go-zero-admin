@@ -22,7 +22,7 @@ func NewGetProfileLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetPro
 }
 
 func (l *GetProfileLogic) GetProfile(in *adminpb.GetProfileRequest) (*adminpb.GetProfileResponse, error) {
-	user, err := l.svcCtx.SysUserModel.FindOne(l.ctx, uint64(in.GetActor().GetUserId()))
+	user, err := l.svcCtx.SysUserModel.FindCurrent(l.ctx, uint64(in.GetActor().GetUserId()))
 	if err != nil {
 		return nil, xerr.NewErrCode(xerr.USER_NOT_FOUND)
 	}

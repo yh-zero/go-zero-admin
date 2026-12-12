@@ -86,7 +86,7 @@ func TestFileUploadConfiguredClientAllowsSlowRPCAndPropagatesCancellation(t *tes
 			go func() { _ = server.Serve(listener) }()
 			t.Cleanup(func() { server.Stop(); _ = listener.Close() })
 			t.Logf("慢文件RPC桩 %s，测试结束精确关闭", listener.Addr())
-			clientConfig := apiConfig.FileRpc
+			clientConfig := *apiConfig.FileRpc
 			clientConfig.Endpoints = []string{listener.Addr().String()}
 			clientConfig.Middlewares.Duration = false
 			client, err := zrpc.NewClient(clientConfig)

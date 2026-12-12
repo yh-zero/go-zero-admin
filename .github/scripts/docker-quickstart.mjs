@@ -14,11 +14,16 @@ const origin = `http://127.0.0.1:${webPort}`;
 const captchaPath = '/v1/sys/auth/captcha';
 const loginPath = '/v1/sys/auth/login';
 
-function compose(args, override) {
+const prebuilt = process.argv.includes('--prebuilt');
+let withFiles = false;
+
+function compose(args, override, capture = false) {
   const files = ['-f', 'compose.yaml'];
+  if (withFiles) files.push('-f', 'compose.files.yaml');
   if (override) files.push('-f', override);
-  execFileSync('docker', ['compose', '-p', project, ...files, ...args], {
-    stdio: 'inherit', env: { ...process.env, GOZERO_DEMO_PORT: webPort },
+  return execFileSync('docker', ['compose', '-p', project, ...files, ...args], {
+    encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
+    env: { ...process.env, GOZERO_DEMO_PORT: webPort, MYSQL_DATASOURCE: '' },
   });
 }
 
@@ -76,6 +81,83 @@ async function checkRequest(page, method, path, action, pageSize) {
   return result;
 }
 
+async function checkStaticAssets() {
+  const page = await fetch(origin + '/login');
+  assert.equal(page.headers.get('cache-control'), 'no-cache', '入口页应重新验证');
+  const names = compose(['exec', '-T', 'web', 'ls', '-S', '/usr/share/nginx/html/assets'], undefined, true).trim().split(/\s+/);
+  for (const ext of ['js', 'css', 'wasm']) {
+    const file = names.find(name => name.endsWith('.' + ext));
+    assert(file, `找不到 ${ext} 静态资源`);
+    const response = await fetch(origin + '/assets/' + file, { headers: { 'Accept-Encoding': 'gzip' } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-encoding'), 'gzip', file);
+    assert.match(response.headers.get('vary') || '', /accept-encoding/i);
+    assert.equal(response.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+    assert((await response.arrayBuffer()).byteLength > 1024);
+  }
+  const missing = await fetch(origin + '/assets/missing-12345678.js');
+  assert.equal(missing.status, 404);
+  assert(!missing.headers.get('cache-control')?.includes('immutable'));
+  assert(!(await fetch(origin + '/ready')).headers.get('cache-control')?.includes('immutable'));
+  console.log('静态资源压缩、长缓存、缺失文件和入口页回归通过');
+}
+
+async function checkFileService(page, enabled) {
+  const [profile, menu, permissions] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname.replace(/\/$/, '') === '/v1/sys/profile'),
+    page.waitForResponse(response => new URL(response.url()).pathname === '/v1/sys/menu/my'),
+    page.waitForResponse(response => new URL(response.url()).pathname === '/v1/sys/menu/my/perm-codes'),
+    page.goto(origin + '/sys/profile'),
+  ]);
+  assert.equal((await menu.json()).result.list.some(item => item.path === '/sys/file'), enabled);
+  assert.equal((await permissions.json()).result.codes.includes('sys:file:upload'), enabled);
+  await page.getByRole('button', { name: '保存资料' }).waitFor();
+  const upload = page.getByRole('button', { name: '上传头像' });
+  if (enabled) await upload.waitFor();
+  assert.equal(await upload.count(), enabled ? 1 : 0);
+  if (!enabled) {
+    const request = await profile.request().allHeaders();
+    const headers = { authorization: request.authorization };
+    if (request['x-dept-id']) headers['x-dept-id'] = request['x-dept-id'];
+    const blocked = await fetch(origin + '/v1/sys/file/list?page=1&page_size=10', {
+      headers,
+    });
+    const { code } = await blocked.json();
+    assert.equal(blocked.status, 503, `文件列表 HTTP ${blocked.status} 业务码 ${code}`);
+    assert.equal(code, 503);
+    console.log('基础版隐藏文件和头像入口，授权用户访问文件接口返回 503');
+    return;
+  }
+  // 复用已登录会话，只在浏览器内模拟只读权限快照。服务端真实权限保持不变。
+  const permissionURL = origin + '/v1/sys/menu/my/perm-codes';
+  await page.route(permissionURL, async route => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.result.codes = body.result.codes.filter(code => !code.startsWith('sys:file:'));
+    await route.fulfill({ response, json: body });
+  });
+  try {
+    const [codes] = await Promise.all([
+      page.waitForResponse(permissionURL),
+      checkRequest(page, 'GET', '/v1/sys/file/list', () => page.goto(origin + '/sys/file')),
+    ]);
+    assert(!(await codes.json()).result.codes.includes('sys:file:upload'));
+    await page.getByRole('button', { name: '刷新文件列表' }).waitFor();
+    assert.equal(await page.locator('[aria-label="上传文件可见性"], input[type="file"]').count(), 0);
+    assert.equal(await page.getByRole('button', { name: '上传文件', exact: true }).count(), 0);
+  } finally {
+    await page.unroute(permissionURL);
+  }
+  console.log('文件版只读权限快照保留查询，上传入口和可见性选择器均已隐藏');
+  await checkRequest(page, 'GET', '/v1/sys/file/list', () => page.goto(origin + '/sys/file'));
+  await page.locator('[aria-label="上传文件可见性"]').waitFor({ state: 'attached' });
+  const file = { name: 'smoke.txt', mimeType: 'text/plain', buffer: Buffer.from(project) };
+  const result = await checkRequest(page, 'POST', '/v1/sys/file/upload-multipart', () =>
+    page.locator('input[type="file"]').setInputFiles(file));
+  assert(result.file.id > 0, '上传未返回文件 ID');
+  console.log('文件版菜单、头像入口、列表和 RustFS 上传通过');
+}
+
 async function checkUserList(page) {
   await page.goto(origin);
   await page.waitForURL(`${origin}/login`);
@@ -91,10 +173,20 @@ async function checkUserList(page) {
 }
 
 async function readLoginAudit(page) {
-  const audit = await checkRequest(page, 'GET', '/v1/sys/audit/list', () => page.goto(`${origin}/sys/audit`), 20);
-  const record = audit.list.find(row => row.user_agent === project && row.path === loginPath && row.result === 1);
-  assert(record?.id > 0 && record.created_at > 0 && record.username === 'admin', '未找到本轮浏览器成功登录的审计记录');
-  return { id: record.id, createdAt: record.created_at };
+  // 两类记录独立排队，不能按先后顺序选第一条。只重查列表，不重复登录。
+  const deadline = Date.now() + 10_000;
+  do {
+    const audit = await checkRequest(page, 'GET', '/v1/sys/audit/list', () => page.goto(`${origin}/sys/audit`), 20);
+    const rows = audit.list.filter(row => row.user_agent === project && row.path === loginPath &&
+      row.username === 'admin' && row.result === 1 && row.id > 0 && row.created_at > 0);
+    const record = rows.find(row => row.module === 'sys/auth' && row.action === 'login');
+    const security = rows.find(row => row.module === 'security' && row.action === 'login_success');
+    if (record && security) {
+      return { id: record.id, createdAt: record.created_at, securityId: security.id, securityAt: security.created_at };
+    }
+    await delay(250);
+  } while (Date.now() < deadline);
+  assert.fail('未同时找到本轮登录的操作审计和安全事件');
 }
 
 const directory = await mkdtemp(join(tmpdir(), 'gozero-docker-smoke-'));
@@ -106,7 +198,12 @@ try {
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_BROWSER_PATH || undefined });
   const page = await browser.newPage({ userAgent: project, viewport: { width: 1440, height: 900 } });
   started = true;
-  compose(['up', '-d', '--build', '--wait']);
+  const build = prebuilt ? '--no-build' : '--build';
+  compose(['up', '-d', build, '--wait']);
+  assert.equal(compose(['ps', '--services', '--status', 'running'], undefined, true).trim().split(/\s+/).length, 5);
+  await checkStaticAssets();
+  compose(['--profile', 'migrate', 'run', '--rm', '--no-deps', ...(prebuilt ? [] : ['--build']), 'migrate', 'status']);
+  compose(['--profile', 'migrate', 'run', '--rm', '--no-deps', 'migrate', 'up']);
   await checkStack(true);
   await page.goto(`${origin}/login`);
   await page.getByRole('img', { name: '登录验证码' }).waitFor();
@@ -115,20 +212,23 @@ try {
   compose(['up', '-d', '--no-deps', '--wait', 'admin-rpc'], override);
   await checkStack(false);
   await checkUserList(page);
+  await checkFileService(page, false);
   const audit = await readLoginAudit(page);
   console.log(`真实登录与用户列表通过，已生成审计记录 ${audit.id}`);
 
   await page.goto('about:blank');
   compose(['down']);
-  compose(['up', '-d', '--wait']);
+  withFiles = true;
+  compose(['up', '-d', build, '--wait']);
   await checkStack(true);
+  await checkFileService(page, true);
   assert.deepEqual(await readLoginAudit(page), audit, '重启后未找到同一条登录审计记录');
   await checkRequest(page, 'POST', '/v1/sys/auth/logout', () => page.getByRole('button', { name: '退出登录' }).click());
   await page.waitForURL(`${origin}/login`);
   console.log('保留卷重启后验证码已恢复，原会话可读取同一条审计记录，登出成功');
 } finally {
   try {
-    if (started) compose(['down', '--volumes', '--remove-orphans', '--rmi', 'local']);
+    if (started) compose(['down', '--volumes', '--remove-orphans', ...(prebuilt ? [] : ['--rmi', 'local'])]);
   } finally {
     await browser?.close();
     await rm(directory, { recursive: true, force: true });

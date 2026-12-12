@@ -60,7 +60,7 @@ func TestExportTaskOwnerDepartmentAndDownloadScope(t *testing.T) {
 	rollback := errors.New("回滚导出夹具")
 	err = sqlx.NewSqlConnFromDB(db).TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
 		conn := exportFixtureConn{sqlx.NewSqlConnFromSession(s), s}
-		tasks := model.NewExportTaskModel(conn)
+		tasks := model.NewExportTaskModel(conn, 0)
 		service := &svc.ServiceContext{DB: conn, ExportTaskModel: tasks}
 		tag := fmt.Sprintf("export_%d", time.Now().UnixNano())
 		exec := func(q string, args ...any) int64 {
@@ -130,6 +130,48 @@ func TestExportTaskOwnerDepartmentAndDownloadScope(t *testing.T) {
 		result, err = download(owner, audit)
 		if err != nil || result.GetContent() != "audit" {
 			t.Fatalf("本人同部门的审计任务应保留独立下载行为：%v", err)
+		}
+		// 同一份历史文件在未启用策略时可读，启用后即使物理清理尚未运行也不能下载。
+		exec("UPDATE sys_export_task SET completed_at=NOW()-INTERVAL 3 DAY WHERE id=?", audit)
+		result, err = download(owner, audit)
+		if err != nil || result.GetContent() != "audit" {
+			t.Fatal("默认配置必须保留历史导出")
+		}
+		failed := exec("INSERT INTO sys_export_task(type,status,created_by,dept_id,completed_at) VALUES ('audit','failed',?,1,NOW()-INTERVAL 4 DAY)", user)
+		for _, status := range []string{"pending", "running"} {
+			exec("INSERT INTO sys_export_task(type,status,created_by,dept_id,completed_at) VALUES ('audit',?,?,1,NOW()-INTERVAL 3 DAY)", status, user)
+		}
+		recent := exec("INSERT INTO sys_export_task(type,status,created_by,dept_id,completed_at,result_content) VALUES ('audit','succeeded',?,1,NOW(),'recent')", user)
+		service.ExportTaskModel = model.NewExportTaskModel(conn, 2)
+		_, err = download(owner, audit)
+		requireCode(err, xerr.NOT_FOUND)
+		_, err = NewGetExportTaskLogic(ctx, service).GetExportTask(&adminpb.GetExportTaskRequest{Actor: owner, Id: failed})
+		requireCode(err, xerr.NOT_FOUND)
+		list, err = NewListExportTasksLogic(ctx, service).ListExportTasks(&adminpb.ListExportTasksRequest{Actor: owner})
+		if err != nil || len(list.GetList()) != 4 || list.GetPage().GetTotal() != 4 {
+			t.Fatalf("过期任务应从列表和总数中排除：%v", err)
+		}
+		// 后创建的任务更早完成，应先清理。事务结束时一并回滚。
+		for _, want := range []int64{failed, audit} {
+			n, err := service.ExportTaskModel.PurgeExpired(ctx, 1)
+			if err != nil || n != 1 {
+				t.Fatalf("未按批清理终态任务：%d %v", n, err)
+			}
+			if _, err := tasks.FindOwned(ctx, owner, want, true); !errors.Is(err, sqlx.ErrNotFound) {
+				t.Fatal("过期任务及正文仍存在")
+			}
+		}
+		n, err := service.ExportTaskModel.PurgeExpired(ctx, 1)
+		if err != nil || n != 0 {
+			t.Fatal("清理完毕后不应重复删除")
+		}
+		rows, total, err := tasks.ListOwned(ctx, owner, "", 1, 20)
+		if err != nil || len(rows) != 4 || total != 4 {
+			t.Fatal("误删了未完成、完成时间未知或未到期的任务")
+		}
+		result, err = download(owner, recent)
+		if err != nil || result.GetContent() != "recent" {
+			t.Fatal("未过期导出应可下载")
 		}
 		return rollback
 	})

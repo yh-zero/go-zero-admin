@@ -1,61 +1,88 @@
 # 数据库迁移
 
-001/002 已合并进 `data/db/init/mysql-all.sql`，全新初始化预置当前迁移版本。保留 `000002_baseline.down.sql` 空基线占位，因为 golang-migrate 在 Up 前需要确认当前版本仍存在于迁移源中。
+新库按[数据初始化](../../../../ai_document/dev-guide.md#数据初始化)导入完整 SQL。已有库从 `version=2` 或更高版本逐步升级到同一发布的 [RequiredVersion](../../../pkg/dbschema/ready.go)。前两版已并入初始化 SQL，保留[空基线文件](000002_baseline.down.sql)供 golang-migrate 确认版本 2 仍在迁移源中。
 
-`000003_account_security` 为后台账号安全迁移，`000004_permission_completeness` 补齐显式接口映射，`000005_notification_export` 增加通知中心和异步导出任务。`000006_task_center_menu` 将导出动作归入列表页、导出任务归入通知中心。`000007_delete_permission_check` 删除独立权限诊断入口。`000008_casbin_subject_namespaces` 为角色编码保留主体命名空间，`000009_user_action_scopes` 增加按操作区分的数据范围。后续新增迁移从 000010 开始。
+## 版本 12
 
-### 升级 000008 前检查角色编码
+[导出保留期迁移](000012_export_retention.up.sql)为 `sys_export_task` 增加 `idx_export_completed(completed_at,id)`，供清理任务按完成时间和主键扫描。升级和[回退](000012_export_retention.down.sql)只改索引，均保留已有任务和 CSV 正文。升级到 `version=12` 且 `dirty=false` 后再启动对应服务。[保留期设置](../../../../ai_document/dev-guide.md#审计与导出保留期)默认关闭自动删除。
 
-在目标库运行只读的 `preflight`。它按 MySQL 约束检查所有角色编码，再用运行时策略加载器的字段解析和校验规则逐行检查 `casbin_rule`，包括停用主体、已删除主体及孤儿规则。问题只报告表、行 ID 和字段。历史路径格式（例如裸 `*`）、无效的用户或部门域、未使用列中的多余字段都需要核对。维护者应确认原授权意图，再独立修正对应记录。
+## 版本 11
+
+[审计部门迁移](000011_audit_department.up.sql)增加可空的 `sys_audit_log.dept_id`。旧记录保留原时间和内容，部门留空。升级到当前目标版本后，先发布 admin-rpc，再发布 API 和前端。回退该列会丢失新记录的部门信息。
+
+## 版本 10
+
+[本版迁移](000010_runtime_recovery.up.sql)为历史租户补齐实例标识并保留原更新时间，增加导出领取凭据、任务恢复索引和上传登记表。已执行过旧版脚本的库不会重跑该迁移，若原时间已被覆盖，只能结合升级前备份核对。跨版本升级时按下文分别备份并升级平台及各租户库到当前目标版本。旧页面须刷新租户列表，重新确认操作对象。
+
+有未清理的上传登记、运行中的导出或仍在用的新版租户实例时，不要执行 `down`。[回退保护](000010_runtime_recovery.down.sql)会在删除结构前拒绝执行，迁移器仍可能标记为 dirty。生产恢复使用升级前备份并核对外部资源。
+
+## 升级前检查
+
+1. 核对 Compose 项目、目标库、卷和网络。保持 MySQL 运行，暂停目标应用和其他写入（包括权限修改），逐库[备份并验证恢复](../../../../ai_document/dev-guide.md#数据库备份)。
+2. **无 `schema_migrations` 的旧库**先比对表结构、必要种子与历史基线。版本记录必须唯一、处于版本 2 与发布目标之间且 `dirty=false`。
+3. 使用同一发布的迁移镜像，显式执行一次 `up`。它在初始化迁移器前只读检查版本、当前版本对应的迁移文件、到发布目标的连续升级脚本及权限策略。预检失败不会创建版本表或修改版本。升级结束后自动核对唯一版本记录和 `dirty=false`。
+
+可选的只读诊断有两个。省略动作或指定 `status` 查看版本和迁移清单，指定 `preflight` 单独执行升级前检查。按 [000008 权限约束](000008_casbin_subject_namespaces.up.sql) 检查角色编码和全部 `casbin_rule`，包括已停用、已删除或孤立的主体。失败时按表、行 ID 和字段复核历史路径、用户、部门域及多余字段，确认原授权意图后修正。
+
+## 升级演示库或平台库
+
+演示和平台使用不同的 MySQL。选定目标后，在同一 PowerShell 终端和目录执行后续命令。
+
+| 目标 | 目录与构建方式 | PowerShell 参数 |
+|---|---|---|
+| [基础后台演示](../../../../compose.yaml) | 仓库根目录，镜像内编译 | `$composeArgs = @('-f', 'compose.yaml')` |
+| 免编译部署包 | 解压目录，先加载或拉取同版镜像，跳过下方构建命令 | `$composeArgs = @('-f', 'compose.yaml')` |
+| [完整平台](../../../docker-compose.yml) | `go-zero-admin/`，先按手册[编译后端](../../../../ai_document/dev-guide.md#编译后端)，镜像复制 `docker/.build/migrate` | 沿用[启动平台时的 `$composeArgs`](../../../../ai_document/dev-guide.md#完整平台开发栈) |
+
+确认终端和环境文件中没有指向其他库的 `MYSQL_DATASOURCE`，勿打印凭据。非空值优先于[迁移程序](../../../pkg/cmd/migrate/main.go)的配置文件（容器用 `docker/etc/migrate.yaml`，宿主用 `pkg/cmd/migrate/etc/migrate.yaml`），仅覆盖迁移连接。
+
+从源码运行时先构建迁移镜像。免编译部署包跳过这一步。
 
 ```powershell
-docker compose --profile migrate run --rm migrate preflight
+docker compose @composeArgs --profile migrate build migrate
+if ($LASTEXITCODE -ne 0) { throw '迁移镜像构建失败' }
 ```
 
-使用包含 000008 的迁移目录执行 `up` 时，命令会在创建迁移器之前再次预检。预检报错时保留原数据库版本和 dirty 状态。升级窗口内暂停权限写入，避免预检后存量规则又发生变化。
-
-## 常用命令
-
-在后端目录执行：
+执行升级。如只想查看状态，把末尾的 `up` 换成 `status`。
 
 ```powershell
-docker compose --profile migrate run --rm migrate status
-docker compose --profile migrate run --rm migrate up
+docker compose @composeArgs --profile migrate run --rm --no-deps migrate up
+if ($LASTEXITCODE -ne 0) { throw '升级失败，请检查版本和 dirty 状态' }
 ```
 
-宿主 Go 调试也可使用：
+宿主调试可在 `go-zero-admin/` 执行 `go run ./pkg/cmd/migrate` 查看状态，执行 `go run ./pkg/cmd/migrate up` 升级。也支持 `-action up`。
 
-```powershell
-go run ./pkg/cmd/migrate -action status
-go run ./pkg/cmd/migrate -action up
-```
-
-- `status` 输出当前版本、dirty 和迁移清单；已有 version=2 可升级到 000003。
-- **没有 `schema_migrations` 的旧库不要直接执行 `up`**，必须先核对基线结构，避免在不完整库上留下 dirty。
-- 迁移前必须备份。失败先修复原因再重试，不用 `force` 掩盖结构差异。
-- `down` 仅用于开发恢复，生产回滚优先使用迁移前备份。
+核对目标版本且 `dirty=false` 后，按[开发手册](../../../../ai_document/dev-guide.md#2-构建启动与就绪检查)恢复对应项目并验证 `/ready`、登录及授权页面。
 
 ## 升级已有租户库
 
-每个租户拥有独立数据库和版本记录。平台迁移只处理平台自身数据库。全新租户通过完整初始化 SQL 建立当前版本。平台及租户的 `/ready` 要求版本表仅有一条记录、版本等于当前镜像要求且 `dirty=false`。启用已有租户时，控制面先启动该租户 MySQL 并核对版本，匹配后才启动应用并恢复路由。
+平台升级不会修改租户库。启用已有租户时，控制面先启动该租户 MySQL，版本匹配后才启动应用并恢复路由。
 
-先通过平台停用目标租户。使用本次发布的 Linux 迁移二进制在后端目录构建迁移镜像；二进制构建命令见[开发手册](../../../../ai_document/dev-guide.md#完整平台开发栈)。以下命令使用默认的 Compose 项目名和容器内目录。将 `$slug` 换成目标租户已登记的标识。
+通过平台停用目标租户。在后端目录按上表准备平台参数和编译产物，构建[租户栈](../../../docker/tenant-stack/docker-compose.tenant.yml)使用的 `gozero-platform-migrate` 镜像。将示例 `$slug` 换成已登记的标识，核对默认项目名及容器路径。沿用原有卷与环境文件，由租户模板生成专属 `MYSQL_DATASOURCE`。
 
 ```powershell
-docker compose --profile migrate build migrate
+docker compose @composeArgs --profile migrate build migrate
+if ($LASTEXITCODE -ne 0) { throw '迁移镜像构建失败' }
 $slug = 'example-tenant'
 $tenantCompose = @('compose', '-p', "gozero-t-$slug", '-f', '/app/tenant-stack/docker-compose.tenant.yml', '--env-file', "/app/tenant-state/$slug.env", '--profile', 'migrate')
-docker compose exec -T tenant-rpc docker @tenantCompose up -d --no-recreate --no-build --pull never --wait mysql
-docker compose exec -T tenant-rpc docker @tenantCompose run --rm --no-deps --pull never migrate status
-docker compose exec -T tenant-rpc docker @tenantCompose run --rm --no-deps --pull never migrate preflight
+docker compose @composeArgs exec -T tenant-rpc docker @tenantCompose up -d --no-recreate --no-build --pull never --wait mysql
+if ($LASTEXITCODE -ne 0) { throw '租户 MySQL 未就绪' }
 ```
 
-确认项目和版本后，按[数据库备份流程](../../../../ai_document/dev-guide.md#数据库备份)对**该租户的 MySQL** 做完整备份并验证可恢复性。保持租户应用停用，在同一终端执行：
+保持租户应用停用，按[升级前检查](#升级前检查)备份并核对**该租户的 MySQL**，在同一终端执行升级。
 
 ```powershell
-docker compose exec -T tenant-rpc docker @tenantCompose run --rm --no-deps --pull never migrate up
+docker compose @composeArgs exec -T tenant-rpc docker @tenantCompose run --rm --no-deps --pull never migrate up
 if ($LASTEXITCODE -ne 0) { throw '租户升级失败，请检查版本和 dirty 状态' }
-docker compose exec -T tenant-rpc docker @tenantCompose run --rm --no-deps --pull never migrate status
 ```
 
-确认 `current_version=9 dirty=false` 后通过平台重新启用该租户，并验证正常登录和授权页面。若平台配置修改了模板或状态目录，请使用实际挂载的容器内路径。所有步骤沿用该租户原有卷和环境文件。
+确认版本达到目标且 `dirty=false` 后，通过平台重新启用该租户，并验证正常登录和授权页面。
+
+## 失败恢复
+
+保留现场，核对失败 SQL、实际结构和版本记录。排除原因并恢复一致状态后再重试。生产回滚优先使用迁移前备份。
+
+- `force` 仅修改版本状态，不能修复结构或数据。核对结构与目标版本一致后，须显式指定 `-yes` 和 `-version`。允许修复 dirty 状态。
+- `down` 仅用于开发恢复，须显式指定 `-yes`。`-steps` 默认为 1。执行前检查当前版本为 clean、回退区间版本连续、各步回退脚本可读且非空，最低只能回到版本 2。
+
+两种操作均要求已有唯一版本记录，当前版本和目标版本在 2 到本次发布的 `RequiredVersion` 之间。执行完成后复核目标版本和 `dirty=false`。

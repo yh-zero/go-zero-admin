@@ -193,8 +193,23 @@ func TestSecurityEventQueryUsesCompositeIndex(t *testing.T) {
 	if err := db.QueryRow("SELECT COUNT(DISTINCT INDEX_NAME) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sys_audit_log' AND INDEX_NAME='idx_user_module_action_created'").Scan(&count); err != nil || count != 1 {
 		t.Fatalf("安全事件复合索引缺失: count=%d err=%v", count, err)
 	}
+	// 空表时优化器可能优先按主键顺序扫描 idx_user。用同结构、固定分布的连接级临时表验证实际计划。
+	conn, err := db.Conn(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(t.Context(), "CREATE TEMPORARY TABLE audit_probe LIKE sys_audit_log"); err != nil {
+		t.Fatal(err)
+	}
+	defer conn.ExecContext(context.Background(), "DROP TEMPORARY TABLE IF EXISTS audit_probe")
+	if _, err := conn.ExecContext(t.Context(), `INSERT INTO audit_probe (user_id,module,action)
+ WITH RECURSIVE seed(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seed WHERE n<1000)
+ SELECT 1+MOD(n,10),IF(MOD(n,33)=0,'security','sys/user'),IF(MOD(n,33)=0,'login_success','read') FROM seed`); err != nil {
+		t.Fatal(err)
+	}
 	var plan string
-	if err := db.QueryRow("EXPLAIN FORMAT=TREE SELECT id FROM sys_audit_log WHERE user_id=1 AND module='security' AND action='login_success' AND created_at>=FROM_UNIXTIME(0) ORDER BY id DESC LIMIT 100").Scan(&plan); err != nil {
+	if err := conn.QueryRowContext(t.Context(), "EXPLAIN FORMAT=TREE SELECT id FROM audit_probe WHERE user_id=1 AND module='security' AND action='login_success' AND created_at>=FROM_UNIXTIME(0) ORDER BY id DESC LIMIT 100").Scan(&plan); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(plan, "idx_user_module_action_created") {

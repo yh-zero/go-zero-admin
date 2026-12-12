@@ -110,7 +110,7 @@ func TestWorkflowSuccessfulAnalysisUsageDistinguishesNoModelCall(t *testing.T) {
 			store := &usageTaskStore{row: model.TaskRow{Id: 11, CreatedBy: 7, Status: "running", Input: "{}", StepRecords: "[]", WorkflowSnapshot: fmt.Sprintf(`{"steps":[{"name":"分析","tool":"%s","input":{"kb_id":3,"query":"预算"}}]}`, name)}}
 			service := &svc.ServiceContext{AiTaskModel: store}
 			task := store.row
-			if status, err := executeWorkflow(context.Background(), service, &task, false); err != nil || status != "succeeded" {
+			if status, err := executeWorkflow(context.Background(), store, &task, false); err != nil || status != "succeeded" {
 				t.Fatalf("合法分析未成功: status=%s err=%v", status, err)
 			}
 			detail, err := NewGetAgentTaskLogic(context.Background(), service).GetAgentTask(&aipb.GetAgentTaskRequest{Actor: &aipb.Actor{UserId: 7}, TaskId: 11})
@@ -159,7 +159,7 @@ func TestWorkflowFailedAnalysisUsageSurvivesTaskDetail(t *testing.T) {
 			store := &usageTaskStore{row: model.TaskRow{Id: 10, CreatedBy: 7, Status: "running", Input: "{}", StepRecords: "[]", WorkflowSnapshot: fmt.Sprintf(`{"steps":[{"name":"分析","tool":"%s","input":{"kb_id":3,"query":"预算"}}]}`, name)}}
 			service := &svc.ServiceContext{AiTaskModel: store}
 			task := store.row
-			status, err := executeWorkflow(context.Background(), service, &task, false)
+			status, err := executeWorkflow(context.Background(), store, &task, false)
 			if err != nil || status != "failed" {
 				t.Fatalf("分析必须维持失败状态: status=%s err=%v", status, err)
 			}

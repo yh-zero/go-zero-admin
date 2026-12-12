@@ -1,7 +1,6 @@
 package exportservicelogic
 
 import (
-	"bytes"
 	"context"
 	"encoding/csv"
 	"encoding/json"
@@ -59,47 +58,20 @@ func (l *CreateExportTaskLogic) exportUsers(ctx context.Context, task *model.Exp
 	var params exportUserParams
 	if task.Params != "" {
 		if err := json.Unmarshal([]byte(task.Params), &params); err != nil {
-			return "", "", 0, fmt.Errorf("用户导出筛选 JSON 无效")
+			return "", "", 0, errExportParams
 		}
 	}
 	actor := model.UserActor{UserId: task.CreatedBy, DeptId: task.DeptId}
 	filter := model.UserListFilter{Actor: actor.WithAction("export", "POST", "/v1/sys/export/tasks"), Username: params.Username, Nickname: params.Nickname, DeptId: params.DeptId, Status: params.Status}
-	rows := make([]*model.UserRow, 0)
-	var total int64
-	for page := int64(1); page <= 100; page++ {
-		part, pageTotal, err := l.svcCtx.SysUserModel.ListUserPage(ctx, filter, page, 100)
-		total = pageTotal
-		if err != nil {
-			return "", "", 0, err
-		}
-		if err := validateExportProgress(total, len(rows)); err != nil {
-			return "", "", 0, err
-		}
-		rows = append(rows, part...)
-		if len(rows) >= int(total) || len(part) == 0 {
-			break
-		}
-	}
-	if len(rows) < int(total) {
-		return "", "", 0, fmt.Errorf("导出超过 10000 行，请缩小筛选范围")
-	}
-	if err := validateExportProgress(total, len(rows)); err != nil {
-		return "", "", 0, fmt.Errorf("导出超过 10000 行，请缩小筛选范围")
-	}
-	buf := new(bytes.Buffer)
-	buf.Write([]byte{0xef, 0xbb, 0xbf})
-	writer := csv.NewWriter(buf)
-	_ = writer.Write(userExportHeader)
-	for _, row := range rows {
-		_ = writer.Write([]string{
-			strconv.FormatInt(row.Id, 10), exportcsv.Safe(row.Username), strconv.FormatInt(row.DeptId, 10),
-			exportcsv.Safe(row.RealName), exportcsv.Safe(row.Nickname), exportcsv.Safe(row.Phone), exportcsv.Safe(row.Email),
-			strconv.FormatInt(int64(row.Status), 10), time.Unix(row.CreatedAt, 0).Format(time.RFC3339),
+	return generateCSV(ctx, fmt.Sprintf("users-export-%d.csv", task.Id), userExportHeader,
+		func(visit func(*model.UserRow) error) error {
+			return l.svcCtx.SysUserModel.WalkExportUsers(ctx, filter, visit)
+		},
+		func(row *model.UserRow) []string {
+			return []string{
+				strconv.FormatInt(row.Id, 10), exportcsv.Safe(row.Username), strconv.FormatInt(row.DeptId, 10),
+				exportcsv.Safe(row.RealName), exportcsv.Safe(row.Nickname), exportcsv.Safe(row.Phone), exportcsv.Safe(row.Email),
+				strconv.FormatInt(int64(row.Status), 10), time.Unix(row.CreatedAt, 0).Format(time.RFC3339),
+			}
 		})
-	}
-	writer.Flush()
-	if err := writer.Error(); err != nil {
-		return "", "", 0, err
-	}
-	return fmt.Sprintf("users-export-%d.csv", task.Id), buf.String(), int64(len(rows)), nil
 }

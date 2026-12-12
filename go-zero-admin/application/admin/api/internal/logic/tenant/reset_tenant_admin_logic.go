@@ -18,7 +18,7 @@ type ResetTenantAdminLogic struct {
 func NewResetTenantAdminLogic(ctx context.Context, s *svc.ServiceContext) *ResetTenantAdminLogic {
 	return &ResetTenantAdminLogic{ctx: ctx, svcCtx: s, Logger: logx.WithContext(ctx)}
 }
-func (l *ResetTenantAdminLogic) ResetTenantAdmin(req *types.TenantIdReq) (*types.ResetTenantAdminResp, error) {
+func (l *ResetTenantAdminLogic) ResetTenantAdmin(req *types.TenantActionReq) (*types.ResetTenantAdminResp, error) {
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
@@ -26,7 +26,7 @@ func (l *ResetTenantAdminLogic) ResetTenantAdmin(req *types.TenantIdReq) (*types
 	if err != nil {
 		return nil, err
 	}
-	result, err := l.svcCtx.TenantRpc.ResetTenantAdmin(l.ctx, &tenantpb.ResetTenantAdminRequest{Actor: actor, TenantID: req.Id})
+	result, err := l.svcCtx.TenantRpc.ResetTenantAdmin(l.ctx, &tenantpb.ResetTenantAdminRequest{Actor: actor, TenantID: req.Id, InstanceId: req.InstanceId})
 	if err != nil {
 		return nil, err
 	}

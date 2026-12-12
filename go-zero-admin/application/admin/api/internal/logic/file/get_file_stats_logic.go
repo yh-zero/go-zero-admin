@@ -3,7 +3,6 @@ package file
 import (
 	"context"
 
-	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/file/rpc/filepb"
@@ -26,9 +25,9 @@ func (l *GetFileStatsLogic) GetFileStats(req *types.GetFileStatsReq) (*types.Get
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	userId, _ := l.ctx.Value(middleware.CtxKeyUserID).(int64)
-	if userId <= 0 {
-		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
+	userId, err := fileUserID(l.ctx, l.svcCtx)
+	if err != nil {
+		return nil, err
 	}
 	resp, err := l.svcCtx.FileRpc.GetFileStats(l.ctx, &filepb.GetFileStatsRequest{Actor: &filepb.Actor{UserID: userId}})
 	if err != nil {

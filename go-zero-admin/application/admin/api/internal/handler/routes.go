@@ -622,6 +622,12 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Path:    "/tasks/:id",
 				Handler: export.GetExportTaskHandler(serverCtx),
 			},
+		},
+		rest.WithPrefix("/v1/sys/export"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
 			{
 				Method:  http.MethodGet,
 				Path:    "/tasks/:id/download",
@@ -629,6 +635,7 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/v1/sys/export"),
+		rest.WithTimeout(30000*time.Millisecond),
 	)
 
 	server.AddRoutes(

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/metric"
 )
 
 // Setup 在依赖组装前安装唯一日志出口，后续框架 SetUp 不会覆盖它。
@@ -20,6 +21,12 @@ func Setup(c logx.LogConf, serviceName string) error {
 }
 
 type cacheWriter struct{ logx.Writer }
+
+// go-zero 的 DEL 失败由框架异步重试，不能依靠调用端的返回值计数。
+var cacheFailures = metric.NewCounterVec(&metric.CounterVecOpts{
+	Namespace: "gozero_admin", Subsystem: "cache", Name: "invalidation_failures_total",
+	Help: "Cache invalidation failure log events by stage.", Labels: []string{"stage"},
+})
 
 func safeCacheEvent(v any) any {
 	message, ok := v.(string)
@@ -53,6 +60,14 @@ func safeCacheEvent(v any) any {
 		"retried but failed to clear cache with keys: ",
 	} {
 		if strings.HasPrefix(message, prefix) {
+			switch {
+			case strings.HasPrefix(prefix, "failed to clear"):
+				cacheFailures.Inc("delete")
+			case strings.HasPrefix(prefix, "failed to set timer"):
+				cacheFailures.Inc("schedule")
+			case strings.HasPrefix(prefix, "retried"):
+				cacheFailures.Inc("exhausted")
+			}
 			return "cache operation failed; sensitive details omitted"
 		}
 	}

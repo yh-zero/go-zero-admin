@@ -17,6 +17,7 @@ type (
 	// and implement the added methods in customCasbinRuleModel.
 	CasbinRuleModel interface {
 		casbinRuleModel
+		RoleBoundToUser(ctx context.Context, userID int64, code string) (bool, error)
 		ReadPolicySnapshot(ctx context.Context) (int64, []casbinauth.PolicyRule, error)
 	}
 
@@ -24,6 +25,12 @@ type (
 		*defaultCasbinRuleModel
 	}
 )
+
+func (m *customCasbinRuleModel) RoleBoundToUser(ctx context.Context, userID int64, code string) (bool, error) {
+	var bound bool
+	err := m.QueryRowNoCacheCtx(ctx, &bound, "SELECT EXISTS(SELECT 1 FROM casbin_rule WHERE ptype='g' AND v0=? AND v1=?)", fmt.Sprintf("user:%d", userID), code)
+	return bound, err
+}
 
 // 版本和规则必须来自同一数据库状态。持有版本行共享锁时，策略写事务无法提交。
 func (m *customCasbinRuleModel) ReadPolicySnapshot(ctx context.Context) (int64, []casbinauth.PolicyRule, error) {

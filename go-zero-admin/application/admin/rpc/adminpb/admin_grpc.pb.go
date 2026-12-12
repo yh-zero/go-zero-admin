@@ -1347,14 +1347,16 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	ProfileService_GetProfile_FullMethodName    = "/adminpb.ProfileService/GetProfile"
-	ProfileService_UpdateProfile_FullMethodName = "/adminpb.ProfileService/UpdateProfile"
+	ProfileService_GetAccessContext_FullMethodName = "/adminpb.ProfileService/GetAccessContext"
+	ProfileService_GetProfile_FullMethodName       = "/adminpb.ProfileService/GetProfile"
+	ProfileService_UpdateProfile_FullMethodName    = "/adminpb.ProfileService/UpdateProfile"
 )
 
 // ProfileServiceClient is the client API for ProfileService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ProfileServiceClient interface {
+	GetAccessContext(ctx context.Context, in *GetAccessContextRequest, opts ...grpc.CallOption) (*GetAccessContextResponse, error)
 	GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error)
 	UpdateProfile(ctx context.Context, in *UpdateProfileRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 }
@@ -1365,6 +1367,16 @@ type profileServiceClient struct {
 
 func NewProfileServiceClient(cc grpc.ClientConnInterface) ProfileServiceClient {
 	return &profileServiceClient{cc}
+}
+
+func (c *profileServiceClient) GetAccessContext(ctx context.Context, in *GetAccessContextRequest, opts ...grpc.CallOption) (*GetAccessContextResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAccessContextResponse)
+	err := c.cc.Invoke(ctx, ProfileService_GetAccessContext_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *profileServiceClient) GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error) {
@@ -1391,6 +1403,7 @@ func (c *profileServiceClient) UpdateProfile(ctx context.Context, in *UpdateProf
 // All implementations must embed UnimplementedProfileServiceServer
 // for forward compatibility.
 type ProfileServiceServer interface {
+	GetAccessContext(context.Context, *GetAccessContextRequest) (*GetAccessContextResponse, error)
 	GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error)
 	UpdateProfile(context.Context, *UpdateProfileRequest) (*NoDataResponse, error)
 	mustEmbedUnimplementedProfileServiceServer()
@@ -1403,6 +1416,9 @@ type ProfileServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedProfileServiceServer struct{}
 
+func (UnimplementedProfileServiceServer) GetAccessContext(context.Context, *GetAccessContextRequest) (*GetAccessContextResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetAccessContext not implemented")
+}
 func (UnimplementedProfileServiceServer) GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetProfile not implemented")
 }
@@ -1428,6 +1444,24 @@ func RegisterProfileServiceServer(s grpc.ServiceRegistrar, srv ProfileServiceSer
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&ProfileService_ServiceDesc, srv)
+}
+
+func _ProfileService_GetAccessContext_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAccessContextRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ProfileServiceServer).GetAccessContext(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ProfileService_GetAccessContext_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ProfileServiceServer).GetAccessContext(ctx, req.(*GetAccessContextRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _ProfileService_GetProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -1473,6 +1507,10 @@ var ProfileService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "adminpb.ProfileService",
 	HandlerType: (*ProfileServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetAccessContext",
+			Handler:    _ProfileService_GetAccessContext_Handler,
+		},
 		{
 			MethodName: "GetProfile",
 			Handler:    _ProfileService_GetProfile_Handler,

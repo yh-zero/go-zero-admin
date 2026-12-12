@@ -32,9 +32,13 @@ func (l *GetProfileLogic) GetProfile(req *types.GetProfileReq) (resp *types.GetP
 		return nil, err
 	}
 	u := rpcResp.User
-	return &types.GetProfileResp{User: &types.ProfileInfo{
+	info := &types.ProfileInfo{
 		Id: u.Id, Username: u.Username, Nickname: u.Nickname, RealName: u.RealName,
-		Email: u.Email, Phone: u.Phone, AvatarUrl: u.AvatarUrl, Gender: u.Gender, DeptName: u.DeptName,
-		AvatarFileId: u.AvatarFileId, IsSuperAdmin: u.IsSuperAdmin,
-	}}, nil
+		Email: u.Email, Phone: u.Phone, Gender: u.Gender, DeptName: u.DeptName,
+		IsSuperAdmin: u.IsSuperAdmin,
+	}
+	if l.svcCtx.FileRpc != nil {
+		info.AvatarFileId, info.AvatarUrl = u.AvatarFileId, u.AvatarUrl
+	}
+	return &types.GetProfileResp{User: info}, nil
 }

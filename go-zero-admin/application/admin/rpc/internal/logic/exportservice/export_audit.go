@@ -1,9 +1,7 @@
 package exportservicelogic
 
 import (
-	"bytes"
 	"context"
-	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -32,7 +30,7 @@ func (l *CreateExportTaskLogic) exportAudit(ctx context.Context, task *model.Exp
 	var params exportAuditParams
 	if task.Params != "" {
 		if err := json.Unmarshal([]byte(task.Params), &params); err != nil {
-			return "", "", 0, fmt.Errorf("审计导出筛选 JSON 无效")
+			return "", "", 0, errExportParams
 		}
 	}
 	filter := model.AuditLogListFilter{
@@ -40,43 +38,17 @@ func (l *CreateExportTaskLogic) exportAudit(ctx context.Context, task *model.Exp
 		Method: params.Method, Path: params.Path, IP: params.IP, Result: params.Result,
 		StartTime: params.StartTime, EndTime: params.EndTime, MinDurationMs: params.MinDurationMs, MaxDurationMs: params.MaxDurationMs,
 	}
-	rows := make([]*model.AuditLogRow, 0)
-	var total int64
-	for page := int64(1); page <= 100; page++ {
-		part, pageTotal, err := l.svcCtx.SysAuditLogModel.ListAuditLogPage(ctx, filter, page, 100)
-		total = pageTotal
-		if err != nil {
-			return "", "", 0, err
-		}
-		if err := validateExportProgress(total, len(rows)); err != nil {
-			return "", "", 0, err
-		}
-		rows = append(rows, part...)
-		if len(rows) >= int(total) || len(part) == 0 {
-			break
-		}
-	}
-	if len(rows) < int(total) {
-		return "", "", 0, fmt.Errorf("导出超过 10000 行，请缩小筛选范围")
-	}
-	if err := validateExportProgress(total, len(rows)); err != nil {
-		return "", "", 0, fmt.Errorf("导出超过 10000 行，请缩小筛选范围")
-	}
-	buf := new(bytes.Buffer)
-	buf.Write([]byte{0xef, 0xbb, 0xbf})
-	writer := csv.NewWriter(buf)
-	_ = writer.Write([]string{"id", "user_id", "username", "module", "action", "method", "path", "result", "error_msg", "ip", "user_agent", "duration_ms", "created_at"})
-	for _, row := range rows {
-		_ = writer.Write([]string{
-			strconv.FormatInt(row.Id, 10), strconv.FormatInt(row.UserId, 10), exportcsv.Safe(row.Username),
-			exportcsv.Safe(row.Module), exportcsv.Safe(row.Action), exportcsv.Safe(row.Method), exportcsv.Safe(row.Path),
-			strconv.FormatInt(int64(row.Result), 10), exportcsv.Safe(row.ErrorMsg), exportcsv.Safe(row.IP), exportcsv.Safe(row.UserAgent),
-			strconv.FormatInt(int64(row.DurationMs), 10), time.Unix(row.CreatedAt, 0).Format(time.RFC3339),
+	return generateCSV(ctx, fmt.Sprintf("audit-export-%d.csv", task.Id), exportcsv.AuditHeader(),
+		func(visit func(*model.AuditLogRow) error) error {
+			return l.svcCtx.SysAuditLogModel.WalkExportAudit(ctx, filter, visit)
+		},
+		func(row *model.AuditLogRow) []string {
+			return []string{
+				strconv.FormatInt(row.Id, 10), strconv.FormatInt(row.UserId, 10), exportcsv.Safe(row.Username),
+				exportcsv.Safe(row.Module), exportcsv.Safe(row.Action), exportcsv.Safe(row.Method), exportcsv.Safe(row.Path),
+				strconv.FormatInt(int64(row.Result), 10), exportcsv.Safe(row.ErrorMsg), exportcsv.Safe(row.IP), exportcsv.Safe(row.UserAgent),
+				strconv.FormatInt(int64(row.DurationMs), 10), time.Unix(row.CreatedAt, 0).Format(time.RFC3339),
+				exportcsv.AuditDepartment(row.DepartmentID()),
+			}
 		})
-	}
-	writer.Flush()
-	if err := writer.Error(); err != nil {
-		return "", "", 0, err
-	}
-	return fmt.Sprintf("audit-export-%d.csv", task.Id), buf.String(), int64(len(rows)), nil
 }

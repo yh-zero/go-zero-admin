@@ -27,15 +27,23 @@ const streamCleanupTimeout = 5 * time.Second
 type groundedChatKey struct{}
 
 type SendMessageStreamLogic struct {
-	ctx    context.Context
-	svcCtx *svc.ServiceContext
+	ctx            context.Context
+	messages       model.AiMessageModel
+	conversations  model.AiConversationModel
+	retrieval      kbRetrieval
+	client         *llm.Client
+	locks          *redis.Redis
+	timeoutSeconds int64
+	budget         *contextBudget
 	logx.Logger
 }
 
 func NewSendMessageStreamLogic(ctx context.Context, svcCtx *svc.ServiceContext) *SendMessageStreamLogic {
 	return &SendMessageStreamLogic{
-		ctx:    ctx,
-		svcCtx: svcCtx,
+		ctx:      ctx,
+		messages: svcCtx.AiMessageModel, conversations: svcCtx.AiConversationModel,
+		retrieval: newKbRetrieval(svcCtx), client: svcCtx.LLM, locks: svcCtx.Redis,
+		timeoutSeconds: svcCtx.Config.AI.TimeoutSeconds, budget: newContextBudget(svcCtx.Config.AI.MaxContextTokens),
 		Logger: logx.WithContext(ctx),
 	}
 }
@@ -65,15 +73,15 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 		record.Grounded = &in.Grounded
 	}
 	collector := &agenttools.KbSourceCollector{}
-	timeout := l.svcCtx.Config.AI.TimeoutSeconds
+	timeout := l.timeoutSeconds
 	if timeout < 1 || timeout > 90 {
 		timeout = 60
 	}
 	ctx, cancel := context.WithTimeout(l.ctx, time.Duration(timeout)*time.Second)
 	defer cancel()
 	// 未启用模型时仍可读取已有结果；新请求不预留消息或创建空会话。
-	if l.svcCtx.LLM == nil {
-		if pair, err := l.svcCtx.AiMessageModel.FindCall(ctx, in.Actor.UserId, callKey); err == nil {
+	if l.client == nil {
+		if pair, err := l.messages.FindCall(ctx, in.Actor.UserId, callKey); err == nil {
 			return l.replayStream(pair, in.Actor.UserId, record.Fingerprint, send)
 		} else if err != model.ErrNotFound {
 			return sendErr(xerr.DB_ERROR, "查询调用记录失败")
@@ -81,7 +89,7 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 		return sendErr(xerr.SERVICE_UNAVAILABLE, "AI 模型未启用或未配置密钥")
 	}
 	// ReserveCall 内含一次幂等读取，并以唯一索引兜底并发预留。
-	pair, fresh, err := l.svcCtx.AiMessageModel.ReserveCall(ctx, in.Actor.UserId, in.ConversationId, callKey, in.Content, record.marshal())
+	pair, fresh, err := l.messages.ReserveCall(ctx, in.Actor.UserId, in.ConversationId, callKey, in.Content, record.marshal())
 	if err != nil {
 		coded, _ := xerr.AsCodeError(aiModelError(err))
 		return sendErr(coded.GetErrCode(), coded.GetErrMsg())
@@ -106,13 +114,13 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 		record.ErrorCode, record.Error = code, msg
 		cleanup, done := context.WithTimeout(context.WithoutCancel(l.ctx), streamCleanupTimeout)
 		defer done()
-		if err := l.svcCtx.AiMessageModel.FinishCall(cleanup, in.Actor.UserId, pair, "failed", "", record.marshal(), tokens); err != nil {
+		if err := l.messages.FinishCall(cleanup, in.Actor.UserId, pair, "failed", "", record.marshal(), tokens); err != nil {
 			l.Errorf("AI 流式失败落库失败: %v", err)
 		}
 		return sendErr(code, msg)
 	}
 
-	lock := redis.NewRedisLock(l.svcCtx.Redis, fmt.Sprintf("ai:conversation:send:%d", pair.ConversationId))
+	lock := redis.NewRedisLock(l.locks, fmt.Sprintf("ai:conversation:send:%d", pair.ConversationId))
 	lock.SetExpire(120)
 	locked, err := lock.AcquireCtx(ctx)
 	if err != nil {
@@ -128,23 +136,12 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 			l.Error("AI 会话锁释放失败")
 		}
 	}()
-	if err := l.svcCtx.AiConversationModel.CheckOwned(ctx, pair.ConversationId, in.Actor.UserId); err != nil {
+	if err := l.conversations.CheckOwned(ctx, pair.ConversationId, in.Actor.UserId); err != nil {
 		return fail(aiModelError(err))
 	}
 	if in.KbId > 0 {
-		if in.DocId > 0 {
-			doc, err := l.svcCtx.AiKbDocModel.FindMetadataOwned(ctx, in.KbId, in.DocId, in.Actor.UserId)
-			if err != nil {
-				return fail(aiModelError(err))
-			}
-			if doc.Status != "ready" {
-				return fail(xerr.NewErrCodeMsg(409, "这篇资料尚未就绪，请在资料可用后重试"))
-			}
-		} else if err := l.svcCtx.AiKbModel.RequireOwned(ctx, in.KbId, in.Actor.UserId); err != nil {
-			return fail(aiModelError(err))
-		}
-		if l.svcCtx.KbSearcher == nil {
-			return fail(xerr.NewErrCodeMsg(503, "知识库检索未配置，请联系管理员"))
+		if err := l.retrieval.check(ctx, in.Actor.UserId, in.KbId, in.DocId); err != nil {
+			return fail(err)
 		}
 	}
 	meteredCtx := svc.WithUsageSource(ctx, in.Actor.UserId, "chat", requestId.String(), pair.Assistant.Id, -1)
@@ -156,18 +153,18 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 	if in.Grounded {
 		toolCtx = context.WithValue(toolCtx, groundedChatKey{}, true)
 		if in.ConversationId > 0 && isGroundedFollowup(in.Content) {
-			rows, readErr := l.svcCtx.AiMessageModel.ListOwned(ctx, pair.ConversationId, in.Actor.UserId, 2)
+			rows, readErr := l.messages.ListOwned(ctx, pair.ConversationId, in.Actor.UserId, 2)
 			if readErr != nil {
 				return fail(aiModelError(readErr))
 			}
 			referenceContext = groundedReference(rows, in.KbId, in.DocId, in.Content)
 		}
 		args, _ := json.Marshal(map[string]any{"kb_id": in.KbId, "query": in.Content + referenceContext})
-		toolCtx = agenttools.WithKbSearchBudget(toolCtx, newContextBudget(l.svcCtx).maxTokens/4)
+		toolCtx = agenttools.WithKbSearchBudget(toolCtx, l.budget.maxTokens/4)
 		if err := send(&aipb.StreamChunk{Type: "tool", Content: "kb_search", ToolStatus: "start"}); err != nil {
 			return fail(xerr.NewErrCodeMsg(503, "客户端连接已断开"))
 		}
-		groundedMaterial, err = agenttools.NewKbSearch(l.svcCtx.KbSearcher).Execute(toolCtx, args)
+		groundedMaterial, err = agenttools.NewKbSearch(l.retrieval.searcher).Execute(toolCtx, args)
 		if err != nil {
 			return fail(chatSearchError(err, "知识库检索暂不可用，请稍后重试"))
 		}
@@ -178,13 +175,13 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 	// 预算制：取足够大的候选池（200 条），再按 token 预算从新到旧过滤。
 	var history []*model.MessageRow
 	if !in.Grounded {
-		history, err = l.svcCtx.AiMessageModel.ListOwned(ctx, pair.ConversationId, in.Actor.UserId, 200)
+		history, err = l.messages.ListOwned(ctx, pair.ConversationId, in.Actor.UserId, 200)
 		if err != nil {
 			return fail(aiModelError(err))
 		}
 	}
 	messages := make([]*schema.Message, 0, len(history)+1)
-	budget := newContextBudget(l.svcCtx)
+	budget := l.budget
 	for _, row := range history {
 		var message *schema.Message
 		if row.Role == "user" {
@@ -212,7 +209,7 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 		record.Sources = collector.Sources()
 		checkpoint := record
 		checkpoint.UsageComplete = false
-		return l.svcCtx.AiMessageModel.SaveCallUsage(ctx, in.Actor.UserId, pair, tokens, checkpoint.marshal())
+		return l.messages.SaveCallUsage(ctx, in.Actor.UserId, pair, tokens, checkpoint.marshal())
 	}
 	var answer string
 	complete := true
@@ -223,7 +220,7 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 		}
 		err = send(&aipb.StreamChunk{Type: "delta", Content: answer})
 	} else {
-		answer, complete, err = askModelStream(toolCtx, l.svcCtx.LLM, messages, send, persist, budget.maxTokens)
+		answer, complete, err = askModelStream(toolCtx, l.client, messages, send, persist, budget.maxTokens)
 	}
 	record.UsageComplete = complete
 	if err != nil {
@@ -232,7 +229,7 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 	record.Sources = collector.Sources()
 	cleanup, done := context.WithTimeout(context.WithoutCancel(l.ctx), streamCleanupTimeout)
 	defer done()
-	if err := l.svcCtx.AiMessageModel.FinishCall(cleanup, in.Actor.UserId, pair, "succeeded", answer, record.marshal(), tokens); err != nil {
+	if err := l.messages.FinishCall(cleanup, in.Actor.UserId, pair, "succeeded", answer, record.marshal(), tokens); err != nil {
 		return sendErr(xerr.SERVER_COMMON_ERROR, "保存 AI 回复失败")
 	}
 	pair.User.Status = "succeeded"
@@ -265,7 +262,7 @@ func (l *SendMessageStreamLogic) replayStream(pair *model.CallPair, ownerId int6
 	}
 	switch pair.Assistant.Status {
 	case "succeeded":
-		conversation, err := l.svcCtx.AiConversationModel.FindOwned(l.ctx, pair.ConversationId, ownerId)
+		conversation, err := l.conversations.FindOwned(l.ctx, pair.ConversationId, ownerId)
 		if err != nil {
 			coded, _ := xerr.AsCodeError(aiModelError(err))
 			return sendErr(coded.GetErrCode(), coded.GetErrMsg())

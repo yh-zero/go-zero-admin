@@ -27,7 +27,10 @@ func (l *DeleteUserLogic) DeleteUser(in *adminpb.DeleteUserRequest) (*adminpb.No
 	if in.GetActor().GetUserId() <= 0 {
 		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
 	}
-	err := l.svcCtx.SysUserModel.DeleteWithRoles(l.ctx, in.UserId, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()})
+	err := l.svcCtx.SysUserModel.DeleteWithRoles(l.ctx, in.UserId, model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()}, l.svcCtx.FileRpc != nil)
+	if errors.Is(err, model.ErrAvatarReleaseUnavailable) {
+		return nil, xerr.NewErrCodeMsg(xerr.SERVICE_UNAVAILABLE, model.ErrAvatarReleaseUnavailable.Error())
+	}
 	if model.MutationCommitted(err) {
 		l.svcCtx.PublishPolicyChanged(l.ctx)
 	}

@@ -78,7 +78,20 @@ func TestKbDocCommittedCacheFailureReturnsCommittedData(t *testing.T) {
 	if state != "ready" {
 		t.Errorf("ready transaction rolled back: state=%s", state)
 	}
-	deleted, err := m.DeleteOwned(ctx, kb, id, owner)
+	// 其他知识库正在写入运行状态时，删除本篇文档不能按全局状态索引扫描并等待其行锁。
+	concurrent, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer concurrent.Rollback()
+	if _, err = concurrent.ExecContext(ctx, `INSERT INTO ai_kb_ingest_job
+ (batch_id,kb_id,doc_id,owner_id,doc_version,request_id,operation,request_hash,status,chunk_ids,old_chunk_ids)
+ VALUES (1,?,?,?,1,UUID(),'create','','running','[]','[]')`, owner, owner, owner); err != nil {
+		t.Fatal(err)
+	}
+	deleteCtx, stop := context.WithTimeout(ctx, 2*time.Second)
+	defer stop()
+	deleted, err := m.DeleteOwned(deleteCtx, kb, id, owner)
 	if !KbDocCommitted(err) || len(deleted) != 1 || deleted[0] != next[0] {
 		t.Errorf("delete lost committed vector IDs: ids=%v err=%v", deleted, err)
 	}

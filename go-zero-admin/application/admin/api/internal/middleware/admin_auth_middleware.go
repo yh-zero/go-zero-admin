@@ -5,16 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/rest/httpx"
 
+	"go-zero-admin/application/admin/api/internal/svc"
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
-	"go-zero-admin/application/admin/rpc/client/deptservice"
 	"go-zero-admin/application/admin/rpc/client/profileservice"
-	"go-zero-admin/pkg/casbinauth"
 	"go-zero-admin/pkg/jwtx"
 	"go-zero-admin/pkg/xerr"
 )
@@ -23,6 +23,7 @@ import (
 type ctxKey string
 
 const (
+	CtxKeyPolicy      ctxKey = "policy"
 	CtxKeyUserID      ctxKey = "user_id"
 	CtxKeyUsername    ctxKey = "username"
 	CtxKeyDeptId      ctxKey = "dept_id"
@@ -40,17 +41,22 @@ func ActorFromContext(ctx context.Context) *adminpb.Actor {
 	return &adminpb.Actor{UserId: userId, Username: username, DeptId: deptId, Ip: ip, UserAgent: ua}
 }
 
-// Authority Casbin 接口鉴权中间件
-type Authority struct {
-	enforcer *casbinauth.Holder
-	secret   string
-	sessions *jwtx.SessionStore
-	profiles profileservice.ProfileService
-	depts    deptservice.DeptService
+// PolicyFromContext 让业务层的二次鉴权沿用入口已核对版本的策略。
+func PolicyFromContext(ctx context.Context) *svc.Policy {
+	policy, _ := ctx.Value(CtxKeyPolicy).(*svc.Policy)
+	return policy
 }
 
-func NewAuthority(enforcer *casbinauth.Holder, jwtSecret string, sessions *jwtx.SessionStore, profiles profileservice.ProfileService, depts deptservice.DeptService) *Authority {
-	return &Authority{enforcer: enforcer, secret: jwtSecret, sessions: sessions, profiles: profiles, depts: depts}
+// Authority Casbin 接口鉴权中间件
+type Authority struct {
+	secret            string
+	sessions          *jwtx.SessionStore
+	profiles          profileservice.ProfileService
+	policyForRevision func(context.Context, int64) (*svc.Policy, error)
+}
+
+func NewAuthority(jwtSecret string, sessions *jwtx.SessionStore, profiles profileservice.ProfileService, policyForRevision func(context.Context, int64) (*svc.Policy, error)) *Authority {
+	return &Authority{secret: jwtSecret, sessions: sessions, profiles: profiles, policyForRevision: policyForRevision}
 }
 
 // Handle JWT 解析 → Casbin 鉴权 → 注入 claims 到 context
@@ -75,42 +81,44 @@ func (a *Authority) Handle(next http.HandlerFunc) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(code))
 			return
 		}
-		current, err := a.profiles.GetProfile(r.Context(), &adminpb.GetProfileRequest{Actor: &adminpb.Actor{UserId: claims.UserID}})
+		current, err := a.profiles.GetAccessContext(r.Context(), &adminpb.GetAccessContextRequest{UserId: claims.UserID})
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
 		}
-		if current.User == nil || current.User.Status != 1 {
+		if current.GetUserId() != claims.UserID || current.GetUsername() == "" {
+			httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(xerr.PERMISSION_DENIED))
+			return
+		}
+		if current.Status != 1 {
 			_ = a.sessions.RevokeAll(r.Context(), claims.UserID)
 			httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(xerr.USER_DISABLED))
 			return
 		}
-		deptId := current.User.DeptId
-		departments, err := a.depts.GetMyDepts(r.Context(), &adminpb.GetMyDeptsRequest{Actor: &adminpb.Actor{UserId: claims.UserID, Username: current.User.Username, DeptId: deptId}})
-		if err != nil {
-			httpx.ErrorCtx(r.Context(), w, err)
+		policy, err := a.policyForRevision(r.Context(), current.PolicyRevision)
+		if err != nil || policy == nil {
+			logx.WithContext(r.Context()).Error("鉴权策略版本未就绪")
+			httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(xerr.SERVICE_UNAVAILABLE))
 			return
 		}
-		allowed := make(map[int64]bool, len(departments.List))
-		for _, dept := range departments.List {
-			allowed[dept.Id] = true
-		}
+		deptId := current.DeptId
 		if header := r.Header.Get("X-Dept-Id"); header != "" {
 			selected, parseErr := strconv.ParseInt(header, 10, 64)
-			if parseErr != nil || selected < 0 || (selected == 0 && current.User.DeptId != 0) || (selected > 0 && !allowed[selected]) {
+			if parseErr != nil || selected < 0 || (selected == 0 && current.DeptId != 0) || (selected > 0 && !slices.Contains(current.DepartmentIds, selected)) {
 				httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(xerr.PERMISSION_DENIED))
 				return
 			}
 			deptId = selected
-		} else if deptId > 0 && !allowed[deptId] {
+		} else if deptId > 0 && !slices.Contains(current.DepartmentIds, deptId) {
 			deptId = 0
-			if len(departments.List) > 0 {
-				deptId = departments.List[0].Id
+			if len(current.DepartmentIds) > 0 {
+				deptId = current.DepartmentIds[0]
 			}
 		}
-		MarkAuditIdentity(r.Context(), claims.UserID, current.User.Username, deptId)
-		ctx := context.WithValue(r.Context(), CtxKeyUserID, claims.UserID)
-		ctx = context.WithValue(ctx, CtxKeyUsername, current.User.Username)
+		MarkAuditIdentity(r.Context(), claims.UserID, current.Username, deptId)
+		ctx := context.WithValue(r.Context(), CtxKeyPolicy, policy)
+		ctx = context.WithValue(ctx, CtxKeyUserID, claims.UserID)
+		ctx = context.WithValue(ctx, CtxKeyUsername, current.Username)
 		ctx = context.WithValue(ctx, CtxKeyDeptId, deptId)
 		ctx = context.WithValue(ctx, CtxKeySessionId, claims.SessionId)
 		ctx = context.WithValue(ctx, CtxKeyAccessToken, tokenString)
@@ -124,7 +132,7 @@ func (a *Authority) Handle(next http.HandlerFunc) http.HandlerFunc {
 		obj := r.URL.Path
 		act := r.Method
 
-		ok, err := a.enforcer.Enforce(sub, dom, obj, act)
+		ok, err := policy.Enforce(sub, dom, obj, act)
 		if err != nil {
 			logx.WithContext(r.Context()).Errorf("casbin enforce error: %v", err)
 			httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR))

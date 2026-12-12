@@ -56,8 +56,8 @@ func (l *ResetPasswordLogic) ResetPassword(in *adminpb.ResetPasswordRequest) (*a
 	if err != nil {
 		return nil, passwordMutationError(err)
 	}
-	recordSecurityEvent(l.ctx, l.svcCtx, l.Logger, securityevent.Event{
-		UserID: in.UserId, Username: user.Username, Action: securityevent.ActionAdminResetPassword,
+	securityevent.Submit(l.svcCtx.SecurityEvents, securityevent.Event{
+		UserID: in.UserId, DeptID: &in.Actor.DeptId, Username: user.Username, Action: securityevent.ActionAdminResetPassword,
 		Method: "POST", Path: "/v1/sys/user/:id/password", IP: in.GetActor().GetIp(), UserAgent: in.GetActor().GetUserAgent(),
 		Detail: "管理员重置密码，已退出全部设备", Result: 1,
 	})

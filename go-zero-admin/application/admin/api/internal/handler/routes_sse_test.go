@@ -342,7 +342,9 @@ func newAIStreamHTTPServer(t *testing.T, client aiservice.AiService) (*httptest.
 		middleware.MarkAuditIdentity(request.Context(), 7, "sse_test", 0)
 		route.Handler(w, request)
 	}
-	audited := middleware.RequestMeta(middleware.Audit(&routeAuditClient{completed: audits})(identity))
+	queue := middleware.NewAuditQueue(&routeAuditClient{completed: audits})
+	t.Cleanup(queue.Stop)
+	audited := middleware.RequestMeta(middleware.Audit(queue)(identity))
 	server := httptest.NewServer(resthandler.TraceHandler("ai-sse-route-test", aiStreamPath)(audited))
 	t.Logf("HTTP 桩监听 %s，PID=%d，测试结束自动关闭", server.URL, os.Getpid())
 	t.Cleanup(func() {

@@ -19,7 +19,7 @@ func NewStopTenantLogic(ctx context.Context, s *svc.ServiceContext) *StopTenantL
 	return &StopTenantLogic{ctx: ctx, svcCtx: s, Logger: logx.WithContext(ctx)}
 }
 func (l *StopTenantLogic) StopTenant(in *tenantpb.StopTenantRequest) (*tenantpb.NoDataResponse, error) {
-	tenant, release, err := managedTenant(l.ctx, l.svcCtx, in.Actor, in.TenantID)
+	tenant, release, err := managedTenant(l.ctx, l.svcCtx, in.Actor, in.TenantID, in.InstanceId)
 	if err != nil {
 		return nil, err
 	}

@@ -40,7 +40,7 @@ func requireRoleMutationAllowed(ctx context.Context, s *svc.ServiceContext, acto
 			return roleMutationError(err)
 		}
 		code = role.Code
-		bound, err := roleBoundToUser(ctx, s, actor.UserId, role.Code)
+		bound, err := s.CasbinRuleModel.RoleBoundToUser(ctx, actor.UserId, role.Code)
 		if err != nil {
 			return xerr.NewErrCode(xerr.DB_ERROR)
 		}
@@ -59,12 +59,6 @@ func requireRoleMutationAllowed(ctx context.Context, s *svc.ServiceContext, acto
 		return xerr.NewErrCodeMsg(xerr.PERMISSION_DENIED, "内置超级管理员角色只能由超级管理员维护")
 	}
 	return requireMenusAllowed(ctx, s, actor, input.MenuIDs)
-}
-
-func roleBoundToUser(ctx context.Context, s *svc.ServiceContext, userId int64, roleCode string) (bool, error) {
-	var count int64
-	err := s.DB.QueryRowCtx(ctx, &count, "SELECT COUNT(*) FROM casbin_rule WHERE ptype='g' AND v0=? AND v1=?", fmt.Sprintf("user:%d", userId), roleCode)
-	return count > 0, err
 }
 
 func requireMenusAllowed(ctx context.Context, s *svc.ServiceContext, actor *adminpb.Actor, menuIDs []int64) error {

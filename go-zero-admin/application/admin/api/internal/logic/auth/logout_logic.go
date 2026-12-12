@@ -34,7 +34,11 @@ func (l *LogoutLogic) Logout(req *types.LogoutReq) (resp *types.EmptyResp, err e
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
 	token, _ := l.ctx.Value(middleware.CtxKeyAccessToken).(string)
-	_, err = l.svcCtx.AuthRpc.Logout(l.ctx, &adminpb.LogoutRequest{AccessToken: token, AllDevices: req.AllDevices})
+	input := &adminpb.LogoutRequest{AccessToken: token, AllDevices: req.AllDevices}
+	if deptID, ok := l.ctx.Value(middleware.CtxKeyDeptId).(int64); ok {
+		input.DeptId = &deptID
+	}
+	_, err = l.svcCtx.AuthRpc.Logout(l.ctx, input)
 	if err != nil {
 		return nil, err
 	}

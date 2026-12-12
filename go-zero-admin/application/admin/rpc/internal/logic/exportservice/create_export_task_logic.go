@@ -35,7 +35,7 @@ func (l *CreateExportTaskLogic) CreateExportTask(in *adminpb.CreateExportTaskReq
 	if err != nil {
 		return nil, exportTaskError(err)
 	}
-	go l.runExportTask(id)
+	l.svcCtx.ExportWorker.Wake()
 	task, err := l.svcCtx.ExportTaskModel.FindOwned(l.ctx, in.GetActor(), id, false)
 	if err != nil {
 		return nil, exportTaskError(err)

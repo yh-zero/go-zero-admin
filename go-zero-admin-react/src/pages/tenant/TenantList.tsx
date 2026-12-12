@@ -57,19 +57,19 @@ export default function TenantListPage() {
 
   const refresh = () => invalidateTenantData(queryClient);
   const lifecycle = useMutation({
-    mutationFn: async ({ action, id }: { action: 'start' | 'stop'; id: number }) => {
-      if (action === 'start') await startTenant(id); else await stopTenant(id);
+    mutationFn: async ({ action, target }: { action: 'start' | 'stop'; target: TenantInfo }) => {
+      if (action === 'start') await startTenant(target); else await stopTenant(target);
     },
     onSuccess: () => { message.success('操作已提交'); refresh(); },
     onError: () => refresh(),
   });
   const remove = useMutation({
-    mutationFn: ({ id, slug }: { id: number; slug: string }) => deleteTenant(id, slug),
+    mutationFn: ({ target, slug }: { target: TenantInfo; slug: string }) => deleteTenant(target, slug),
     onSuccess: () => { message.success('租户已删除'); setDeleteTarget(null); setDeleteConfirm(''); refresh(); },
     onError: () => refresh(),
   });
   const reset = useMutation({
-    mutationFn: (id: number) => resetTenantAdmin(id),
+    mutationFn: resetTenantAdmin,
     onSuccess: (data) => setSecret({ title: '租户管理员密码已重置', password: data.new_password }),
     onError: () => refresh(),
   });
@@ -100,17 +100,17 @@ export default function TenantListPage() {
           <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => setDetailId(r.id)}>详情</Button>
           <Auth code="sys:tenant:lifecycle">
             {r.status === 'active' ? (
-              <Popconfirm title={`确认停用「${r.slug}」？`} description="停用后该租户所有服务停止响应。" onConfirm={() => lifecycle.mutate({ action: 'stop', id: r.id })}>
+              <Popconfirm title={`确认停用「${r.slug}」？`} description="停用后该租户所有服务停止响应。" onConfirm={() => lifecycle.mutate({ action: 'stop', target: r })}>
                 <Button type="link" size="small" loading={lifecycle.isPending}>停用</Button>
               </Popconfirm>
             ) : r.status === 'stopped' || r.status === 'error' ? (
-              <Popconfirm title={`确认启用「${r.slug}」？`} onConfirm={() => lifecycle.mutate({ action: 'start', id: r.id })}>
+              <Popconfirm title={`确认启用「${r.slug}」？`} onConfirm={() => lifecycle.mutate({ action: 'start', target: r })}>
                 <Button type="link" size="small" loading={lifecycle.isPending}>启用</Button>
               </Popconfirm>
             ) : <Tag>创建中</Tag>}
           </Auth>
           <Auth code="sys:tenant:reset">
-            <Popconfirm title={`重置「${r.slug}」管理员密码？`} description="旧密码立即失效，新密码仅此一次展示。" onConfirm={() => reset.mutate(r.id)}>
+            <Popconfirm title={`重置「${r.slug}」管理员密码？`} description="旧密码立即失效，新密码仅此一次展示。" onConfirm={() => reset.mutate(r)}>
               <Button type="link" size="small" icon={<KeyOutlined />} loading={reset.isPending}>重置密码</Button>
             </Popconfirm>
           </Auth>
@@ -152,7 +152,7 @@ export default function TenantListPage() {
       }>
         <QueryState isPending={query.isPending} error={query.error} onRetry={() => query.refetch()} />
         <Table<TenantInfo>
-          rowKey="id" loading={query.isFetching} columns={columns} dataSource={query.data?.list ?? []}
+          rowKey="instance_id" loading={query.isFetching} columns={columns} dataSource={query.data?.list ?? []}
           scroll={{ x: 760 }}
 pagination={pagination}
         />
@@ -177,7 +177,7 @@ pagination={pagination}
 
       <Modal open={!!deleteTarget} title={`删除租户「${deleteTarget?.slug}」`} onCancel={() => setDeleteTarget(null)}
         okButtonProps={{ danger: true, disabled: deleteConfirm !== deleteTarget?.slug, loading: remove.isPending }}
-        onOk={() => deleteTarget && remove.mutate({ id: deleteTarget.id, slug: deleteConfirm })}>
+        onOk={() => deleteTarget && remove.mutate({ target: deleteTarget, slug: deleteConfirm })}>
         <p>将执行 <code>docker compose down -v</code>：该租户<strong>全部服务与数据卷被永久删除</strong>，不可恢复。</p>
         <p>请输入租户标识 <Tag>{deleteTarget?.slug}</Tag> 以确认：</p>
         <Input value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} placeholder={deleteTarget?.slug} />

@@ -28,7 +28,7 @@ func (l *UpdateDeptLogic) UpdateDept(req *types.UpdateDeptReq) (*types.EmptyResp
 	}
 	actor := middleware.ActorFromContext(l.ctx)
 	if req.LeaderUserId != nil {
-		if err := checkDepartmentLeaderAccess(l.svcCtx, actor, *req.LeaderUserId); err != nil {
+		if err := checkDepartmentLeaderAccess(l.ctx, actor, *req.LeaderUserId); err != nil {
 			return nil, err
 		}
 	}

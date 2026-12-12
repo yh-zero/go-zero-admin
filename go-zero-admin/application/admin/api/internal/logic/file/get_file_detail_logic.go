@@ -26,11 +26,11 @@ func (l *GetFileDetailLogic) GetFileDetail(req *types.GetFileReq) (*types.GetFil
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	userId, _ := l.ctx.Value(middleware.CtxKeyUserID).(int64)
-	username, _ := l.ctx.Value(middleware.CtxKeyUsername).(string)
-	if userId <= 0 {
-		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
+	userId, err := fileUserID(l.ctx, l.svcCtx)
+	if err != nil {
+		return nil, err
 	}
+	username, _ := l.ctx.Value(middleware.CtxKeyUsername).(string)
 	resp, err := l.svcCtx.FileRpc.GetFileDetail(l.ctx, &filepb.GetFileDetailRequest{
 		Actor: &filepb.Actor{UserID: userId, Username: username}, FileID: req.Id,
 	})

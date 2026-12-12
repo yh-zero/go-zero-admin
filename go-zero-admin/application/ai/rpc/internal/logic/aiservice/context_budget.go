@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 
 	"github.com/cloudwego/eino/schema"
-	"go-zero-admin/application/ai/rpc/internal/svc"
 	"go-zero-admin/pkg/agenttools"
 	"go-zero-admin/pkg/xerr"
 )
@@ -99,8 +98,7 @@ func (b *contextBudget) fit(messages []*schema.Message, definitions []byte, init
 	return out, nil
 }
 
-func newContextBudget(svcCtx *svc.ServiceContext) *contextBudget {
-	max := svcCtx.Config.AI.MaxContextTokens
+func newContextBudget(max int64) *contextBudget {
 	if max < 1000 {
 		max = 32000
 	}

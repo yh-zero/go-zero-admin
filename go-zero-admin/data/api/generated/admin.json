@@ -8731,6 +8731,9 @@
                       "created_at": {
                         "type": "integer"
                       },
+                      "dept_id": {
+                        "type": "integer"
+                      },
                       "duration_ms": {
                         "type": "integer"
                       },
@@ -12823,6 +12826,7 @@
                   "type": "object",
                   "required": [
                     "id",
+                    "instance_id",
                     "slug",
                     "domain",
                     "compose_project",
@@ -12854,6 +12858,9 @@
                     },
                     "id": {
                       "type": "integer"
+                    },
+                    "instance_id": {
+                      "type": "string"
                     },
                     "slug": {
                       "type": "string"
@@ -12918,6 +12925,7 @@
                     "type": "object",
                     "required": [
                       "id",
+                      "instance_id",
                       "slug",
                       "domain",
                       "compose_project",
@@ -12949,6 +12957,9 @@
                       },
                       "id": {
                         "type": "integer"
+                      },
+                      "instance_id": {
+                        "type": "string"
                       },
                       "slug": {
                         "type": "string"
@@ -12999,6 +13010,7 @@
                   "type": "object",
                   "required": [
                     "id",
+                    "instance_id",
                     "slug",
                     "domain",
                     "compose_project",
@@ -13030,6 +13042,9 @@
                     },
                     "id": {
                       "type": "integer"
+                    },
+                    "instance_id": {
+                      "type": "string"
                     },
                     "slug": {
                       "type": "string"
@@ -13073,10 +13088,14 @@
             "schema": {
               "type": "object",
               "required": [
+                "instance_id",
                 "confirm_slug"
               ],
               "properties": {
                 "confirm_slug": {
+                  "type": "string"
+                },
+                "instance_id": {
                   "type": "string"
                 }
               }
@@ -13096,7 +13115,7 @@
     "/v1/sys/tenant/{id}/reset-admin": {
       "post": {
         "consumes": [
-          "application/x-www-form-urlencoded"
+          "application/json"
         ],
         "produces": [
           "application/json"
@@ -13112,6 +13131,22 @@
             "name": "id",
             "in": "path",
             "required": true
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "instance_id"
+              ],
+              "properties": {
+                "instance_id": {
+                  "type": "string"
+                }
+              }
+            }
           }
         ],
         "responses": {
@@ -13132,7 +13167,7 @@
     "/v1/sys/tenant/{id}/start": {
       "post": {
         "consumes": [
-          "application/x-www-form-urlencoded"
+          "application/json"
         ],
         "produces": [
           "application/json"
@@ -13148,6 +13183,22 @@
             "name": "id",
             "in": "path",
             "required": true
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "instance_id"
+              ],
+              "properties": {
+                "instance_id": {
+                  "type": "string"
+                }
+              }
+            }
           }
         ],
         "responses": {
@@ -13163,7 +13214,7 @@
     "/v1/sys/tenant/{id}/stop": {
       "post": {
         "consumes": [
-          "application/x-www-form-urlencoded"
+          "application/json"
         ],
         "produces": [
           "application/json"
@@ -13179,6 +13230,22 @@
             "name": "id",
             "in": "path",
             "required": true
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "instance_id"
+              ],
+              "properties": {
+                "instance_id": {
+                  "type": "string"
+                }
+              }
+            }
           }
         ],
         "responses": {
@@ -14194,7 +14261,7 @@
       }
     }
   },
-  "x-date": "2026-12-08 17:16:02",
+  "x-date": "2026-12-12 22:17:11",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

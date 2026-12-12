@@ -104,6 +104,27 @@ test('网关拒绝访问或资源被移除时保留 HTTP 状态，临时故障�
   });
 });
 
+test('刷新时数据库暂时不可用会保留会话，恢复后可用原令牌重试', async () => {
+  await withTabs(1, async ({ tabs: [tab], storage }) => {
+    const expired = session('old', now - 1);
+    tab.useAuthStore.getState().setSession(expired);
+    tab.syncAuthFromStorage(true);
+    let attempts = 0;
+    tab.request.defaults.adapter = async config => {
+      if (config.url === '/sys/auth/refresh') {
+        assert.equal(JSON.parse(config.data).refresh_token, expired.refresh_token);
+        return ++attempts === 1 ? response(config, undefined, 505) : response(config, session('new'));
+      }
+      return response(config, { readable: config.headers.get('Authorization') === 'Bearer fixture-new-access' });
+    };
+    await assert.rejects(tab.apiGet('/sys/profile'), { code: 505 });
+    assert.equal(tab.useAuthStore.getState().refreshToken, expired.refresh_token);
+    assert.equal(JSON.parse(storage.getItem('go-zero-auth')).state.refreshToken, expired.refresh_token);
+    assert.deepEqual(await tab.apiGet('/sys/profile'), { readable: true });
+    assert.equal(attempts, 2);
+  });
+});
+
 test('两个标签页同时过期只轮换一次，等待锁的请求采用已轮换会话', async () => {
   await withTabs(2, async ({ tabs, storage }) => {
     const expired = session('old', now - 1), rotated = session('new');
@@ -295,5 +316,27 @@ test('上传采用50秒专项预算，普通读取仍保持30秒默认预算', a
     assert.deepEqual(await uploadFile({ name: 'sample.txt', content_base64: 'eA==', scene: 'common', visibility: 'private' }), file);
     await tab.apiGet('/sys/profile');
     assert.deepEqual(calls, [{ url: '/sys/file/upload', timeout: 50_000 }, { url: '/sys/profile', timeout: 30_000 }]);
+  });
+});
+
+test('租户操作只携带确认时的实例标识，同名重建后拒绝旧请求且不重试', async () => {
+  await withTabs(1, async ({ tabs: [tab] }) => {
+    const api = await tab.server.ssrLoadModule('/src/api/tenant.ts');
+    const target = { id: 7, slug: 'demo', instance_id: '3f0f38d2-a0e5-4fa6-bc1f-c899615817f0' };
+    const calls = [];
+    tab.request.defaults.adapter = async config => {
+      calls.push([config.method, config.url, JSON.parse(config.data)]);
+      return response(config, {}, 404);
+    };
+    for (const action of [api.startTenant, api.stopTenant, api.resetTenantAdmin, api.deleteTenant]) {
+      await assert.rejects(action(target, target.slug), { code: 404 });
+    }
+    const body = { instance_id: target.instance_id };
+    assert.deepEqual(calls, [
+      ['post', '/sys/tenant/7/start', body],
+      ['post', '/sys/tenant/7/stop', body],
+      ['post', '/sys/tenant/7/reset-admin', body],
+      ['delete', '/sys/tenant/7', { ...body, confirm_slug: target.slug }],
+    ]);
   });
 });

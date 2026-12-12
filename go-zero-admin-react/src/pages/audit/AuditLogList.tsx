@@ -74,6 +74,7 @@ export default function AuditLogList() {
     <Modal open={!!detail} title="审计详情" width={680} onCancel={() => setDetail(null)} footer={<Button onClick={() => setDetail(null)}>关闭</Button>}>
       {detail && <Descriptions column={1} items={[
         { key: 'user', label: '操作人', children: detail.username || '—' },
+        { key: 'dept', label: '操作部门 ID', children: detail.dept_id === 0 ? '无部门' : detail.dept_id ?? '未记录' },
         { key: 'request', label: '请求', children: <span className="code-text">{detail.method + ' ' + detail.path}</span> },
         { key: 'ip', label: '来源 IP', children: detail.ip || '—' },
         { key: 'agent', label: 'User-Agent', children: detail.user_agent || '—' },

@@ -39,7 +39,7 @@ func (l *GetAuditLogListLogic) GetAuditLogList(in *adminpb.GetAuditLogListReques
 	list := make([]*adminpb.AuditLogInfo, 0, len(rows))
 	for _, r := range rows {
 		list = append(list, &adminpb.AuditLogInfo{
-			Id: r.Id, UserId: r.UserId, Username: r.Username, Module: r.Module, Action: r.Action,
+			Id: r.Id, UserId: r.UserId, DeptId: r.DepartmentID(), Username: r.Username, Module: r.Module, Action: r.Action,
 			Method: r.Method, Path: r.Path, Params: r.Params, Result: r.Result, ErrorMsg: r.ErrorMsg,
 			Ip: r.IP, UserAgent: r.UserAgent, DurationMs: r.DurationMs, CreatedAt: r.CreatedAt,
 		})

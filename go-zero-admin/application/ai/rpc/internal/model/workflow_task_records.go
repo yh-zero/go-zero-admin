@@ -1,12 +1,15 @@
 package model
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/zeromicro/go-zero/core/stores/sqlx"
+	"strings"
 	"time"
+
+	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
 
 // WorkflowStepRecord 保留本次任务真正使用的输入；审批不重新读取可变的工作流。
@@ -33,12 +36,27 @@ type WorkflowStepUsage struct {
 	Complete         bool   `json:"complete"`
 }
 
+const maxStepRecordBytes = 128 << 10
+
 func ReadWorkflowStepRecords(raw string) ([]WorkflowStepRecord, error) {
 	if raw == "" {
 		return []WorkflowStepRecord{}, nil
 	}
+	// MySQL 输出 JSON 时会为冒号、逗号添加空格。32 步各含至多 16 个字段，
+	// 给这些分隔符留出有界余量，实际记录仍按紧凑 JSON 的 128 KiB 上限校验。
+	if len(raw) > maxStepRecordBytes+2048 {
+		return nil, errors.New("invalid workflow step records")
+	}
+	data := []byte(raw)
+	if len(data) > maxStepRecordBytes {
+		var compact bytes.Buffer
+		if json.Compact(&compact, data) != nil || compact.Len() > maxStepRecordBytes {
+			return nil, errors.New("invalid workflow step records")
+		}
+		data = compact.Bytes()
+	}
 	var records []WorkflowStepRecord
-	if len(raw) > 128<<10 || json.Unmarshal([]byte(raw), &records) != nil || len(records) > 32 {
+	if json.Unmarshal(data, &records) != nil || len(records) > 32 {
 		return nil, errors.New("invalid workflow step records")
 	}
 	for i, record := range records {
@@ -51,7 +69,7 @@ func ReadWorkflowStepRecords(raw string) ([]WorkflowStepRecord, error) {
 
 func (m *customAiTaskModel) AdvanceRecorded(ctx context.Context, id, ownerId, expectedStep, nextStep int64, status, result, errorMessage string, records []WorkflowStepRecord) error {
 	raw, err := json.Marshal(records)
-	if err != nil || len(raw) > 128<<10 || len(result) > 60000 {
+	if err != nil || len(raw) > maxStepRecordBytes || len(result) > 60000 {
 		return errors.New("workflow records exceed size limit")
 	}
 	completed := "NULL"
@@ -110,37 +128,50 @@ func (m *customAiTaskModel) CancelOwned(ctx context.Context, id, ownerId int64) 
 	return nil
 }
 
-// 超过执行上限的 running 只置未知失败，不领取或重放工具。
+// 超过执行上限的 running 只置未知失败；按当前断点局部更新，保留已有用量、快照及结果。
+// 历史步骤结构不合法时仅收尾任务，不让单条坏记录阻塞后续任务。
+const staleCondition = "status='running' AND updated_at < DATE_SUB(NOW(), INTERVAL 100 SECOND)"
+const staleMessage = "任务执行中断或超时，结果可能未知，请核对后另行运行"
+
+// 临界记录仅把 running 或 pending_approval 缩短为 failed。任务级错误和完成时间始终保留。
+// 常规记录为错误、毫秒时间戳和历史缺失字段预留空间，避免超限导致详情无法读取。
+const staleRecordBudget = maxStepRecordBytes - len(staleMessage) - 64
+
+const failStaleSQL = `UPDATE ai_task SET status='failed',error=?,
+    step_records=CASE WHEN JSON_TYPE(step_records)='ARRAY' AND JSON_LENGTH(step_records)>next_step
+        AND JSON_UNQUOTE(JSON_EXTRACT(step_records,CONCAT('$[',next_step,'].status'))) IN ('running','pending_approval')
+        THEN IF(OCTET_LENGTH(CAST(step_records AS CHAR CHARACTER SET utf8mb4)) > ?,
+            JSON_SET(step_records,CONCAT('$[',next_step,'].status'),'failed'),
+            JSON_SET(step_records,CONCAT('$[',next_step,'].status'),'failed',
+                CONCAT('$[',next_step,'].error'),?,CONCAT('$[',next_step,'].completed_at'),?))
+        ELSE step_records END,completed_at=NOW(),updated_at=NOW() WHERE ` + staleCondition
+
 func (m *customAiTaskModel) FailStaleOwned(ctx context.Context, id, ownerId int64) error {
-	var state struct {
-		Status    string `db:"status"`
-		UpdatedAt int64  `db:"updated_at"`
-	}
-	if err := m.QueryRowNoCacheCtx(ctx, &state, "SELECT status,UNIX_TIMESTAMP(updated_at) AS updated_at FROM ai_task WHERE id=? AND created_by=?", id, ownerId); err != nil {
-		return err
-	}
-	if state.Status != "running" || state.UpdatedAt > time.Now().Add(-100*time.Second).Unix() {
-		return nil
-	}
-	row, err := m.FindOwned(ctx, id, ownerId)
-	if err != nil {
-		return err
-	}
-	records, err := ReadWorkflowStepRecords(row.StepRecords)
-	if err != nil {
-		return err
-	}
-	message := "任务执行中断或超时，结果可能未知，请核对后另行运行"
-	if row.NextStep < int64(len(records)) {
-		r := &records[row.NextStep]
-		r.Status = "failed"
-		r.Error = message
-		r.CompletedAt = time.Now().UnixMilli()
-	}
-	raw, _ := json.Marshal(records)
-	err = m.changeState(ctx, id, "UPDATE ai_task SET status='failed',error=?,step_records=?,completed_at=NOW(),updated_at=NOW() WHERE id=? AND created_by=? AND status='running' AND next_step=? AND updated_at < DATE_SUB(NOW(), INTERVAL 100 SECOND)", message, string(raw), id, ownerId, row.NextStep)
+	err := m.changeState(ctx, id, failStaleSQL+" AND id=? AND created_by=?", staleMessage, staleRecordBudget, staleMessage, time.Now().UnixMilli(), id, ownerId)
 	if errors.Is(err, ErrTaskState) {
 		return nil
 	}
 	return err
+}
+
+// FailStaleBatch 仅扫描到期主键，写入时复核状态与时间，避免覆盖并发审批、取消或完成。
+func (m *customAiTaskModel) FailStaleBatch(ctx context.Context) (bool, error) {
+	const limit = 20
+	var ids []int64
+	if err := m.QueryRowsNoCacheCtx(ctx, &ids, "SELECT id FROM ai_task WHERE "+staleCondition+" ORDER BY updated_at,id LIMIT ?", limit); err != nil || len(ids) == 0 {
+		return false, err
+	}
+	args := []any{staleMessage, staleRecordBudget, staleMessage, time.Now().UnixMilli()}
+	keys := make([]string, 0, len(ids))
+	for _, id := range ids {
+		args = append(args, id)
+		keys = append(keys, fmt.Sprintf("%s%d", cacheGozeroAdminAiTaskIdPrefix, id))
+	}
+	if _, err := m.conn.ExecCtx(ctx, failStaleSQL+" AND id IN (?"+strings.Repeat(",?", len(ids)-1)+")", args...); err != nil {
+		return false, err
+	}
+	if err := m.DelCacheCtx(ctx, keys...); err != nil {
+		return false, ErrTaskCommitted
+	}
+	return len(ids) == limit, nil
 }

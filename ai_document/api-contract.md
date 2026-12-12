@@ -1,22 +1,24 @@
 # API 契约（前后端共同遵守）
 
-本文规定后台与 App 的对外行为。改动先更新契约，再同步两端；🚧 表示约定或真实联调尚未完成，✅ 表示对应范围已联调。完整 HTTP 签名见 [API 定义入口](../go-zero-admin/application/admin/api/desc/admin.api)，模块内短路径继承 `/v1` 前缀。
+本文规定后台与 App 的对外行为。改动先更新契约，再同步两端。🚧 表示约定或真实联调尚未完成，✅ 表示对应范围已联调。
 
-## 1. 响应与认证
+## 响应与认证
 
-### 1.1 响应格式
+### 响应格式
 
 业务成功与常规业务错误使用 HTTP 200 信封：`{ "code": 200, "msg": "操作成功", "result": {} }`。HTTP 200 不等于业务成功；`/ready` 未就绪返回 HTTP 503。错误响应可不包含 `result`。成功由 `httpx.SetOkHandler` 包装，错误走 xerr，不另造信封。
 
-### 1.2 验证码与登录
+### 验证码与登录
+
+验证码和登录公开，刷新须提供刷新令牌，其他认证接口须有有效会话。
 
 - `GET /v1/sys/auth/captcha` 返回 `enabled/captcha_id/image_base64/expires_at`。启用时 ID 为 64 位 hex、图片为 PNG data URI、时间为 Unix 秒；关闭时分别为空串、空串、0。前端仅在明确收到 `enabled:false` 时隐藏验证码，配置失败暂停登录。
-- `POST /v1/sys/auth/login` 返回 `access_token/expires_at/refresh_token/refresh_expires_at/session_id`。`POST /v1/sys/auth/refresh` 一次性轮换刷新令牌，并发使用同一令牌至多成功一次。
+- `POST /v1/sys/auth/login` 返回 `access_token/expires_at/refresh_token/refresh_expires_at/session_id`。`POST /v1/sys/auth/refresh` 一次性轮换刷新令牌，并发使用同一令牌至多成功一次。刷新时账号不存在返回 401，查询账号遇到数据库错误返回 505，客户端保留当前会话。
 - 连续 5 次密码失败临时锁定 15 分钟，只影响新登录；到期重新计数，管理员可提前解锁，业务码 10008。
-- 登录安全事件写入 `sys_audit_log` 的 `module=security`，不保存密码、令牌或完整请求体；写入失败不回滚已提交操作，不保证不可丢失。
+- 登录、退出、撤销会话和账号变更等事务外安全事件在结果确定后由 admin-rpc 单独排队，按事件发生时间写入 `sys_audit_log` 的 `module=security`。异常登录先核对历史再记录本次登录，安全事件和提醒可能稍后可见。不保存密码、令牌或完整请求体。
 - 异常登录：已有成功登录后，本次 IP 和设备均不在最近 30 天记录中时生成 `abnormal_login`；全局工作区和安全中心提示最近 7 天数量。用户可关闭当前提醒，新异常重新提醒。
 
-### 1.3 会话与权限
+### 会话与权限
 
 - 请求头：`Authorization: Bearer <access_token>`；多部门用户可传 `X-Dept-Id`，但必须是服务端允许的部门。权限码格式为 `sys:<模块>:<动作>`，前端隐藏不能替代服务端鉴权。
 - 退出、撤销、改密或启停状态实际变化后，旧访问令牌和刷新令牌失效；重新启用不恢复旧令牌。刷新返回的 `expires_at` 不晚于会话绝对到期时间。
@@ -24,7 +26,7 @@
 - `GET /v1/sys/auth/security-events` 接收 `page/page_size/action`，仅返回本人事件：`id/action/result/ip/user_agent/detail/created_at`，`abnormal_count` 为最近 7 天异常数。
 - 登录签发、改密和启停使用同一用户行锁；App 审核状态变化同样使旧会话失效。浏览器刷新使用 Web Locks，旧标签页不得清除另一标签页的新会话。
 
-## 2. 通用结构
+## 通用结构
 
 | 项 | 约定 |
 |---|---|
@@ -48,35 +50,29 @@
 | 400 | 参数或业务校验失败 |
 | 401 | 登录过期或未登录 |
 | 402/403/404/409/429 | 令牌失败/无权限/不存在/版本或幂等冲突/用量或限流拒绝 |
+| 499/504 | 请求取消/请求超时，写操作结果可能未知，先查询现状 |
 | 500/503/505/506 | 内部错误/服务不可用/数据库失败/更新未生效 |
 | 10001-10009 | 用户与认证业务码；10008 临时锁定，10009 密码强度不足 |
 | 20001-20007 | 角色、菜单、部门、字典、API 业务码 |
 
-## 3. 模块路由
+## 模块路由
 
-| 前缀 | 模块与约束 |
-|---|---|
-| `/v1/sys/auth` | 认证；验证码/登录公开，其他按会话 |
-| `/v1/sys/user` | 后台用户、权限、导入和安全操作 |
-| `/v1/sys/role` | 角色与授权 |
-| `/v1/sys/menu` | 菜单，含 `/my`、`/my/perm-codes` |
-| `/v1/sys/dept` | 部门与组织通讯录 |
-| `/v1/sys/dict` | 字典 |
-| `/v1/sys/file` | 文件与引用 |
-| `/v1/sys/audit` | 审计列表、导出与保留策略 |
-| `/v1/sys/profile` | 个人资料与设备安全 |
-| `/v1/sys/api` | API 资源同步 |
-| `/v1/sys/tenant` | 平台租户，仅超级管理员 |
-| `/v1/sys/ai` | 后台 AI，接口权限及本人资源隔离 |
-| `/v1/sys/app` | 后台 App 管理 |
-| `/v1/app` | App 独立认证域 |
+完整 HTTP 签名从 [admin.api](../go-zero-admin/application/admin/api/desc/admin.api) 按模块查阅。下文 HTTP 短路径接在对应模块前缀后，健康检查 `/ping`、`/ready` 直接从根路径访问。
 
-## 4. 后台管理行为
+- [后台模块](../go-zero-admin/application/admin/api/desc/sys)共用 `/v1/sys`，后接认证 `/auth`、用户 `/user`、角色 `/role`、菜单 `/menu`、部门 `/dept`、字典 `/dict`、文件 `/file`、审计 `/audit`、个人资料 `/profile`、API 资源 `/api` 或租户 `/tenant`。
+- [通知](../go-zero-admin/application/admin/api/desc/sys/notification.api)用 `/v1/sys/notification`，[异步导出](../go-zero-admin/application/admin/api/desc/sys/export.api)用 `/v1/sys/export`。
+- [App 独立认证域](../go-zero-admin/application/admin/api/desc/app/app.api)用 `/v1/app`，[后台 App 管理](../go-zero-admin/application/admin/api/desc/sys/app.api)用 `/v1/sys/app`。
+- [AI、工作流与知识库](../go-zero-admin/application/admin/api/desc/sys/ai.api)用 `/v1/sys/ai`，[用量与额度](../go-zero-admin/application/admin/api/desc/sys/ai_usage.api)用 `/v1/sys/ai/usage`。
+
+## 后台管理行为
 
 ### 健康与审计
 
+- 普通操作审计和事务外安全事件使用独立的有界内存队列。审计慢、队列满或投递失败不改变业务结果。队列满、写入失败、停机未排空或进程异常退出可能丢失记录，按投递指标监控。业务事务内的校验、登录失败计数、锁定和会话撤销仍同步完成。请求截止时间已过或连接中断时，返回结果可能未知，先核对业务状态。
+
 - `/ping` 返回存活。`/ready` 检查必要 RPC、MySQL 和 Redis，并要求数据库迁移版本唯一、与当前服务匹配且 `dirty=false`。未就绪时返回 HTTP 503。已有租户启用前也检查其独立数据库，通过后才恢复路由。
-- 审计记录操作者、路径、结果和耗时，不记录密码、令牌或完整请求体；部门字段使用本次请求实际选择的部门，而不是只记录主部门。列表支持 username/method/path/ip、时间及耗时筛选。`POST /v1/sys/audit/export` 复用筛选导出 UTF-8 CSV（含 BOM），单批最多 10000 行，做公式注入转义。`Audit.RetentionDays=0` 不自动删除，正值按创建时间保留。
+- 审计记录操作者、路径、结果和耗时，不记录密码、令牌或完整请求体。普通写请求的 `created_at` 为请求结束时的 Unix 秒，排队不改变事件时间。列表的 `dept_id` 来自本次请求实际使用的后台部门，0 表示无部门，历史记录或缺少可信部门信息时为空。
+- 列表支持 username/method/path/ip、时间及耗时筛选。`POST /v1/sys/audit/export` 复用筛选导出 UTF-8 CSV（含 BOM），单批最多 10000 行，做公式注入转义。同步及新生成的异步审计 CSV 均在末尾追加 `dept_id`，未记录时留空，已生成文件保持原样。`Audit.RetentionDays=0` 不自动删除，正值按事件时间保留，必须覆盖异常登录回溯期和最近 7 天的提醒窗口。
 
 ### 用户、角色与数据范围
 
@@ -118,9 +114,16 @@
 
 - 用户导入仍使用 `POST /v1/sys/user/import` 的预检与确认流程。用户管理和审计日志列表按当前筛选条件直接创建导出任务；导出接口提供 `POST /v1/sys/export/tasks`、`GET /tasks`、`GET /tasks/:id` 和 `GET /tasks/:id/download`，管理权限为 `sys:export:manage`。不再提供独立导出中心菜单，任务查看和下载位于通知中心的“导出任务”页签。
 - 导出类型 users/audit，params 必须是 JSON 对象字符串；任务 pending/running/succeeded/failed，执行采用条件更新原子抢占，防止重复执行。用户导出沿用当前数据范围，审计导出沿用现有筛选，单批最多 10000 行，超过上限直接失败，不静默截断。完成/失败状态更新必须实际影响一行，状态已变化时不发送误导通知。
-- 结果以 UTF-8 CSV（含 BOM）保存于任务表，下载返回文件内容；失败保留错误，不把失败或未完成伪装成可下载结果。完成或失败通知创建人。进程重启后恢复 pending 任务，running 超过 10 分钟重新排队。
+- 结果以 UTF-8 CSV（含 BOM）保存于任务表，上限 16,777,215 字节，超限明确失败。下载单独设置 30 秒 HTTP 预算。完成或失败通知创建人。启动和运行期间持续领取 pending 任务，running 超过 10 分钟可重新领取，仅当前领取者可写入终态。正常停机中断生成时按原领取凭据退回 pending，退回未确认时由超时接管机制恢复。
+
+- `Export.RetentionDays=0` 默认长期保留。启用后，已成功或失败且完成时间早于保留期的任务从列表隐藏，详情和下载返回业务码 404。后台分批删除任务和 CSV 正文。待执行、运行中或完成时间缺失的任务保留。
 
 ### 文件与引用
+
+- 基础版关闭文件服务，当前菜单和权限码隐藏文件入口、`sys:file:*` 与 `sys:app:user:avatar`。后台用户列表、详情和个人资料隐藏头像 ID、地址，库中绑定保留。修改其他资料时省略 `avatar_file_id`，不要回传 0。
+- 关闭期间，已通过鉴权的有效文件请求和头像写入返回 HTTP 503、业务码 503。删除仍绑定头像的后台用户也会被拒绝（业务码 503），须先启用文件服务。切换模式后刷新页面重新获取权限。
+
+- 上传前持久登记对象键，确认文件记录和完成登记在同一事务内提交。multipart 转发仅在完整读完文件且字节数与表单一致后提交，读写异常取消上传流。存储或提交结果未知时由后台核对数据库归属，清理未发布对象并再次复查。已生效的文件继续走原删除和引用规则。
 
 - 文件列表支持名称、类型、扩展名、大小、时间和 `cleanup_pending_only` 筛选；详情及引用仅上传者可读，统计按当前上传者汇总。历史 `sha256` 可为空。
 - `POST /v1/sys/file/upload` 接收 `name/content_base64/scene/visibility`，`POST /upload-multipart` 接收 file 及 scene/visibility。单文件最大 10 MiB；头像仅 JPEG/PNG/GIF，拒绝 HTML/SVG 和路径型名称，服务端推断 MIME。
@@ -128,7 +131,7 @@
 - 删除先锁文件并核对上传者和引用，软删后停止提供链接和新增引用；对象存储确认删除后记录 `object_cleaned_at`，未完成时可用原删除操作重试。
 - 引用移除没有 HTTP 入口，仅由内部 RPC 按业务类型/ID 处理；`keep_file_id` 省略时精确移除 `FileID`，传入时必须为 0，表示全部释放。App 自查头像固定 `public_only`，后台为 App 设置头像只接受管理员本人上传的公开文件。
 
-## 5. App 认证与管理
+## App 认证与管理
 
 ### App 认证与个人资料
 
@@ -146,13 +149,14 @@
 - App `POST /v1/app/feedback` 接收非空纯文本 content（≤2000 字符），初始 pending；本人只能读取自己的反馈。后台列表和回复使用可信 Actor 与 Casbin，回复最多 2000 字符，状态仅 pending/resolved。
 - App 导航包含 APP用户、会员管理和意见反馈。菜单可见性与接口授权独立，新增操作默认仅关联超级管理员。
 
-## 6. 租户
+## 租户
 
 - 租户路由仅平台超级管理员：`POST /v1/sys/tenant/create`、列表、详情、start/stop/delete/reset-admin。创建返回 tenant/admin_password，重置返回 new_password，仅当次展示，列表和详情不返回密钥。
+- 创建、列表与详情的租户信息含 `instance_id`（UUID）。启用、停用、重置管理员和删除必须在 JSON 体携带操作对象原有的 `instance_id`，删除还须提供 `confirm_slug`。缺少或格式错误返回 400，实例已更换按不存在处理。刷新列表后重新确认操作，禁止用新实例标识自动重试旧请求。
 - 创建进入 creating，管理员与桶就绪后可标记 `admin_account_ready`，应用就绪并装载路由后为 active；删除先持久化 deleting，再清理路由、容器和对象存储，全部完成后软删除，失败可重试。
 - `slug=platform` 为保留标识，`localhost/platform.localhost` 保留给平台；平台别名 `platform-api` 与租户别名 `<slug>-api` 分开。详情抽屉只读。
 
-### AI HTTP 与执行约定
+## AI HTTP 与执行约定
 
 统一前缀 `/v1/sys/ai`，仅后台认证用户访问，Actor 由服务端生成。会话、工作流、任务和知识库仅本人可读写，越权或不存在均返回 404。列表默认 1/20、最大 100，query 去空白且最多 128 字符。
 
@@ -181,65 +185,35 @@
 
 `definition` 为 `{"steps":[{"name":"步骤名","tool":"text_stats","input":{"text":"示例"},"approval":true}]}`，1..32 步，步骤 input 为对象，name 最多 128 字符。仅手动执行，新增或更新 interval_seconds 非 0 返回 400。
 
-| 方法与路径 | 请求字段 | result 字段 |
-|---|---|---|
-| POST `/workflows` | name、definition、interval_seconds | workflow |
-| GET `/workflows` | 分页、query | list/total；definition 为空串，含 step_count |
-| GET `/workflows/:id` | id | workflow 完整定义 |
-| PUT `/workflows/:id` | expected_revision、name/definition/interval_seconds/enabled 可选 | `{workflow}`；版本冲突 409 |
-| DELETE `/workflows/:id` | id | `{}` |
-| POST `/workflows/:id/run` | request_id、input | task_id/status，后台执行 |
-| GET `/tasks` | 分页、status/workflow_id/query | list/total，摘要省略 input/result/definition/steps |
-| GET `/tasks/:id` | id、meta_only | task；meta_only 时仅摘要 |
-| POST `/tasks/:id/approve` | expected_step | `{}` |
-| POST `/tasks/:id/reject` | expected_step、reason | `{}` |
-| POST `/tasks/:id/cancel` | id | `{}` |
-
-- 工作流更新必须携带 expected_revision；同一事务归档旧快照并递增版本。`GET /workflows/:id/revisions` 分页返回历史，`GET /revisions/:revision` 返回完整快照，`POST /restore` 携带 expected_revision，恢复也递增版本且不执行任务。
-- `POST /tasks/run` 用于未保存草稿，接收 request_id/name/definition/input；workflow_id=0，规则与已保存流程一致。
+- [工作流与任务](../go-zero-admin/application/admin/api/desc/sys/ai.api)均分页列出摘要。工作流列表含 `step_count`，`definition` 为空串，详情返回完整定义。任务列表和 `meta_only=true` 的任务详情不加载输入、结果、定义和步骤，完整详情才返回这些内容。
+- 工作流更新和恢复都须携带 `expected_revision`，版本冲突返回 409。写入时在同一事务归档旧快照并递增版本。`/workflows/:id/revisions` 分页返回历史，按版本读取完整快照，恢复快照不执行任务。
+- 已保存流程用 `POST /workflows/:id/run`，未保存草稿用 `POST /tasks/run`（`workflow_id=0`）。两者均按 `request_id` 提交，返回 `task_id/status`，按相同规则在后台执行。
 - 任务保存 `created_by/workflow_snapshot/next_step`，审批在对应步骤执行前暂停（含最后一步），approve/reject 必须携带 expected_step 并原子比较，迟到或重放不得改变下一审批点。取消通过原子状态转换阻止后续步骤。
 - steps 含 index/id/name/tool/input/output/status/error/started_at/completed_at，任务和步骤状态原子提交；累计记录≤128KiB。步骤可选 usage，缺字段或 complete=false 表示未知，零值不代表免费。
-- 工作流列表和任务列表只读摘要；详情才返回完整定义、输入、步骤和结果。运行记录支持两条本人终态任务只读对照，不触发模型，不将文字差异解释为质量提升。
+- `running` 任务超过 100 秒未更新时，后台轮询或详情查询会将其标记为失败，保留已有用量和结果。步骤记录接近上限时，错误与完成时间以任务级字段为准。外部执行结果可能未知，禁止自动重放。
+- 运行记录支持两条本人终态任务只读对照，不触发模型，不将文字差异解释为质量提升。
 - 工具仅使用服务端注册表；version:2 支持稳定步骤 ID 和受限 `$ref` 引用，禁止表达式、脚本和原型属性。审批使用本次任务快照，后续流程修改不影响。
 
-## 9. 知识库与向量检索
-
-### 接口摘要
-
-| 方法与路径 | 请求字段 | result 字段 |
-|---|---|---|
-| POST `/kbs` | name、description | kb、capabilities |
-| GET `/kbs` | 分页、query、choices_only | list/total 或 choices/total、capabilities |
-| GET `/kbs/:id` | id | kb、capabilities、状态统计 |
-| PUT `/kbs/:id` | name/description 可选 | `{}` |
-| DELETE `/kbs/:id` | id | `{}` |
-| POST `/kbs/:id/search` | query（≤2000 UTF-8 字节） | list、elapsed_ms |
-| POST `/kbs/:id/docs` | title/content/request_id，batch_id 可选 | doc、job_id、batch_id |
-| GET `/kbs/:id/docs` | 分页、query/status | list/total、三类状态计数、page_signature |
-| GET `/kbs/:id/docs/:doc_id` | id、doc_id、meta_only | doc、content |
-| PUT `/kbs/:id/docs/:doc_id` | title/content/expected_version/request_id | doc、job_id、batch_id |
-| DELETE `/kbs/:id/docs/:doc_id` | id、doc_id | `{}` |
-| POST `/kbs/:id/docs/:doc_id/retry` | request_id、batch_id | doc、job_id、batch_id |
-| GET `/kbs/:id/imports` | 分页 | list/total |
-| GET `/kbs/:id/imports/:batch_id` | 本人知识库、batch_id | `{batch,list}` |
-| POST `/kbs/:id/imports/:batch_id/stop` | 本人知识库、batch_id | `{batch,list}` |
+## 知识库与向量检索
 
 ### 归属、降级与检索
 
 - 🚧 知识库仅创建者可读写，越权与不存在均返回 404；操作码为 `sys:ai:kb:list/create/edit/delete`。页面为 `/ai/knowledge`。
+- [知识库](../go-zero-admin/application/admin/api/desc/sys/ai.api)创建、普通列表和详情均返回 `capabilities`，详情含状态统计。普通列表读取 `list/total`，`choices_only=true` 时读取 `choices/total`，选项只含 ID 和名称，仅此模式可按 `id` 筛选。
 - Qdrant.Address 非空即启用；Embedding 使用 AI.EmbeddingProvider 和 AI_QWEN_KEY。未配置时 CRUD 可用，摄取返回 503，`kb_search` 对模型不可见，禁止伪造检索内容。
 - MySQL 是知识库、文档、chunk 和作业的事实源，Qdrant 仅保存可重建向量索引。写入顺序为 MySQL 提交 → embed → Qdrant upsert → chunk ready；召回后必须回 MySQL 复核归属、状态和软删。
 - collection 名含模型与维度，更换模型或维度必须新建集合并全量重嵌入。检索内容为不可信文本，预算为本地估算，不等于供应商计费 token。
-- 直接检索不调用聊天模型，最多 20 候选、最多 5 片段，同分按 chunk_id 升序；返回 `list/elapsed_ms`，空结果为 `[]`，故障返回 503。分数是相似度，不是正确率。
+- 直接检索的 `query` 最多 2000 个 UTF-8 字节，不调用聊天模型，最多 20 候选、最多 5 片段，同分按 chunk_id 升序；返回 `list/elapsed_ms`，空结果为 `[]`，故障返回 503。分数是相似度，不是正确率。
 - `kb_search` 参数 `{query,kb_id?}`，只检索本人 ready 文档的 ready chunk，返回 `chunk_id/kb_id/doc_id/doc_title/snippet/score`，并注明不代表完整原文。
 - 向量恢复采用有界退避；自动对账只在完整 ID 快照下删除确认的孤儿，失败或超限不删除，不自动重放付费调用。
 
 ### 文档与后台摄取
 
-- 文档 title≤128 字符，content 非空且≤64 KiB。创建、更新和重试必须携带规范 UUID request_id，batch_id 省略时使用 request_id。复用相同文档不重复 Embedding。
+- 文档 title≤128 字符，content 非空且≤64 KiB。创建、更新和重试均须携带规范 UUID `request_id`，`batch_id` 可选，省略时使用 `request_id`。响应返回文档、作业 ID 与批次 ID。复用相同文档不重复 Embedding。
 - 更新必须携带 expected_version；仅改标题且正文和模型相同则保留 ready、分块和向量，正文变化按新版本重建。迟到结果不得覆盖新版本或恢复删除。
-- 文档列表不读取正文；meta_only 用于固定 ID 轮询。批量导入每批≤20 个 TXT/Markdown，单文件≤64KiB、最多 2 并发，逐项报告成功/失败/未知，未知结果禁止自动重发。
-- 摄取批次由首个文档原子创建，每批最多 20 项；停止只取消 queued 和后续入队，running 继续。worker 有界执行，未领取作业可跨重启继续，租约过期标失败，不自动重放付费调用。
+- 文档列表不读取正文，`total` 按筛选条件统计，ready/pending/failed 计数覆盖全库。列表传 `meta_only=true` 时只返回统计和 `page_signature`，不返回文档明细。详情默认含正文，按固定 ID 轮询时传 `meta_only=true` 只取元数据。
+- 批量导入每批≤20 个 TXT/Markdown，单文件≤64KiB、最多 2 并发，逐项报告成功/失败/未知，未知结果禁止自动重发。
+- 摄取批次由首个文档原子创建，每批最多 20 项。批次列表分页，详情和停止操作按本人知识库与 `batch_id` 返回批次及明细。停止只取消 queued 和后续入队，running 继续。worker 有界执行，未领取作业可跨重启继续，租约过期标失败，不自动重放付费调用。
 
 ### 分析反馈与回归
 
@@ -257,7 +231,7 @@
 - 支持自定义 `dataset_snapshot`（≤256KiB），仅用于 `dataset_key=custom-<SHA256前32位>`。自定义资料必须携带 source_doc_id/source_doc_version/source/content 及匹配 SHA，服务端按当前本人库核对，不能扩大读取范围。
 - 停止只阻止未领取项，未知结果保留原 UUID/task_id；进程中断或租约过期标 unknown，迟到结果不得恢复终态。词法检查不能证明完整问项、引用正确或生产准确率。
 
-### 用量与额度
+## 用量与额度
 
 - `/ai/usage` 展示新账本起算后的安全计量，不从历史消息或任务数补造用量。`sys:ai:usage:read` 读取本人，`sys:ai:usage:admin` 读取全栈，`sys:ai:usage:manage` 修改额度，初始化仅授予超级管理员。
 - 本人接口为 `/summary`、`/calls`、`/policy`；管理员为 `/admin/summary`、`/admin/calls`、`/admin/policies`，PUT `/admin/policies/:user_id` 修改策略。日期按 Asia/Shanghai 的 YYYY-MM-DD，默认最近 7 日、最多 31 日。
@@ -266,7 +240,7 @@
 - 策略 PUT 必填 expected_version（0 仅新建），含 daily_request_limit/daily_token_warning/inherit_default/global_concurrent_limit。版本冲突 409，准入拒绝 429，账本或 Redis 不可用 503 且不发起新调用。
 - 额度按已知值提醒，不宣称金额或未知消耗硬封顶；并发只覆盖共享同一 MySQL/Redis 的实例，不声称跨独立租户栈。
 
-## 11. 链路限制
+## 链路限制
 
 - Nginx 最大 14 MiB JSON 请求体，原文件仍限 10 MiB。代理读取超时 125 秒，AI RPC 上限 120 秒，业务模型调用上限 90 秒；App 邮件 HTTP/RPC/服务端为 20/15/12 秒，SMTP 内部 10 秒。
 - 对象存储、file-rpc、API FileRpc、上传 HTTP 和前端上传预算分别为 30/35/40/45/50 秒。取消或超时不保证存储操作回滚，由引用和补偿机制核对。

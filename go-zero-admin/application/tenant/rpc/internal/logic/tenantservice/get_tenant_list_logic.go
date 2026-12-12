@@ -43,8 +43,8 @@ func (l *GetTenantListLogic) GetTenantList(in *tenantpb.GetTenantListRequest) (*
 	return &tenantpb.GetTenantListResponse{List: list, Page: &tenantpb.PageResponse{Total: total}}, nil
 }
 func mapTenantRow(r model.TenantListRow) *tenantpb.TenantInfo {
-	return &tenantpb.TenantInfo{Id: r.Id, Slug: r.Slug, Domain: r.Domain, ComposeProject: r.ComposeProject, Status: r.Status, ErrorMsg: r.ErrorMsg, CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, AdminAccountReady: r.AdminAccountReady == 1}
+	return &tenantpb.TenantInfo{Id: r.Id, InstanceId: r.InstanceId, Slug: r.Slug, Domain: r.Domain, ComposeProject: r.ComposeProject, Status: r.Status, ErrorMsg: r.ErrorMsg, CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, AdminAccountReady: r.AdminAccountReady == 1}
 }
 func mapTenant(r *model.TenantRegistry) *tenantpb.TenantInfo {
-	return &tenantpb.TenantInfo{Id: int64(r.Id), Slug: r.Slug, Domain: r.Domain, ComposeProject: r.ComposeProject, Status: r.Status, ErrorMsg: r.ErrorMsg, CreatedBy: r.CreatedBy.Int64, CreatedAt: r.CreatedAt.Unix(), UpdatedAt: r.UpdatedAt.Unix(), AdminAccountReady: r.AdminAccountReady == 1}
+	return &tenantpb.TenantInfo{Id: int64(r.Id), InstanceId: r.InstanceId, Slug: r.Slug, Domain: r.Domain, ComposeProject: r.ComposeProject, Status: r.Status, ErrorMsg: r.ErrorMsg, CreatedBy: r.CreatedBy.Int64, CreatedAt: r.CreatedAt.Unix(), UpdatedAt: r.UpdatedAt.Unix(), AdminAccountReady: r.AdminAccountReady == 1}
 }

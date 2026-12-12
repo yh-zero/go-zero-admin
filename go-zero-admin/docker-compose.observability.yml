@@ -26,8 +26,8 @@ services:
 
   alertmanager:
     image: prom/alertmanager:v0.35.1
-    # 优先使用同目录的 alertmanager.local.yml（被 *.local.yaml 忽略，可放接收端凭据）；
-    # 不存在时使用不含凭据的默认配置，告警只进入 Alertmanager，不外发。
+    # 优先读取已由 .gitignore 单独排除的 alertmanager.local.yml。
+    # 文件缺失时使用默认配置，告警只进入 Alertmanager，不外发。
     # 镜像 ENTRYPOINT 是 /bin/alertmanager，必须用 entrypoint 覆盖才能先跑 shell 选配置。
     entrypoint:
       - /bin/sh
@@ -54,9 +54,7 @@ services:
     image: grafana/grafana:13.4.0
     depends_on:
       - prometheus
-    # 管理员密码来自独立本地文件，避免把 .env.local 中的 AI/SMTP 密钥一并传入 Grafana。
-    # docker/observability/grafana.local.env 只放 GF_SECURITY_ADMIN_PASSWORD（被 *.local.env 忽略）。
-    # 未设置时 Grafana 回退为默认 admin/admin，务必在首次启动前写入 .env.local。
+    # 首次启动前在下方独立文件中设置 GF_SECURITY_ADMIN_PASSWORD，避免传入平台其他凭据。
     env_file:
       - path: ./docker/observability/grafana.local.env
         required: false

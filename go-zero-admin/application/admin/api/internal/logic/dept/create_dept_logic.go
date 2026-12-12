@@ -27,7 +27,7 @@ func (l *CreateDeptLogic) CreateDept(req *types.CreateDeptReq) (*types.EmptyResp
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
 	actor := middleware.ActorFromContext(l.ctx)
-	if err := checkDepartmentLeaderAccess(l.svcCtx, actor, req.LeaderUserId); err != nil {
+	if err := checkDepartmentLeaderAccess(l.ctx, actor, req.LeaderUserId); err != nil {
 		return nil, err
 	}
 	_, err := l.svcCtx.DeptRpc.CreateDept(l.ctx, &adminpb.CreateDeptRequest{

@@ -1,0 +1,51 @@
+# 与 compose.yaml 一起使用。保留原演示项目的对象存储卷和端口。
+services:
+  api:
+    environment:
+      GOZERO_DISABLE_FILE_SERVICE: "false"
+    depends_on:
+      file-rpc: { condition: service_started }
+
+  admin-rpc:
+    environment:
+      GOZERO_DISABLE_FILE_SERVICE: "false"
+
+  file-rpc:
+    extends: { file: ./go-zero-admin/docker/quickstart/images.yaml, service: core }
+    restart: on-failure
+    command: ["/app/file-rpc", "-f", "/app/etc/file.yaml"]
+    environment:
+      GOZERO_DEMO_STORAGE_ENDPOINT: "http://127.0.0.1:${GOZERO_DEMO_STORAGE_PORT:-19010}"
+    volumes:
+      - ./go-zero-admin/docker/quickstart/file-rpc.yaml:/app/etc/file.yaml:ro
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      storage-init: { condition: service_completed_successfully }
+
+  rustfs:
+    image: rustfs/rustfs:1.0.3
+    ports:
+      - "127.0.0.1:${GOZERO_DEMO_STORAGE_PORT:-19010}:9000"
+    environment: &storage-env
+      RUSTFS_ACCESS_KEY: GOZEROLOCALROOT
+      RUSTFS_SECRET_KEY: go-zero-local-storage-root-change-me
+    volumes:
+      - rustfs_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 36
+
+  storage-init:
+    image: rustfs/rustfs:1.0.3
+    environment: *storage-env
+    depends_on:
+      rustfs: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-eu", "/init-buckets.sh"]
+    volumes:
+      - ./go-zero-admin/docker/quickstart/init-buckets.sh:/init-buckets.sh:ro
+
+volumes:
+  rustfs_data:

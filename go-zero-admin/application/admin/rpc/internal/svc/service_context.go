@@ -19,6 +19,7 @@ import (
 	"go-zero-admin/application/file/rpc/filepb"
 	"go-zero-admin/pkg/casbinauth"
 	"go-zero-admin/pkg/jwtx"
+	"go-zero-admin/pkg/worker"
 )
 
 type ServiceContext struct {
@@ -38,9 +39,11 @@ type ServiceContext struct {
 	CasbinRuleModel     model.CasbinRuleModel
 	SysDictModel        model.SysDictModel
 	SysAuditLogModel    model.SysAuditLogModel
+	SecurityEvents      *worker.AuditQueue[model.SysAuditLog]
 	SysPolicyStateModel model.SysPolicyStateModel
 	NotificationModel   model.NotificationModel
 	ExportTaskModel     model.ExportTaskModel
+	ExportWorker        *worker.Pool
 	Enforcer            *casbinauth.Holder
 	policyState         atomic.Pointer[policySnapshotData]
 	policyRefresh       sync.Mutex
@@ -60,16 +63,11 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		options.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 	}
 	sessionRedis := goredis.NewClient(options)
-	fileService := filepb.File_application_file_rpc_desc_file_proto.Services().Get(0)
-	for i := 0; i < fileService.Methods().Len(); i++ {
-		zrpc.DontLogClientContentForMethod("/" + string(fileService.FullName()) + "/" + string(fileService.Methods().Get(i).Name()))
-	}
 	ctx := &ServiceContext{
 		Config:              c,
 		DB:                  conn,
 		Redis:               rdb,
 		Sessions:            jwtx.NewSessionStore(sessionRedis, "admin"),
-		FileRpc:             fileservice.NewFileService(zrpc.MustNewClient(c.FileRpc)),
 		SysUserModel:        model.NewSysUserModel(conn, c.CacheRedis),
 		SysDeptModel:        model.NewSysDeptModel(conn, c.CacheRedis),
 		SysRoleModel:        model.NewSysRoleModel(conn, c.CacheRedis),
@@ -82,7 +80,14 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		SysAuditLogModel:    model.NewSysAuditLogModel(conn, c.CacheRedis),
 		SysPolicyStateModel: model.NewSysPolicyStateModel(conn, c.CacheRedis),
 		NotificationModel:   model.NewNotificationModel(conn),
-		ExportTaskModel:     model.NewExportTaskModel(conn),
+		ExportTaskModel:     model.NewExportTaskModel(conn, c.Export.RetentionDays),
+	}
+	if c.FileRpc != nil && !c.DisableFileService {
+		fileService := filepb.File_application_file_rpc_desc_file_proto.Services().Get(0)
+		for i := 0; i < fileService.Methods().Len(); i++ {
+			zrpc.DontLogClientContentForMethod("/" + string(fileService.FullName()) + "/" + string(fileService.Methods().Get(i).Name()))
+		}
+		ctx.FileRpc = fileservice.NewFileService(zrpc.MustNewClient(*c.FileRpc))
 	}
 	enforcer, err := casbinauth.NewHolder(nil)
 	if err != nil {

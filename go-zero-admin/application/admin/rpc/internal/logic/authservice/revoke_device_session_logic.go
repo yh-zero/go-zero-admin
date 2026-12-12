@@ -2,7 +2,6 @@ package authservicelogic
 
 import (
 	"context"
-	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
@@ -29,14 +28,10 @@ func (l *RevokeDeviceSessionLogic) RevokeDeviceSession(in *adminpb.RevokeDeviceS
 	if err := l.svcCtx.Sessions.Revoke(l.ctx, in.Actor.UserId, in.SessionId); err != nil {
 		return nil, sessionError(err)
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(l.ctx), time.Second)
-	defer cancel()
-	if err := securityevent.Record(ctx, l.svcCtx.SysAuditLogModel, securityevent.Event{
-		UserID: in.Actor.UserId, Username: in.Actor.Username, Action: securityevent.ActionDeviceRevoked,
+	securityevent.Submit(l.svcCtx.SecurityEvents, securityevent.Event{
+		UserID: in.Actor.UserId, DeptID: &in.Actor.DeptId, Username: in.Actor.Username, Action: securityevent.ActionDeviceRevoked,
 		Method: "DELETE", Path: "/v1/sys/auth/sessions/:id", IP: in.Actor.Ip, UserAgent: in.Actor.UserAgent,
 		Detail: "退出指定设备", Result: 1,
-	}); err != nil {
-		l.Errorf("record security event failed: %v", err)
-	}
+	})
 	return &adminpb.NoDataResponse{}, nil
 }

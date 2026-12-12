@@ -2,24 +2,15 @@ package exportservicelogic
 
 import (
 	"context"
+	"time"
 
-	"github.com/zeromicro/go-zero/core/logx"
 	"go-zero-admin/application/admin/rpc/internal/svc"
+	"go-zero-admin/pkg/worker"
 )
 
-// ResumePending 在进程重启后恢复未完成任务，避免任务永久停留。
-func ResumePending(svcCtx *svc.ServiceContext) {
-	ctx := context.Background()
-	if err := svcCtx.ExportTaskModel.RequeueStale(ctx); err != nil {
-		logx.WithContext(ctx).Errorf("requeue stale export tasks failed: %v", err)
-	}
-	ids, err := svcCtx.ExportTaskModel.ListPendingIDs(ctx)
-	if err != nil {
-		logx.WithContext(ctx).Errorf("list pending export tasks failed: %v", err)
-		return
-	}
-	for _, id := range ids {
-		id := id
-		go NewCreateExportTaskLogic(ctx, svcCtx).runExportTask(id)
-	}
+// StartWorker 持续消费数据库队列。唤醒只缩短等待时间，重启或漏掉信号也能继续领取。
+func StartWorker(ctx context.Context, svcCtx *svc.ServiceContext) *worker.Pool {
+	return worker.Start(ctx, 2, 15*time.Second, func(ctx context.Context) bool {
+		return NewCreateExportTaskLogic(ctx, svcCtx).runNext()
+	})
 }

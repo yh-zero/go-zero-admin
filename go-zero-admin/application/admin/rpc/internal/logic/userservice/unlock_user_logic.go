@@ -30,7 +30,7 @@ func (l *UnlockUserLogic) UnlockUser(in *adminpb.UserSecurityActionRequest) (*ad
 	if in.UserId <= 0 || in.GetActor().GetUserId() <= 0 {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	user, err := l.svcCtx.SysUserModel.FindOne(l.ctx, uint64(in.UserId))
+	user, err := l.svcCtx.SysUserModel.FindCurrent(l.ctx, uint64(in.UserId))
 	if err != nil {
 		return nil, userMutationError(err)
 	}
@@ -38,8 +38,8 @@ func (l *UnlockUserLogic) UnlockUser(in *adminpb.UserSecurityActionRequest) (*ad
 	if err != nil {
 		return nil, userMutationError(err)
 	}
-	recordSecurityEvent(l.ctx, l.svcCtx, l.Logger, securityevent.Event{
-		UserID: in.UserId, Username: user.Username, Action: securityevent.ActionAdminUnlock,
+	securityevent.Submit(l.svcCtx.SecurityEvents, securityevent.Event{
+		UserID: in.UserId, DeptID: &in.Actor.DeptId, Username: user.Username, Action: securityevent.ActionAdminUnlock,
 		Method: "POST", Path: "/v1/sys/user/:id/security/unlock", IP: in.GetActor().GetIp(), UserAgent: in.GetActor().GetUserAgent(),
 		Detail: "管理员解除登录锁定", Result: 1,
 	})

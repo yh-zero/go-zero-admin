@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
 
 jobs:
   backend:
@@ -98,7 +98,7 @@ jobs:
 
   docker-quickstart:
     name: Docker 全新克隆登录验收
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -114,12 +114,139 @@ jobs:
           node-version-file: go-zero-admin-react/package.json
           package-manager-cache: false
 
+      - name: 安装迁移回归所需的 Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go-zero-admin/go.mod
+          cache-dependency-path: go-zero-admin/go.sum
+
+      - name: 验证重复发布保护与镜像摘要
+        run: node --test .github/scripts/quickstart-release.test.mjs
+
+      - name: 在隔离 MySQL 中验证升级、异常版本及审计和导出保留期
+        run: node .github/scripts/test-migrations.mjs
+
       - name: 安装验收用 Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/quickstart-browser" --no-package-lock --ignore-scripts playwright-core@1.56.1
           node "$RUNNER_TEMP/quickstart-browser/node_modules/playwright-core/cli.js" install --with-deps --only-shell chromium
 
-      - name: 验证默认启动、浏览器登录、用户列表及数据持久化
+      - name: 验证基础版、文件版、资源缓存和数据持久化
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/quickstart-browser/node_modules/playwright-core
         run: node .github/scripts/docker-quickstart.mjs
+
+  release-images:
+    name: 构建并推送独立候选镜像
+    if: github.event_name == 'push' && !github.event.deleted && startsWith(github.ref, 'refs/tags/v')
+    needs: [backend, frontend, docker-quickstart]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      packages: write
+    outputs:
+      digests: ${{ steps.build.outputs.digests }}
+    steps:
+      - name: 检出发布标签
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: 安装项目指定的 Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: go-zero-admin-react/package.json
+          package-manager-cache: false
+
+      - name: 检查标签、已发布版本及草稿
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          candidate=$(node .github/scripts/quickstart-release.mjs)
+          echo "CANDIDATE=$candidate" >> "$GITHUB_ENV"
+
+      - name: 按本轮唯一标签推送并记录清单摘要
+        id: build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          : "${CANDIDATE:?缺少候选标签}"
+          DOCKER_CONFIG=$(mktemp -d)
+          export DOCKER_CONFIG
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for target in core web migrate; do
+            docker buildx build --push --metadata-file "$RUNNER_TEMP/$target.json" \
+              -f go-zero-admin/docker/quickstart/Dockerfile --target "$target" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              -t "$prefix/$target:$CANDIDATE" .
+          done
+          digests=$(jq -cen '[inputs."containerimage.digest"] | {core:.[0],web:.[1],migrate:.[2]}' "$RUNNER_TEMP"/{core,web,migrate}.json)
+          echo "digests=$digests" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: 匿名拉取、验收两个部署包并发布
+    needs: release-images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: go-zero-admin-react/package.json
+          package-manager-cache: false
+
+      - name: 在独立运行器上匿名拉取三个摘要并打包
+        env:
+          DIGESTS: ${{ needs.release-images.outputs.digests }}
+        run: |
+          DOCKER_CONFIG=$(mktemp -d)
+          export DOCKER_CONFIG
+          echo "DOCKER_CONFIG=$DOCKER_CONFIG" >> "$GITHUB_ENV"
+          node .github/scripts/package-quickstart.mjs "ghcr.io/${GITHUB_REPOSITORY,,}" "$GITHUB_REF_NAME" "$DIGESTS"
+
+      - name: 从两个部署包分别验收基础版和文件版
+        shell: bash
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/quickstart-browser/node_modules/playwright-core
+        run: |
+          npm install --prefix "$RUNNER_TEMP/quickstart-browser" --no-package-lock --ignore-scripts playwright-core@1.56.1
+          node "$PLAYWRIGHT_MODULE/cli.js" install --with-deps --only-shell chromium
+          cd dist
+          sha256sum -c *.sha256
+          for package in compose linux-amd64; do
+            mkdir "$package"
+            tar -xzf "go-zero-admin-$package-$GITHUB_REF_NAME.tar.gz" -C "$package"
+            cd "$package"
+            if [[ "$package" == compose ]]; then
+              docker compose -f compose.yaml -f compose.files.yaml --profile migrate pull api web migrate
+            else
+              # 仅移除本轮打包创建的三个本地别名，避免已有镜像掩盖归档遗漏。
+              mapfile -t images < <(jq -r '.services[].image' go-zero-admin/docker/quickstart/images.yaml)
+              [[ ${#images[@]} == 3 ]]
+              before=$(docker image inspect --format '{{.Id}}' "${images[@]}")
+              docker image rm "${images[@]}"
+              docker load -i images.tar
+              after=$(docker image inspect --format '{{.Id}}' "${images[@]}")
+              [[ "$before" == "$after" ]]
+            fi
+            node "$GITHUB_WORKSPACE/.github/scripts/docker-quickstart.mjs" --prebuilt
+            cd ..
+          done
+
+      - name: 复核标签与发布状态并附加部署包和校验值
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node .github/scripts/quickstart-release.mjs
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${flags[@]}" dist/*.tar.gz dist/*.sha256

@@ -2,11 +2,13 @@ package authservicelogic
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/jwtx"
 	"go-zero-admin/pkg/xerr"
@@ -27,9 +29,9 @@ func (l *RefreshTokenLogic) RefreshToken(in *adminpb.RefreshTokenRequest) (*admi
 	if err != nil {
 		return nil, sessionError(err)
 	}
-	user, err := l.svcCtx.SysUserModel.FindOne(l.ctx, uint64(session.UserId))
+	user, err := l.svcCtx.SysUserModel.FindCurrent(l.ctx, uint64(session.UserId))
 	if err != nil {
-		return nil, xerr.NewErrCode(xerr.TOKEN_EXPIRE_ERROR)
+		return nil, refreshUserError(err)
 	}
 	if user.DeletedAt.Valid || user.Status != 1 {
 		_ = l.svcCtx.Sessions.RevokeAll(l.ctx, session.UserId)
@@ -46,4 +48,11 @@ func (l *RefreshTokenLogic) RefreshToken(in *adminpb.RefreshTokenRequest) (*admi
 		return nil, xerr.NewErrCode(xerr.TOKEN_GENERATE_ERROR)
 	}
 	return &adminpb.RefreshTokenResponse{AccessToken: token, ExpiresAt: time.Now().Unix() + expire, RefreshToken: refresh, RefreshExpiresAt: session.ExpiresAt, SessionId: session.Id}, nil
+}
+
+func refreshUserError(err error) error {
+	if errors.Is(err, model.ErrNotFound) {
+		return xerr.NewErrCode(xerr.TOKEN_EXPIRE_ERROR)
+	}
+	return xerr.NewErrCode(xerr.DB_ERROR)
 }

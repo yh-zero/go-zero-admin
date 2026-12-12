@@ -39,7 +39,7 @@ func launchWorkflow(ctx context.Context, service *svc.ServiceContext, task *mode
 		defer workflowCancels.Delete(key)
 		defer func() {
 			if recover() != nil {
-				_, _ = failWorkflow(jobCtx, service, task, "执行过程异常，工具结果可能未知，请核对后另行运行")
+				_, _ = failWorkflow(jobCtx, service.AiTaskModel, task, "执行过程异常，工具结果可能未知，请核对后另行运行")
 			}
 		}()
 		// 跨实例取消也以事实源状态为准，观察到终态即取消当前工具上下文。
@@ -65,9 +65,9 @@ func launchWorkflow(ctx context.Context, service *svc.ServiceContext, task *mode
 				}
 			}
 		}()
-		if _, err := executeWorkflow(jobCtx, service, task, approved); err != nil {
+		if _, err := executeWorkflow(jobCtx, service.AiTaskModel, task, approved); err != nil {
 			logx.WithContext(jobCtx).Errorf("workflow task %d finished without confirmed state", task.Id)
-			_, _ = failWorkflow(jobCtx, service, task, "任务执行结果未确认，请核对步骤记录")
+			_, _ = failWorkflow(jobCtx, service.AiTaskModel, task, "任务执行结果未确认，请核对步骤记录")
 		}
 	}()
 }

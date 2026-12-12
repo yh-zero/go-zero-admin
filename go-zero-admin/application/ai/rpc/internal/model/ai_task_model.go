@@ -27,6 +27,7 @@ type (
 		AdvanceRecorded(ctx context.Context, id, ownerId, expectedStep, nextStep int64, status, result, errorMessage string, records []WorkflowStepRecord) error
 		CancelOwned(ctx context.Context, id, ownerId int64) error
 		FailStaleOwned(ctx context.Context, id, ownerId int64) error
+		FailStaleBatch(ctx context.Context) (bool, error)
 		CheckRunningOwned(ctx context.Context, id, ownerId int64) (bool, error)
 		StoreTerminalStepUsage(ctx context.Context, id, ownerId int64, expected WorkflowStepRecord, usage WorkflowStepUsage) (string, error)
 	}

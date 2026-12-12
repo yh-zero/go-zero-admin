@@ -9,31 +9,32 @@ import (
 
 	"go-zero-admin/application/ai/rpc/internal/model"
 	"go-zero-admin/pkg/vectordb"
+	"go-zero-admin/pkg/worker"
 )
 
 func TestKbIngestPollBacksOffAndWakeupClaimsPromptly(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	wake := make(chan struct{}, 2)
+	s := &ServiceContext{}
 	polled := make(chan time.Time, 16)
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		pollKbIngest(ctx, wake, func(context.Context) bool { polled <- time.Now(); return false })
-	}()
+	pool := worker.StartBackoff(ctx, 1, 250*time.Millisecond, 2*time.Second, func(context.Context) bool { polled <- time.Now(); return false })
+	defer pool.Stop()
+	s.kbIngestPool.Store(pool)
 	first := <-polled
 	second := <-polled
 	third := <-polled
 	if second.Sub(first) < 200*time.Millisecond || third.Sub(second) < 400*time.Millisecond {
 		t.Fatal("空队列必须逐步退避，不能持续250ms轮询")
 	}
-	wake <- struct{}{}
+	s.NotifyKbIngest()
 	select {
 	case <-polled:
 	case <-time.After(300 * time.Millisecond):
 		t.Fatal("新提交作业的本实例唤醒未及时领取")
 	}
 	cancel()
+	done := make(chan struct{})
+	go func() { pool.Stop(); close(done) }()
 	select {
 	case <-done:
 	case <-time.After(time.Second):
@@ -79,16 +80,31 @@ func TestKbIngestReaperIsSingleAndBounded(t *testing.T) {
 func TestNotifyKbIngestIsNonblockingAndWakesBothSlots(t *testing.T) {
 	s := &ServiceContext{}
 	s.NotifyKbIngest()
-	for range 10 {
-		s.NotifyKbIngest()
-	}
-	for range 2 {
-		select {
-		case <-s.kbIngestWakeup():
-		default:
-			t.Fatal("应为两个worker保留唤醒信号")
+	seen := make(chan struct{}, 2)
+	pool := worker.Start(t.Context(), 2, time.Hour, func(context.Context) bool {
+		seen <- struct{}{}
+		return false
+	})
+	defer pool.Stop()
+	s.kbIngestPool.Store(pool)
+	for round := 0; round < 2; round++ {
+		for range 2 {
+			select {
+			case <-seen:
+			case <-time.After(time.Second):
+				t.Fatal("未收到两个执行槽的轮询")
+			}
+		}
+		if round == 0 {
+			s.NotifyKbIngest()
 		}
 	}
+}
+
+func reapKbIngestPeriodically(ctx context.Context, interval time.Duration, reap func(context.Context)) {
+	pool := startKbIngestReaper(ctx, interval, reap)
+	<-ctx.Done()
+	pool.Stop()
 }
 
 type expiredIngestVectorStore struct {

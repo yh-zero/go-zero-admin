@@ -71,31 +71,32 @@ func persistUpload(ctx context.Context, svcCtx *svc.ServiceContext, actor *filep
 		return nil, xerr.NewErrCodeMsg(xerr.SERVICE_UNAVAILABLE, "对象存储未配置")
 	}
 	objectKey := buildObjectKey(input.Scene, input.Ext)
-	if err := svcCtx.Store.PutReader(ctx, objectKey, input.Mime, input.Body, input.Size, input.Visibility); err != nil {
-		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
-		defer cancel()
-		_ = svcCtx.Store.Delete(cleanupCtx, objectKey, input.Visibility)
-		return nil, xerr.NewErrCodeMsg(500, "文件上传失败")
-	}
 	bucket := svcCtx.Config.Storage.PublicBucket
 	if input.Visibility == "private" {
 		bucket = svcCtx.Config.Storage.PrivateBucket
 	}
-	result, err := svcCtx.SysFileModel.Insert(ctx, &model.SysFile{
+	file := &model.SysFile{
 		Bucket: bucket, ObjectKey: objectKey, OriginalName: input.Name, Ext: input.Ext, Mime: input.Mime,
 		Size: uint64(input.Size), Sha256: input.SHA256, Visibility: input.Visibility,
 		UploaderId: sql.NullInt64{Int64: actor.UserID, Valid: true},
-	})
+	}
+	// 流式调用也要从登记前限制整体时长，防止长时间阻塞后才发出 PUT。
+	ctx, cancel := context.WithTimeout(ctx, 35*time.Second)
+	defer cancel()
+	intentId, err := svcCtx.SysFileModel.RegisterUpload(ctx, file)
 	if err != nil {
-		if result == nil {
-			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
-			defer cancel()
-			_ = svcCtx.Store.Delete(cleanupCtx, objectKey, input.Visibility)
-		}
+		logx.WithContext(ctx).Error("上传登记失败，未写入对象")
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)
 	}
-	id, err := result.LastInsertId()
+	// 存储超时或提交回执丢失时，交由后台按持久登记核对，不能直接删除对象。
+	err = svcCtx.Store.PutReader(ctx, objectKey, input.Mime, input.Body, input.Size, input.Visibility)
 	if err != nil {
+		logx.WithContext(ctx).Errorf("文件对象写入失败，上传登记 %d 待核对", intentId)
+		return nil, xerr.NewErrCodeMsg(500, "文件上传失败")
+	}
+	id, err := svcCtx.SysFileModel.CommitUpload(ctx, intentId, file)
+	if err != nil {
+		logx.WithContext(ctx).Errorf("上传登记 %d 提交结果未确认", intentId)
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)
 	}
 	var url string

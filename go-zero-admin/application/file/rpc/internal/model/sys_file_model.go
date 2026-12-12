@@ -17,6 +17,10 @@ type (
 	// and implement the added methods in customSysFileModel.
 	SysFileModel interface {
 		sysFileModel
+		RegisterUpload(ctx context.Context, file *SysFile) (int64, error)
+		CommitUpload(ctx context.Context, intentId int64, file *SysFile) (int64, error)
+		ClaimUploadCleanup(ctx context.Context) (*SysFileUploadIntent, error)
+		ConfirmUploadCleanup(ctx context.Context, intent *SysFileUploadIntent) error
 		// ListFilePage 包含有效文件及当前上传者尚未完成清理的文件。
 		ListFilePage(ctx context.Context, f FileListFilter, page, pageSize int64) ([]*FileRow, int64, error)
 		FindLive(ctx context.Context, id int64) (*SysFile, error)

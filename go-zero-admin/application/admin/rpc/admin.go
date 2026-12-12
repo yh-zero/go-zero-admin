@@ -4,11 +4,12 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"go-zero-admin/pkg/logsafe"
+	"time"
 
 	"go-zero-admin/application/admin/rpc/adminpb"
 	"go-zero-admin/application/admin/rpc/internal/config"
 	exportservicelogic "go-zero-admin/application/admin/rpc/internal/logic/exportservice"
+	"go-zero-admin/application/admin/rpc/internal/logic/securityevent"
 	apiserviceServer "go-zero-admin/application/admin/rpc/internal/server/apiservice"
 	auditserviceServer "go-zero-admin/application/admin/rpc/internal/server/auditservice"
 	authserviceServer "go-zero-admin/application/admin/rpc/internal/server/authservice"
@@ -23,6 +24,7 @@ import (
 	roleserviceServer "go-zero-admin/application/admin/rpc/internal/server/roleservice"
 	userserviceServer "go-zero-admin/application/admin/rpc/internal/server/userservice"
 	"go-zero-admin/application/admin/rpc/internal/svc"
+	"go-zero-admin/pkg/logsafe"
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/service"
@@ -53,13 +55,23 @@ func main() {
 		}
 	}
 	ctx := svc.NewServiceContext(c)
-	exportservicelogic.ResumePending(ctx)
+
 	workerCtx, cancelWorker := context.WithCancel(context.Background())
 	defer cancelWorker()
-	if err := ctx.StartAuditRetentionWorker(workerCtx); err != nil {
+	stopRetention, err := ctx.StartRetentionWorkers(workerCtx)
+	if err != nil {
 		panic(err)
 	}
+	defer stopRetention()
 
+	ctx.SecurityEvents = securityevent.NewQueue(ctx.SysAuditLogModel, c.Security.AbnormalLoginLookbackDays)
+	defer ctx.SecurityEvents.Stop()
+
+	ctx.ExportWorker = exportservicelogic.StartWorker(workerCtx, ctx)
+	defer ctx.ExportWorker.Stop()
+
+	// 大文件读取和用户范围复核仅放宽下载方法的默认超时，保留部署指定值。
+	c.MethodTimeouts = append([]zrpc.MethodTimeoutConf{{FullMethod: adminpb.ExportService_DownloadExportTask_FullMethodName, Timeout: 20 * time.Second}}, c.MethodTimeouts...)
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		adminpb.RegisterHealthServiceServer(grpcServer, healthserviceServer.NewHealthServiceServer(ctx))
 		adminpb.RegisterAuthServiceServer(grpcServer, authserviceServer.NewAuthServiceServer(ctx))

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -37,7 +38,7 @@ func NewStartTenantLogic(ctx context.Context, s *svc.ServiceContext) *StartTenan
 	return &StartTenantLogic{ctx: ctx, svcCtx: s, Logger: logx.WithContext(ctx)}
 }
 func (l *StartTenantLogic) StartTenant(in *tenantpb.StartTenantRequest) (*tenantpb.NoDataResponse, error) {
-	tenant, release, err := managedTenant(l.ctx, l.svcCtx, in.Actor, in.TenantID)
+	tenant, release, err := managedTenant(l.ctx, l.svcCtx, in.Actor, in.TenantID, in.InstanceId)
 	if err != nil {
 		return nil, err
 	}
@@ -59,11 +60,13 @@ func (l *StartTenantLogic) StartTenant(in *tenantpb.StartTenantRequest) (*tenant
 	if err = waitTenantReady(ctx, l.svcCtx, tenant); err != nil {
 		return nil, l.startFailure(tenant, "租户依赖未就绪", err)
 	}
-	if err = routeTenant(ctx, l.svcCtx, tenant, true); err != nil {
-		return nil, tenantFailure(l.svcCtx, tenant, "启用租户路由失败", err)
-	}
-	if err = l.svcCtx.TenantRegistryModel.SetState(ctx, tenant, "active", "", true); err != nil {
+	// 路由发布与登记写入不能原子提交。重用已初始化的创建态，让中断的发布也能被核对。
+	if err = l.svcCtx.TenantRegistryModel.SetState(ctx, tenant, "creating", "", true); err != nil {
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+	}
+	tenant.Status = "creating"
+	if err = publishTenant(ctx, l.svcCtx, tenant, routeTenant); err != nil {
+		return nil, err
 	}
 	return &tenantpb.NoDataResponse{}, nil
 }
@@ -78,11 +81,31 @@ func (l *StartTenantLogic) startFailure(tenant *model.TenantRegistry, message st
 	return tenantFailure(l.svcCtx, tenant, message, cause)
 }
 
-// 锁覆盖完整外部操作；TTL 大于最长创建任务，禁止同租户启停/删除相互交错。
+var errLifecycleBusy = errors.New("tenant lifecycle busy")
+
+// Redis 租约过期或重启时，仍由共享状态卷上的文件锁串行化同名资源操作。
+// 只关闭句柄，不删除锁文件，避免并发打开时锁住不同文件。
+func lockTenantState(dir, key string) (*os.File, error) {
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	return openLifecycleLock(filepath.Join(dir, ".lifecycle-"+key+".lock"))
+}
+
 func lifecycleLock(ctx context.Context, s *svc.ServiceContext, key string) (func(), error) {
+	file, err := lockTenantState(s.Config.Tenant.StateDir, key)
+	if errors.Is(err, errLifecycleBusy) {
+		return nil, xerr.NewErrCodeMsg(400, "租户操作正在进行，请稍后重试")
+	}
+	if err != nil {
+		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
+	}
 	lock := redis.NewRedisLock(s.Redis, "tenant:lifecycle:"+key)
 	lock.SetExpire(600)
 	ok, err := lock.AcquireCtx(ctx)
+	if err != nil || !ok {
+		_ = file.Close()
+	}
 	if err != nil {
 		return nil, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
 	}
@@ -90,38 +113,52 @@ func lifecycleLock(ctx context.Context, s *svc.ServiceContext, key string) (func
 		return nil, xerr.NewErrCodeMsg(400, "租户操作正在进行，请稍后重试")
 	}
 	return func() {
+		defer file.Close()
 		releaseCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		_, _ = lock.ReleaseCtx(releaseCtx)
 	}, nil
 }
 
-func managedTenant(ctx context.Context, s *svc.ServiceContext, actor *tenantpb.Actor, id int64) (*model.TenantRegistry, func(), error) {
+func managedTenant(ctx context.Context, s *svc.ServiceContext, actor *tenantpb.Actor, id int64, instance string) (*model.TenantRegistry, func(), error) {
 	if actor == nil || actor.UserID <= 0 {
 		return nil, nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
 	}
-	if id <= 0 {
+	if id <= 0 || !validInstance(instance) {
 		return nil, nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	tenant, err := s.TenantRegistryModel.FindOne(ctx, uint64(id))
+	tenant, err := s.TenantRegistryModel.FindFresh(ctx, uint64(id))
 	if errors.Is(err, sqlx.ErrNotFound) {
 		return nil, nil, xerr.NewErrCode(xerr.NOT_FOUND)
 	}
 	if err != nil {
 		return nil, nil, xerr.NewErrCode(xerr.DB_ERROR)
 	}
-	if tenant.DeletedAt.Valid {
+	if tenant.DeletedAt.Valid || tenant.InstanceId != instance {
 		return nil, nil, xerr.NewErrCode(xerr.NOT_FOUND)
 	}
-	if !slugPattern.MatchString(tenant.Slug) || tenant.ComposeProject != "gozero-t-"+tenant.Slug || tenant.Domain != tenant.Slug+"."+s.Config.Tenant.DomainSuffix {
-		return nil, nil, xerr.NewErrCodeMsg(400, "此记录不是本系统创建的租户栈，禁止生命周期操作")
+	return lockInstance(ctx, s, model.CreationCandidate{Id: uint64(id), InstanceId: instance, Slug: tenant.Slug})
+}
+
+func validInstance(instance string) bool {
+	id, err := uuid.Parse(instance)
+	return err == nil && id.String() == instance && (id.Version() == 1 || id.Version() == 4)
+}
+
+func lockInstance(ctx context.Context, s *svc.ServiceContext, target model.CreationCandidate) (*model.TenantRegistry, func(), error) {
+	if !slugPattern.MatchString(target.Slug) || target.Slug == "platform" || !validInstance(target.InstanceId) {
+		return nil, nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	release, err := lifecycleLock(ctx, s, tenant.Slug)
+	release, err := lifecycleLock(ctx, s, target.Slug)
 	if err != nil {
 		return nil, nil, err
 	}
-	tenant, err = s.TenantRegistryModel.FindOne(ctx, uint64(id))
-	if err != nil || tenant.DeletedAt.Valid {
+	tenant, err := s.TenantRegistryModel.FindFresh(ctx, target.Id)
+	if err != nil && !errors.Is(err, sqlx.ErrNotFound) {
+		release()
+		return nil, nil, xerr.NewErrCode(xerr.DB_ERROR)
+	}
+	if err != nil || tenant.DeletedAt.Valid || tenant.InstanceId != target.InstanceId || tenant.Slug != target.Slug || tenant.ComposeProject != "gozero-t-"+target.Slug || tenant.Domain != target.Slug+"."+s.Config.Tenant.DomainSuffix {
 		release()
 		return nil, nil, xerr.NewErrCode(xerr.NOT_FOUND)
 	}
@@ -131,13 +168,36 @@ func managedTenant(ctx context.Context, s *svc.ServiceContext, actor *tenantpb.A
 func tenantEnvPath(s *svc.ServiceContext, tenant *model.TenantRegistry) string {
 	return filepath.Join(s.Config.Tenant.StateDir, tenant.Slug+".env")
 }
+
+func checkTenantEnv(s *svc.ServiceContext, tenant *model.TenantRegistry) error {
+	data, err := os.ReadFile(tenantEnvPath(s, tenant))
+	if err != nil {
+		return err
+	}
+	if !matchesTenantEnv(data, tenant) {
+		return errors.New("tenant state ownership mismatch")
+	}
+	return nil
+}
+
+func matchesTenantEnv(data []byte, t *model.TenantRegistry) bool {
+	if !validInstance(t.InstanceId) {
+		return false
+	}
+	prefix := "TENANT_SLUG=" + t.Slug + "\n"
+	// 迁移为旧实例回填 UUID v1，保留原配置；重建后的 v4 必须匹配新标识。
+	if t.InstanceId[14] == '1' && bytes.HasPrefix(data, []byte(prefix+"MYSQL_ROOT_PASSWORD=")) {
+		return true
+	}
+	return bytes.HasPrefix(data, []byte(prefix+"TENANT_INSTANCE_ID="+t.InstanceId+"\n"))
+}
+
 func compose(ctx context.Context, s *svc.ServiceContext, tenant *model.TenantRegistry, input io.Reader, args ...string) ([]byte, error) {
 	if !slugPattern.MatchString(tenant.Slug) || tenant.ComposeProject != "gozero-t-"+tenant.Slug {
 		return nil, errors.New("invalid tenant project")
 	}
 	envPath := tenantEnvPath(s, tenant)
-	data, err := os.ReadFile(envPath)
-	if err != nil || !strings.HasPrefix(string(data), "TENANT_SLUG="+tenant.Slug+"\n") {
+	if err := checkTenantEnv(s, tenant); err != nil {
 		return nil, errors.New("tenant state unavailable")
 	}
 	base := []string{"compose", "-p", tenant.ComposeProject, "-f", filepath.Join(s.Config.Tenant.StackTemplateDir, "docker-compose.tenant.yml"), "--env-file", envPath}
@@ -209,6 +269,10 @@ func routeTenant(ctx context.Context, s *svc.ServiceContext, tenant *model.Tenan
 		return err
 	}
 	defer release()
+	// 配置缺失时仍可关闭入口，但不能发布；归属不符时两个方向都禁止变更。
+	if err := checkTenantEnv(s, tenant); err != nil && (enabled || !os.IsNotExist(err)) {
+		return err
+	}
 	path := filepath.Join(s.Config.Tenant.NginxConfDir, tenant.ComposeProject+".conf")
 	previous, readErr := os.ReadFile(path)
 	if readErr != nil && !os.IsNotExist(readErr) {

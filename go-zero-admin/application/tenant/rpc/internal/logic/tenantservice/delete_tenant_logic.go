@@ -2,7 +2,6 @@ package tenantservicelogic
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -28,7 +27,7 @@ func NewDeleteTenantLogic(ctx context.Context, s *svc.ServiceContext) *DeleteTen
 	return &DeleteTenantLogic{ctx: ctx, svcCtx: s, Logger: logx.WithContext(ctx)}
 }
 func (l *DeleteTenantLogic) DeleteTenant(in *tenantpb.DeleteTenantRequest) (*tenantpb.NoDataResponse, error) {
-	tenant, release, err := managedTenant(l.ctx, l.svcCtx, in.Actor, in.TenantID)
+	tenant, release, err := managedTenant(l.ctx, l.svcCtx, in.Actor, in.TenantID, in.InstanceId)
 	if err != nil {
 		return nil, err
 	}
@@ -58,15 +57,24 @@ func (l *DeleteTenantLogic) DeleteTenant(in *tenantpb.DeleteTenantRequest) (*ten
 	if err = deleteTenantBuckets(ctx, storage, tenant); err != nil {
 		return nil, tenantFailure(l.svcCtx, tenant, "删除租户存储空间失败", err)
 	}
-	if err = os.Remove(tenantEnvPath(l.svcCtx, tenant)); err != nil && !os.IsNotExist(err) {
+	if err = removeTenantEnv(l.svcCtx, tenant); err != nil {
 		return nil, tenantFailure(l.svcCtx, tenant, "删除租户运行配置失败", err)
 	}
-	tenant.DeletedAt = sql.NullTime{Time: time.Now(), Valid: true}
-	tenant.Status, tenant.ErrorMsg, tenant.AdminAccountReady = "stopped", "", 0
-	if err = l.svcCtx.TenantRegistryModel.Update(ctx, tenant); err != nil {
+	if err = l.svcCtx.TenantRegistryModel.FinishDelete(ctx, tenant); err != nil {
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)
 	}
 	return &tenantpb.NoDataResponse{}, nil
+}
+
+func removeTenantEnv(s *svc.ServiceContext, tenant *model.TenantRegistry) error {
+	err := checkTenantEnv(s, tenant)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return os.Remove(tenantEnvPath(s, tenant))
 }
 
 func markTenantDeleting(ctx context.Context, s *svc.ServiceContext, tenant *model.TenantRegistry) error {
@@ -85,6 +93,16 @@ func noTenantResources(ctx context.Context, t *model.TenantRegistry) bool {
 	}
 	return true
 }
+func matchesBucketInstance(instance string, tag *string) bool {
+	if !validInstance(instance) {
+		return false
+	}
+	if tag == nil {
+		return instance[14] == '1'
+	}
+	return *tag == instance
+}
+
 func deleteTenantBuckets(ctx context.Context, config objectstorage.Config, t *model.TenantRegistry) error {
 	client := tenantS3(config)
 	for _, bucket := range []string{config.PublicBucket, config.PrivateBucket} {
@@ -96,7 +114,11 @@ func deleteTenantBuckets(ctx context.Context, config objectstorage.Config, t *mo
 			return errors.New("cannot verify tenant bucket owner")
 		}
 		project, id := "", ""
+		var instance *string
 		for _, tag := range tags.TagSet {
+			if aws.ToString(tag.Key) == "TenantInstanceId" {
+				instance = tag.Value
+			}
 			if aws.ToString(tag.Key) == "TenantProject" {
 				project = aws.ToString(tag.Value)
 			}
@@ -105,8 +127,8 @@ func deleteTenantBuckets(ctx context.Context, config objectstorage.Config, t *mo
 			}
 		}
 		// 相同名字但没有当前登记的所有权标签，绝不删除。
-		if project != t.ComposeProject || id != fmt.Sprint(t.Id) {
-			continue
+		if project != t.ComposeProject || id != fmt.Sprint(t.Id) || !matchesBucketInstance(t.InstanceId, instance) {
+			return errors.New("tenant bucket ownership mismatch")
 		}
 		for {
 			objects, err := client.ListObjectsV2(ctx, &s3.ListObjectsV2Input{Bucket: aws.String(bucket), MaxKeys: aws.Int32(1000)})

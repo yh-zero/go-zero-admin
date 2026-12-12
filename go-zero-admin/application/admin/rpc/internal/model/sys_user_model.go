@@ -21,6 +21,9 @@ type (
 	// and implement the added methods in customSysUserModel.
 	SysUserModel interface {
 		sysUserModel
+		ReadAccessContext(ctx context.Context, userID int64) (*AccessContext, error)
+		FindCurrent(ctx context.Context, id uint64) (*SysUser, error)
+		WalkExportUsers(ctx context.Context, f UserListFilter, visit func(*UserRow) error) error
 		// ListUserPage 分页查有效用户
 		ListUserPage(ctx context.Context, f UserListFilter, page, pageSize int64) ([]*UserRow, int64, error)
 		DescribeUserScope(ctx context.Context, actor UserActor) (UserScopeDescription, error)
@@ -37,7 +40,7 @@ type (
 		UpdatePartial(ctx context.Context, userId int64, actor UserActor, patch UserPatch) error
 		ListUserRoleIds(ctx context.Context, userIds []int64) (map[int64][]int64, error)
 		IsSuperAdmin(ctx context.Context, userId int64) (bool, error)
-		DeleteWithRoles(ctx context.Context, userId int64, actor UserActor) error
+		DeleteWithRoles(ctx context.Context, userId int64, actor UserActor, canReleaseAvatar bool) error
 		ReconcileAvatar(ctx context.Context, userId int64, reconcile func(context.Context, int64) error) error
 	}
 
@@ -47,15 +50,16 @@ type (
 )
 
 var (
-	ErrInvalidMutation         = errors.New("参数不合法")
-	ErrRoleAssignmentForbidden = errors.New("仅超级管理员可以分配角色")
-	ErrUserRoleConflict        = errors.New("用户角色绑定已变更，请重新加载用户资料")
-	ErrLastSuperAdmin          = errors.New("不能移除或停用最后一个超级管理员")
-	ErrUserDisabled            = errors.New("用户已停用")
-	ErrPasswordChanged         = errors.New("密码已变化")
-	ErrAccountLocked           = errors.New("账号已临时锁定")
-	ErrDataScopeDenied         = errors.New("没有目标用户的数据权限")
-	ErrUsernameExists          = errors.New("用户名已存在")
+	ErrInvalidMutation          = errors.New("参数不合法")
+	ErrRoleAssignmentForbidden  = errors.New("仅超级管理员可以分配角色")
+	ErrUserRoleConflict         = errors.New("用户角色绑定已变更，请重新加载用户资料")
+	ErrLastSuperAdmin           = errors.New("不能移除或停用最后一个超级管理员")
+	ErrUserDisabled             = errors.New("用户已停用")
+	ErrPasswordChanged          = errors.New("密码已变化")
+	ErrAccountLocked            = errors.New("账号已临时锁定")
+	ErrDataScopeDenied          = errors.New("没有目标用户的数据权限")
+	ErrUsernameExists           = errors.New("用户名已存在")
+	ErrAvatarReleaseUnavailable = errors.New("用户已绑定头像，请启用文件服务后再删除")
 )
 
 // OwnAccount 仅由个人资料/自助改密服务设置，不从 HTTP 或客户端 Actor 接收。
@@ -710,7 +714,21 @@ func (m *customSysUserModel) ListUserRoleIds(ctx context.Context, userIds []int6
 	return result, nil
 }
 
-func (m *customSysUserModel) DeleteWithRoles(ctx context.Context, userId int64, actor UserActor) error {
+// 持有目标用户行锁时检查。先核对数据范围，避免向无权访问的调用者透露头像状态。
+func (scope userDataScope) checkDelete(ctx context.Context, query scopeQuery, user *SysUser, canReleaseAvatar bool) error {
+	if err := scope.check(ctx, query, int64(user.Id), user.DeptId.Int64); err != nil {
+		return err
+	}
+	if user.DeletedAt.Valid {
+		return sqlx.ErrNotFound
+	}
+	if !canReleaseAvatar && user.AvatarFileId.Valid && user.AvatarFileId.Int64 > 0 {
+		return ErrAvatarReleaseUnavailable
+	}
+	return nil
+}
+
+func (m *customSysUserModel) DeleteWithRoles(ctx context.Context, userId int64, actor UserActor, canReleaseAvatar bool) error {
 	actor = actor.forUserAction("write", "DELETE", UserOperationPath(userId, ""))
 	if userId <= 0 {
 		return ErrInvalidMutation
@@ -731,11 +749,8 @@ func (m *customSysUserModel) DeleteWithRoles(ctx context.Context, userId int64, 
 		if err != nil {
 			return err
 		}
-		if err := scope.check(ctx, s.QueryRowsCtx, userId, user.DeptId.Int64); err != nil {
+		if err := scope.checkDelete(ctx, s.QueryRowsCtx, &user, canReleaseAvatar); err != nil {
 			return err
-		}
-		if user.DeletedAt.Valid {
-			return sqlx.ErrNotFound
 		}
 		username = user.Username
 		wasSuper, err := isSuperAdmin(ctx, s, userId)
@@ -863,6 +878,15 @@ func (m *customSysUserModel) WithLoginUser(ctx context.Context, userId uint64, e
 	}
 	_ = m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username)
 	return nil
+}
+
+// 会话、账号和头像状态需要最新值，软删状态交给调用方判断。
+func (m *customSysUserModel) FindCurrent(ctx context.Context, id uint64) (*SysUser, error) {
+	var user SysUser
+	if err := m.QueryRowNoCacheCtx(ctx, &user, "SELECT "+sysUserRows+" FROM sys_user WHERE id=?", id); err != nil {
+		return nil, err
+	}
+	return &user, nil
 }
 
 // 登录读取必须绕过缓存，避免锁定计数或解锁后的旧快照影响认证。
@@ -997,11 +1021,11 @@ func NewSysUserModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option)
 	}
 }
 
-func (m *customSysUserModel) ListUserPage(ctx context.Context, f UserListFilter, page, pageSize int64) ([]*UserRow, int64, error) {
+func userListWhere(ctx context.Context, query scopeQuery, f UserListFilter) (string, []any, error) {
 	f.Actor = f.Actor.forUserAction("read", "GET", "/v1/sys/user/list")
-	scope, err := resolveUserScope(ctx, m.QueryRowsNoCacheCtx, f.Actor)
+	scope, err := resolveUserScope(ctx, query, f.Actor)
 	if err != nil {
-		return nil, 0, err
+		return "", nil, err
 	}
 	condition, args := scope.clause()
 	where := "deleted_at IS NULL AND " + condition
@@ -1020,6 +1044,14 @@ func (m *customSysUserModel) ListUserPage(ctx context.Context, f UserListFilter,
 	if f.Status > 0 {
 		where += " AND status=?"
 		args = append(args, f.Status)
+	}
+	return where, args, nil
+}
+
+func (m *customSysUserModel) ListUserPage(ctx context.Context, f UserListFilter, page, pageSize int64) ([]*UserRow, int64, error) {
+	where, args, err := userListWhere(ctx, m.QueryRowsNoCacheCtx, f)
+	if err != nil {
+		return nil, 0, err
 	}
 	var total struct {
 		Total int64 `db:"total"`

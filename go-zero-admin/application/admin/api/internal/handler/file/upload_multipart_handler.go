@@ -37,7 +37,7 @@ func UploadMultipartHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		}
 		defer content.Close()
 		req := types.UploadMultipartReq{Scene: r.FormValue("scene"), Visibility: r.FormValue("visibility")}
-		resp, err := file.NewUploadMultipartLogic(r.Context(), svcCtx).UploadMultipart(&req, header.Filename, content)
+		resp, err := file.NewUploadMultipartLogic(r.Context(), svcCtx).UploadMultipart(&req, header.Filename, header.Size, content)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 		} else {
