@@ -76,8 +76,16 @@ try {
   console.log(`${name} MySQL ${version} ${binding}`);
   stage = '迁移回归';
   await testDatabase(port, ['./pkg/cmd/migrate']);
-  stage = '审计和导出保留期回归';
-  const tests = ['TestAuditFiltersAndRetention', 'TestCleanupRequiresReadySchema', 'TestExportTaskOwnerDepartmentAndDownloadScope'];
+  stage = '保留期、通知查询、导出与批量授权回归';
+  // 常规 Go 测试没有隔离数据库，这些场景需在此显式执行并检查没有跳过。
+  const tests = [
+    'TestAuditFiltersAndRetention', 'TestCleanupRequiresReadySchema', 'TestExportTaskOwnerDepartmentAndDownloadScope',
+    'TestExportWhileAppendingAudit', 'TestExportUsersMatchesScope', 'TestExportClaimRecovery',
+    'TestNotificationQueryCountsAndScope', 'TestNotificationAudienceReads',
+    'TestNotificationRetentionScopeAndBatch', 'TestNotificationRetentionIndexes',
+    'TestNotificationRetentionRollbackAndConcurrentMarkRead', 'TestNotificationRetentionConcurrentWorkers',
+    'TestReplaceUserRolesBatches', 'TestReplaceRoleMenusBatches', 'TestUserRolesPolicyRollbackAndCache', 'TestSharedMenuAssignmentQueries',
+  ];
   await testDatabase(port, [`-run=^(${tests.join('|')})$`, './application/admin/rpc/internal/model',
     './application/admin/rpc/internal/logic/exportservice'], tests);
 } catch {

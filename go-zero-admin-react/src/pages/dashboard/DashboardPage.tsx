@@ -17,7 +17,7 @@ import { DashboardShortcuts } from './DashboardShortcuts';
 import './dashboard.css';
 import { queryKeys } from '../../utils/queryKeys';
 export default function DashboardPage() {
-  const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus });
+  const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus, select: data => data.list });
   const allowedPaths = menus.isSuccess ? getAccessiblePagePaths(menus.data) : new Set<string>();
   const canReadAudit = allowedPaths.has('/sys/audit');
   const health = useQuery({ queryKey: [queryKeys.health], queryFn: fetchHealth, refetchInterval: 60_000 });

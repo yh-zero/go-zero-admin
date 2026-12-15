@@ -2,9 +2,13 @@
 
 新库按[数据初始化](../../../../ai_document/dev-guide.md#数据初始化)导入完整 SQL。已有库从 `version=2` 或更高版本逐步升级到同一发布的 [RequiredVersion](../../../pkg/dbschema/ready.go)。前两版已并入初始化 SQL，保留[空基线文件](000002_baseline.down.sql)供 golang-migrate 确认版本 2 仍在迁移源中。
 
+## 版本 13
+
+[通知保留期迁移](000013_notification_retention.up.sql)为已过期、已下线通知增加两个分批扫描索引。[回退](000013_notification_retention.down.sql)只移除索引。迁移不清理历史通知或已读记录，保留期默认关闭。平台和各租户库分别升级至 `version=13` 且 `dirty=false` 后再启动新版服务。先发布 admin-rpc，再发布 API 和前端，旧客户端可继续使用独立权限码接口。
+
 ## 版本 12
 
-[导出保留期迁移](000012_export_retention.up.sql)为 `sys_export_task` 增加 `idx_export_completed(completed_at,id)`，供清理任务按完成时间和主键扫描。升级和[回退](000012_export_retention.down.sql)只改索引，均保留已有任务和 CSV 正文。升级到 `version=12` 且 `dirty=false` 后再启动对应服务。[保留期设置](../../../../ai_document/dev-guide.md#审计与导出保留期)默认关闭自动删除。
+[导出保留期迁移](000012_export_retention.up.sql)为 `sys_export_task` 增加 `idx_export_completed(completed_at,id)`，供清理任务按完成时间和主键扫描。升级和[回退](000012_export_retention.down.sql)只改索引，均保留已有任务和 CSV 正文。升级到 `version=12` 且 `dirty=false` 后再启动对应服务。[保留期设置](../../../../ai_document/dev-guide.md#审计导出和通知保留期)默认关闭自动删除。
 
 ## 版本 11
 

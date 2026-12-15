@@ -103,22 +103,38 @@ async function checkStaticAssets() {
 }
 
 async function checkFileService(page, enabled) {
-  const [profile, menu, permissions] = await Promise.all([
+  const [profile, menu, unread] = await Promise.all([
     page.waitForResponse(response => new URL(response.url()).pathname.replace(/\/$/, '') === '/v1/sys/profile'),
     page.waitForResponse(response => new URL(response.url()).pathname === '/v1/sys/menu/my'),
-    page.waitForResponse(response => new URL(response.url()).pathname === '/v1/sys/menu/my/perm-codes'),
+    page.waitForResponse(response => new URL(response.url()).pathname === '/v1/sys/notification/my'
+      && new URL(response.url()).searchParams.get('unread_count_only') === 'true'),
     page.goto(origin + '/sys/profile'),
   ]);
-  assert.equal((await menu.json()).result.list.some(item => item.path === '/sys/file'), enabled);
-  assert.equal((await permissions.json()).result.codes.includes('sys:file:upload'), enabled);
+  const { list, perm_codes: codes } = (await menu.json()).result;
+  assert.equal(list.some(item => item.path === '/sys/file'), enabled);
+  assert.equal(codes.includes('sys:file:upload'), enabled);
+  const bell = (await unread.json()).result;
+  assert.deepEqual(bell.list, []);
+  assert.equal(bell.total, bell.unread_count);
+  const request = await profile.request().allHeaders();
+  const headers = { authorization: request.authorization };
+  if (request['x-dept-id']) headers['x-dept-id'] = request['x-dept-id'];
+  const legacy = await fetch(origin + '/v1/sys/menu/my/perm-codes', { headers });
+  assert.deepEqual((await legacy.json()).result.codes.sort(), codes.sort());
+  const csv = await fetch(origin + '/v1/sys/audit/export', {
+    method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
+    body: JSON.stringify({ module: 'sys/auth', action: 'login' }),
+  });
+  assert.equal(csv.status, 200);
+  assert.match(csv.headers.get('content-type') || '', /^text\/csv/);
+  const text = await csv.text();
+  assert.match(text, /^id,user_id,username,module,action,method,path,result,.*dept_id\r?\n/);
+  assert(text.includes(',sys/auth,login,POST,/v1/sys/auth/login,'), '同步导出缺少本次登录审计');
   await page.getByRole('button', { name: '保存资料' }).waitFor();
   const upload = page.getByRole('button', { name: '上传头像' });
   if (enabled) await upload.waitFor();
   assert.equal(await upload.count(), enabled ? 1 : 0);
   if (!enabled) {
-    const request = await profile.request().allHeaders();
-    const headers = { authorization: request.authorization };
-    if (request['x-dept-id']) headers['x-dept-id'] = request['x-dept-id'];
     const blocked = await fetch(origin + '/v1/sys/file/list?page=1&page_size=10', {
       headers,
     });
@@ -129,19 +145,19 @@ async function checkFileService(page, enabled) {
     return;
   }
   // 复用已登录会话，只在浏览器内模拟只读权限快照。服务端真实权限保持不变。
-  const permissionURL = origin + '/v1/sys/menu/my/perm-codes';
+  const permissionURL = origin + '/v1/sys/menu/my';
   await page.route(permissionURL, async route => {
     const response = await route.fetch();
     const body = await response.json();
-    body.result.codes = body.result.codes.filter(code => !code.startsWith('sys:file:'));
+    body.result.perm_codes = body.result.perm_codes.filter(code => !code.startsWith('sys:file:'));
     await route.fulfill({ response, json: body });
   });
   try {
-    const [codes] = await Promise.all([
+    const [snapshot] = await Promise.all([
       page.waitForResponse(permissionURL),
       checkRequest(page, 'GET', '/v1/sys/file/list', () => page.goto(origin + '/sys/file')),
     ]);
-    assert(!(await codes.json()).result.codes.includes('sys:file:upload'));
+    assert(!(await snapshot.json()).result.perm_codes.includes('sys:file:upload'));
     await page.getByRole('button', { name: '刷新文件列表' }).waitFor();
     assert.equal(await page.locator('[aria-label="上传文件可见性"], input[type="file"]').count(), 0);
     assert.equal(await page.getByRole('button', { name: '上传文件', exact: true }).count(), 0);
@@ -200,6 +216,7 @@ try {
   started = true;
   const build = prebuilt ? '--no-build' : '--build';
   compose(['up', '-d', build, '--wait']);
+  compose(['exec', '-T', 'api', 'sh', '-ec', 'test -x /app/api && test -x /app/admin-rpc && test ! -e /app/file-rpc']);
   assert.equal(compose(['ps', '--services', '--status', 'running'], undefined, true).trim().split(/\s+/).length, 5);
   await checkStaticAssets();
   compose(['--profile', 'migrate', 'run', '--rm', '--no-deps', ...(prebuilt ? [] : ['--build']), 'migrate', 'status']);
@@ -212,14 +229,15 @@ try {
   compose(['up', '-d', '--no-deps', '--wait', 'admin-rpc'], override);
   await checkStack(false);
   await checkUserList(page);
-  await checkFileService(page, false);
   const audit = await readLoginAudit(page);
+  await checkFileService(page, false);
   console.log(`真实登录与用户列表通过，已生成审计记录 ${audit.id}`);
 
   await page.goto('about:blank');
   compose(['down']);
   withFiles = true;
   compose(['up', '-d', build, '--wait']);
+  compose(['exec', '-T', 'file-rpc', 'sh', '-ec', 'test -x /app/file-rpc && test ! -e /app/api && test ! -e /app/admin-rpc']);
   await checkStack(true);
   await checkFileService(page, true);
   assert.deepEqual(await readLoginAudit(page), audit, '重启后未找到同一条登录审计记录');

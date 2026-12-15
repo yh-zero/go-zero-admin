@@ -18,7 +18,7 @@ import { BrandMark } from '../components/BrandMark';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { ResizableSidebar } from './ResizableSidebar';
 import { WorkspaceMenu } from './WorkspaceMenu';
-import { queryKeys } from '../utils/queryKeys';
+import { legacyPermCodesKey, queryKeys } from '../utils/queryKeys';
 
 export default function BasicLayout() {
   const [collapsed, setCollapsed] = useState(false);
@@ -27,14 +27,17 @@ export default function BasicLayout() {
   const isMobile = screens.lg === false;
   const navigate = useNavigate();
   const location = useLocation();
-  const setPermCodes = useAuthStore(state => state.setPermCodes);
-  const clearPermissions = useAuthStore(state => state.clearPermissions);
   const selectedDeptId = useAuthStore(state => state.selectedDeptId);
   const departmentVersion = useAuthStore(state => state.departmentVersion);
   const departments = useQuery({ queryKey: [queryKeys.myDepts], queryFn: fetchMyDepts });
   const departmentReady = departments.isSuccess && (selectedDeptId === null || departments.data.some(dept => dept.id === selectedDeptId));
   const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus, enabled: departmentReady });
-  const permissions = useQuery({ queryKey: [queryKeys.permCodes], queryFn: fetchMyPermCodes, enabled: departmentReady });
+  const navigationData = menus.isSuccess && departmentReady ? menus.data : undefined;
+  // 旧接口单独查询按钮码，随菜单一起失效。查询失败仍可查看已获授权的页面。
+  const needsLegacyCodes = !!navigationData && navigationData.perm_codes === undefined;
+  const legacyCodes = useQuery({ queryKey: legacyPermCodesKey, queryFn: fetchMyPermCodes, enabled: needsLegacyCodes, staleTime: 0 });
+  const fallback = needsLegacyCodes && legacyCodes.isSuccess && legacyCodes.fetchStatus === 'idle' ? legacyCodes.data : undefined;
+  const codes = departments.fetchStatus === 'idle' && menus.fetchStatus === 'idle' ? navigationData?.perm_codes ?? fallback : undefined;
   const profile = useQuery({ queryKey: [queryKeys.profile], queryFn: fetchProfile, enabled: departmentReady });
   useEffect(() => {
     if (departments.isSuccess && selectedDeptId !== null && !departmentReady) {
@@ -42,15 +45,16 @@ export default function BasicLayout() {
     }
   }, [departments.isSuccess, selectedDeptId, departmentReady]);
   useEffect(() => {
-    if (useAuthStore.getState().departmentVersion !== departmentVersion) return;
-    if (!departmentReady || permissions.isFetching || permissions.isError) clearPermissions();
-    else if (permissions.data) setPermCodes(permissions.data);
-  }, [permissions.data, permissions.dataUpdatedAt, permissions.isFetching, permissions.isError, setPermCodes, clearPermissions, departmentVersion, departmentReady]);
+    const auth = useAuthStore.getState();
+    if (auth.departmentVersion !== departmentVersion) return;
+    if (codes && auth.permCodes !== codes) auth.setPermCodes(codes);
+    else if (!codes && auth.permissionsReady) auth.clearPermissions();
+  }, [codes, menus.dataUpdatedAt, legacyCodes.dataUpdatedAt, departmentVersion]);
   const menuPath = pageMenuPath(location.pathname) ?? location.pathname;
   const title = hiddenPageForPath(location.pathname)?.title ?? pageLinks.find(page => page.path === location.pathname)?.title ?? '管理工作台';
-  const accessiblePaths = getAccessiblePagePaths(menus.isSuccess && departmentReady ? menus.data ?? [] : []);
-  const remoteItems = toMenuItems(menus.isSuccess && departmentReady ? menus.data ?? [] : [],
-    !permissions.isError && !permissions.isFetching && !!permissions.data?.includes('sys:ai:workflow:list') && permissions.data.includes('sys:ai:tool:list'));
+  const accessiblePaths = getAccessiblePagePaths(navigationData?.list ?? []);
+  const remoteItems = toMenuItems(navigationData?.list ?? [],
+    !!codes?.includes('sys:ai:workflow:list') && codes.includes('sys:ai:tool:list'));
   const menuItems = [{ key: '/dashboard', label: '工作台', icon: <DashboardOutlined /> }, ...remoteItems.filter(item => item?.key !== '/dashboard')];
   const pageContent = departments.isError
     ? <QueryState error={departments.error} onRetry={() => departments.refetch()} />
@@ -74,8 +78,9 @@ export default function BasicLayout() {
       navigationOpen={isMobile ? mobileOpen : !collapsed} onToggle={() => isMobile ? setMobileOpen(!mobileOpen) : setCollapsed(!collapsed)} />
     <Layout.Content className="app-content">
       <div className="content-container">
-      {permissions.isError && <Alert className="integration-alert" type="warning" showIcon title="操作权限加载失败，管理写操作已隐藏。" action={<Button size="small" onClick={() => void permissions.refetch()}>重试</Button>} />}
-      <AbnormalLoginNotice enabled={departmentReady && !permissions.isError} />
+      {needsLegacyCodes && legacyCodes.isError && <Alert className="integration-alert" type="warning" showIcon
+        title="操作权限加载失败，管理写操作已隐藏。" action={<Button size="small" onClick={() => void legacyCodes.refetch()}>重试</Button>} />}
+      <AbnormalLoginNotice enabled={departmentReady && menus.isSuccess} />
       {pageContent}
       </div>
     </Layout.Content></Layout>

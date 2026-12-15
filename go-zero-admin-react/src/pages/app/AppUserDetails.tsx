@@ -94,7 +94,7 @@ export function AppUserDetails({ id, initialTab = 'profile', onClose }: Props) {
   const [tab, setTab] = useState(initialTab);
   const [busy, setBusy] = useState(false);
   const user = useQuery({ queryKey: [queryKeys.appUser, id], queryFn: () => fetchAppUser(id) });
-  const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus });
+  const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus, select: data => data.list });
   const canReadMemberships = menus.isSuccess && getAccessiblePagePaths(menus.data).has('/app/memberships');
   const canReadSessions = useAuthStore(state => state.permissionsReady && state.permCodes.includes('sys:app:session:list'));
   const selectedTab = tab === 'memberships' && !canReadMemberships || tab === 'sessions' && !canReadSessions ? 'profile' : tab;

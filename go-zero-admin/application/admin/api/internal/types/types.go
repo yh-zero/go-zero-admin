@@ -1439,7 +1439,8 @@ type GetMyMenusReq struct {
 }
 
 type GetMyMenusResp struct {
-	List []*MenuInfo `json:"list"`
+	List      []*MenuInfo `json:"list"`
+	PermCodes []string    `json:"perm_codes"`
 }
 
 type GetMyPermCodesReq struct {
@@ -1570,9 +1571,10 @@ type ListExportTasksResp struct {
 }
 
 type ListMyNotificationsReq struct {
-	Page       int64 `json:"page,optional" form:"page,optional" validate:"omitempty,min=1"`
-	PageSize   int64 `json:"page_size,optional" form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-	UnreadOnly bool  `json:"unread_only,optional" form:"unread_only,optional"`
+	Page            int64 `json:"page,optional" form:"page,optional" validate:"omitempty,min=1"`
+	PageSize        int64 `json:"page_size,optional" form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	UnreadOnly      bool  `json:"unread_only,optional" form:"unread_only,optional"`
+	UnreadCountOnly bool  `json:"unread_count_only,optional" form:"unread_count_only,optional"`
 }
 
 type ListMyNotificationsResp struct {

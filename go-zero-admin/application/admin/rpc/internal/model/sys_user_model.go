@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -376,66 +378,124 @@ func requireRoleAssignment(ctx context.Context, s sqlx.Session, actorId int64) e
 	return nil
 }
 
-func replaceUserRoles(ctx context.Context, s sqlx.Session, userId, deptId int64, roleIds []int64) error {
-	subject := fmt.Sprintf("user:%d", userId)
-	var existing []struct {
-		Code string `db:"code"`
-	}
-	if err := s.QueryRowsCtx(ctx, &existing, "SELECT DISTINCT v1 AS code FROM casbin_rule WHERE ptype='g' AND v0=?", subject); err != nil {
-		return err
-	}
-	old := make(map[string]bool, len(existing))
-	for _, code := range existing {
-		old[code.Code] = true
-	}
-	seen := make(map[int64]bool, len(roleIds))
-	codes := make([]string, 0, len(roleIds))
-	for _, id := range roleIds {
-		if id <= 0 {
-			return ErrInvalidMutation
+// 在用户与策略版本锁内按主键顺序锁定角色，所有批次校验通过后再写入绑定。
+func lockUserRoles(ctx context.Context, s sqlx.Session, ids []int64, existing map[string]bool) ([]string, error) {
+	add := make([]string, 0, len(ids))
+	for batch := range slices.Chunk(ids, policyBatchSize) {
+		args := make([]any, len(batch))
+		for i, id := range batch {
+			args[i] = id
 		}
-		if seen[id] {
-			continue
-		}
-		seen[id] = true
-		var role struct {
+		var roles []struct {
 			Code   string `db:"code"`
 			Status int64  `db:"status"`
 		}
-		if err := s.QueryRowCtx(ctx, &role, "SELECT code,status FROM sys_role WHERE id=? AND deleted_at IS NULL FOR UPDATE", id); err != nil {
-			if errors.Is(err, sqlx.ErrNotFound) {
-				return fmt.Errorf("%w: 角色不存在", ErrInvalidMutation)
-			}
-			return err
+		query := "SELECT code,status FROM sys_role WHERE id IN (" + inPlaceholders(len(batch)) + ") AND deleted_at IS NULL ORDER BY id FOR UPDATE"
+		if err := s.QueryRowsCtx(ctx, &roles, query, args...); err != nil {
+			return nil, err
 		}
-		if role.Status != 1 && !old[role.Code] {
-			return fmt.Errorf("%w: 角色已停用", ErrInvalidMutation)
+		if len(roles) != len(batch) {
+			return nil, fmt.Errorf("%w: 角色不存在", ErrInvalidMutation)
 		}
-		codes = append(codes, role.Code)
-		if !old[role.Code] {
-			domain := fmt.Sprintf("dept:%d", deptId)
-			if role.Code == "super_admin" {
-				domain = "*"
+		for _, role := range roles {
+			if existing[role.Code] {
+				// 保留停用角色及其所有部门域，剩余的旧绑定才需要移除。
+				delete(existing, role.Code)
+				continue
 			}
-			if _, err := s.ExecCtx(ctx, "INSERT INTO casbin_rule (ptype,v0,v1,v2) VALUES ('g',?,?,?)", subject, role.Code, domain); err != nil {
-				return err
+			if role.Status != 1 {
+				return nil, fmt.Errorf("%w: 角色已停用", ErrInvalidMutation)
 			}
+			add = append(add, role.Code)
 		}
 	}
-	query := "DELETE FROM casbin_rule WHERE ptype='g' AND v0=?"
-	args := []any{subject}
-	if len(codes) > 0 {
-		query += " AND v1 NOT IN (" + inPlaceholders(len(codes)) + ")"
-		for _, code := range codes {
-			args = append(args, code)
-		}
+	return add, nil
+}
+
+// 调用方已锁定用户和策略版本。只迁移保留角色的原主部门域，增删和迁移结束后统一重建策略。
+func updateUserRoles(ctx context.Context, s sqlx.Session, user *SysUser, deptId int64, patch UserPatch) error {
+	subject := fmt.Sprintf("user:%d", user.Id)
+	var existing []struct {
+		Code sql.NullString `db:"code"`
 	}
-	_, err := s.ExecCtx(ctx, query, args...)
-	if err != nil {
+	// 历史绑定按数据库排序规则匹配标准编码，保留无匹配结果以拒绝孤立绑定。
+	if err := s.QueryRowsCtx(ctx, &existing, `SELECT DISTINCT r.code
+FROM casbin_rule g LEFT JOIN sys_role r ON r.code=g.v1 AND r.deleted_at IS NULL
+WHERE g.ptype='g' AND g.v0=?`, subject); err != nil {
 		return err
 	}
-	codes = append(codes, roleCodesFromBindings(old)...)
-	return rebuildRolePoliciesByCodes(ctx, s, codes)
+	codes := make([]string, 0, len(existing))
+	for _, row := range existing {
+		if row.Code.Valid {
+			codes = append(codes, row.Code.String)
+		}
+	}
+	var add, removed []string
+	if patch.UpdateRoles {
+		ids := slices.Clone(patch.RoleIds)
+		slices.Sort(ids)
+		ids = slices.Compact(ids)
+		if len(ids) > 0 && ids[0] <= 0 {
+			return ErrInvalidMutation
+		}
+		old := make(map[string]bool, len(codes))
+		for _, code := range codes {
+			old[code] = true
+		}
+		var err error
+		add, err = lockUserRoles(ctx, s, ids, old)
+		if err != nil {
+			return err
+		}
+		removed = slices.Sorted(maps.Keys(old))
+	}
+	// 请求角色无效时优先报告参数错误，再检查失配的历史绑定。
+	if len(codes) != len(existing) {
+		return sqlx.ErrNotFound
+	}
+	if err := writeUserRoleBindings(ctx, s, subject, deptId, add, removed); err != nil {
+		return err
+	}
+	if deptId != user.DeptId.Int64 && len(codes) > len(removed) {
+		oldDomain, newDomain := fmt.Sprintf("dept:%d", user.DeptId.Int64), fmt.Sprintf("dept:%d", deptId)
+		if _, err := s.ExecCtx(ctx, "INSERT IGNORE INTO casbin_rule (ptype,v0,v1,v2,v3,v4,v5) SELECT ptype,v0,v1,?,v3,v4,v5 FROM casbin_rule WHERE ptype='g' AND v0=? AND v2=?", newDomain, subject, oldDomain); err != nil {
+			return err
+		}
+		if _, err := s.ExecCtx(ctx, "DELETE FROM casbin_rule WHERE ptype='g' AND v0=? AND v2=?", subject, oldDomain); err != nil {
+			return err
+		}
+	}
+	// 旧角色已从角色表取得标准编码，新角色已加锁核验，保留的角色也要修复历史策略。
+	return writeRolePolicies(ctx, s, append(codes, add...))
+}
+
+func writeUserRoleBindings(ctx context.Context, s sqlx.Session, subject string, deptId int64, add, removed []string) error {
+	deptDomain := fmt.Sprintf("dept:%d", deptId)
+	for batch := range slices.Chunk(add, policyBatchSize) {
+		args := make([]any, 0, 3*len(batch))
+		for _, code := range batch {
+			domain := deptDomain
+			if code == "super_admin" {
+				domain = "*"
+			}
+			args = append(args, subject, code, domain)
+		}
+		values := strings.TrimSuffix(strings.Repeat("('g',?,?,?),", len(batch)), ",")
+		if _, err := s.ExecCtx(ctx, "INSERT INTO casbin_rule (ptype,v0,v1,v2) VALUES "+values, args...); err != nil {
+			return err
+		}
+	}
+	for batch := range slices.Chunk(removed, policyBatchSize) {
+		args := []any{subject}
+		for _, code := range batch {
+			args = append(args, code)
+		}
+		query := "DELETE FROM casbin_rule WHERE ptype='g' AND v0=? AND v1 IN (" + inPlaceholders(len(batch)) + ")"
+		if _, err := s.ExecCtx(ctx, query, args...); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func preserveLastSuperAdmin(ctx context.Context, s sqlx.Session, userId int64, wasSuper bool, status int64) error {
@@ -506,9 +566,7 @@ func (m *customSysUserModel) CreateWithRoles(ctx context.Context, user *SysUser,
 			if err := requireRoleAssignment(ctx, s, actor.UserId); err != nil {
 				return err
 			}
-			if err := replaceUserRoles(ctx, s, int64(user.Id), deptId, roleIds); err != nil {
-				return err
-			}
+			return updateUserRoles(ctx, s, user, deptId, UserPatch{UpdateRoles: true, RoleIds: roleIds})
 		}
 		return nil
 	}))
@@ -589,24 +647,8 @@ func (m *customSysUserModel) UpdatePartial(ctx context.Context, userId int64, ac
 				return err
 			}
 		}
-		if p.UpdateRoles {
-			if err := replaceUserRoles(ctx, s, userId, deptId, p.RoleIds); err != nil {
-				return err
-			}
-		}
-		if p.DeptId != nil && deptId != user.DeptId.Int64 {
-			subject, oldDomain, newDomain := fmt.Sprintf("user:%d", userId), fmt.Sprintf("dept:%d", user.DeptId.Int64), fmt.Sprintf("dept:%d", deptId)
-			if _, err := s.ExecCtx(ctx, "INSERT IGNORE INTO casbin_rule (ptype,v0,v1,v2,v3,v4,v5) SELECT ptype,v0,v1,?,v3,v4,v5 FROM casbin_rule WHERE ptype='g' AND v0=? AND v2=?", newDomain, subject, oldDomain); err != nil {
-				return err
-			}
-			if _, err := s.ExecCtx(ctx, "DELETE FROM casbin_rule WHERE ptype='g' AND v0=? AND v2=?", subject, oldDomain); err != nil {
-				return err
-			}
-			var codes []string
-			if err := s.QueryRowsCtx(ctx, &codes, "SELECT DISTINCT v1 FROM casbin_rule WHERE ptype='g' AND v0=?", subject); err != nil {
-				return err
-			}
-			if err := rebuildRolePoliciesByCodes(ctx, s, codes); err != nil {
+		if p.UpdateRoles || deptId != user.DeptId.Int64 {
+			if err := updateUserRoles(ctx, s, &user, deptId, p); err != nil {
 				return err
 			}
 		}

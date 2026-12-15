@@ -63,7 +63,7 @@ export default function DeptList() {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: [queryKeys.depts, {}], queryFn: () => fetchDeptTree() });
-  const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus });
+  const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus, select: data => data.list });
   const canReadUsers = menus.isSuccess && getAccessiblePagePaths(menus.data).has('/sys/user');
   const departments = query.data?.list ?? [];
   const visible = filterDepartments(departments, keyword, status);

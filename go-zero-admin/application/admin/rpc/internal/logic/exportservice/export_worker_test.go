@@ -277,7 +277,7 @@ func TestExportCSVByteBoundary(t *testing.T) {
 	if _, content, count, err := generate(value); err != nil || count != 1 || len(content) != exportcsv.MaxTaskBytes {
 		t.Fatalf("恰好达到字节上限的 CSV 应成功，实际 %d 字节，错误 %v", len(content), err)
 	}
-	if name, content, count, err := generate(value + "x"); !errors.Is(err, errExportBytes) || name != "" || content != "" || count != 0 {
+	if name, content, count, err := generate(value + "x"); !errors.Is(err, exportcsv.ErrTooManyBytes) || name != "" || content != "" || count != 0 {
 		t.Fatal("超出一字节时不能返回成功结果或截断文件")
 	}
 }
@@ -294,7 +294,7 @@ func TestExportAuditCSVSize(t *testing.T) {
 	service.ExportTaskModel = q
 	service.NotificationModel = n
 	logic.runExportTask(&model.ExportTaskRow{Type: "audit", Id: 1}, "token")
-	if q.completed != 0 || q.failed != errExportBytes.Error() || len(n.levels) != 1 || n.levels[0] != "error" {
+	if q.completed != 0 || q.failed != exportcsv.ErrTooManyBytes.Error() || len(n.levels) != 1 || n.levels[0] != "error" {
 		t.Fatal("超出 MEDIUMTEXT 上限的任务应直接失败")
 	}
 }

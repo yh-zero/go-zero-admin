@@ -14,11 +14,7 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 )
 
-var (
-	errExportRows   = errors.New("导出超过 10000 行，请缩小筛选范围")
-	errExportBytes  = errors.New("导出文件超过 16777215 字节，请缩小筛选范围")
-	errExportParams = errors.New("导出筛选参数无效")
-)
+var errExportParams = errors.New("导出筛选参数无效")
 
 // 逐页写入，避免保留所有原始行（审计行可能包含很长的请求参数）。
 func generateCSV[T any](ctx context.Context, name string, header []string, walk func(func(*T) error) error, record func(*T) []string) (string, string, int64, error) {
@@ -33,14 +29,14 @@ func generateCSV[T any](ctx context.Context, name string, header []string, walk 
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if count >= 10000 {
-			return errExportRows
+		if count >= exportcsv.MaxRows {
+			return exportcsv.ErrTooManyRows
 		}
 		if err := writer.Write(record(row)); err != nil {
 			return err
 		}
 		if buf.Len() > exportcsv.MaxTaskBytes {
-			return errExportBytes
+			return exportcsv.ErrTooManyBytes
 		}
 		count++
 		return nil
@@ -53,7 +49,7 @@ func generateCSV[T any](ctx context.Context, name string, header []string, walk 
 		return "", "", 0, err
 	}
 	if buf.Len() > exportcsv.MaxTaskBytes {
-		return "", "", 0, errExportBytes
+		return "", "", 0, exportcsv.ErrTooManyBytes
 	}
 	return name, buf.String(), count, nil
 }

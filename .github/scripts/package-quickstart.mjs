@@ -45,7 +45,7 @@ async function configureImages(offline) {
     assert(service.image && !service.build, `${name} 仍需构建`);
   }
   for (const [name, target] of Object.entries({
-    api: 'core', 'admin-rpc': 'core', 'file-rpc': 'core', migrate: 'migrate', web: 'web',
+    api: 'core', 'admin-rpc': 'core', 'file-rpc': 'files', migrate: 'migrate', web: 'web',
   })) {
     assert.equal(config.services[name].image, services[target].image);
     if (offline) assert.equal(config.services[name].pull_policy, 'never');

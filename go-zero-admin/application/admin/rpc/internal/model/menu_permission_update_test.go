@@ -7,8 +7,66 @@ import (
 	"time"
 
 	"github.com/zeromicro/go-zero/core/stores/sqlc"
+	"github.com/zeromicro/go-zero/core/stores/sqlx"
 	"go-zero-admin/pkg/casbinauth"
 )
+
+func TestSharedMenuAssignmentQueries(t *testing.T) {
+	db, _ := permissionTestDB(t)
+	ctx := t.Context()
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	s := sqlx.NewSessionFromTx(tx)
+	if err := bumpPolicyRevision(ctx, s); err != nil {
+		t.Fatal(err)
+	}
+	name := fmt.Sprintf("menu_batch_%d", time.Now().UnixNano())
+	insert := func(q string, args ...any) int64 {
+		t.Helper()
+		result, err := tx.ExecContext(ctx, q, args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, err := result.LastInsertId()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	menuID := insert("INSERT INTO sys_menu(title,type) VALUES (?,2)", name)
+	userID := insert("INSERT INTO sys_user(username,password_hash,dept_id) VALUES (?,'x',1)", name)
+	firstRole := insert(`INSERT INTO sys_role(name,code)
+WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<129)
+SELECT ?,CONCAT(?,n) FROM seq`, name, name)
+	insert("INSERT INTO sys_role_menu(role_id,menu_id) SELECT id,? FROM sys_role WHERE name=?", menuID, name)
+	var apiID int64
+	if err := s.QueryRowCtx(ctx, &apiID, "SELECT id FROM sys_api WHERE method='GET' AND path='/v1/sys/dict/list'"); err != nil {
+		t.Fatal(err)
+	}
+	// 有第一个角色的分配权，不能代替其余角色的分配权。
+	subject := fmt.Sprintf("user:%d", userID)
+	insert("INSERT INTO casbin_rule(ptype,v0,v1,v2,v3) VALUES ('p',?,'dept:1',?,'POST')", subject, RoleMenuOperationPath(uint64(firstRole)))
+	if err := updateMenuPolicies(ctx, s, menuID, []int64{apiID}, UserActor{UserId: userID, DeptId: 1}, false); !errors.Is(err, ErrRoleMenuAssignmentDenied) {
+		t.Fatalf("只有单个角色的分配权应拒绝修改共享菜单，错误 %v", err)
+	}
+	insert("INSERT INTO casbin_rule(ptype,v0,v1,v2) SELECT 'g',?,code,'dept:1' FROM sys_role WHERE name=?", subject, name)
+	counter := &userRoleSQLCounter{Session: s}
+	if err := updateMenuPolicies(ctx, counter, menuID, []int64{apiID, apiID}, UserActor{UserId: 1, DeptId: 1}, false); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("修改 129 个角色共享的菜单映射，共 %d 条 SQL，重建策略 %d 批", counter.queries, counter.rebuilds)
+	if counter.queries > 10 || counter.rebuilds != 2 {
+		t.Error("超级管理员的分配权和身份应在同一策略版本内复用，策略仍按角色分批重建")
+	}
+	var count int
+	if err := s.QueryRowCtx(ctx, &count, `SELECT COUNT(*) FROM casbin_rule p JOIN sys_role r ON p.v0=r.code
+WHERE r.name=? AND p.ptype='p' AND p.v1='dept:1' AND p.v2='/v1/sys/dict/list' AND p.v3='GET'`, name); err != nil || count != 129 {
+		t.Fatalf("各角色应各有一条有效授权，实际 %d，错误 %v", count, err)
+	}
+}
 
 func TestMenuMappingChangesActualPolicy(t *testing.T) {
 	db, conn := permissionTestDB(t)

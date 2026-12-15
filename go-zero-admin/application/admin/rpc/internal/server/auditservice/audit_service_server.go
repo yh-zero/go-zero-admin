@@ -32,3 +32,8 @@ func (s *AuditServiceServer) GetAuditLogList(ctx context.Context, in *adminpb.Ge
 	l := auditservicelogic.NewGetAuditLogListLogic(ctx, s.svcCtx)
 	return l.GetAuditLogList(in)
 }
+
+func (s *AuditServiceServer) ExportAuditLogs(in *adminpb.GetAuditLogListRequest, stream adminpb.AuditService_ExportAuditLogsServer) error {
+	l := auditservicelogic.NewExportAuditLogsLogic(stream.Context(), s.svcCtx)
+	return l.ExportAuditLogs(in, stream)
+}

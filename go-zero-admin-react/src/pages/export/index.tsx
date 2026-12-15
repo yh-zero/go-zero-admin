@@ -9,6 +9,7 @@ import { Auth } from '../../components/Auth';
 import { QueryState } from '../../components/QueryState';
 import { formatTime } from '../../utils/format';
 import { ApiError } from '../../utils/response';
+import { invalidateMyNotifications } from '../../utils/queryInvalidation';
 
 const statusText: Record<string, string> = { pending: '等待执行', running: '执行中', succeeded: '已完成', failed: '失败' };
 const statusColor: Record<string, string> = { pending: 'default', running: 'processing', succeeded: 'success', failed: 'error' };
@@ -22,7 +23,7 @@ export default function ExportPage() {
   const [form] = Form.useForm<CreateExportTaskReq>();
   const query = useQuery({ queryKey: ['export-tasks', page, status], queryFn: () => fetchExportTasks({ page, page_size: 20, status }),
     refetchInterval: current => current.state.data?.list.some(item => item.status === 'pending' || item.status === 'running') ? 2000 : false });
-  const invalidate = () => { void client.invalidateQueries({ queryKey: ['export-tasks'] }); void client.invalidateQueries({ queryKey: ['my-notifications'] }); void client.invalidateQueries({ queryKey: ['notification-unread'] }); };
+  const invalidate = () => { void client.invalidateQueries({ queryKey: ['export-tasks'] }); void invalidateMyNotifications(client); };
   const createMutation = useMutation({ mutationFn: createExportTask, onSuccess: () => { setCreateOpen(false); form.resetFields(); invalidate(); void message.success('导出任务已创建，可稍后下载'); } });
   const download = useMutation({
     mutationFn: async (row: ExportTaskInfo) => {

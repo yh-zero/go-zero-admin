@@ -94,6 +94,7 @@
 
 ### 菜单、字典与 API
 
+- `GET /v1/sys/menu/my` 同时返回 `list` 和 `perm_codes`，按钮码由同一批当前部门的有效菜单记录生成，过滤空值、重复项和已关闭的文件权限。空集合返回 `[]`。保留 `GET /v1/sys/menu/my/perm-codes` 用于兼容，服务端操作仍独立鉴权。
 - `GET /v1/sys/dict/code/:code` 的 code 从路径绑定。角色、菜单、字典创建时 status 默认 1，仅允许 1/2；角色 data_scope 默认 SELF。
 - 菜单创建、移动和子树删除在同一事务处理授权关系及软删除，已删除菜单不能恢复。`POST /v1/sys/api/sync` 按实际注册路由增量 upsert，返回 `added/updated/removed`，`removed` 固定 0。
 - 菜单/按钮通过 `sys_permission(menu_id,api_id)` 显式关联 API；角色授权按映射重建，策略只使用 `sub/dom/obj/act`。无映射不隐式获得 API 权限。
@@ -104,7 +105,8 @@
 
 ### 通知与任务中心
 
-- `GET /v1/sys/notification/my` 返回本人可见通知、未读数，支持 unread_only 和分页；`POST /my/read` 支持单条或全部已读，只操作当前会话用户，不依赖菜单权限。通知链接只允许以 `/` 开头的站内路径。
+- `GET /v1/sys/notification/my` 返回本人可见通知、未读数，支持 unread_only 和分页。传 `unread_count_only=true` 时仅统计本人可见的未读通知，忽略分页及 unread_only 筛选，返回 `list=[]`、`total=unread_count`。独立菜单权限不影响本人通知。仅启用通知保留期后，才会分批清理超过保留期的已过期、已下线通知和已读记录。
+- `POST /v1/sys/notification/my/read` 支持单条或全部已读，只操作当前会话用户，不依赖菜单权限。通知链接只允许以 `/` 开头的站内路径。
 - 管理接口 `GET/POST /v1/sys/notification`、`POST /:id/offline` 需要 `sys:notification:manage`。通知级别为 info/success/warning/error，受众支持 ALL、USER、DEPT、ROLE；过期、下线、未发布记录不可见。
 - 账号临时锁定、管理员强制下线、用户导入完成和导出任务完成/失败写入通知；通知失败不掩盖原业务结果。
 

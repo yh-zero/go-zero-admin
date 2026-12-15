@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
+	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	goredis "github.com/redis/go-redis/v9"
+	"github.com/zeromicro/go-zero/core/stores/redis"
 )
 
 var ErrSessionInvalid = errors.New("session is invalid or expired")
@@ -42,8 +44,22 @@ type SessionStore struct {
 	prefix string
 }
 
+// NewSessionRedis 保留会话专用连接池，遵循请求截止时间，不安装会记录命令参数的日志钩子。
+func NewSessionRedis(c redis.RedisConf) *goredis.Client {
+	opts := &goredis.Options{Addr: c.Host, Username: c.User, Password: c.Pass, ContextTimeoutEnabled: true}
+	if c.Tls {
+		opts.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+	}
+	return goredis.NewClient(opts)
+}
+
 func NewSessionStore(client *goredis.Client, namespace string) *SessionStore {
 	return &SessionStore{redis: client, prefix: "auth:{" + namespace + "}:"}
+}
+
+// Close 由服务入口在请求和后台任务退出后调用，共用此客户端的订阅或验证码服务不再单独关闭。
+func (s *SessionStore) Close() error {
+	return s.redis.Close()
 }
 
 func RandomToken() (string, error) {
@@ -183,23 +199,21 @@ func (s *SessionStore) List(ctx context.Context, userId int64) ([]*Session, erro
 	if userId <= 0 {
 		return nil, ErrSessionInvalid
 	}
-	key := s.userKey(userId)
-	if err := s.redis.ZRemRangeByScore(ctx, key, "-inf", fmt.Sprint(time.Now().Unix())).Err(); err != nil {
-		return nil, err
-	}
-	ids, err := s.redis.ZRevRange(ctx, key, 0, 19).Result()
+	// 同一脚本内清理过期索引并按序读取最多 20 台设备，避免逐台往返和并发撤销造成的混合快照。
+	const script = `
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', ARGV[1])
+local sessions = {}
+for _, id in ipairs(redis.call('ZREVRANGE', KEYS[1], 0, 19)) do
+ local raw = redis.call('GET', ARGV[2] .. id)
+ if raw then sessions[#sessions+1] = raw end
+end
+return sessions`
+	rows, err := s.redis.Eval(ctx, script, []string{s.userKey(userId)}, time.Now().Unix(), s.sessionKey("")).StringSlice()
 	if err != nil {
 		return nil, err
 	}
-	list := make([]*Session, 0, len(ids))
-	for _, id := range ids {
-		raw, err := s.redis.Get(ctx, s.sessionKey(id)).Result()
-		if errors.Is(err, goredis.Nil) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
+	list := make([]*Session, 0, len(rows))
+	for _, raw := range rows {
 		item, err := decodeSession(raw)
 		if err != nil {
 			continue

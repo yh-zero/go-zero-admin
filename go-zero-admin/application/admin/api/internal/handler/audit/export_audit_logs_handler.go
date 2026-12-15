@@ -2,16 +2,19 @@ package audit
 
 import (
 	"encoding/csv"
+	"io"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
-	"github.com/zeromicro/go-zero/rest/httpx"
 	"go-zero-admin/application/admin/api/internal/logic/audit"
+	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
+	"go-zero-admin/application/admin/rpc/adminpb"
 	"go-zero-admin/pkg/exportcsv"
+
+	"github.com/zeromicro/go-zero/rest/httpx"
 )
 
 func ExportAuditLogsHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
@@ -27,34 +30,34 @@ func ExportAuditLogsHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-		w.Header().Set("Content-Disposition", `attachment; filename=\"audit-logs.csv\"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="audit-logs.csv"`)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		_, _ = w.Write([]byte{0xef, 0xbb, 0xbf})
-		writer := csv.NewWriter(w)
-		_ = writer.Write(exportcsv.AuditHeader())
-		for _, row := range rows {
-			_ = writer.Write([]string{
-				strconv.FormatInt(row.Id, 10), strconv.FormatInt(row.UserId, 10),
-				csvSafe(row.Username), csvSafe(row.Module), csvSafe(row.Action), csvSafe(row.Method), csvSafe(row.Path),
-				strconv.FormatInt(int64(row.Result), 10), csvSafe(row.ErrorMsg), csvSafe(row.Ip), csvSafe(row.UserAgent),
-				strconv.FormatInt(int64(row.DurationMs), 10), time.Unix(row.CreatedAt, 0).In(time.FixedZone("Asia/Shanghai", 8*3600)).Format("2006-01-02 15:04:05"),
-				exportcsv.AuditDepartment(row.DeptId),
-			})
+		if err := writeAuditCSV(w, rows); err != nil {
+			middleware.MarkAuditError(r.Context())
 		}
-		writer.Flush()
 	}
 }
 
-// csvSafe 防止单元格被表格软件解释为公式；CSV 库负责逗号、引号及换行转义。
-func csvSafe(value string) string {
-	trimmed := strings.TrimLeft(value, " 	")
-	if trimmed == "" {
-		return value
+func writeAuditCSV(w io.Writer, rows []*adminpb.AuditLogInfo) error {
+	if _, err := w.Write([]byte{0xef, 0xbb, 0xbf}); err != nil {
+		return err
 	}
-	switch trimmed[0] {
-	case '=', '+', '-', '@', '	', '\r':
-		return "'" + value
-	default:
-		return value
+	writer := csv.NewWriter(w)
+	if err := writer.Write(exportcsv.AuditHeader()); err != nil {
+		return err
 	}
+	zone := time.FixedZone("Asia/Shanghai", 8*3600)
+	for _, row := range rows {
+		if err := writer.Write([]string{
+			strconv.FormatInt(row.Id, 10), strconv.FormatInt(row.UserId, 10),
+			exportcsv.Safe(row.Username), exportcsv.Safe(row.Module), exportcsv.Safe(row.Action), exportcsv.Safe(row.Method), exportcsv.Safe(row.Path),
+			strconv.FormatInt(int64(row.Result), 10), exportcsv.Safe(row.ErrorMsg), exportcsv.Safe(row.Ip), exportcsv.Safe(row.UserAgent),
+			strconv.FormatInt(int64(row.DurationMs), 10), time.Unix(row.CreatedAt, 0).In(zone).Format(time.DateTime),
+			exportcsv.AuditDepartment(row.DeptId),
+		}); err != nil {
+			return err
+		}
+	}
+	writer.Flush()
+	return writer.Error()
 }

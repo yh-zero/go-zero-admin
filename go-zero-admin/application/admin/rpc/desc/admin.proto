@@ -172,6 +172,7 @@ message ListMyNotificationsRequest {
   Actor actor = 1;
   PageRequest page = 2;
   bool unread_only = 3;
+  bool unread_count_only = 4;
 }
 
 message ListMyNotificationsResponse {
@@ -949,6 +950,7 @@ service HealthService {
 service AuditService {
   rpc CreateAuditLog(CreateAuditLogRequest) returns (NoDataResponse);
   rpc GetAuditLogList(GetAuditLogListRequest) returns (GetAuditLogListResponse);
+  rpc ExportAuditLogs(GetAuditLogListRequest) returns (stream GetAuditLogListResponse);
 }
 
 // ============================================

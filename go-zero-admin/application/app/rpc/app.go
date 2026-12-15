@@ -38,6 +38,7 @@ func main() {
 		}
 	}
 	ctx := svc.NewServiceContext(c)
+	defer ctx.Sessions.Close()
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		apppb.RegisterAppAuthServiceServer(grpcServer, appauthserviceServer.NewAppAuthServiceServer(ctx))

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 
 	"go-zero-admin/application/admin/rpc/adminpb"
 	"go-zero-admin/pkg/casbinauth"
@@ -91,14 +92,22 @@ func RoleMenuOperationPath(roleID uint64) string {
 
 // 与角色更新共用事务中的策略版本，避免已撤销的分配权被旧的 RPC 快照接受。
 func checkRoleMenuAssignment(ctx context.Context, s sqlx.Session, roleID uint64, actor UserActor) error {
-	if actor.UserId <= 0 || actor.DeptId < 0 {
-		return ErrRoleMenuAssignmentDenied
-	}
-	domain := fmt.Sprintf("dept:%d", actor.DeptId)
-	policies, err := queryScopePolicies(ctx, s.QueryRowsCtx, actor.UserId, http.MethodPost, []string{domain}, true)
+	policies, err := roleMenuAssignmentPolicies(ctx, s, actor)
 	if err != nil {
 		return err
 	}
+	return checkRoleMenuRoute(policies, roleID)
+}
+
+func roleMenuAssignmentPolicies(ctx context.Context, s sqlx.Session, actor UserActor) ([]UserRoleScope, error) {
+	if actor.UserId <= 0 || actor.DeptId < 0 {
+		return nil, ErrRoleMenuAssignmentDenied
+	}
+	domain := fmt.Sprintf("dept:%d", actor.DeptId)
+	return queryScopePolicies(ctx, s.QueryRowsCtx, actor.UserId, http.MethodPost, []string{domain}, true)
+}
+
+func checkRoleMenuRoute(policies []UserRoleScope, roleID uint64) error {
 	route := delegationRoute{Method: http.MethodPost, Path: RoleMenuOperationPath(roleID)}
 	for _, policy := range policies {
 		if policyCoversRoute(policy, route) {
@@ -152,8 +161,13 @@ func replaceRoleMenus(ctx context.Context, s sqlx.Session, roleId uint64, curren
 	if _, err := s.ExecCtx(ctx, "DELETE FROM sys_role_menu WHERE role_id=?", roleId); err != nil {
 		return err
 	}
-	for _, id := range ids {
-		if _, err := s.ExecCtx(ctx, "INSERT INTO sys_role_menu (role_id,menu_id) VALUES (?,?)", roleId, id); err != nil {
+	for batch := range slices.Chunk(ids, policyBatchSize) {
+		args := make([]any, 0, 2*len(batch))
+		for _, id := range batch {
+			args = append(args, roleId, id)
+		}
+		values := strings.TrimSuffix(strings.Repeat("(?,?),", len(batch)), ",")
+		if _, err := s.ExecCtx(ctx, "INSERT INTO sys_role_menu (role_id,menu_id) VALUES "+values, args...); err != nil {
 			return err
 		}
 	}

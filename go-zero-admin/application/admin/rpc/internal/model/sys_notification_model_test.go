@@ -3,11 +3,13 @@ package model
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"strings"
 	"testing"
 
+	"go-zero-admin/application/admin/rpc/adminpb"
+
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
-	adminpb "go-zero-admin/application/admin/rpc/adminpb"
 )
 
 type notificationSQL struct {
@@ -35,8 +37,12 @@ func TestNotificationAudienceAndMarkAll(t *testing.T) {
 	if !strings.Contains(conn.query, "casbin_rule") || !strings.Contains(conn.query, "publish_at") {
 		t.Fatalf("audience filter missing role or publish conditions: %s", conn.query)
 	}
-	if len(conn.args) != 5 || conn.args[0] != int64(7) {
-		t.Fatalf("mark all args mismatch: %v", conn.args)
+	if !strings.Contains(conn.query, "UNION ALL") || strings.Count(conn.query, "FOR SHARE OF n") != 2 {
+		t.Fatalf("全部已读须分别锁定直接受众和角色受众的通知：%s", conn.query)
+	}
+	want := []any{actor.UserId, actor.UserId, actor.DeptId, actor.UserId, "user:7", "dept:3"}
+	if !slices.Equal(conn.args, want) {
+		t.Fatalf("全部已读的受众参数不匹配：%v", conn.args)
 	}
 }
 

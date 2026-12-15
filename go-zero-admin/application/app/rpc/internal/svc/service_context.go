@@ -1,7 +1,6 @@
 package svc
 
 import (
-	"crypto/tls"
 	goredis "github.com/redis/go-redis/v9"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -33,12 +32,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	conn := sqlx.NewMysql(c.Mysql.DataSource)
 	rdb := redis.MustNewRedis(c.CacheRedis[0].RedisConf)
-	opts := &goredis.Options{Addr: c.CacheRedis[0].Host, Username: c.CacheRedis[0].User, Password: c.CacheRedis[0].Pass, ContextTimeoutEnabled: true}
-	if c.CacheRedis[0].Tls {
-		opts.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
-	}
-	// 验证码和会话共用启用 context I/O 超时的客户端，不安装会展开命令参数的日志 hook。
-	privateRedis := goredis.NewClient(opts)
+	privateRedis := jwtx.NewSessionRedis(c.CacheRedis[0].RedisConf)
 	ctx := &ServiceContext{
 		Config:                  c,
 		DB:                      conn,

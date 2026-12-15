@@ -4,8 +4,38 @@ import (
 	"context"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
+
+func TestBackoffIdleAndWake(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var calls atomic.Int32
+		p := StartBackoff(t.Context(), 1, 15*time.Second, time.Minute, func(context.Context) bool {
+			calls.Add(1)
+			return false
+		})
+		defer p.Stop()
+		expect := func(n int32) {
+			t.Helper()
+			synctest.Wait()
+			if got := calls.Load(); got != n {
+				t.Fatalf("轮询 %d 次，预期 %d 次", got, n)
+			}
+		}
+		expect(1)
+		time.Sleep(44 * time.Second)
+		expect(2)
+		time.Sleep(time.Second)
+		expect(3)
+		time.Sleep(2 * time.Minute)
+		expect(5)
+		p.Wake()
+		expect(6)
+		time.Sleep(15 * time.Second)
+		expect(7)
+	})
+}
 
 func TestPoolWakeLimitAndStop(t *testing.T) {
 	entered := make(chan struct{}, 4)

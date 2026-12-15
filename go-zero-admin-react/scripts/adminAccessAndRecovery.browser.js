@@ -58,6 +58,11 @@ async page => {
               && (!query.has('module') || row.module === query.get('module')));
             return send({ total: list.length, list });
           }
+          case '/v1/sys/file/stats': {
+            const active = Number(deleteAttempts === 0), pending = Number(deleteAttempts === 1);
+            return send({ total_files: active, total_bytes: active * file.size, public_files: 0, public_bytes: 0,
+              private_files: active, private_bytes: active * file.size, cleanup_pending_files: pending, cleanup_pending_bytes: pending * file.size });
+          }
           case '/v1/sys/file/list': {
             const includePending = url.searchParams.get('include_cleanup_pending') === 'true';
             fileQueries.push(includePending);

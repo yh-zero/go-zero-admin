@@ -11,7 +11,7 @@ services:
       GOZERO_DISABLE_FILE_SERVICE: "false"
 
   file-rpc:
-    extends: { file: ./go-zero-admin/docker/quickstart/images.yaml, service: core }
+    extends: { file: ./go-zero-admin/docker/quickstart/images.yaml, service: files }
     restart: on-failure
     command: ["/app/file-rpc", "-f", "/app/etc/file.yaml"]
     environment:

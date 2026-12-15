@@ -28,7 +28,7 @@ export default function AppUserList() {
   const [form] = Form.useForm<GetAppUserListReq>();
   const [params, setParams] = useState<GetAppUserListReq>({ page: 1, page_size: 20 });
   const [action, setAction] = useState<UserAction | null>(null);
-  const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus });
+  const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus, select: data => data.list });
   const canReadMemberships = menus.isSuccess && getAccessiblePagePaths(menus.data).has('/app/memberships');
   const users = usePagedQuery({ params, setParams, queryKey: [queryKeys.appUsers, params], queryFn: () => fetchAppUsers(params) });
   const pagination = useTablePagination(params, setParams, users.data?.total ?? 0);

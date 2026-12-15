@@ -629,6 +629,55 @@ func TestAuditDepartmentMigrationPreservesHistory(t *testing.T) {
 	}
 }
 
+func TestNotificationRetentionIndexesPreserveV12(t *testing.T) {
+	db, configFile, _ := newMigrationTestDB(t, "gozero_notification_retention")
+	initSQL, err := os.ReadFile("../../../data/db/init/mysql-all.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(withoutDatabaseSelection(string(initSQL))); err != nil {
+		t.Fatal(err)
+	}
+	check := func(expire, offline string) {
+		t.Helper()
+		for index, want := range map[string]string{"idx_notification_expire": expire, "idx_notification_offline": offline} {
+			var got string
+			if err := db.QueryRow(`SELECT COALESCE(GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX),'')
+FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sys_notification' AND INDEX_NAME=?`, index).Scan(&got); err != nil || got != want {
+				t.Fatalf("%s 列为 %q，预期 %q，错误 %v", index, got, want, err)
+			}
+		}
+	}
+	const expire, offline = "status,deleted_at,expire_at,id", "status,deleted_at,updated_at,id"
+	check(expire, offline)
+	opts := options{configFile: configFile, dir: "../../../data/db/migrations", steps: dbschema.RequiredVersion - 12, yes: true}
+	for i, action := range []string{"down", "up", "down", "up"} {
+		opts.action = action
+		if err := run(t.Context(), opts); err != nil {
+			t.Fatal(err)
+		}
+		if action == "down" {
+			assertVersion(t, db, 12)
+			check("", "")
+		} else {
+			assertVersion(t, db, dbschema.RequiredVersion)
+			check(expire, offline)
+		}
+		if i == 0 {
+			if _, err := db.Exec(`INSERT INTO sys_notification(title,content,audience_type,publish_at,expire_at)
+VALUES ('通知迁移样本','历史正文','ALL','2020-01-01','2020-02-01');
+INSERT INTO sys_notification_read(notification_id,user_id) VALUES (LAST_INSERT_ID(),1)`); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var n int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM sys_notification n JOIN sys_notification_read r ON r.notification_id=n.id
+WHERE n.title='通知迁移样本' AND n.content='历史正文' AND r.user_id=1 AND n.expire_at='2020-02-01'`).Scan(&n); err != nil || n != 1 {
+			t.Fatalf("%s 后通知或已读记录丢失：%d %v", action, n, err)
+		}
+	}
+}
+
 func TestExportRetentionIndexPreservesV11(t *testing.T) {
 	db, configFile, _ := newMigrationTestDB(t, "gozero_export_retention")
 	initSQL, err := os.ReadFile("../../../data/db/init/mysql-all.sql")

@@ -30,7 +30,7 @@ CREATE TABLE `schema_migrations` (
   `version` bigint NOT NULL PRIMARY KEY,
   `dirty` boolean NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (12,1);
+INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (13,1);
 
 -- ai_conversation
 DROP TABLE IF EXISTS `ai_conversation`;
@@ -1205,6 +1205,8 @@ CREATE TABLE IF NOT EXISTS `sys_notification` (
   `deleted_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_status_publish` (`status`,`publish_at`),
+  KEY `idx_notification_expire` (`status`,`deleted_at`,`expire_at`,`id`),
+  KEY `idx_notification_offline` (`status`,`deleted_at`,`updated_at`,`id`),
   KEY `idx_audience` (`audience_type`,`audience_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='通知公告';
 
@@ -1259,4 +1261,4 @@ INSERT IGNORE INTO `sys_permission` (`menu_id`,`api_id`) VALUES
 (9001473,153),(9001473,154),(9001473,155),(9001473,156);
 
 -- 后续新增的表和种子必须放在此语句之前。
-UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=12 AND `dirty`=1;
+UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=13 AND `dirty`=1;

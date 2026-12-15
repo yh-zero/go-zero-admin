@@ -8,6 +8,7 @@ import (
 
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
 	"go-zero-admin/application/admin/rpc/internal/model"
+	"go-zero-admin/pkg/exportcsv"
 
 	"github.com/google/uuid"
 )
@@ -83,7 +84,7 @@ func (l *CreateExportTaskLogic) runExportTask(task *model.ExportTaskRow, token s
 	if err != nil {
 		message = "导出失败，请稍后重试"
 		switch {
-		case errors.Is(err, errExportRows), errors.Is(err, errExportBytes), errors.Is(err, errExportParams):
+		case exportcsv.IsLimitError(err), errors.Is(err, errExportParams):
 			message = err.Error()
 		case errors.Is(err, context.DeadlineExceeded):
 			message = "导出超时，请缩小筛选范围"

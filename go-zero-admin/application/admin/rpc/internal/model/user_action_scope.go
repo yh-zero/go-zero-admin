@@ -158,6 +158,10 @@ func checkRoleScopeDelegation(ctx context.Context, session sqlx.Session, role *S
 	if err != nil || admin {
 		return err
 	}
+	return checkNonAdminRoleDelegation(ctx, session, role, actor)
+}
+
+func checkNonAdminRoleDelegation(ctx context.Context, session sqlx.Session, role *SysRole, actor UserActor) error {
 	if role.Code == "super_admin" {
 		return ErrDataScopeDenied
 	}

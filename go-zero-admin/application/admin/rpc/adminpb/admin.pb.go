@@ -1701,12 +1701,13 @@ func (x *NotificationInfo) GetIsRead() bool {
 }
 
 type ListMyNotificationsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	UnreadOnly    bool                   `protobuf:"varint,3,opt,name=unread_only,json=unreadOnly,proto3" json:"unread_only,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Actor           *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
+	Page            *PageRequest           `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	UnreadOnly      bool                   `protobuf:"varint,3,opt,name=unread_only,json=unreadOnly,proto3" json:"unread_only,omitempty"`
+	UnreadCountOnly bool                   `protobuf:"varint,4,opt,name=unread_count_only,json=unreadCountOnly,proto3" json:"unread_count_only,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ListMyNotificationsRequest) Reset() {
@@ -1756,6 +1757,13 @@ func (x *ListMyNotificationsRequest) GetPage() *PageRequest {
 func (x *ListMyNotificationsRequest) GetUnreadOnly() bool {
 	if x != nil {
 		return x.UnreadOnly
+	}
+	return false
+}
+
+func (x *ListMyNotificationsRequest) GetUnreadCountOnly() bool {
+	if x != nil {
+		return x.UnreadCountOnly
 	}
 	return false
 }
@@ -9177,12 +9185,13 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"created_at\x18\v \x01(\x03R\tcreatedAt\x12\x1d\n" +
 	"\n" +
 	"updated_at\x18\f \x01(\x03R\tupdatedAt\x12\x17\n" +
-	"\ais_read\x18\r \x01(\bR\x06isRead\"\x8d\x01\n" +
+	"\ais_read\x18\r \x01(\bR\x06isRead\"\xb9\x01\n" +
 	"\x1aListMyNotificationsRequest\x12$\n" +
 	"\x05actor\x18\x01 \x01(\v2\x0e.adminpb.ActorR\x05actor\x12(\n" +
 	"\x04page\x18\x02 \x01(\v2\x14.adminpb.PageRequestR\x04page\x12\x1f\n" +
 	"\vunread_only\x18\x03 \x01(\bR\n" +
-	"unreadOnly\"\x9a\x01\n" +
+	"unreadOnly\x12*\n" +
+	"\x11unread_count_only\x18\x04 \x01(\bR\x0funreadCountOnly\"\x9a\x01\n" +
 	"\x1bListMyNotificationsResponse\x12-\n" +
 	"\x04list\x18\x01 \x03(\v2\x19.adminpb.NotificationInfoR\x04list\x12)\n" +
 	"\x04page\x18\x02 \x01(\v2\x15.adminpb.PageResponseR\x04page\x12!\n" +
@@ -9928,10 +9937,11 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"\tDeleteApi\x12\x19.adminpb.DeleteApiRequest\x1a\x17.adminpb.NoDataResponse\x12<\n" +
 	"\aSyncApi\x12\x17.adminpb.SyncApiRequest\x1a\x18.adminpb.SyncApiResponse2Y\n" +
 	"\rHealthService\x12H\n" +
-	"\vCheckHealth\x12\x1b.adminpb.CheckHealthRequest\x1a\x1c.adminpb.CheckHealthResponse2\xaf\x01\n" +
+	"\vCheckHealth\x12\x1b.adminpb.CheckHealthRequest\x1a\x1c.adminpb.CheckHealthResponse2\x87\x02\n" +
 	"\fAuditService\x12I\n" +
 	"\x0eCreateAuditLog\x12\x1e.adminpb.CreateAuditLogRequest\x1a\x17.adminpb.NoDataResponse\x12T\n" +
-	"\x0fGetAuditLogList\x12\x1f.adminpb.GetAuditLogListRequest\x1a .adminpb.GetAuditLogListResponse2\\\n" +
+	"\x0fGetAuditLogList\x12\x1f.adminpb.GetAuditLogListRequest\x1a .adminpb.GetAuditLogListResponse\x12V\n" +
+	"\x0fExportAuditLogs\x12\x1f.adminpb.GetAuditLogListRequest\x1a .adminpb.GetAuditLogListResponse0\x012\\\n" +
 	"\rCasbinService\x12K\n" +
 	"\fListPolicies\x12\x1c.adminpb.ListPoliciesRequest\x1a\x1d.adminpb.ListPoliciesResponseB\vZ\t./adminpbb\x06proto3"
 
@@ -10256,72 +10266,74 @@ var file_application_admin_rpc_desc_admin_proto_depIdxs = []int32{
 	120, // 176: adminpb.HealthService.CheckHealth:input_type -> adminpb.CheckHealthRequest
 	119, // 177: adminpb.AuditService.CreateAuditLog:input_type -> adminpb.CreateAuditLogRequest
 	117, // 178: adminpb.AuditService.GetAuditLogList:input_type -> adminpb.GetAuditLogListRequest
-	123, // 179: adminpb.CasbinService.ListPolicies:input_type -> adminpb.ListPoliciesRequest
-	6,   // 180: adminpb.AuthService.GetCaptcha:output_type -> adminpb.GetCaptchaResponse
-	8,   // 181: adminpb.AuthService.Login:output_type -> adminpb.LoginResponse
-	10,  // 182: adminpb.AuthService.RefreshToken:output_type -> adminpb.RefreshTokenResponse
-	2,   // 183: adminpb.AuthService.Logout:output_type -> adminpb.NoDataResponse
-	14,  // 184: adminpb.AuthService.ListDeviceSessions:output_type -> adminpb.ListDeviceSessionsResponse
-	2,   // 185: adminpb.AuthService.RevokeDeviceSession:output_type -> adminpb.NoDataResponse
-	20,  // 186: adminpb.AuthService.ListMySecurityEvents:output_type -> adminpb.ListSecurityEventsResponse
-	24,  // 187: adminpb.NotificationService.ListMyNotifications:output_type -> adminpb.ListMyNotificationsResponse
-	2,   // 188: adminpb.NotificationService.ReadNotification:output_type -> adminpb.NoDataResponse
-	27,  // 189: adminpb.NotificationService.ListNotifications:output_type -> adminpb.ListNotificationsResponse
-	22,  // 190: adminpb.NotificationService.CreateNotification:output_type -> adminpb.NotificationInfo
-	2,   // 191: adminpb.NotificationService.OfflineNotification:output_type -> adminpb.NoDataResponse
-	32,  // 192: adminpb.ExportService.CreateExportTask:output_type -> adminpb.CreateExportTaskResponse
-	34,  // 193: adminpb.ExportService.ListExportTasks:output_type -> adminpb.ListExportTasksResponse
-	36,  // 194: adminpb.ExportService.GetExportTask:output_type -> adminpb.GetExportTaskResponse
-	38,  // 195: adminpb.ExportService.DownloadExportTask:output_type -> adminpb.DownloadExportTaskResponse
-	40,  // 196: adminpb.UserService.GetUserList:output_type -> adminpb.GetUserListResponse
-	42,  // 197: adminpb.UserService.GetUser:output_type -> adminpb.GetUserResponse
-	48,  // 198: adminpb.UserService.GetUserPermissions:output_type -> adminpb.GetUserPermissionsResponse
-	2,   // 199: adminpb.UserService.CreateUser:output_type -> adminpb.NoDataResponse
-	52,  // 200: adminpb.UserService.ImportUsers:output_type -> adminpb.ImportUsersResponse
-	2,   // 201: adminpb.UserService.UpdateUser:output_type -> adminpb.NoDataResponse
-	2,   // 202: adminpb.UserService.DeleteUser:output_type -> adminpb.NoDataResponse
-	2,   // 203: adminpb.UserService.ResetPassword:output_type -> adminpb.NoDataResponse
-	2,   // 204: adminpb.UserService.ChangePassword:output_type -> adminpb.NoDataResponse
-	20,  // 205: adminpb.UserService.ListUserSecurityEvents:output_type -> adminpb.ListSecurityEventsResponse
-	2,   // 206: adminpb.UserService.UnlockUser:output_type -> adminpb.NoDataResponse
-	2,   // 207: adminpb.UserService.RevokeUserSessions:output_type -> adminpb.NoDataResponse
-	61,  // 208: adminpb.ProfileService.GetAccessContext:output_type -> adminpb.GetAccessContextResponse
-	59,  // 209: adminpb.ProfileService.GetProfile:output_type -> adminpb.GetProfileResponse
-	2,   // 210: adminpb.ProfileService.UpdateProfile:output_type -> adminpb.NoDataResponse
-	65,  // 211: adminpb.RoleService.GetRoleList:output_type -> adminpb.GetRoleListResponse
-	69,  // 212: adminpb.RoleService.GetRole:output_type -> adminpb.GetRoleResponse
-	2,   // 213: adminpb.RoleService.CreateRole:output_type -> adminpb.NoDataResponse
-	2,   // 214: adminpb.RoleService.UpdateRole:output_type -> adminpb.NoDataResponse
-	2,   // 215: adminpb.RoleService.DeleteRole:output_type -> adminpb.NoDataResponse
-	2,   // 216: adminpb.RoleService.UpdateRoleMenus:output_type -> adminpb.NoDataResponse
-	77,  // 217: adminpb.MenuService.GetMenuTree:output_type -> adminpb.GetMenuTreeResponse
-	79,  // 218: adminpb.MenuService.GetMenuList:output_type -> adminpb.GetMenuListResponse
-	81,  // 219: adminpb.MenuService.GetMenu:output_type -> adminpb.GetMenuResponse
-	2,   // 220: adminpb.MenuService.CreateMenu:output_type -> adminpb.NoDataResponse
-	2,   // 221: adminpb.MenuService.UpdateMenu:output_type -> adminpb.NoDataResponse
-	2,   // 222: adminpb.MenuService.DeleteMenu:output_type -> adminpb.NoDataResponse
-	86,  // 223: adminpb.MenuService.GetMyMenus:output_type -> adminpb.GetMyMenusResponse
-	88,  // 224: adminpb.MenuService.GetMyPermCodes:output_type -> adminpb.GetMyPermCodesResponse
-	95,  // 225: adminpb.DeptService.GetMyDepts:output_type -> adminpb.GetMyDeptsResponse
-	98,  // 226: adminpb.DeptService.GetDepartmentDirectory:output_type -> adminpb.GetDepartmentDirectoryResponse
-	91,  // 227: adminpb.DeptService.GetDeptTree:output_type -> adminpb.GetDeptTreeResponse
-	2,   // 228: adminpb.DeptService.CreateDept:output_type -> adminpb.NoDataResponse
-	2,   // 229: adminpb.DeptService.UpdateDept:output_type -> adminpb.NoDataResponse
-	2,   // 230: adminpb.DeptService.DeleteDept:output_type -> adminpb.NoDataResponse
-	103, // 231: adminpb.DictService.GetDictList:output_type -> adminpb.GetDictListResponse
-	105, // 232: adminpb.DictService.GetDictByCode:output_type -> adminpb.GetDictByCodeResponse
-	2,   // 233: adminpb.DictService.CreateDict:output_type -> adminpb.NoDataResponse
-	2,   // 234: adminpb.DictService.UpdateDict:output_type -> adminpb.NoDataResponse
-	2,   // 235: adminpb.DictService.DeleteDict:output_type -> adminpb.NoDataResponse
-	111, // 236: adminpb.ApiService.GetApiList:output_type -> adminpb.GetApiListResponse
-	2,   // 237: adminpb.ApiService.DeleteApi:output_type -> adminpb.NoDataResponse
-	115, // 238: adminpb.ApiService.SyncApi:output_type -> adminpb.SyncApiResponse
-	121, // 239: adminpb.HealthService.CheckHealth:output_type -> adminpb.CheckHealthResponse
-	2,   // 240: adminpb.AuditService.CreateAuditLog:output_type -> adminpb.NoDataResponse
-	118, // 241: adminpb.AuditService.GetAuditLogList:output_type -> adminpb.GetAuditLogListResponse
-	124, // 242: adminpb.CasbinService.ListPolicies:output_type -> adminpb.ListPoliciesResponse
-	180, // [180:243] is the sub-list for method output_type
-	117, // [117:180] is the sub-list for method input_type
+	117, // 179: adminpb.AuditService.ExportAuditLogs:input_type -> adminpb.GetAuditLogListRequest
+	123, // 180: adminpb.CasbinService.ListPolicies:input_type -> adminpb.ListPoliciesRequest
+	6,   // 181: adminpb.AuthService.GetCaptcha:output_type -> adminpb.GetCaptchaResponse
+	8,   // 182: adminpb.AuthService.Login:output_type -> adminpb.LoginResponse
+	10,  // 183: adminpb.AuthService.RefreshToken:output_type -> adminpb.RefreshTokenResponse
+	2,   // 184: adminpb.AuthService.Logout:output_type -> adminpb.NoDataResponse
+	14,  // 185: adminpb.AuthService.ListDeviceSessions:output_type -> adminpb.ListDeviceSessionsResponse
+	2,   // 186: adminpb.AuthService.RevokeDeviceSession:output_type -> adminpb.NoDataResponse
+	20,  // 187: adminpb.AuthService.ListMySecurityEvents:output_type -> adminpb.ListSecurityEventsResponse
+	24,  // 188: adminpb.NotificationService.ListMyNotifications:output_type -> adminpb.ListMyNotificationsResponse
+	2,   // 189: adminpb.NotificationService.ReadNotification:output_type -> adminpb.NoDataResponse
+	27,  // 190: adminpb.NotificationService.ListNotifications:output_type -> adminpb.ListNotificationsResponse
+	22,  // 191: adminpb.NotificationService.CreateNotification:output_type -> adminpb.NotificationInfo
+	2,   // 192: adminpb.NotificationService.OfflineNotification:output_type -> adminpb.NoDataResponse
+	32,  // 193: adminpb.ExportService.CreateExportTask:output_type -> adminpb.CreateExportTaskResponse
+	34,  // 194: adminpb.ExportService.ListExportTasks:output_type -> adminpb.ListExportTasksResponse
+	36,  // 195: adminpb.ExportService.GetExportTask:output_type -> adminpb.GetExportTaskResponse
+	38,  // 196: adminpb.ExportService.DownloadExportTask:output_type -> adminpb.DownloadExportTaskResponse
+	40,  // 197: adminpb.UserService.GetUserList:output_type -> adminpb.GetUserListResponse
+	42,  // 198: adminpb.UserService.GetUser:output_type -> adminpb.GetUserResponse
+	48,  // 199: adminpb.UserService.GetUserPermissions:output_type -> adminpb.GetUserPermissionsResponse
+	2,   // 200: adminpb.UserService.CreateUser:output_type -> adminpb.NoDataResponse
+	52,  // 201: adminpb.UserService.ImportUsers:output_type -> adminpb.ImportUsersResponse
+	2,   // 202: adminpb.UserService.UpdateUser:output_type -> adminpb.NoDataResponse
+	2,   // 203: adminpb.UserService.DeleteUser:output_type -> adminpb.NoDataResponse
+	2,   // 204: adminpb.UserService.ResetPassword:output_type -> adminpb.NoDataResponse
+	2,   // 205: adminpb.UserService.ChangePassword:output_type -> adminpb.NoDataResponse
+	20,  // 206: adminpb.UserService.ListUserSecurityEvents:output_type -> adminpb.ListSecurityEventsResponse
+	2,   // 207: adminpb.UserService.UnlockUser:output_type -> adminpb.NoDataResponse
+	2,   // 208: adminpb.UserService.RevokeUserSessions:output_type -> adminpb.NoDataResponse
+	61,  // 209: adminpb.ProfileService.GetAccessContext:output_type -> adminpb.GetAccessContextResponse
+	59,  // 210: adminpb.ProfileService.GetProfile:output_type -> adminpb.GetProfileResponse
+	2,   // 211: adminpb.ProfileService.UpdateProfile:output_type -> adminpb.NoDataResponse
+	65,  // 212: adminpb.RoleService.GetRoleList:output_type -> adminpb.GetRoleListResponse
+	69,  // 213: adminpb.RoleService.GetRole:output_type -> adminpb.GetRoleResponse
+	2,   // 214: adminpb.RoleService.CreateRole:output_type -> adminpb.NoDataResponse
+	2,   // 215: adminpb.RoleService.UpdateRole:output_type -> adminpb.NoDataResponse
+	2,   // 216: adminpb.RoleService.DeleteRole:output_type -> adminpb.NoDataResponse
+	2,   // 217: adminpb.RoleService.UpdateRoleMenus:output_type -> adminpb.NoDataResponse
+	77,  // 218: adminpb.MenuService.GetMenuTree:output_type -> adminpb.GetMenuTreeResponse
+	79,  // 219: adminpb.MenuService.GetMenuList:output_type -> adminpb.GetMenuListResponse
+	81,  // 220: adminpb.MenuService.GetMenu:output_type -> adminpb.GetMenuResponse
+	2,   // 221: adminpb.MenuService.CreateMenu:output_type -> adminpb.NoDataResponse
+	2,   // 222: adminpb.MenuService.UpdateMenu:output_type -> adminpb.NoDataResponse
+	2,   // 223: adminpb.MenuService.DeleteMenu:output_type -> adminpb.NoDataResponse
+	86,  // 224: adminpb.MenuService.GetMyMenus:output_type -> adminpb.GetMyMenusResponse
+	88,  // 225: adminpb.MenuService.GetMyPermCodes:output_type -> adminpb.GetMyPermCodesResponse
+	95,  // 226: adminpb.DeptService.GetMyDepts:output_type -> adminpb.GetMyDeptsResponse
+	98,  // 227: adminpb.DeptService.GetDepartmentDirectory:output_type -> adminpb.GetDepartmentDirectoryResponse
+	91,  // 228: adminpb.DeptService.GetDeptTree:output_type -> adminpb.GetDeptTreeResponse
+	2,   // 229: adminpb.DeptService.CreateDept:output_type -> adminpb.NoDataResponse
+	2,   // 230: adminpb.DeptService.UpdateDept:output_type -> adminpb.NoDataResponse
+	2,   // 231: adminpb.DeptService.DeleteDept:output_type -> adminpb.NoDataResponse
+	103, // 232: adminpb.DictService.GetDictList:output_type -> adminpb.GetDictListResponse
+	105, // 233: adminpb.DictService.GetDictByCode:output_type -> adminpb.GetDictByCodeResponse
+	2,   // 234: adminpb.DictService.CreateDict:output_type -> adminpb.NoDataResponse
+	2,   // 235: adminpb.DictService.UpdateDict:output_type -> adminpb.NoDataResponse
+	2,   // 236: adminpb.DictService.DeleteDict:output_type -> adminpb.NoDataResponse
+	111, // 237: adminpb.ApiService.GetApiList:output_type -> adminpb.GetApiListResponse
+	2,   // 238: adminpb.ApiService.DeleteApi:output_type -> adminpb.NoDataResponse
+	115, // 239: adminpb.ApiService.SyncApi:output_type -> adminpb.SyncApiResponse
+	121, // 240: adminpb.HealthService.CheckHealth:output_type -> adminpb.CheckHealthResponse
+	2,   // 241: adminpb.AuditService.CreateAuditLog:output_type -> adminpb.NoDataResponse
+	118, // 242: adminpb.AuditService.GetAuditLogList:output_type -> adminpb.GetAuditLogListResponse
+	118, // 243: adminpb.AuditService.ExportAuditLogs:output_type -> adminpb.GetAuditLogListResponse
+	124, // 244: adminpb.CasbinService.ListPolicies:output_type -> adminpb.ListPoliciesResponse
+	181, // [181:245] is the sub-list for method output_type
+	117, // [117:181] is the sub-list for method input_type
 	117, // [117:117] is the sub-list for extension type_name
 	117, // [117:117] is the sub-list for extension extendee
 	0,   // [0:117] is the sub-list for field type_name

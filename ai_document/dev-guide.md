@@ -22,18 +22,23 @@
 
 已有库不会随业务服务启动自动升级。按[迁移说明](../go-zero-admin/data/db/migrations/README.md)确认目标、暂停写入并备份。迁移命令默认为只读 `status`，显式 `up` 自动检查版本、迁移脚本和权限策略，升级后复核目标版本与 dirty 状态。平台升级不覆盖租户，须[逐个升级已有租户库](../go-zero-admin/data/db/migrations/README.md#升级已有租户库)。
 
-### 审计与导出保留期
+### 审计、导出和通知保留期
 
-基础后台和完整平台都可在 Compose 项目环境文件中设置以下变量，或直接配置 admin-rpc 的 YAML。环境变量优先，默认均为 0，保留全部历史。正值会在 admin-rpc 启动后开始清理，启用前先备份并确认保留要求。同一库的各实例保持一致，修改环境后重新创建 admin-rpc。每批删除都在同一条 SQL 内校验版本记录唯一、版本正确且 `dirty=false`，不满足时不删除。
+基础后台和完整平台都可在 Compose 项目环境文件中设置以下变量，或直接配置 admin-rpc 的 YAML。环境变量优先，默认均为 0，保留全部历史。正值会在 admin-rpc 启动后开始清理，启用前先备份并确认保留要求。同一库的各实例保持一致，修改环境后重新创建 admin-rpc。每条删除语句都会校验版本记录唯一、版本正确且 `dirty=false`，不满足时不删除。
+
+接入外部 MySQL 或运行集成测试时，核对连接的 `loc` 与数据库会话时区，避免登录锁定和保留期判断出现时间偏差。项目默认用上海时区，可用 `SELECT @@session.time_zone, NOW(), UTC_TIMESTAMP()` 核对当前连接。
 
 | 变量 | YAML | 清理范围 | 默认每批 |
 |---|---|---|---|
 | `GOZERO_AUDIT_RETENTION_DAYS` | `Audit.RetentionDays` | 按事件时间清理审计记录（含安全事件） | 1000 条 |
 | `GOZERO_EXPORT_RETENTION_DAYS` | `Export.RetentionDays` | 按完成时间清理成功、失败的导出任务和 CSV 正文，过期即不可见 | 10 条 |
+| `GOZERO_NOTIFICATION_RETENTION_DAYS` | `Notification.RetentionDays` | 清理已过期或已下线的通知及其已读记录 | 100 行 |
 
 审计表同时提供登录检测历史。正数保留期必须至少为 `Security.AbnormalLoginLookbackDays`（默认 30 天）和 7 天提醒窗口中的较大值，否则 admin-rpc 在启动清理前报错。升级前检查已有的短保留期设置。导出保留期独立设置，按完成时间从旧到新清理。
 
-分别在 `Audit`、`Export` 下用 `CleanupIntervalSeconds`（默认 3600，最小 60）和 `CleanupBatchSize` 调整频率与批量。保留期最大 365000 天，单批上限分别为 10000 和 100。满批后间隔 1 秒继续，日志连续出现 `full_batch=true` 表示可能有积压。检查 `retention cleanup failed` 和数据库负载。删除记录不会立即缩小数据文件。
+通知的保留期从已发布通知的过期时间或已下线通知的最后更新时间起算。未到发布时间、软删除、草稿及仍有效的通知不清理，无过期时间且仍在发布的系统通知也会保留。已读记录与通知共用单批行数上限，先清已读，再删没有剩余已读记录的通知。租户使用各自的 admin-rpc 配置，不继承平台的保留期。
+
+分别在 `Audit`、`Export`、`Notification` 下用 `CleanupIntervalSeconds`（默认 3600，最小 60）和 `CleanupBatchSize` 调整频率与批量。保留期最大 365000 天，单批上限分别为 10000、100 和 1000。满批后间隔 1 秒继续，日志连续出现 `full_batch=true` 表示可能有积压。检查 `retention cleanup failed` 和数据库负载。删除记录不会立即缩小数据文件。
 
 平台和租户的 `/ready` 均要求 `schema_migrations` 只有一条记录、版本等于运行镜像的 [RequiredVersion](../go-zero-admin/pkg/dbschema/ready.go) 且 `dirty=false`。
 
@@ -72,12 +77,12 @@ services:
 
 ### 发布免编译部署包
 
-[CI](../.github/workflows/ci.yml) 在推送 `v主版本.次版本.修订号` 标签时运行发布任务，也支持 `-rc.1` 等预发行后缀。同一标签串行执行。CI 在推送镜像前和创建 Release 前核对标签指向、正式发布和草稿，拒绝覆盖已有版本。每次构建分别给 core、web、migrate 使用带运行编号和重试次数的候选标签。
+[CI](../.github/workflows/ci.yml) 在推送 `v主版本.次版本.修订号` 标签时运行发布任务，也支持 `-rc.1` 等预发行后缀。同一标签串行执行。CI 在推送镜像前和创建 Release 前核对标签指向、正式发布和草稿，拒绝覆盖已有版本。每次构建分别给 core、web、migrate、files 使用带运行编号和重试次数的候选标签。基础版启动只需要 core、web 两个应用镜像，启用文件服务后再使用 files。
 
-独立运行器以匿名身份按摘要从 GHCR 拉取镜像，核对校验值，分别解压两种部署包并验证基础版与文件版，全部通过后才创建 Release。若首次推送的镜像包为私有，发布会中止，确认三个包可公开后将可见性设为公开再重跑。失败重跑会生成新候选；清理历史候选前，确认没有已发布的部署包引用对应摘要。
+独立运行器以匿名身份按摘要从 GHCR 拉取镜像，核对校验值，分别解压两种部署包并验证基础版与文件版，全部通过后才创建 Release。若首次推送的镜像包为私有，发布会中止，确认四个包可公开后将可见性设为公开再重跑。失败重跑会生成新候选，清理历史候选前确认没有已发布的部署包引用对应摘要。
 
 - `go-zero-admin-compose-*.tar.gz` 只含运行配置、初始化及迁移 SQL 和固定摘要的镜像引用，需要能拉取对应的 GHCR 镜像。
-- `go-zero-admin-linux-amd64-*.tar.gz` 另含同一批应用镜像，须先执行 `docker load -i images.tar`。三个应用镜像只从本地加载，不访问 GHCR。两种方式均需预备或拉取 MySQL、Redis 和可选的 RustFS。
+- `go-zero-admin-linux-amd64-*.tar.gz` 另含同一批应用镜像，须先执行 `docker load -i images.tar`。四个应用镜像只从本地加载，不访问 GHCR。两种方式均需预备或拉取 MySQL、Redis 和可选的 RustFS。
 
 ### 完整平台开发栈
 

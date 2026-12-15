@@ -12,6 +12,8 @@ export interface DeviceSession {
   created_at: number; last_seen_at: number; expires_at: number; is_current: boolean;
 }
 export interface CaptchaResp { enabled: boolean; captcha_id: string; image_base64: string; expires_at: number }
+// 旧版接口省略 perm_codes，当前接口无按钮权限时明确返回 []。
+export interface MyMenusResp extends ListResult<MenuInfo> { perm_codes?: string[] }
 export interface MenuInfo {
   id: number; parent_id: number; title: string; name: string; type: number;
   path: string; component: string; perm_code: string; icon: string;
@@ -68,7 +70,7 @@ export interface NotificationInfo {
   audience_type: 'ALL' | 'USER' | 'DEPT' | 'ROLE'; audience_id: number; publish_at: number; expire_at: number;
   status: 'draft' | 'published' | 'offline'; created_at: number; updated_at: number; is_read: boolean;
 }
-export interface ListMyNotificationsReq extends PageParams { unread_only?: boolean }
+export interface ListMyNotificationsReq extends PageParams { unread_only?: boolean; unread_count_only?: boolean }
 export interface ListMyNotificationsResp extends PageResult<NotificationInfo> { unread_count: number }
 export interface ListNotificationsReq extends PageParams { status?: string }
 export interface CreateNotificationReq {

@@ -33,4 +33,7 @@ Security:
   LoginLockSeconds: 900
   AbnormalLoginLookbackDays: 30
 
+Notification:
+  RetentionDays: 0 # 正值按过期或下线时间分批清理通知及其已读记录
+
 DefaultUserPassword: Admin@123456

@@ -42,35 +42,48 @@ func updateMenuPolicies(ctx context.Context, s sqlx.Session, menuID int64, reque
 	if err := s.QueryRowsCtx(ctx, &roles, "SELECT "+sysRoleRows+" FROM sys_role WHERE deleted_at IS NULL AND id IN (SELECT role_id FROM sys_role_menu WHERE menu_id=?) ORDER BY id", menuID); err != nil {
 		return err
 	}
+	// 同一事务只读取一次操作者身份和分配策略，仍按角色逐项核验路由和委派范围。
+	checkScope := false
 	if changed {
 		if len(roles) == 0 {
 			if err := checkUnassignedMenuRoutes(ctx, s, actor, current, requested); err != nil {
 				return err
 			}
+			return replaceMenuPermissions(ctx, s, menuID, requested)
 		}
+		policies, err := roleMenuAssignmentPolicies(ctx, s, actor)
+		if err != nil {
+			return err
+		}
+		super, err := isSuperAdmin(ctx, s, actor.UserId)
+		if err != nil {
+			return err
+		}
+		checkScope = !super
 		for _, role := range roles {
-			if err := checkRoleMenuAssignment(ctx, s, role.Id, actor); err != nil {
+			if err := checkRoleMenuRoute(policies, role.Id); err != nil {
 				return err
 			}
-			if err := checkRoleScopeDelegation(ctx, s, role, actor); err != nil {
-				return err
+			if checkScope {
+				if err := checkNonAdminRoleDelegation(ctx, s, role, actor); err != nil {
+					return err
+				}
 			}
 		}
 		if err := replaceMenuPermissions(ctx, s, menuID, requested); err != nil {
 			return err
 		}
 	}
+	codes := make([]string, 0, len(roles))
 	for _, role := range roles {
-		if changed {
-			if err := checkRoleScopeDelegation(ctx, s, role, actor); err != nil {
+		if checkScope {
+			if err := checkNonAdminRoleDelegation(ctx, s, role, actor); err != nil {
 				return err
 			}
 		}
-		if err := rebuildRoleMenuPolicies(ctx, s, role.Id); err != nil {
-			return err
-		}
+		codes = append(codes, role.Code)
 	}
-	return nil
+	return writeRolePolicies(ctx, s, codes)
 }
 
 // 尚未绑定角色的菜单没有受授范围，仍只允许维护本人可委派的接口。

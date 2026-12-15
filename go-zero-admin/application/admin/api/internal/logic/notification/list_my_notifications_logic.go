@@ -39,11 +39,17 @@ func (l *ListMyNotificationsLogic) ListMyNotifications(req *types.ListMyNotifica
 	if req.PageSize <= 0 {
 		req.PageSize = 20
 	}
-	result, err := l.svcCtx.NotificationRpc.ListMyNotifications(l.ctx, &adminpb.ListMyNotificationsRequest{Actor: middleware.ActorFromContext(l.ctx), Page: &adminpb.PageRequest{Page: req.Page, PageSize: req.PageSize}, UnreadOnly: req.UnreadOnly})
+	result, err := l.svcCtx.NotificationRpc.ListMyNotifications(l.ctx, &adminpb.ListMyNotificationsRequest{
+		Actor: middleware.ActorFromContext(l.ctx), Page: &adminpb.PageRequest{Page: req.Page, PageSize: req.PageSize},
+		UnreadOnly: req.UnreadOnly, UnreadCountOnly: req.UnreadCountOnly,
+	})
 	if err != nil {
 		return nil, err
 	}
-	resp = &types.ListMyNotificationsResp{List: make([]*types.NotificationInfo, 0, len(result.List)), Total: result.Page.Total, UnreadCount: result.UnreadCount}
+	if req.UnreadCountOnly {
+		return &types.ListMyNotificationsResp{List: []*types.NotificationInfo{}, Total: result.UnreadCount, UnreadCount: result.UnreadCount}, nil
+	}
+	resp = &types.ListMyNotificationsResp{List: make([]*types.NotificationInfo, 0, len(result.List)), Total: result.Page.GetTotal(), UnreadCount: result.UnreadCount}
 	for _, row := range result.List {
 		resp.List = append(resp.List, mapNotification(row))
 	}

@@ -12,7 +12,10 @@ COPY go-zero-admin/pkg/ ./pkg/
 FROM go-source AS go-build
 RUN --mount=type=cache,target=/root/.cache/go-build \
     go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/api ./application/admin/api && \
-    go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/admin-rpc ./application/admin/rpc && \
+    go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/admin-rpc ./application/admin/rpc
+
+FROM go-source AS file-build
+RUN --mount=type=cache,target=/root/.cache/go-build \
     go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/file-rpc ./application/file/rpc
 
 FROM go-source AS migrate-build
@@ -27,6 +30,9 @@ ENV ZONEINFO=/usr/share/zoneinfo.zip
 
 FROM runtime AS core
 COPY --from=go-build /out/ ./
+
+FROM runtime AS files
+COPY --from=file-build /out/file-rpc ./
 
 FROM runtime AS migrate
 COPY --from=migrate-build /out/migrate ./

@@ -40,6 +40,7 @@ services:
     environment:
       GOZERO_AUDIT_RETENTION_DAYS:
       GOZERO_EXPORT_RETENTION_DAYS:
+      GOZERO_NOTIFICATION_RETENTION_DAYS:
     build: { context: ., dockerfile: docker/Dockerfile, target: admin-rpc }
     # Docker 守护进程重启后自动恢复；手动 stop 的容器保持停止
     restart: unless-stopped

@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { App, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Switch, Table, Tabs, Tag } from 'antd';
 import { BellOutlined, CheckOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ExportPage from '../export';
-import { createNotification, fetchMyNotifications, fetchNotifications, offlineNotification, readNotification } from '../../api/notification';
+import { createNotification, fetchNotifications, offlineNotification, readNotification } from '../../api/notification';
 import type { CreateNotificationReq, NotificationInfo } from '../../api/types';
 import { Auth } from '../../components/Auth';
 import { QueryState } from '../../components/QueryState';
 import { useAuthStore } from '../../stores/auth';
 import { formatTime } from '../../utils/format';
+import { fetchNotificationSnapshot, unreadQuery } from '../../utils/notificationQueries';
+import { invalidateMyNotifications } from '../../utils/queryInvalidation';
+import { queryKeys } from '../../utils/queryKeys';
 
 const levelColor: Record<string, string> = { info: 'blue', success: 'success', warning: 'warning', error: 'error' };
 
@@ -25,10 +28,15 @@ export default function NotificationPage() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [form] = Form.useForm<CreateNotificationReq>();
-  const myQuery = useQuery({ queryKey: ['my-notifications', page, unreadOnly], queryFn: () => fetchMyNotifications({ page, page_size: 20, unread_only: unreadOnly }) });
+  const myQuery = useQuery({ queryKey: [queryKeys.myNotifications, page, unreadOnly], queryFn: () => fetchNotificationSnapshot({ page, page_size: 20, unread_only: unreadOnly }) });
+  useEffect(() => {
+    if (!myQuery.isSuccess || !myQuery.isFetchedAfterMount) return;
+    const { requestId, unread_count } = myQuery.data;
+    client.setQueriesData({ queryKey: unreadQuery.queryKey, exact: true }, { requestId, unread_count });
+  }, [client, myQuery.isSuccess, myQuery.isFetchedAfterMount, myQuery.data, myQuery.dataUpdatedAt]);
   const adminQuery = useQuery({ queryKey: ['admin-notifications', adminPage], queryFn: () => fetchNotifications({ page: adminPage, page_size: 20 }), enabled: canManage });
-  const invalidate = () => { void client.invalidateQueries({ queryKey: ['my-notifications'] }); void client.invalidateQueries({ queryKey: ['admin-notifications'] }); void client.invalidateQueries({ queryKey: ['notification-unread'] }); };
-  const readMutation = useMutation({ mutationFn: (data: { id?: number; all?: boolean }) => readNotification(data), onSuccess: invalidate });
+  const invalidate = () => { void invalidateMyNotifications(client); void client.invalidateQueries({ queryKey: ['admin-notifications'] }); };
+  const readMutation = useMutation({ mutationFn: (data: { id?: number; all?: boolean }) => readNotification(data), onSuccess: () => invalidateMyNotifications(client) });
   const createMutation = useMutation({ mutationFn: createNotification, onSuccess: () => { setCreateOpen(false); form.resetFields(); invalidate(); void message.success('通知已发布'); } });
   const offlineMutation = useMutation({ mutationFn: offlineNotification, onSuccess: () => { invalidate(); void message.success('通知已下线'); } });
   const columns = [

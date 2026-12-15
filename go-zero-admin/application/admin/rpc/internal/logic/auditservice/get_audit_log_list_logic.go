@@ -23,19 +23,31 @@ func NewGetAuditLogListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *G
 }
 
 func (l *GetAuditLogListLogic) GetAuditLogList(in *adminpb.GetAuditLogListRequest) (*adminpb.GetAuditLogListResponse, error) {
-	rows, total, err := l.svcCtx.SysAuditLogModel.ListAuditLogPage(l.ctx, model.AuditLogListFilter{
+	rows, total, err := l.svcCtx.SysAuditLogModel.ListAuditLogPage(l.ctx, auditLogFilter(in), in.GetPage().GetPage(), in.GetPage().GetPageSize())
+	if err != nil {
+		return nil, auditQueryError(l.Logger, err)
+	}
+	return auditLogResponse(rows, total), nil
+}
+
+func auditLogFilter(in *adminpb.GetAuditLogListRequest) model.AuditLogListFilter {
+	return model.AuditLogListFilter{
 		Module: in.Module, Action: in.Action, UserId: in.UserId, Result: int64(in.Result),
 		Username: in.Username, Method: in.Method, Path: in.Path, IP: in.Ip,
 		StartTime: in.StartTime, EndTime: in.EndTime,
 		MinDurationMs: in.MinDurationMs, MaxDurationMs: in.MaxDurationMs,
-	}, in.GetPage().GetPage(), in.GetPage().GetPageSize())
+	}
+}
+
+func auditQueryError(logger logx.Logger, err error) error {
 	if errors.Is(err, model.ErrInvalidAuditFilter) {
-		return nil, xerr.NewErrCodeMsg(xerr.REQUEST_PARAM_ERROR, "审计筛选时间或耗时范围不合法")
+		return xerr.NewErrCodeMsg(xerr.REQUEST_PARAM_ERROR, "审计筛选时间或耗时范围不合法")
 	}
-	if err != nil {
-		l.Errorf("query audit logs error: %v", err)
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
-	}
+	logger.Errorf("查询审计日志失败: %T", err)
+	return xerr.NewErrCode(xerr.DB_ERROR)
+}
+
+func auditLogResponse(rows []*model.AuditLogRow, total int64) *adminpb.GetAuditLogListResponse {
 	list := make([]*adminpb.AuditLogInfo, 0, len(rows))
 	for _, r := range rows {
 		list = append(list, &adminpb.AuditLogInfo{
@@ -44,5 +56,5 @@ func (l *GetAuditLogListLogic) GetAuditLogList(in *adminpb.GetAuditLogListReques
 			Ip: r.IP, UserAgent: r.UserAgent, DurationMs: r.DurationMs, CreatedAt: r.CreatedAt,
 		})
 	}
-	return &adminpb.GetAuditLogListResponse{List: list, Page: &adminpb.PageResponse{Total: total}}, nil
+	return &adminpb.GetAuditLogListResponse{List: list, Page: &adminpb.PageResponse{Total: total}}
 }

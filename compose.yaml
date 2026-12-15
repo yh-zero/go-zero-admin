@@ -50,6 +50,7 @@ services:
     environment:
       GOZERO_AUDIT_RETENTION_DAYS:
       GOZERO_EXPORT_RETENTION_DAYS:
+      GOZERO_NOTIFICATION_RETENTION_DAYS:
       GOZERO_DISABLE_FILE_SERVICE: "true"
     command: ["/app/admin-rpc", "-f", "/app/etc/admin.yaml"]
     volumes:

@@ -80,6 +80,7 @@ type (
 	GetMyMenusReq  {}
 	GetMyMenusResp {
 		List []*MenuInfo `json:"list"`
+		PermCodes []string `json:"perm_codes"`
 	}
 	GetMyPermCodesReq  {}
 	GetMyPermCodesResp {

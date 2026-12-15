@@ -23,7 +23,8 @@ export const queryKeys = {
   menus: 'menus',
   myDepts: 'my-depts',
   myMenus: 'my-menus',
-  permCodes: 'perm-codes',
+  myNotifications: 'my-notifications',
+  notificationUnread: 'notification-unread',
   profile: 'profile',
   role: 'role',
   roleMenuOptions: 'role-menu-options',
@@ -35,5 +36,7 @@ export const queryKeys = {
   userSecurityEvents: 'user-security-events',
   users: 'users',
 } as const;
+
+export const legacyPermCodesKey = [queryKeys.myMenus, 'legacy-perm-codes'] as const;
 
 export type QueryKeyName = keyof typeof queryKeys;

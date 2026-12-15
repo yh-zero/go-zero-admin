@@ -58,15 +58,28 @@ func (e *retentionExports) PurgeExpired(ctx context.Context, batch int) (int64, 
 	return 0, context.DeadlineExceeded
 }
 
+type retentionNotifications struct {
+	model.NotificationModel
+	calls int
+}
+
+func (n *retentionNotifications) PurgeInactive(ctx context.Context, days, batch int) (int64, error) {
+	n.calls++
+	if n.calls == 1 {
+		return int64(batch), nil
+	}
+	return 0, nil
+}
+
 func TestRetentionWorkers(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		a, e := new(retentionAudit), new(retentionExports)
-		s := &ServiceContext{SysAuditLogModel: a, ExportTaskModel: e}
+		a, e, n := new(retentionAudit), new(retentionExports), new(retentionNotifications)
+		s := &ServiceContext{SysAuditLogModel: a, ExportTaskModel: e, NotificationModel: n}
 		check := func(calls int) {
 			t.Helper()
 			synctest.Wait()
-			if a.calls != calls || e.calls != calls {
-				t.Fatalf("预期各执行 %d 次，实际审计 %d，导出 %d", calls, a.calls, e.calls)
+			if a.calls != calls || e.calls != calls || n.calls != calls {
+				t.Fatalf("预期各执行 %d 次，实际审计 %d，导出 %d，通知 %d", calls, a.calls, e.calls, n.calls)
 			}
 		}
 		stop, err := s.StartRetentionWorkers(t.Context())
@@ -86,6 +99,14 @@ func TestRetentionWorkers(t *testing.T) {
 		}
 		check(0)
 		s.Config.Export.CleanupBatchSize = 10
+		s.Config.Notification.RetentionDays = 7
+		s.Config.Notification.CleanupIntervalSeconds = 3600
+		s.Config.Notification.CleanupBatchSize = model.MaxNotificationCleanupBatch + 1
+		if _, err := s.StartRetentionWorkers(t.Context()); err == nil {
+			t.Fatal("通知批量无效时不得启动任何清理")
+		}
+		check(0)
+		s.Config.Notification.CleanupBatchSize = 100
 		stop, err = s.StartRetentionWorkers(t.Context())
 		if err != nil {
 			t.Fatal(err)

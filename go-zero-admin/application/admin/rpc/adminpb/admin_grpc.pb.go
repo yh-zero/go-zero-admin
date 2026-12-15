@@ -3013,6 +3013,7 @@ var HealthService_ServiceDesc = grpc.ServiceDesc{
 const (
 	AuditService_CreateAuditLog_FullMethodName  = "/adminpb.AuditService/CreateAuditLog"
 	AuditService_GetAuditLogList_FullMethodName = "/adminpb.AuditService/GetAuditLogList"
+	AuditService_ExportAuditLogs_FullMethodName = "/adminpb.AuditService/ExportAuditLogs"
 )
 
 // AuditServiceClient is the client API for AuditService service.
@@ -3021,6 +3022,7 @@ const (
 type AuditServiceClient interface {
 	CreateAuditLog(ctx context.Context, in *CreateAuditLogRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 	GetAuditLogList(ctx context.Context, in *GetAuditLogListRequest, opts ...grpc.CallOption) (*GetAuditLogListResponse, error)
+	ExportAuditLogs(ctx context.Context, in *GetAuditLogListRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetAuditLogListResponse], error)
 }
 
 type auditServiceClient struct {
@@ -3051,12 +3053,32 @@ func (c *auditServiceClient) GetAuditLogList(ctx context.Context, in *GetAuditLo
 	return out, nil
 }
 
+func (c *auditServiceClient) ExportAuditLogs(ctx context.Context, in *GetAuditLogListRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GetAuditLogListResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &AuditService_ServiceDesc.Streams[0], AuditService_ExportAuditLogs_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[GetAuditLogListRequest, GetAuditLogListResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type AuditService_ExportAuditLogsClient = grpc.ServerStreamingClient[GetAuditLogListResponse]
+
 // AuditServiceServer is the server API for AuditService service.
 // All implementations must embed UnimplementedAuditServiceServer
 // for forward compatibility.
 type AuditServiceServer interface {
 	CreateAuditLog(context.Context, *CreateAuditLogRequest) (*NoDataResponse, error)
 	GetAuditLogList(context.Context, *GetAuditLogListRequest) (*GetAuditLogListResponse, error)
+	ExportAuditLogs(*GetAuditLogListRequest, grpc.ServerStreamingServer[GetAuditLogListResponse]) error
 	mustEmbedUnimplementedAuditServiceServer()
 }
 
@@ -3072,6 +3094,9 @@ func (UnimplementedAuditServiceServer) CreateAuditLog(context.Context, *CreateAu
 }
 func (UnimplementedAuditServiceServer) GetAuditLogList(context.Context, *GetAuditLogListRequest) (*GetAuditLogListResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetAuditLogList not implemented")
+}
+func (UnimplementedAuditServiceServer) ExportAuditLogs(*GetAuditLogListRequest, grpc.ServerStreamingServer[GetAuditLogListResponse]) error {
+	return status.Error(codes.Unimplemented, "method ExportAuditLogs not implemented")
 }
 func (UnimplementedAuditServiceServer) mustEmbedUnimplementedAuditServiceServer() {}
 func (UnimplementedAuditServiceServer) testEmbeddedByValue()                      {}
@@ -3130,6 +3155,17 @@ func _AuditService_GetAuditLogList_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuditService_ExportAuditLogs_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(GetAuditLogListRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(AuditServiceServer).ExportAuditLogs(m, &grpc.GenericServerStream[GetAuditLogListRequest, GetAuditLogListResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type AuditService_ExportAuditLogsServer = grpc.ServerStreamingServer[GetAuditLogListResponse]
+
 // AuditService_ServiceDesc is the grpc.ServiceDesc for AuditService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -3146,7 +3182,13 @@ var AuditService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _AuditService_GetAuditLogList_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ExportAuditLogs",
+			Handler:       _AuditService_ExportAuditLogs_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "application/admin/rpc/desc/admin.proto",
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -24,7 +25,10 @@ func NewListMyNotificationsLogic(ctx context.Context, svcCtx *svc.ServiceContext
 }
 
 func (l *ListMyNotificationsLogic) ListMyNotifications(in *adminpb.ListMyNotificationsRequest) (*adminpb.ListMyNotificationsResponse, error) {
-	rows, total, unread, err := l.svcCtx.NotificationModel.ListForUser(l.ctx, in.Actor, in.UnreadOnly, in.Page.GetPage(), in.Page.GetPageSize())
+	rows, total, unread, err := l.svcCtx.NotificationModel.ListForUser(l.ctx, in.GetActor(), model.MyNotificationFilter{
+		Page: in.GetPage().GetPage(), PageSize: in.GetPage().GetPageSize(),
+		UnreadOnly: in.GetUnreadOnly(), UnreadCountOnly: in.GetUnreadCountOnly(),
+	})
 	if err != nil {
 		return nil, notificationError(err)
 	}

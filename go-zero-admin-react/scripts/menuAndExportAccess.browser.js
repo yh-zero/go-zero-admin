@@ -14,6 +14,10 @@ async page => {
   const task = { id: 75, type: 'users', status: 'succeeded', result_name: 'users-sample.csv', total_rows: 1, created_at: 1 };
   const csv = 'id,username\n1,fixture\n';
   const unexpected = [], writes = [], downloads = [];
+  const codes = ['sys:menu:edit', 'sys:export:manage'];
+  let menuReads = 0, countReads = 0, legacyReads = 0, failMenus = false;
+  let menuCodes = codes, failLegacy = false;
+  let unread = 7, holdCount, holdList, listReads = 0, failList = false;
   let departments = [{ id: 2, name: '测试二部' }], reply = 403, heldRequest;
   tab.on('download', download => downloads.push(download));
   try {
@@ -29,10 +33,24 @@ async page => {
         switch (path) {
           case '/v1/sys/dept/my': return send({ list: departments });
           case '/v1/sys/menu/my':
+            menuReads++;
+            if (failMenus) return send({}, 503, '菜单暂不可用');
+            return send({ list: menus, perm_codes: menuCodes });
+          case '/v1/sys/menu/my/perm-codes':
+            legacyReads++;
+            return failLegacy ? send({}, 503, '权限码暂不可用') : send({ codes });
           case '/v1/sys/menu/tree': return send({ list: menus });
-          case '/v1/sys/menu/my/perm-codes': return send({ codes: ['sys:menu:edit', 'sys:export:manage'] });
           case '/v1/sys/profile/': return send({ user: { id: 6, username: 'fixture' } });
-          case '/v1/sys/notification/my': return send({ list: [], total: 0, unread_count: 0 });
+          case '/v1/sys/notification/my':
+            if (url.searchParams.get('unread_count_only') === 'true') {
+              countReads++;
+              if (holdCount) { holdCount(route); holdCount = undefined; return; }
+              return send({ list: [], total: unread, unread_count: unread });
+            }
+            listReads++;
+            if (holdList) { holdList(route); holdList = undefined; return; }
+            if (failList) return send({}, 503, '通知列表暂不可用');
+            return send({ list: [], total: unread, unread_count: unread });
           case '/v1/sys/auth/security-events': return send({ list: [], total: 0, abnormal_count: 0 });
           case '/v1/sys/menu/17': return send({ menu: resource });
           case '/v1/sys/api/list': return send({ list: [api], total: 1 });
@@ -42,6 +60,10 @@ async page => {
             if (reply === 200) return route.fulfill({ contentType: 'text/csv; charset=utf-8', body: csv });
             return send({}, reply, '样本下载被拒绝 ' + reply);
         }
+      }
+      if (url.origin === origin && path === '/v1/sys/notification/my/read' && request.method() === 'POST' && request.postDataJSON().all) {
+        unread = 0;
+        return send({});
       }
       if (url.origin === origin && path === '/v1/sys/menu/17' && request.method() === 'PUT') {
         const body = request.postDataJSON();
@@ -59,6 +81,15 @@ async page => {
       await dialog.getByRole('button', { name: /确\s*定/ }).click();
       await dialog.waitFor({ state: 'hidden' });
     };
+    await edit.waitFor();
+    await tab.locator('.ant-badge-count[title="7"]').waitFor();
+    check(menuReads === 1 && countReads === 1 && !legacyReads && !listReads, '首屏菜单权限与未读数应各读取一次');
+    failMenus = true;
+    await tab.reload();
+    await tab.getByText('暂时无法加载数据', { exact: true }).waitFor();
+    check(await edit.count() === 0, '菜单刷新失败时仍有编辑入口');
+    failMenus = false;
+    await tab.getByRole('button', { name: '重新加载' }).click();
     await edit.click();
     await dialog.getByText('GET ' + api.path, { exact: true }).waitFor();
     await dialog.getByLabel('排序').fill('4');
@@ -67,8 +98,98 @@ async page => {
     await edit.click();
     await dialog.getByText('GET ' + api.path, { exact: true }).waitFor();
     await dialog.locator('.ant-select-selection-item-remove').click();
+    menuCodes = [];
     await save();
     check(writes.length === 2 && JSON.stringify(writes[1].api_ids) === '[]', '移除最后一个关联必须发送显式空数组');
+    check(!legacyReads && await edit.count() === 0, '显式空权限必须清除原有按钮，不能请求旧接口');
+
+    menuCodes = undefined;
+    failLegacy = true;
+    await tab.reload();
+    await tab.getByText('操作权限加载失败，管理写操作已隐藏。').waitFor();
+    await tab.getByRole('row').filter({ hasText: '菜单管理' }).waitFor();
+    check(await edit.count() === 0, '旧权限接口失败后仍允许编辑');
+    failLegacy = false;
+    await tab.getByRole('button', { name: /^重\s*试$/ }).click();
+    await edit.waitFor();
+    check(legacyReads === 2, '旧权限接口应只在缺少按钮码时请求，失败后允许重试');
+    menuCodes = codes;
+
+    const initialCountReads = countReads;
+    const countRequest = new Promise(resolve => { holdCount = resolve; });
+    await tab.goto(origin + '/sys/notifications');
+    await tab.getByRole('tab', { name: '我的通知（7 条未读）' }).waitFor();
+    check(countReads === initialCountReads + 1, '通知中心没有收到预期的未读数请求');
+    const staleCount = await countRequest;
+    await tab.getByRole('button', { name: '全部已读' }).click();
+    await tab.getByRole('tab', { name: '我的通知（0 条未读）' }).waitFor();
+    await tab.locator('.ant-badge-count').waitFor({ state: 'hidden' });
+    const received = tab.waitForEvent('requestfinished', { predicate: request => request === staleCount.request() });
+    await staleCount.fulfill({ json: { code: 200, result: { list: [], total: 7, unread_count: 7 } } });
+    await received;
+    await tab.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    check(await tab.locator('.ant-badge-count').count() === 0, '全部已读后，角标被迟到的未读数覆盖');
+    unread = 3;
+    await tab.getByRole('button', { name: '刷新通知' }).click();
+    await tab.getByRole('tab', { name: '我的通知（3 条未读）' }).waitFor();
+    await tab.locator('.ant-badge-count[title="3"]').waitFor();
+    check(countReads === initialCountReads + 1 && listReads === 3, '标记已读和刷新应复用列表中的未读数');
+    failList = true;
+    await tab.getByRole('button', { name: '全部已读' }).click();
+    await tab.getByText('暂时无法加载数据', { exact: true }).waitFor();
+    await tab.locator('.ant-badge-count').waitFor({ state: 'hidden' });
+    check(countReads === initialCountReads + 2, '列表刷新失败时应单独读取未读数');
+    failList = false;
+
+    const badge = count => tab.locator('.ant-badge-count[title="' + count + '"]');
+    const holdNotification = async countOnly => {
+      const held = new Promise(resolve => {
+        if (countOnly) holdCount = resolve;
+        else holdList = resolve;
+      });
+      const sent = tab.waitForRequest(request => {
+        const url = new URL(request.url());
+        return url.pathname === '/v1/sys/notification/my' && url.searchParams.has('unread_count_only') === countOnly;
+      });
+      const trigger = countOnly ? tab.evaluate(async () => {
+        const { queryClient } = await import('/src/utils/queryClient.ts');
+        void queryClient.refetchQueries({ queryKey: ['notification-unread'] });
+      }) : tab.getByRole('button', { name: '刷新通知' }).click();
+      await Promise.all([sent, trigger]);
+      return held;
+    };
+    const sendCount = (route, count) => route.fulfill({ json: { code: 200, result: { list: [], total: count, unread_count: count } } });
+    const settle = () => tab.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    // 列表先发，轮询后发。无论谁先返回，都保留最近发起且成功的未读数。
+    for (const [listCount, pollCount, pollFirst] of [[4, 5, true], [6, 7, false], [8, null, true]]) {
+      const listRoute = await holdNotification(false);
+      const pollRoute = await holdNotification(true);
+      const finishList = async () => {
+        await sendCount(listRoute, listCount);
+        await tab.getByRole('tab', { name: '我的通知（' + listCount + ' 条未读）' }).waitFor();
+        await settle();
+      };
+      const finishPoll = async () => {
+        if (pollCount === null) {
+          await pollRoute.fulfill({ json: { code: 503, msg: '未读数暂不可用', result: {} } });
+          await tab.getByText('未读数暂不可用', { exact: true }).waitFor();
+        } else {
+          await sendCount(pollRoute, pollCount);
+          await badge(pollCount).waitFor();
+        }
+      };
+      if (pollFirst) { await finishPoll(); await finishList(); }
+      else { await finishList(); await finishPoll(); }
+      await badge(pollCount ?? listCount).waitFor();
+    }
+    unread = 9;
+    const beforeFilter = listReads;
+    await tab.getByRole('switch').click();
+    await badge(9).waitFor();
+    await tab.getByRole('switch').click();
+    await tab.getByRole('tab', { name: '我的通知（8 条未读）' }).waitFor();
+    await settle();
+    check(listReads === beforeFilter + 1 && await badge(9).count() === 1, '恢复列表缓存时重复请求或回退了角标');
 
     await tab.goto(origin + '/sys/notifications?tab=exports');
     const download = tab.getByRole('row').filter({ hasText: '#75' }).getByRole('button', { name: /下\s*载/ });
@@ -85,10 +206,17 @@ async page => {
     for await (const chunk of await file.createReadStream()) content += chunk.toString();
     check(content === csv, '下载内容与导出结果不符');
 
+    const oldList = await holdNotification(false);
+    const oldPoll = await holdNotification(true);
+    unread = 12;
     const department = tab.getByRole('combobox', { name: '切换部门' });
     await department.click();
     await tab.getByText('测试二部', { exact: true }).click();
     await tab.locator('.department-switcher').getByText('测试二部').waitFor();
+    await badge(12).waitFor();
+    await Promise.all([sendCount(oldList, 10), sendCount(oldPoll, 11)]);
+    await settle();
+    check(await badge(12).count() === 1, '部门切换后角标被旧列表或轮询覆盖');
     await tab.clock.install();
     reply = 'hold';
     const held = new Promise(resolve => { heldRequest = resolve; });
@@ -107,7 +235,7 @@ async page => {
     await tab.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     check(downloads.length === 1, '部门切换后仍下载了旧响应');
     check(unexpected.length === 0, '未覆盖的业务请求 ' + unexpected.join(', '));
-    return '菜单关联回显、省略、清空；403/404、CSV 下载、部门切换后旧响应丢弃均通过';
+    return '菜单与按钮码合并、空权限、旧接口失败与重试、未读数刷新及迟到响应、菜单关联编辑、导出与部门切换均通过';
   } catch (error) {
     throw new Error(String(error) + '\n' + (await tab.locator('body').ariaSnapshot()).slice(-2400) + '\n' + unexpected.join(', '));
   } finally {

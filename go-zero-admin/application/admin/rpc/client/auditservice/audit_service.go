@@ -26,6 +26,7 @@ type (
 	AuditService interface {
 		CreateAuditLog(ctx context.Context, in *CreateAuditLogRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
 		GetAuditLogList(ctx context.Context, in *GetAuditLogListRequest, opts ...grpc.CallOption) (*GetAuditLogListResponse, error)
+		ExportAuditLogs(ctx context.Context, in *GetAuditLogListRequest, opts ...grpc.CallOption) (adminpb.AuditService_ExportAuditLogsClient, error)
 	}
 
 	defaultAuditService struct {
@@ -47,4 +48,9 @@ func (m *defaultAuditService) CreateAuditLog(ctx context.Context, in *CreateAudi
 func (m *defaultAuditService) GetAuditLogList(ctx context.Context, in *GetAuditLogListRequest, opts ...grpc.CallOption) (*GetAuditLogListResponse, error) {
 	client := adminpb.NewAuditServiceClient(m.cli.Conn())
 	return client.GetAuditLogList(ctx, in, opts...)
+}
+
+func (m *defaultAuditService) ExportAuditLogs(ctx context.Context, in *GetAuditLogListRequest, opts ...grpc.CallOption) (adminpb.AuditService_ExportAuditLogsClient, error) {
+	client := adminpb.NewAuditServiceClient(m.cli.Conn())
+	return client.ExportAuditLogs(ctx, in, opts...)
 }

@@ -55,6 +55,7 @@ func main() {
 		}
 	}
 	ctx := svc.NewServiceContext(c)
+	defer ctx.Sessions.Close()
 
 	workerCtx, cancelWorker := context.WithCancel(context.Background())
 	defer cancelWorker()

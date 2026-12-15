@@ -2,13 +2,11 @@ package svc
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	goredis "github.com/redis/go-redis/v9"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -18,6 +16,7 @@ import (
 	"go-zero-admin/application/file/rpc/client/fileservice"
 	"go-zero-admin/application/file/rpc/filepb"
 	"go-zero-admin/pkg/casbinauth"
+	"go-zero-admin/pkg/exportcsv"
 	"go-zero-admin/pkg/jwtx"
 	"go-zero-admin/pkg/worker"
 )
@@ -55,14 +54,10 @@ type policySnapshotData struct {
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
-	conn := sqlx.NewMysql(c.Mysql.DataSource)
+	// 超出导出上限仍回滚只读事务，但不计入共享数据库连接的熔断失败数。
+	conn := sqlx.NewMysql(c.Mysql.DataSource, sqlx.WithAcceptable(exportcsv.IsLimitError))
 	rdb := redis.MustNewRedis(c.CacheRedis[0].RedisConf)
-	redisConfig := c.CacheRedis[0].RedisConf
-	options := &goredis.Options{Addr: redisConfig.Host, Username: redisConfig.User, Password: redisConfig.Pass}
-	if redisConfig.Tls {
-		options.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
-	}
-	sessionRedis := goredis.NewClient(options)
+	sessionRedis := jwtx.NewSessionRedis(c.CacheRedis[0].RedisConf)
 	ctx := &ServiceContext{
 		Config:              c,
 		DB:                  conn,

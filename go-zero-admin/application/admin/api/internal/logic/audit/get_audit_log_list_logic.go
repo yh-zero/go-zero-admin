@@ -2,11 +2,11 @@ package audit
 
 import (
 	"context"
-	"go-zero-admin/pkg/xerr"
 
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/pkg/xerr"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -25,13 +25,9 @@ func (l *GetAuditLogListLogic) GetAuditLogList(req *types.GetAuditLogListReq) (r
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	rpcResp, err := l.svcCtx.AuditRpc.GetAuditLogList(l.ctx, &adminpb.GetAuditLogListRequest{
-		Page:   &adminpb.PageRequest{Page: req.Page, PageSize: req.PageSize},
-		Module: req.Module, Action: req.Action, UserId: req.UserId, Result: req.Result,
-		Username: req.Username, Method: req.Method, Path: req.Path, Ip: req.Ip,
-		StartTime: req.StartTime, EndTime: req.EndTime,
-		MinDurationMs: req.MinDurationMs, MaxDurationMs: req.MaxDurationMs,
-	})
+	in := auditLogRequest(req)
+	in.Page = &adminpb.PageRequest{Page: req.Page, PageSize: req.PageSize}
+	rpcResp, err := l.svcCtx.AuditRpc.GetAuditLogList(l.ctx, in)
 	if err != nil {
 		return nil, err
 	}
@@ -44,4 +40,13 @@ func (l *GetAuditLogListLogic) GetAuditLogList(req *types.GetAuditLogListReq) (r
 		})
 	}
 	return &types.GetAuditLogListResp{List: list, Total: rpcResp.Page.Total}, nil
+}
+
+func auditLogRequest(req *types.GetAuditLogListReq) *adminpb.GetAuditLogListRequest {
+	return &adminpb.GetAuditLogListRequest{
+		Module: req.Module, Action: req.Action, UserId: req.UserId, Result: req.Result,
+		Username: req.Username, Method: req.Method, Path: req.Path, Ip: req.Ip,
+		StartTime: req.StartTime, EndTime: req.EndTime,
+		MinDurationMs: req.MinDurationMs, MaxDurationMs: req.MaxDurationMs,
+	}
 }

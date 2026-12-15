@@ -51,4 +51,11 @@ type Config struct {
 		CleanupIntervalSeconds int `json:",default=3600"`
 		CleanupBatchSize       int `json:",default=10"`
 	}
+
+	// 通知与已读记录共用单批行数上限，默认保留。
+	Notification struct {
+		RetentionDays          int `json:",default=0,env=GOZERO_NOTIFICATION_RETENTION_DAYS"`
+		CleanupIntervalSeconds int `json:",default=3600"`
+		CleanupBatchSize       int `json:",default=100"`
+	}
 }

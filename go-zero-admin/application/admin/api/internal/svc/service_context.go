@@ -2,7 +2,6 @@ package svc
 
 import (
 	"context"
-	"crypto/tls"
 	"errors"
 	"sync"
 	"sync/atomic"
@@ -113,11 +112,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	ignoreRPCContent(adminpb.File_application_admin_rpc_desc_admin_proto)
 	adminRpc := zrpc.MustNewClient(c.AdminRpc)
 
-	redisOptions := &goredis.Options{Addr: c.Redis.Host, Username: c.Redis.User, Password: c.Redis.Pass}
-	if c.Redis.Tls {
-		redisOptions.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
-	}
-	rdb := goredis.NewClient(redisOptions)
+	rdb := jwtx.NewSessionRedis(c.Redis)
 
 	casbinSvc := casbinserviceclient.NewCasbinService(adminRpc)
 

@@ -5,6 +5,8 @@ x-build: &build
 services:
   core:
     build: { <<: *build, target: core }
+  files:
+    build: { <<: *build, target: files }
   web:
     build: { <<: *build, target: web }
   migrate:

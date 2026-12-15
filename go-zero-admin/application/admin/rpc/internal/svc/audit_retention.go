@@ -19,9 +19,9 @@ func validateRetention(name string, days, interval, batch, maxBatch int) error {
 	return nil
 }
 
-// 启动前先验证两组配置，防止服务启动失败时已有部分数据被删除。
+// 启动前先验证全部配置，防止服务启动失败时已有部分数据被删除。
 func (s *ServiceContext) StartRetentionWorkers(ctx context.Context) (func(), error) {
-	a, e := s.Config.Audit, s.Config.Export
+	a, e, n := s.Config.Audit, s.Config.Export, s.Config.Notification
 	if err := validateRetention("Audit", a.RetentionDays, a.CleanupIntervalSeconds, a.CleanupBatchSize, 10000); err != nil {
 		return nil, err
 	}
@@ -32,22 +32,28 @@ func (s *ServiceContext) StartRetentionWorkers(ctx context.Context) (func(), err
 	if err := validateRetention("Export", e.RetentionDays, e.CleanupIntervalSeconds, e.CleanupBatchSize, model.MaxExportCleanupBatch); err != nil {
 		return nil, err
 	}
+	if err := validateRetention("Notification", n.RetentionDays, n.CleanupIntervalSeconds, n.CleanupBatchSize, model.MaxNotificationCleanupBatch); err != nil {
+		return nil, err
+	}
 	var pools []*worker.Pool
 	if a.RetentionDays > 0 {
-		pools = append(pools, startRetention(ctx, "audit", a.CleanupIntervalSeconds, func(ctx context.Context) (int64, bool, error) {
+		pools = append(pools, startRetention(ctx, "audit", a.CleanupIntervalSeconds, a.CleanupBatchSize, func(ctx context.Context) (int64, error) {
 			// 与登录事件查询同样按 24 小时计算，避免夏令时切换提前清理。
 			cutoff := time.Now().Unix() - int64(a.RetentionDays)*86400
 			if cutoff <= 0 {
-				return 0, false, nil
+				return 0, nil
 			}
-			n, err := s.SysAuditLogModel.PurgeBefore(ctx, cutoff, a.CleanupBatchSize)
-			return n, n == int64(a.CleanupBatchSize), err
+			return s.SysAuditLogModel.PurgeBefore(ctx, cutoff, a.CleanupBatchSize)
 		}))
 	}
 	if e.RetentionDays > 0 {
-		pools = append(pools, startRetention(ctx, "export", e.CleanupIntervalSeconds, func(ctx context.Context) (int64, bool, error) {
-			n, err := s.ExportTaskModel.PurgeExpired(ctx, e.CleanupBatchSize)
-			return n, n == int64(e.CleanupBatchSize), err
+		pools = append(pools, startRetention(ctx, "export", e.CleanupIntervalSeconds, e.CleanupBatchSize, func(ctx context.Context) (int64, error) {
+			return s.ExportTaskModel.PurgeExpired(ctx, e.CleanupBatchSize)
+		}))
+	}
+	if n.RetentionDays > 0 {
+		pools = append(pools, startRetention(ctx, "notification", n.CleanupIntervalSeconds, n.CleanupBatchSize, func(ctx context.Context) (int64, error) {
+			return s.NotificationModel.PurgeInactive(ctx, n.RetentionDays, n.CleanupBatchSize)
 		}))
 	}
 	return func() {
@@ -58,10 +64,10 @@ func (s *ServiceContext) StartRetentionWorkers(ctx context.Context) (func(), err
 }
 
 // 每个策略独立串行运行。满批时短暂停顿继续追赶，未满批时才等待完整间隔。
-func startRetention(ctx context.Context, name string, interval int, purge func(context.Context) (int64, bool, error)) *worker.Pool {
+func startRetention(ctx context.Context, name string, interval, batch int, purge func(context.Context) (int64, error)) *worker.Pool {
 	return worker.Start(ctx, 1, time.Duration(interval)*time.Second, func(ctx context.Context) bool {
 		batchCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		n, full, err := purge(batchCtx)
+		n, err := purge(batchCtx)
 		cancel()
 		if err != nil {
 			if ctx.Err() == nil {
@@ -69,7 +75,8 @@ func startRetention(ctx context.Context, name string, interval int, purge func(c
 			}
 			return false
 		}
-		if n > 0 || full {
+		full := n == int64(batch)
+		if n > 0 {
 			logx.Infof("%s retention deleted=%d full_batch=%t", name, n, full)
 		}
 		if !full {

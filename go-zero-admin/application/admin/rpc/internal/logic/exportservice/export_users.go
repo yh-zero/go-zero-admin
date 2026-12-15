@@ -29,7 +29,7 @@ func exportedUserRows(task *model.ExportTaskRow) ([]model.ExportedUser, error) {
 	reader := csv.NewReader(strings.NewReader(strings.TrimPrefix(task.ResultContent, "\uFEFF")))
 	reader.ReuseRecord = true
 	header, err := reader.Read()
-	if err != nil || !slices.Equal(header, userExportHeader) || task.TotalRows < 0 || task.TotalRows > 10000 {
+	if err != nil || !slices.Equal(header, userExportHeader) || task.TotalRows < 0 || task.TotalRows > exportcsv.MaxRows {
 		return nil, model.ErrDataScopeDenied
 	}
 	rows := make([]model.ExportedUser, 0, task.TotalRows)

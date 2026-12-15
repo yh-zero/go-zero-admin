@@ -62,6 +62,7 @@ func main() {
 	defer server.Stop()
 
 	ctx := svc.NewServiceContext(c)
+	defer ctx.Sessions.Close()
 	handler.RegisterHandlers(server, ctx)
 	for _, route := range server.Routes() {
 		if !strings.HasPrefix(route.Path, "/v1/") {
