@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alignment, Fit, Layout, RuntimeLoader, useRive } from '@rive-app/react-canvas';
+import { Alignment, EventType, Fit, Layout, RuntimeLoader, useRive } from '@rive-app/react-canvas';
 import wasmUrl from '@rive-app/canvas/rive.wasm?url';
 import type { LoginCatProps } from './LoginMascot';
 
@@ -9,18 +9,29 @@ const machine = 'Login Machine';
 const artboard = 'cat_artboard';
 
 export default function RiveLoginCat({ coverEyes, result, lookAtForm = false, onReady }: LoginCatProps) {
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const failed = status === 'failed';
   const { rive, canvas, RiveComponent } = useRive({
     src: `${import.meta.env.BASE_URL}mascots/login-cat.riv`,
     artboard, stateMachine: machine, autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
     shouldDisableRiveListeners: true,
-    onLoadError: () => setFailed(true),
+    onLoadError: () => setStatus('failed'),
   });
 
   useEffect(() => {
-    onReady(Boolean(rive) && !failed);
-    return () => onReady(false);
+    if (!rive || failed) return;
+    // 资源加载完成时画布仍可能为空，等首次动画帧再同步替换备用图。
+    const onFirstFrame = () => {
+      rive.off(EventType.Advance, onFirstFrame);
+      setStatus('ready');
+      onReady(true);
+    };
+    rive.on(EventType.Advance, onFirstFrame);
+    return () => {
+      rive.off(EventType.Advance, onFirstFrame);
+      onReady(false);
+    };
   }, [rive, failed, onReady]);
 
   useEffect(() => {
@@ -69,8 +80,6 @@ export default function RiveLoginCat({ coverEyes, result, lookAtForm = false, on
     };
   }, [rive, canvas, failed, lookAtForm, coverEyes, result]);
 
-  return <>
-    {(!rive || failed) && <img className="login-mascot-fallback" src={`${import.meta.env.BASE_URL}mascots/login-cat.png`} alt="" />}
-    {!failed && <RiveComponent className={`login-mascot-canvas${rive ? ' is-ready' : ''}`} />}
-  </>;
+  if (failed) return null;
+  return <RiveComponent className={`login-mascot-canvas${status === 'ready' ? ' is-ready' : ''}`} />;
 }

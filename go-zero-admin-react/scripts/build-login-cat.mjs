@@ -21,32 +21,34 @@ const u = (key, value) => property(key, uint(value));
 const f = (key, value) => property(key, float(value));
 const s = (key, value) => property(key, text(value));
 
-function keyframes(objectId, propertyKey, frames) {
+function keyframes(objectId, propertyKey, frames, interpolation = 1) {
   return [object(25, u(51, objectId)), object(26, u(53, propertyKey)),
-    ...frames.map(([frame, value]) => object(30, u(67, frame), u(68, 1), f(70, value)))];
+    ...frames.map(([frame, value]) => object(30, u(67, frame), u(68, interpolation), f(70, value)))];
 }
 
 const imageNames = ['idle', 'look-left', 'look-right', 'cover-start', 'cover', 'cover-end', 'success', 'failure', 'blink'];
-const blinkTrack = [[0, 0], [132, 0], [134, 1], [138, 1], [140, 0], [300, 0], [302, 1], [306, 1], [308, 0], [360, 0]];
-const fadeTo = (first, second) => [[0, first], [8, first], [11, second]];
+// 每个时间点只指定一个姿态。整张精灵图交叉淡化会让背景透过身体，还会叠出两对前爪。
 const animationSpecs = [
-  { name: 'idle', duration: 360, loop: true, image: 0, tracks: { 0: blinkTrack.map(([frame, value]) => [frame, 1 - value]), 8: blinkTrack } },
-  { name: 'look_left', duration: 360, loop: true, image: 1 },
-  { name: 'look_right', duration: 360, loop: true, image: 2 },
-  { name: 'hands_up', duration: 30, image: 4, tracks: { 3: fadeTo(1, 0), 4: fadeTo(0, 1) } },
-  { name: 'hands_down', duration: 24, image: 0, tracks: { 5: fadeTo(1, 0), 0: fadeTo(0, 1) } },
-  { name: 'success', duration: 60, image: 6 },
-  { name: 'fail', duration: 60, image: 7 },
+  { name: 'idle', duration: 360, loop: true, poses: [[0, 'idle'], [133, 'blink'], [139, 'idle'], [301, 'blink'], [307, 'idle']] },
+  { name: 'look_left', duration: 360, loop: true, poses: [[0, 'look-left']] },
+  { name: 'look_right', duration: 360, loop: true, poses: [[0, 'look-right']] },
+  { name: 'hands_up', duration: 30, poses: [[0, 'cover-end'], [4, 'cover-start'], [9, 'cover']] },
+  { name: 'hands_down', duration: 10, poses: [[0, 'cover-end']] },
+  { name: 'success', duration: 66, poses: [[0, 'success']] },
+  { name: 'fail', duration: 60, poses: [[0, 'failure']] },
 ];
 
 function animation(spec, width, height) {
-  const { name, duration, loop, image, tracks = {} } = spec;
+  const { name, duration, loop, poses } = spec;
   const result = [object(31, s(55, name), u(56, 60), u(57, duration), u(59, loop ? 1 : 0))];
-  for (let index = 0; index < imageNames.length; index++) {
-    result.push(...keyframes(index + 2, 18, tracks[index] ?? [[0, Number(index === image)]]));
+  for (const [index, image] of imageNames.entries()) {
+    const visibility = poses.map(([frame, pose]) => [frame, Number(pose === image)]);
+    // 图片可见性使用保持插值，位移和缩放仍使用线性插值。
+    result.push(...keyframes(index + 2, 18, visibility, 0));
   }
   const xTrack = name === 'fail' ? [[0, 0], [8, -4], [16, 4], [24, -2], [36, 0], [60, 0]] : [[0, 0]];
-  const yTrack = loop ? [[0, 0], [90, -2], [180, 0], [270, -2], [360, 0]] : [[0, 0], [20, name === 'success' ? -5 : 0], [duration, 0]];
+  const yTrack = loop ? [[0, 0], [90, -2], [180, 0], [270, -2], [360, 0]]
+    : name === 'success' ? [[0, 0], [20, -5], [duration, 0]] : [[0, 0]];
   result.push(...keyframes(1, 13, xTrack.map(([frame, value]) => [frame, width / 2 + value])));
   result.push(...keyframes(1, 14, yTrack.map(([frame, value]) => [frame, height / 2 + value])));
   for (const axis of [16, 17]) result.push(...keyframes(1, axis, name === 'success' ? [[0, 1], [20, 1.025], [60, 1]] : [[0, 1]]));
@@ -54,8 +56,8 @@ function animation(spec, width, height) {
 }
 
 function transition(to, conditions = [], exit = false) {
-  // 短混合仅平滑相邻姿态，避免较长交叉淡化产生双影；出口等待当前动画完整播放。
-  const output = [object(65, u(151, to), u(158, 40), u(152, 32 | (exit ? 12 : 0)), ...(exit ? [u(160, 100)] : []))];
+  // 跨状态也要禁止整图混合。需要播放完的动作仍等待出口时间。
+  const output = [object(65, u(151, to), u(158, 0), u(152, 32 | (exit ? 12 : 0)), ...(exit ? [u(160, 100)] : []))];
   for (const condition of conditions) {
     if (condition.type === 'trigger') output.push(object(68, u(155, condition.input)));
     if (condition.type === 'bool') output.push(object(71, u(155, condition.input), u(156, condition.value ? 0 : 1)));

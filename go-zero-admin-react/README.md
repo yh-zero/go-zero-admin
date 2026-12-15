@@ -35,11 +35,11 @@ pnpm dev
 | 半抬前爪 | 完全捂眼 | 放爪至胸前 |
 | 成功挥爪 | 失败低头 | 正面闭眼 |
 
-替换图集后，在前端目录运行[生成器](scripts/build-login-cat.mjs)和切图测试。生成器将九帧写入 [login-cat.riv](public/mascots/login-cat.riv)，并用首帧更新备用图 [login-cat.png](public/mascots/login-cat.png)。
+抬起的前爪在地面上不能有残影，闭眼帧只改正面图的眼部。替换图集后，在前端目录运行[生成器](scripts/build-login-cat.mjs)、切图和[动画测试](scripts/loginCat.test.mjs)。生成器将九帧写入 [login-cat.riv](public/mascots/login-cat.riv)，并用首帧更新备用图 [login-cat.png](public/mascots/login-cat.png)。
 
 ```powershell
 node scripts/build-login-cat.mjs public/mascots/login-cat.riv src/assets/login-cat-atlas.png
-node --test scripts/pngSpriteAtlas.test.mjs
+node --test scripts/pngSpriteAtlas.test.mjs scripts/loginCat.test.mjs
 ```
 
 在浏览器打开登录页，检查[动画](src/pages/login/RiveLoginCat.tsx)能否随鼠标左右转头、在密码框快速聚焦和失焦时捂眼和放爪。验证[登录反馈](src/pages/login/useLoginFeedback.ts)时，失败应低头，成功应挥爪并在约 1.1 秒后跳转。动画加载失败时应显示备用图，宽度小于 768 像素时应隐藏猫咪。窄屏或动画未就绪时，登录成功应直接跳转。
