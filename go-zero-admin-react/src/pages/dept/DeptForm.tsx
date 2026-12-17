@@ -9,6 +9,7 @@ import { QueryState } from '../../components/QueryState';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { buildTree } from '../../utils/tree';
 import { statusOptions } from '../../utils/formOptions';
+import { captureQueryIdentity, invalidateDeptData } from '../../utils/queryInvalidation';
 import { queryKeys } from '../../utils/queryKeys';
 
 interface DeptFormProps {
@@ -71,7 +72,10 @@ export default function DeptForm({ open, dept, initialParentId = 0, canReadUsers
   const [form] = Form.useForm<DeptFormValues>();
   const { message } = App.useApp();
   const queryClient = useQueryClient();
+  const blocked = departmentsPending || Boolean(departmentsError);
   const save = useMutation({
+    mutationKey: [queryKeys.depts],
+    onMutate: captureQueryIdentity,
     mutationFn: (values: DeptFormValues) => {
       const { leader_selection, ...fields } = values;
       if (!dept) return createDept({ ...fields, leader_user_id: leader_selection?.value ?? 0 });
@@ -80,9 +84,8 @@ export default function DeptForm({ open, dept, initialParentId = 0, canReadUsers
       if (form.isFieldTouched('leader_selection')) changes.leader_user_id = leader_selection?.value ?? 0;
       return updateDept(dept.id, changes);
     },
-    onSuccess: async () => {
-      await Promise.all([queryKeys.depts, queryKeys.myDepts, queryKeys.profile, queryKeys.users, queryKeys.directory]
-        .map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+    onSuccess: async (_result, _values, identity) => {
+      if (!await invalidateDeptData(queryClient, identity, { type: dept ? 'update' : 'create' })) return;
       message.success(dept ? '部门已更新' : '部门已创建');
       onSaved();
     },
@@ -95,11 +98,14 @@ export default function DeptForm({ open, dept, initialParentId = 0, canReadUsers
 
   return <Modal title={dept ? '编辑部门' : initialParentId ? '新增子部门' : '新增部门'} width={680} open={open}
     onCancel={() => { if (!save.isPending) onCancel(); }} onOk={() => form.submit()} confirmLoading={save.isPending}
-    okButtonProps={{ disabled: departmentsPending || Boolean(departmentsError) }} cancelButtonProps={{ disabled: save.isPending }}
+    okButtonProps={{ disabled: blocked }} cancelButtonProps={{ disabled: save.isPending }}
     closable={!save.isPending} mask={{ closable: !save.isPending }} keyboard={!save.isPending} destroyOnHidden>
     <QueryState isPending={departmentsPending} error={departmentsError} onRetry={onRetryDepartments} />
     <Form name="dept-editor" className="editor-grid" form={form} layout="vertical"
-      disabled={save.isPending || departmentsPending || Boolean(departmentsError)} onFinish={values => save.mutate(values)}>
+      disabled={save.isPending || blocked} onFinish={values => {
+        // 表单校验可能在按钮禁用前连续完成，按实际在途写入去重。
+        if (!blocked && !queryClient.isMutating({ mutationKey: [queryKeys.depts] })) save.mutate(values);
+      }}>
       <Form.Item name="parent_id" label="上级部门" rules={[{ required: true }]}
         extra={dept ? '移动后子部门随之调整，不能移到自身或下级部门。' : undefined}>
         <TreeSelect treeData={[{ id: 0, name: '顶级部门', children: buildTree(allowedParents(departments, dept?.id)) }]}

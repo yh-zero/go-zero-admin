@@ -13,10 +13,11 @@ import { getAccessiblePagePaths } from '../../router/menuRoutes';
 import { buildTree } from '../../utils/tree';
 import type { TreeNode } from '../../utils/tree';
 import { statusOptions } from '../../utils/formOptions';
+import { captureQueryIdentity, invalidateDeptData } from '../../utils/queryInvalidation';
+import { queryKeys } from '../../utils/queryKeys';
 import DeptForm from './DeptForm';
 import { DeptMembers } from './DeptMembers';
 import './dept.css';
-import { queryKeys } from '../../utils/queryKeys';
 
 function filterDepartments(departments: DeptInfo[], keyword: string, status?: number) {
   const byId = new Map(departments.map(dept => [dept.id, dept]));
@@ -69,20 +70,25 @@ export default function DeptList() {
   const visible = filterDepartments(departments, keyword, status);
   const selected = visible.find(dept => dept.id === selectedId) ?? visible[0];
   const remove = useMutation({
+    mutationKey: [queryKeys.depts],
+    onMutate: captureQueryIdentity,
     mutationFn: deleteDept,
-    onSuccess: async () => {
-      await Promise.all([queryKeys.depts, queryKeys.myDepts, queryKeys.profile, queryKeys.users, queryKeys.directory]
-        .map(key => queryClient.invalidateQueries({ queryKey: [key] })));
+    onSuccess: async (_result, id, identity) => {
+      if (!await invalidateDeptData(queryClient, identity, { type: 'delete', id })) return;
       message.success('部门已删除');
     },
   });
+  const busy = remove.isPending || query.isFetching;
   const actions = selected && <Space className="dept-overview-actions" wrap>
-    <Auth code="sys:dept:add"><Button icon={<PlusOutlined />} onClick={() => setEditor({ parentId: selected.id })}>新增子部门</Button></Auth>
-    <Auth code="sys:dept:edit"><Button icon={<EditOutlined />} onClick={() => setEditor({ dept: selected })}>编辑</Button></Auth>
-    <Auth code="sys:dept:delete"><Popconfirm title={`确认删除部门“${selected.name}”？`}
+    <Auth code="sys:dept:add"><Button disabled={busy} icon={<PlusOutlined />} onClick={() => setEditor({ parentId: selected.id })}>新增子部门</Button></Auth>
+    <Auth code="sys:dept:edit"><Button disabled={busy} icon={<EditOutlined />} onClick={() => setEditor({ dept: selected })}>编辑</Button></Auth>
+    <Auth code="sys:dept:delete"><Popconfirm key={selected.id} title={`确认删除部门“${selected.name}”？`}
       description="存在子部门、成员或部门授权时，请先处理关联数据。"
-      onConfirm={() => remove.mutateAsync(selected.id).catch(() => undefined)} okButtonProps={{ loading: remove.isPending }}>
-      <Button danger type="text" icon={<DeleteOutlined />} disabled={remove.isPending}>删除</Button>
+      onConfirm={() => {
+        if (busy || queryClient.isMutating({ mutationKey: [queryKeys.depts] })) return;
+        return remove.mutateAsync(selected.id).catch(() => undefined);
+      }} okButtonProps={{ loading: remove.isPending, disabled: busy }}>
+      <Button danger type="text" icon={<DeleteOutlined />} disabled={busy}>删除</Button>
     </Popconfirm></Auth>
   </Space>;
 
@@ -92,9 +98,9 @@ export default function DeptList() {
         <span className="dept-section-icon"><ApartmentOutlined /></span><span>组织架构</span>
         <span className="dept-section-count">{departments.length}</span>
       </div>} extra={<Space>
-        <Button icon={<ReloadOutlined />} onClick={() => void Promise.all([query.refetch(),
+        <Button icon={<ReloadOutlined />} loading={query.isFetching} disabled={remove.isPending} onClick={() => void Promise.all([query.refetch(),
           queryClient.invalidateQueries({ queryKey: [queryKeys.users, 'dept-members'] })])}>刷新</Button>
-        <Auth code="sys:dept:add"><Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor({})}>新增部门</Button></Auth>
+        <Auth code="sys:dept:add"><Button type="primary" disabled={busy || !query.isSuccess} icon={<PlusOutlined />} onClick={() => setEditor({})}>新增部门</Button></Auth>
       </Space>}>
         <QueryState isPending={query.isPending} error={query.error} onRetry={() => void query.refetch()} />
         {query.isSuccess && <><div className="dept-tree-filters"><Input allowClear prefix={<SearchOutlined />} placeholder="搜索部门名称"

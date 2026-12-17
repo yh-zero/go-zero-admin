@@ -1,12 +1,47 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { matchQuery } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { DeptInfo, MyMenusResp } from '../api/types';
 import { useAuthStore } from '../stores/auth';
 import { legacyPermCodesKey, queryKeys } from './queryKeys';
 
-async function invalidateData(client: QueryClient, roots: string[]): Promise<void> {
+interface QueryIdentity { sessionVersion: number; departmentVersion: number }
+
+export function captureQueryIdentity(): QueryIdentity {
+  const { sessionVersion, departmentVersion } = useAuthStore.getState();
+  return { sessionVersion, departmentVersion };
+}
+
+function isCurrentIdentity(identity: QueryIdentity) {
+  const current = useAuthStore.getState();
+  return !current.isLoggingOut && identity.sessionVersion === current.sessionVersion
+    && identity.departmentVersion === current.departmentVersion;
+}
+
+async function invalidateData(client: QueryClient, roots: string[], options?: { identity: QueryIdentity; staleOnly: QueryKey }): Promise<void> {
   // 无缓存的在途请求也必须取消，避免旧响应在写入后重新填入缓存。
   await Promise.all(roots.map((root) => client.cancelQueries({ queryKey: [root] })));
-  await Promise.all(roots.map((root) => client.invalidateQueries({ queryKey: [root] })));
+  if (options && !isCurrentIdentity(options.identity)) return;
+  const refreshes = roots.map(root => client.invalidateQueries({
+    queryKey: [root],
+    predicate: options ? query => !matchQuery({ queryKey: options.staleOnly }, query) : undefined,
+  }));
+  if (options) refreshes.push(client.invalidateQueries({ queryKey: options.staleOnly, refetchType: 'none' }));
+  await Promise.all(refreshes);
+}
+
+type DeptChange = { type: 'create' | 'update' } | { type: 'delete'; id: number };
+
+export async function invalidateDeptData(client: QueryClient, identity: QueryIdentity, change: DeptChange): Promise<boolean> {
+  if (!isCurrentIdentity(identity)) return false;
+  const roots: string[] = [queryKeys.depts, queryKeys.myDepts, queryKeys.profile, queryKeys.users, queryKeys.directory];
+  // 改名或移动也会影响用户详情的部门名称和可见范围。
+  if (change.type === 'update') roots.push(queryKeys.user);
+  // 已删除部门的成员表和即将关闭的负责人选择器仍挂载，只标记过期，避免重读。
+  const staleOnly = change.type === 'delete'
+    ? [queryKeys.users, 'dept-members', { dept_id: change.id }]
+    : [queryKeys.users, 'dept-leader-options'];
+  await invalidateData(client, roots, { identity, staleOnly });
+  return isCurrentIdentity(identity);
 }
 
 export function invalidateTenantData(client: QueryClient): Promise<void> {

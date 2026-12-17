@@ -1,7 +1,6 @@
 package roleservicelogic
 
 import (
-	"context"
 	"database/sql"
 	"os"
 	"testing"
@@ -15,14 +14,10 @@ import (
 	"go-zero-admin/pkg/casbinauth"
 )
 
-type roleMutationTestCache struct{ cache.Cache }
-
-func (roleMutationTestCache) DelCtx(context.Context, ...string) error { return nil }
-
 func TestRequireRoleMutationAllowed(t *testing.T) {
-	dsn := os.Getenv("GOZERO_ADMIN_TEST_DSN")
-	if dsn == "" {
-		t.Skip("需要隔离的 GOZERO_ADMIN_TEST_DSN")
+	dsn, host := os.Getenv("GOZERO_ADMIN_TEST_DSN"), os.Getenv("GOZERO_ADMIN_TEST_REDIS")
+	if dsn == "" || host == "" {
+		t.Skip("需要隔离的 MySQL 和 Redis")
 	}
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {
@@ -30,7 +25,7 @@ func TestRequireRoleMutationAllowed(t *testing.T) {
 	}
 	defer db.Close()
 	conn := sqlx.NewSqlConnFromDB(db)
-	cacheConf := cache.CacheConf{{RedisConf: redis.RedisConf{Host: "127.0.0.1:16379", Type: "node"}, Weight: 100}}
+	cacheConf := cache.CacheConf{{RedisConf: redis.RedisConf{Host: host, Type: "node"}, Weight: 100}}
 	svcCtx := &svc.ServiceContext{DB: conn, SysUserModel: model.NewSysUserModel(conn, cacheConf), SysRoleModel: model.NewSysRoleModel(conn, cacheConf), SysPermissionModel: model.NewSysPermissionModel(conn, cacheConf), CasbinRuleModel: model.NewCasbinRuleModel(conn, cacheConf)}
 	_, rules, err := svcCtx.CasbinRuleModel.ReadPolicySnapshot(t.Context())
 	if err != nil {

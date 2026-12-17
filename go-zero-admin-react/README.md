@@ -20,8 +20,18 @@ pnpm dev
 
 - 页面登记、权限和请求接入见[前端开发规范](AGENTS.md)，字段与业务行为见[共享 API 契约](../ai_document/api-contract.md)。全局主题在 [theme.ts](src/theme.ts)，布局在 [layouts](src/layouts)。
 - [常规请求](src/utils/request.ts)和 [AI 流式对话](src/api/aiStream.ts)共用会话。自动刷新依赖 Web Locks，请使用本机地址或 HTTPS。
-- 在前端目录按改动选择 [scripts](scripts) 中的回归测试。修改请求层后运行 `node --test scripts/request.test.mjs`。页面交互验收和提交前自检见[验证规范](AGENTS.md#8-开发验证与提交前自检)。
 - 新安装使用[完整初始化 SQL](../go-zero-admin/data/db/init/mysql-all.sql)中的演示数据。维护旧联调样例时，先核对[导入脚本](scripts/seed-test-data.ps1)指定的本机容器和开发库，检查两份 SQL 的固定 ID 与冲突处理，备份目标库后再导入。
+
+在前端目录按改动选择 [scripts](scripts) 中的回归。单项检查用 `pnpm typecheck` 和 `pnpm lint`，`pnpm build` 包含类型检查。提交前运行 `pnpm verify`，全部 Node 行为测试用 `pnpm test`。浏览器回归单独执行。
+
+| 改动 | 定向回归 |
+|---|---|
+| 请求与共用会话 | `node --test scripts/request.test.mjs scripts/aiClient.test.mjs` |
+| 部门写入与缓存 | `node --test scripts/deptInvalidation.test.mjs` 和 [部门交互](scripts/deptWrites.browser.js) |
+| 菜单、角色与导出 | `node --test scripts/roleEditPatch.test.mjs` 和 [菜单与导出](scripts/menuAndExportAccess.browser.js)、[角色和文件](scripts/adminAccessAndRecovery.browser.js) |
+| 登录动画 | 见[图集与浏览器验收](#更新登录页猫咪) |
+
+上表的浏览器脚本在独立上下文中使用接口样本。启动 Vite 后执行 `playwright-cli open http://127.0.0.1:5999`，再运行 `playwright-cli run-code --filename=scripts/deptWrites.browser.js`，按需替换文件名。
 
 ### 更新登录页猫咪
 

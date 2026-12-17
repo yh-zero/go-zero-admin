@@ -25,10 +25,14 @@ async page => {
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   try {
-    await context.addInitScript(() => localStorage.setItem('go-zero-auth', JSON.stringify({ version: 0, state: {
-      token: 'admin-test-access', refreshToken: 'admin-test-refresh', sessionId: 'admin-test-session',
-      expiresAt: Date.now() / 1000 + 3600, refreshExpiresAt: Date.now() / 1000 + 7200,
-    } })));
+    context.on('weberror', event => unexpected.push(new URL(event.page()?.url() ?? 'about:blank').pathname + ' ' + event.error().message));
+    await context.addInitScript(expectedOrigin => {
+      if (location.origin !== expectedOrigin) return;
+      localStorage.setItem('go-zero-auth', JSON.stringify({ version: 0, state: {
+        token: 'admin-test-access', refreshToken: 'admin-test-refresh', sessionId: 'admin-test-session',
+        expiresAt: Date.now() / 1000 + 3600, refreshExpiresAt: Date.now() / 1000 + 7200,
+      } }));
+    }, origin);
     await context.route('**/*', route => {
       const request = route.request(), url = new URL(request.url()), path = url.pathname;
       if (url.origin === origin && !path.startsWith('/v1/')) return route.continue();
@@ -116,7 +120,7 @@ async page => {
     await checkAuditFilters(tab);
     await checkFileCleanup(tab);
     await checkAppReviewConflict(tab);
-    check(!unexpected.length, '发现意外业务请求：' + unexpected.join(', '));
+    check(!unexpected.length, '页面异常或意外请求 ' + unexpected.join(', '));
     return 'PASS：角色授权并发冲突、App 审核冲突、审计动作筛选、文件清理重试';
   } finally { await context.close(); }
 

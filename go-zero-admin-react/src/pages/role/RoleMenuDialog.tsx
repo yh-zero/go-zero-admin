@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Alert, App, Button, Modal, Typography } from 'antd';
+import { Alert, App, Button, ConfigProvider, Modal, Typography } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { fetchRoleAuthorization, fetchRoleMenus, updateRoleMenus } from '../../api/role';
@@ -75,6 +75,8 @@ function RolePermissionSession({ id, onClose }: Props) {
   };
   return <Modal open width={1000} title={`功能授权${role.data ? ` · ${role.data.role.name}` : ''}`}
     onCancel={() => { if (!submitting.current) onClose(); }} onOk={onSave} okText="保存授权"
+    // 保存后弹窗会立即卸载，避免按钮波纹延迟清理已移除的节点。
+    footer={buttons => <ConfigProvider wave={{ disabled: true }}>{buttons}</ConfigProvider>}
     confirmLoading={save.isPending} okButtonProps={{ disabled }}
     cancelButtonProps={{ disabled: save.isPending }} closable={!save.isPending} keyboard={!save.isPending} mask={{ closable: !save.isPending }}>
     <div className="page-stack">

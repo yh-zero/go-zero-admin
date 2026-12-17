@@ -48,6 +48,8 @@ jobs:
         run: |
           go test ./...
           if ($LASTEXITCODE -ne 0) { throw '后端 Go 包检查失败' }
+          ./test/gen_script_test.ps1
+          if ($LASTEXITCODE -ne 0) { throw '生成脚本回归失败' }
           ./test/verify_script_test.ps1
           ./test/verify_network_script_test.ps1
           if ($LASTEXITCODE -ne 0) { throw '代理网络配置回归失败' }
@@ -80,21 +82,13 @@ jobs:
         working-directory: go-zero-admin-react
         run: pnpm install --frozen-lockfile
 
-      - name: 检查 TypeScript 类型
+      - name: 运行前端自检
         working-directory: go-zero-admin-react
-        run: pnpm exec tsc -b
-
-      - name: 检查前端代码规范
-        working-directory: go-zero-admin-react
-        run: pnpm lint
+        run: pnpm verify
 
       - name: 运行前端行为回归
         working-directory: go-zero-admin-react
-        run: node --test --test-concurrency=2 scripts/*.test.mjs
-
-      - name: 构建前端
-        working-directory: go-zero-admin-react
-        run: pnpm exec vite build
+        run: pnpm test
 
   docker-quickstart:
     name: Docker 全新克隆登录验收
@@ -123,7 +117,7 @@ jobs:
       - name: 验证重复发布保护与镜像摘要
         run: node --test .github/scripts/quickstart-release.test.mjs
 
-      - name: 在隔离 MySQL 中验证迁移、保留期、通知、导出与批量授权
+      - name: 在隔离 MySQL 和 Redis 中验证迁移及业务行为
         run: node .github/scripts/test-migrations.mjs
 
       - name: 安装验收用 Chromium

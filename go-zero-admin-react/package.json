@@ -8,8 +8,11 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "build": "pnpm run typecheck && vite build",
     "lint": "oxlint",
+    "test": "node --test --test-concurrency=2 \"scripts/*.test.mjs\"",
+    "verify": "pnpm run lint && pnpm run build",
     "preview": "vite preview"
   },
   "dependencies": {

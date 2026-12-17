@@ -187,7 +187,11 @@ docker run --rm --entrypoint promtool -v "${dir}:/work:ro" -w /work prom/prometh
 
 ## 3. 日常开发与验证流程
 
-按[根规范的验收项](../AGENTS.md#9-任务完成定义)选择定向回归，提交前执行[对应端自检](../AGENTS.md#6-提交与交付规范)。AI 测试的 `GOZERO_AI_TEST_DSN` 和 `GOZERO_AI_TEST_REDIS` 只指向隔离实例。区分跳过和通过，分别记录真实服务、浏览器桩及付费调用的覆盖范围。
+按[验证阶段](../AGENTS.md#9-任务完成定义)选择[后端验收](../go-zero-admin/AGENTS.md#6-验证)和[前端回归](../go-zero-admin-react/README.md#参与开发)，提交前执行[对应端自检](../AGENTS.md#6-提交与交付规范)。
+
+- 在仓库根目录运行 `node .github/scripts/test-migrations.mjs`。脚本通过 Docker 启动临时 MySQL 和 Redis，使用随机本机端口，导入完整初始化 SQL，按包串行测试后清理。空包、跳过或失败均报错。新增依赖相同环境的包需加入[脚本清单](../.github/scripts/test-migrations.mjs)。
+- 并发回退使用同一临时 MySQL 的两个连接，基础后台仍只需一个 MySQL 实例。
+- AI 测试的 `GOZERO_AI_TEST_DSN` 和 `GOZERO_AI_TEST_REDIS` 只指向隔离实例，分别记录真实服务、浏览器桩及付费调用的覆盖范围。
 
 ### 用量治理与持久结构维护
 

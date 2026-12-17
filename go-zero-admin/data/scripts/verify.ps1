@@ -1,5 +1,5 @@
 ﻿#requires -Version 5.1
-# go-zero-admin 提交前自检（AGENTS.md 第 4 节）
+# go-zero-admin 提交前自检（后端 AGENTS.md 第 6 节）
 #   .\data\scripts\verify.ps1
 [CmdletBinding()] param(
     [switch]$AllowYamlSecrets  # 私有仓库部署允许 yaml 明文密钥时显式传入（公开主线禁止）
@@ -68,7 +68,7 @@ try {
             [IO.File]::WriteAllText((Join-Path $tidyTemp $moduleFile), $moduleText, [Text.UTF8Encoding]::new($false))
         }
         & go mod tidy -diff -modfile (Join-Path $tidyTemp 'go.mod')
-        if ($LASTEXITCODE -ne 0) { throw 'go.mod/go.sum 内容不整洁：见 AGENTS.md 第 2.5 条。' }
+        if ($LASTEXITCODE -ne 0) { throw 'go mod tidy 检查失败，请核对依赖差异。' }
     } finally {
         $tidyRoot = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') + '\gozero-tidy-'
         $tidyTarget = [IO.Path]::GetFullPath($tidyTemp)
@@ -83,7 +83,7 @@ try {
     Write-Host '[6/7] 顶层目录白名单 ...'
     $allow = @('application', 'data', 'docker', 'pkg', 'test', '.agents', '.claude', '.github', '.git', '.dsh-build')
     $extra = @(Get-ChildItem -Directory | Where-Object { $allow -notcontains $_.Name } | ForEach-Object { $_.Name })
-    if ($extra.Count -gt 0) { throw ('未批准的顶层目录: ' + ($extra -join ', ') + '（见 AGENTS.md 第 2.4 条）') }
+    if ($extra.Count -gt 0) { throw ('未批准的顶层目录: ' + ($extra -join ', ') + '（见后端 AGENTS.md 第 1 节）') }
 
     Write-Host '[7/7] yaml 密钥扫描 ...'
     if (-not $AllowYamlSecrets) {

@@ -8,22 +8,25 @@
 
 ## 2. 生成入口与文件边界
 
-统一使用[生成脚本](data/scripts/gen.ps1)，沿用官方默认模板、脚本钉住的版本和参数。四类入口从本目录运行。新库以 `data/db/init/` 下的完整 SQL 为来源；既有库通过 `data/db/migrations/` 和 `pkg/cmd/migrate` 升级，不为生成 model 导入重建脚本。迁移 SQL 是手写版本事实源，新增表结构时同时维护完整初始化 SQL 和对应迁移，不用业务服务启动代替迁移。
+从本目录运行[生成脚本](data/scripts/gen.ps1)，使用官方默认模板和项目参数。脚本先核对所需工具版本，API 和 Swagger 生成前执行 `goctl api validate --api application/admin/api/desc/admin.api`。生成后核对差异、签名、导入和注册。
 
 | 来源与命令 | 生成后核对 |
 |---|---|
-| 改 `application/admin/api/desc/` 下的定义，运行 `./data/scripts/gen.ps1 api` | 对照路由与类型；签名变化用 `-RefreshHandlers` 显式刷新相应入口，核对逻辑分组与旧引用。 |
+| 改 `application/admin/api/desc/` 下的定义，运行 `./data/scripts/gen.ps1 api` | 核对路由、类型、逻辑分组和旧引用。`-RefreshHandlers` 仅刷新纯模板入口。CSV、下载、流式等手写 handler 在临时副本生成，对比后手工合入签名变化。 |
 | 改模块 `rpc/desc/<模块>.proto`，运行 `./data/scripts/gen.ps1 rpc admin`（替换模块名） | 使用独立 proto package，如 `adminpb`。脚本按 proto 文件名命名并检查新增 service；已有 main 可能被 goctl 跳过，须核对实际注册。模块配置保留 `etc/<模块>.yaml`。 |
-| 更新[完整初始化 SQL](data/db/init/mysql-all.sql)，导入新开发库，运行 `./data/scripts/gen.ps1 model admin sys_user`（替换模块与表） | goctl model 使用 `--cache true`。已有库的维护遵循[数据初始化](../ai_document/dev-guide.md#数据初始化)，生成操作不重置现有业务库。 |
+| 将[完整初始化 SQL](data/db/init/mysql-all.sql) 导入新开发库，运行 `./data/scripts/gen.ps1 model admin sys_user -Dsn $env:MODEL_DSN`（替换模块与表） | 显式指定该库，核对列、索引和 `--cache true` 产物。禁止重置业务库。 |
 | 运行 `./data/scripts/gen.ps1 swagger` | 从同一组 `.api` 更新 `data/api/generated/`。 |
 
 严格生成物包括 `*_model_gen.go`、protobuf 文件、RPC `client/<service>/*.go` 和 `internal/server/<service>/*_server.go`、`routes.go`、`types.go` 及 Swagger 描述。改来源后重新生成。logic、config、svc、main 是可扩展骨架；handler 保留协议处理。中间件、model 扩展和测试按职责手写。引用类型与方法先核对实际签名。手写命名沿用项目的 `XxxRpc`、`Id`、`Url`、`Ip` 风格。
 
 ## 3. 请求、数据与响应
 
-- handler/server 处理协议，API logic 转换参数并调用 RPC。API 请求的 validator 约束写在 `.api` 的 validate 标签，可选字段以 `omitempty` 开头；按数据库列宽、枚举、RPC 或契约选取约束。logic 用 svc 的 Validator 调用 `StructCtx`，失败返回 `xerr.REQUEST_PARAM_ERROR`。RPC 根据可信身份独立校验权限和业务条件。
-- SQL、分页、关联写入和软删除放在现有 model 扩展。按更新语义、软删和缓存能力选择生成方法或参数化查询；logic 传入明确数据范围。列表关联和统计使用集合查询或受限批量读取，避免逐行查询形成 N+1。多列查询扫入带 `db` 标签的 row struct，单列可扫入标量。所需 Unix 时间在 SQL 中显式转换并命名。
-- 需要原子性的多次写入用同一 `TransactCtx` 和 `sqlx.Session`。依赖现状的检查用条件写入或事务锁保护。提交后按实际规则失效 ID 和新旧唯一索引缓存，区分数据库写入失败与提交后缓存处理失败；策略通知在成功写入后发送。
+- handler/server 处理协议，logic 编排业务，ServiceContext 注入依赖，逐层传递 context。API logic 转换参数并调用 RPC，RPC 按可信身份独立校验权限和业务条件，不交付空实现。
+- 在 `.api` 的 `validate` 标签按列宽、枚举、RPC 和契约声明约束，可选字段以 `omitempty` 开头。logic 调用 `svcCtx.Validator.StructCtx`，失败返回 `xerr.REQUEST_PARAM_ERROR`。
+- SQL、分页、关联写入和软删除放在 model 扩展，logic 指定数据范围。按更新、软删和缓存语义选生成方法或参数化查询。多列用带 `db` 标签的结构体，单列可用标量，Unix 时间在 SQL 中显式转换并命名。
+- 列表只读必要列，关联与统计用集合查询防止 N+1。大集合限量分批，长遍历优先用稳定排序和唯一键续查。完整性判断用存在性查询或查到命中、耗尽，不能只看首页。高频查询核对索引、执行计划与 SQL 次数。
+- 原子写入共用 `TransactCtx` 和 `sqlx.Session`。依赖现状时加锁或条件更新，核对影响行数，区分幂等、冲突与未找到。并发编辑校验版本或原始值。提交后再发策略通知、失效 ID 及新旧唯一索引缓存，区分提交失败与缓存失败并安排补偿。
+- 异步任务限制并发、队列和执行时间，明确领取、成功、失败、超时恢复条件。区分外部操作的尝试、确认成功和结果未知，迟到回执不得推进新一轮任务。
 - 业务错误使用 `pkg/xerr`。普通 JSON 端点沿用 `httpx.SetOkHandler` 和 `SetErrorHandlerCtx`，保留审计与统一信封。SSE、下载等由 handler 按契约输出；参数解析、校验及建立 RPC 流失败走统一错误出口；响应提交后走协议错误流程，写入或 Flush 失败立即结束连接。保持身份、权限和审计链。
 
 ## 4. 配置
@@ -40,4 +43,15 @@
 
 ## 6. 验证
 
-开发阶段按根规范验证受影响的行为及其直接调用方。提交后端代码前运行 `./data/scripts/verify.ps1`；脚本含格式、编译、vet、依赖零差异、API 定义和配置检查。行为验收按[日常开发与验证流程](../ai_document/dev-guide.md#3-日常开发与验证流程)选择相应场景。
+按[根规范](../AGENTS.md#9-任务完成定义)分阶段验证。改动的 Go 文件用 `gofmt` 格式化，核对导入、依赖和生成差异，编译并测试受影响包。未授权修改依赖时按[自检脚本](data/scripts/verify.ps1)在临时副本执行 `go mod tidy -diff`。CI 执行全量构建和 `go test ./...`。
+
+| 涉及行为 | 必验边界 |
+|---|---|
+| 会话 | 有效签发、无效拒绝、撤销后访问和刷新均失效、拒绝旧令牌重放，同一刷新令牌并发最多成功一次 |
+| 写入与授权 | 省略与清空、并发冲突、回滚、删除后读写和缓存一致性。启停等间接改变授权的操作也要核验委派范围 |
+| 查询与任务 | 整批、跨批、排序值相同，重复或迟到请求、状态竞争、失败恢复与防重复执行 |
+| 表结构、必要种子 | 同步初始化 SQL、手写迁移与 [RequiredVersion](pkg/dbschema/ready.go)。[已有库升级](../ai_document/dev-guide.md#数据库版本化迁移)在取得迁移锁后复核版本和 dirty。验证新库、旧数据保留、异常或 dirty 拒绝就绪，涉及租户库时单独验证 |
+| 流式响应与协议中间件 | 注册路由、选项范围、中间件链、即时输出、写入和 Flush 错误传播、取消释放及开流前后失败 |
+| 模型、Embedding 与额度 | 授权、降级、防重复调用、按尝试记账和未知用量 |
+
+依赖隔离库的测试使用[专项入口](../.github/scripts/test-migrations.mjs)，新增相关包同步登记并核对实际执行，禁止使用平台地址兜底。其他外部依赖按[开发手册](../ai_document/dev-guide.md#3-日常开发与验证流程)隔离验证。
