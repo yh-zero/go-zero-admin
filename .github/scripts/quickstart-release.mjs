@@ -25,7 +25,7 @@ export function checkRelease(env, run = execFileSync) {
   const tags = api(`repos/${repo}/releases`, '--paginate', '--jq', '.[].tag_name');
   assert(!tags.split(/\r?\n/).includes(version), '此标签已有 Release 或草稿，拒绝重复发布');
   const head = run('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  const commit = api(`repos/${repo}/commits/tags/${version}`, '--jq', '.sha');
+  const commit = api(`repos/${repo}/commits/refs/tags/${version}`, '--jq', '.sha');
   assert.equal(commit, head, '发布标签已变更');
   return candidate;
 }

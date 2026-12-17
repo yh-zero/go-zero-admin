@@ -15,7 +15,7 @@ function runner(tags = '', commit = 'revision') {
       assert(args.includes('--paginate'));
       return tags;
     }
-    assert(args[1].startsWith('repos/demo/project/commits/tags/'));
+    assert(args[1].startsWith('repos/demo/project/commits/refs/tags/v'));
     return commit;
   };
 }
