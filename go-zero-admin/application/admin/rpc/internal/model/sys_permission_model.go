@@ -13,7 +13,6 @@ type (
 	SysPermissionModel interface {
 		ListByMenuIDs(ctx context.Context, menuIDs []int64) ([]PermissionRoute, error)
 		ReplaceForMenu(ctx context.Context, menuID int64, apiIDs []int64) error
-		DeleteByMenuID(ctx context.Context, menuID int64) error
 	}
 	customSysPermissionModel struct{ *defaultSysPermissionModel }
 	PermissionRoute          struct {
@@ -48,8 +47,4 @@ func (m *customSysPermissionModel) ReplaceForMenu(ctx context.Context, menuID in
 		}
 		return rebuildAllRoleMenuPolicies(ctx, s)
 	}))
-}
-
-func (m *customSysPermissionModel) DeleteByMenuID(ctx context.Context, menuID int64) error {
-	return m.ReplaceForMenu(ctx, menuID, nil)
 }

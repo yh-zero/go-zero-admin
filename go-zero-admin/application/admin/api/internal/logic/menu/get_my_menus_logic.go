@@ -37,11 +37,19 @@ func (l *GetMyMenusLogic) GetMyMenus(req *types.GetMyMenusReq) (resp *types.GetM
 	seen := make(map[string]bool)
 	for _, m := range rpcResp.List {
 		// 与独立权限码接口一致，按钮权限按权限码过滤，菜单展示另按路径与组件过滤。
-		if m.Type == 3 && m.PermCode != "" && !seen[m.PermCode] && (l.svcCtx.FileRpc != nil || !filePermission(m.PermCode)) {
+		if unavailablePermission(l.svcCtx, m.PermCode) {
+			continue
+		}
+		if m.Type == 3 && m.PermCode != "" && !seen[m.PermCode] {
 			seen[m.PermCode] = true
 			codes = append(codes, m.PermCode)
 		}
-		if l.svcCtx.FileRpc == nil && (strings.TrimRight(m.Path, "/") == "/sys/file" || m.Component == "file" || filePermission(m.PermCode)) {
+		path := strings.TrimRight(m.Path, "/")
+		if l.svcCtx.FileRpc == nil && (path == "/sys/file" || m.Component == "file") {
+			continue
+		}
+		if l.svcCtx.AiRpc == nil && (path == "/ai" || strings.HasPrefix(path, "/ai/") ||
+			m.Component == "ai_chat" || m.Component == "ai_apps" || m.Component == "ai_calls") {
 			continue
 		}
 		list = append(list, mapMenuInfo(m))

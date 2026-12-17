@@ -1,12 +1,13 @@
 import axios from 'axios';
 import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
-import type { LoginResp } from '../api/types';
+import type { LoginResp, ProfileInfo } from '../api/types';
 import { syncAuthFromStorage, useAuthStore } from '../stores/auth';
 import { ApiError, decodeResponse } from './response';
 import { clearSession, clearSessionLocked, withSessionLock } from './session';
 import { requiredWritePermission } from './permissions';
 import { trackRequest, releaseRequest, cancelPendingRequests } from './requestLifecycle';
 import { queryClient } from './queryClient';
+import { queryKeys } from './queryKeys';
 
 let reportError: ((text: string) => void) | undefined;
 type AuthRequestConfig = InternalAxiosRequestConfig & { authVersion?: number; departmentVersion?: number; authRetried?: boolean };
@@ -50,6 +51,12 @@ function checkWritePermission(method: string, url: string) {
   const auth = useAuthStore.getState();
   if (required && (!auth.permissionsReady || !auth.permCodes.includes(required))) {
     throw new ApiError(403, '操作权限未加载或已变化，请重新加载权限后重试');
+  }
+  if (required?.startsWith('ai:app:')) {
+    const profile = queryClient.getQueryState<ProfileInfo>([queryKeys.profile]);
+    if (profile?.status !== 'success' || profile.fetchStatus !== 'idle' || profile.isInvalidated || profile.data?.is_super_admin !== true) {
+      throw new ApiError(403, '仅超级管理员可管理全局 AI 应用');
+    }
   }
 }
 export const request = axios.create({

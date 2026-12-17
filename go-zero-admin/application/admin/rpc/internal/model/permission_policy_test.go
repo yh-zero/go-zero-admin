@@ -128,6 +128,77 @@ func TestListActionCanDelegateScope(t *testing.T) {
 	}
 }
 
+func TestRoleReactivationRespectsAIGrants(t *testing.T) {
+	db, conn := permissionTestDB(t)
+	ctx := t.Context()
+	roles := &customSysRoleModel{&defaultSysRoleModel{CachedConn: sqlc.NewConnWithCache(conn, permissionTestCache{})}}
+	code := fmt.Sprintf("ai_grant_%d", time.Now().UnixNano())
+	admin := UserActor{UserId: 1, DeptId: 1}
+	target := &SysRole{Name: code, Code: code, DataScope: "SELF", Status: 1}
+	if err := roles.CreateWithMenus(ctx, target, nil, admin); err != nil {
+		t.Fatal(err)
+	}
+	cleanup := func(query string, args ...any) {
+		t.Cleanup(func() {
+			if _, err := db.Exec(query, args...); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	cleanup("DELETE FROM sys_role WHERE id=? AND code=?", target.Id, code)
+	insert := func(query string, args ...any) int64 {
+		t.Helper()
+		result, err := db.ExecContext(ctx, query, args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, err := result.LastInsertId()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	userID := insert("INSERT INTO sys_user(username,password_hash,dept_id) VALUES (?,'test',2)", code)
+	cleanup("DELETE FROM sys_user WHERE id=? AND username=?", userID, code)
+	editor := UserActor{UserId: userID, DeptId: 2}
+	subject := fmt.Sprintf("user:%d", userID)
+	// 操作者有编辑权限。目标角色没有菜单，成员的工作台使用权可以来自其他角色。
+	insert(`INSERT INTO casbin_rule(ptype,v0,v1,v2,v3) VALUES
+ ('p',?,'dept:2','/v1/sys/role/:id','PUT'),('g','user:2',?,'dept:2','')`, subject, code)
+	cleanup("DELETE FROM casbin_rule WHERE (ptype='p' AND v0=?) OR (ptype='g' AND v1=?)", subject, code)
+	appID := insert("INSERT INTO ai_app(name,connection_name,platform,kind,enabled) VALUES (?,'test','dify','chat',1)", code)
+	cleanup("DELETE FROM ai_app WHERE id=? AND name=?", appID, code)
+	insert("INSERT INTO ai_app_role(app_id,role_id) VALUES (?,?)", appID, target.Id)
+	cleanup("DELETE FROM ai_app_role WHERE app_id=? AND role_id=?", appID, target.Id)
+
+	update := func(actor UserActor, status int32, description string, want error) {
+		t.Helper()
+		err := roles.UpdatePartial(ctx, target.Id, RolePatch{Actor: actor, Status: &status, Description: &description})
+		if !errors.Is(err, want) {
+			t.Fatalf("角色状态改为 %d 时预期 %v，实际 %v", status, want, err)
+		}
+	}
+	update(editor, 1, "原样保存启用状态", nil)
+	update(editor, 2, "停用角色", nil)
+	update(editor, 2, "仅修改说明", nil)
+	update(editor, 1, "越权恢复", ErrDataScopeDenied)
+	var status int
+	var description string
+	if err := db.QueryRowContext(ctx, "SELECT status,description FROM sys_role WHERE id=?", target.Id).Scan(&status, &description); err != nil || status != 2 || description != "仅修改说明" {
+		t.Fatalf("拒绝启用后须保留停用状态及原说明: %d %q %v", status, description, err)
+	}
+	update(admin, 1, "超级管理员恢复", nil)
+	update(editor, 2, "再次停用", nil)
+	result, err := db.ExecContext(ctx, "DELETE FROM ai_app_role WHERE app_id=? AND role_id=?", appID, target.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, err := result.RowsAffected(); err != nil || n != 1 {
+		t.Fatalf("角色状态变化不应改写应用授权: %d %v", n, err)
+	}
+	update(editor, 1, "撤销应用授权后允许恢复", nil)
+}
+
 func TestRoleMutationsValidateOriginalAndResultingGrants(t *testing.T) {
 	db, conn := permissionTestDB(t)
 	ctx := t.Context()

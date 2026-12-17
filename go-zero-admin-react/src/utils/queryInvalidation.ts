@@ -113,3 +113,9 @@ export function invalidateAppData(client: QueryClient): Promise<void> {
   return invalidateData(client, [queryKeys.appUsers, queryKeys.appUser, queryKeys.appUserOptions, queryKeys.appSessions,
     queryKeys.appMemberships, queryKeys.appFeedback, queryKeys.files]);
 }
+
+export function invalidateAiApps(client: QueryClient, identity: QueryIdentity) {
+  return invalidateData(client, [
+    queryKeys.aiApps, queryKeys.aiOptions, queryKeys.aiWorkspace, queryKeys.aiThreads, queryKeys.aiMessages, queryKeys.aiCalls,
+  ], { identity });
+}

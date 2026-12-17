@@ -8,7 +8,6 @@ import (
 	"time"
 
 	ai "go-zero-admin/application/admin/api/internal/handler/ai"
-	aiusage "go-zero-admin/application/admin/api/internal/handler/aiusage"
 	api "go-zero-admin/application/admin/api/internal/handler/api"
 	appadmin "go-zero-admin/application/admin/api/internal/handler/appadmin"
 	appauth "go-zero-admin/application/admin/api/internal/handler/appauth"
@@ -34,243 +33,67 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 	server.AddRoutes(
 		[]rest.Route{
 			{
-				Method:  http.MethodPost,
-				Path:    "/conversations",
-				Handler: ai.CreateConversationHandler(serverCtx),
+				Method:  http.MethodGet,
+				Path:    "/apps",
+				Handler: ai.ListAppsHandler(serverCtx),
 			},
 			{
-				Method:  http.MethodGet,
-				Path:    "/conversations",
-				Handler: ai.ListConversationsHandler(serverCtx),
+				Method:  http.MethodPost,
+				Path:    "/apps",
+				Handler: ai.CreateAppHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodPut,
-				Path:    "/conversations/:id",
-				Handler: ai.UpdateConversationHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/conversations/:id",
-				Handler: ai.GetConversationHandler(serverCtx),
+				Path:    "/apps/:id",
+				Handler: ai.UpdateAppHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodDelete,
-				Path:    "/conversations/:id",
-				Handler: ai.DeleteConversationHandler(serverCtx),
+				Path:    "/apps/:id",
+				Handler: ai.DeleteAppHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodPut,
-				Path:    "/conversations/:id/messages/:message_id/feedback",
-				Handler: ai.SetMessageFeedbackHandler(serverCtx),
+				Path:    "/apps/:id/roles",
+				Handler: ai.GrantRolesHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodPost,
-				Path:    "/kbs",
-				Handler: ai.CreateKbHandler(serverCtx),
+				Path:    "/apps/:id/test",
+				Handler: ai.TestAppHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodGet,
-				Path:    "/kbs",
-				Handler: ai.ListKbsHandler(serverCtx),
+				Path:    "/calls",
+				Handler: ai.ListCallsHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodGet,
-				Path:    "/kbs/:id",
-				Handler: ai.GetKbHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPut,
-				Path:    "/kbs/:id",
-				Handler: ai.UpdateKbHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodDelete,
-				Path:    "/kbs/:id",
-				Handler: ai.DeleteKbHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/kbs/:id/docs",
-				Handler: ai.CreateKbDocHandler(serverCtx),
+				Path:    "/options",
+				Handler: ai.GetOptionsHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodGet,
-				Path:    "/kbs/:id/docs",
-				Handler: ai.ListKbDocsHandler(serverCtx),
+				Path:    "/requests/:request_id",
+				Handler: ai.GetRequestHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodGet,
-				Path:    "/kbs/:id/docs/:doc_id",
-				Handler: ai.GetKbDocHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPut,
-				Path:    "/kbs/:id/docs/:doc_id",
-				Handler: ai.UpdateKbDocHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodDelete,
-				Path:    "/kbs/:id/docs/:doc_id",
-				Handler: ai.DeleteKbDocHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/kbs/:id/docs/:doc_id/retry",
-				Handler: ai.RetryKbDocHandler(serverCtx),
+				Path:    "/threads",
+				Handler: ai.ListThreadsHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodGet,
-				Path:    "/kbs/:id/evaluation-datasets",
-				Handler: ai.ListKbEvaluationDatasetsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/kbs/:id/evaluations",
-				Handler: ai.StartKbEvaluationHandler(serverCtx),
+				Path:    "/threads/:id",
+				Handler: ai.GetThreadHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodGet,
-				Path:    "/kbs/:id/evaluations",
-				Handler: ai.ListKbEvaluationsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/kbs/:id/evaluations/:evaluation_id",
-				Handler: ai.GetKbEvaluationHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/kbs/:id/evaluations/:evaluation_id/stop",
-				Handler: ai.StopKbEvaluationHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/kbs/:id/feedback",
-				Handler: ai.ListKbFeedbackHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/kbs/:id/feedback/:feedback_id",
-				Handler: ai.GetKbFeedbackHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPut,
-				Path:    "/kbs/:id/feedback/:feedback_id/review",
-				Handler: ai.ReviewKbFeedbackHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/kbs/:id/imports",
-				Handler: ai.ListKbImportsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/kbs/:id/imports/:batch_id",
-				Handler: ai.GetKbImportHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/kbs/:id/imports/:batch_id/stop",
-				Handler: ai.StopKbImportHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/kbs/:id/search",
-				Handler: ai.SearchKbHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/tasks",
-				Handler: ai.ListAgentTasksHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/tasks/:id",
-				Handler: ai.GetAgentTaskHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/tasks/:id/approve",
-				Handler: ai.ApproveTaskHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/tasks/:id/cancel",
-				Handler: ai.CancelTaskHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/tasks/:id/feedback",
-				Handler: ai.ListTaskFeedbackHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPut,
-				Path:    "/tasks/:id/feedback",
-				Handler: ai.SetTaskFeedbackHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/tasks/:id/reject",
-				Handler: ai.RejectTaskHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/tasks/run",
-				Handler: ai.RunDraftHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/tools",
-				Handler: ai.ListToolsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/workflows",
-				Handler: ai.CreateWorkflowHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/workflows",
-				Handler: ai.ListWorkflowsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/workflows/:id",
-				Handler: ai.GetWorkflowHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPut,
-				Path:    "/workflows/:id",
-				Handler: ai.UpdateWorkflowHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodDelete,
-				Path:    "/workflows/:id",
-				Handler: ai.DeleteWorkflowHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/workflows/:id/revisions",
-				Handler: ai.ListWorkflowRevisionsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/workflows/:id/revisions/:revision",
-				Handler: ai.GetWorkflowRevisionHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/workflows/:id/revisions/:revision/restore",
-				Handler: ai.RestoreWorkflowRevisionHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/workflows/:id/run",
-				Handler: ai.RunWorkflowHandler(serverCtx),
+				Path:    "/workspace",
+				Handler: ai.GetWorkspaceHandler(serverCtx),
 			},
 		},
 		rest.WithPrefix("/v1/sys/ai"),
-		rest.WithTimeout(120000*time.Millisecond),
 	)
 
 	server.AddRoutes(
@@ -284,47 +107,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 		rest.WithPrefix("/v1/sys/ai"),
 		rest.WithTimeout(120000*time.Millisecond),
 		rest.WithSSE(),
-	)
-
-	server.AddRoutes(
-		[]rest.Route{
-			{
-				Method:  http.MethodGet,
-				Path:    "/admin/calls",
-				Handler: aiusage.AdminListUsageCallsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/admin/policies",
-				Handler: aiusage.AdminListUsagePoliciesHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPut,
-				Path:    "/admin/policies/:user_id",
-				Handler: aiusage.AdminSetUsagePolicyHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/admin/summary",
-				Handler: aiusage.AdminGetUsageSummaryHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/calls",
-				Handler: aiusage.ListUsageCallsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/policy",
-				Handler: aiusage.GetUsagePolicyHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodGet,
-				Path:    "/summary",
-				Handler: aiusage.GetUsageSummaryHandler(serverCtx),
-			},
-		},
-		rest.WithPrefix("/v1/sys/ai/usage"),
 	)
 
 	server.AddRoutes(

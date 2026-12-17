@@ -19,122 +19,36 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AiService_GetUsageSummary_FullMethodName          = "/aipb.AiService/GetUsageSummary"
-	AiService_ListUsageCalls_FullMethodName           = "/aipb.AiService/ListUsageCalls"
-	AiService_GetUsagePolicy_FullMethodName           = "/aipb.AiService/GetUsagePolicy"
-	AiService_AdminGetUsageSummary_FullMethodName     = "/aipb.AiService/AdminGetUsageSummary"
-	AiService_AdminListUsageCalls_FullMethodName      = "/aipb.AiService/AdminListUsageCalls"
-	AiService_AdminListUsagePolicies_FullMethodName   = "/aipb.AiService/AdminListUsagePolicies"
-	AiService_AdminSetUsagePolicy_FullMethodName      = "/aipb.AiService/AdminSetUsagePolicy"
-	AiService_ListKbEvaluationDatasets_FullMethodName = "/aipb.AiService/ListKbEvaluationDatasets"
-	AiService_StartKbEvaluation_FullMethodName        = "/aipb.AiService/StartKbEvaluation"
-	AiService_ListKbEvaluations_FullMethodName        = "/aipb.AiService/ListKbEvaluations"
-	AiService_GetKbEvaluation_FullMethodName          = "/aipb.AiService/GetKbEvaluation"
-	AiService_StopKbEvaluation_FullMethodName         = "/aipb.AiService/StopKbEvaluation"
-	AiService_SetTaskFeedback_FullMethodName          = "/aipb.AiService/SetTaskFeedback"
-	AiService_ListTaskFeedback_FullMethodName         = "/aipb.AiService/ListTaskFeedback"
-	AiService_ListKbFeedback_FullMethodName           = "/aipb.AiService/ListKbFeedback"
-	AiService_GetKbFeedback_FullMethodName            = "/aipb.AiService/GetKbFeedback"
-	AiService_ReviewKbFeedback_FullMethodName         = "/aipb.AiService/ReviewKbFeedback"
-	AiService_CreateConversation_FullMethodName       = "/aipb.AiService/CreateConversation"
-	AiService_ListConversations_FullMethodName        = "/aipb.AiService/ListConversations"
-	AiService_GetConversation_FullMethodName          = "/aipb.AiService/GetConversation"
-	AiService_DeleteConversation_FullMethodName       = "/aipb.AiService/DeleteConversation"
-	AiService_UpdateConversation_FullMethodName       = "/aipb.AiService/UpdateConversation"
-	AiService_SetMessageFeedback_FullMethodName       = "/aipb.AiService/SetMessageFeedback"
-	AiService_SendMessageStream_FullMethodName        = "/aipb.AiService/SendMessageStream"
-	AiService_ListTools_FullMethodName                = "/aipb.AiService/ListTools"
-	AiService_CreateWorkflow_FullMethodName           = "/aipb.AiService/CreateWorkflow"
-	AiService_ListWorkflows_FullMethodName            = "/aipb.AiService/ListWorkflows"
-	AiService_GetWorkflow_FullMethodName              = "/aipb.AiService/GetWorkflow"
-	AiService_UpdateWorkflow_FullMethodName           = "/aipb.AiService/UpdateWorkflow"
-	AiService_ListWorkflowRevisions_FullMethodName    = "/aipb.AiService/ListWorkflowRevisions"
-	AiService_GetWorkflowRevision_FullMethodName      = "/aipb.AiService/GetWorkflowRevision"
-	AiService_RestoreWorkflowRevision_FullMethodName  = "/aipb.AiService/RestoreWorkflowRevision"
-	AiService_DeleteWorkflow_FullMethodName           = "/aipb.AiService/DeleteWorkflow"
-	AiService_RunWorkflow_FullMethodName              = "/aipb.AiService/RunWorkflow"
-	AiService_RunDraft_FullMethodName                 = "/aipb.AiService/RunDraft"
-	AiService_CreateKb_FullMethodName                 = "/aipb.AiService/CreateKb"
-	AiService_ListKbs_FullMethodName                  = "/aipb.AiService/ListKbs"
-	AiService_GetKb_FullMethodName                    = "/aipb.AiService/GetKb"
-	AiService_SearchKb_FullMethodName                 = "/aipb.AiService/SearchKb"
-	AiService_UpdateKb_FullMethodName                 = "/aipb.AiService/UpdateKb"
-	AiService_DeleteKb_FullMethodName                 = "/aipb.AiService/DeleteKb"
-	AiService_CreateKbDoc_FullMethodName              = "/aipb.AiService/CreateKbDoc"
-	AiService_ListKbDocs_FullMethodName               = "/aipb.AiService/ListKbDocs"
-	AiService_GetKbDoc_FullMethodName                 = "/aipb.AiService/GetKbDoc"
-	AiService_UpdateKbDoc_FullMethodName              = "/aipb.AiService/UpdateKbDoc"
-	AiService_DeleteKbDoc_FullMethodName              = "/aipb.AiService/DeleteKbDoc"
-	AiService_RetryKbDoc_FullMethodName               = "/aipb.AiService/RetryKbDoc"
-	AiService_ListKbImports_FullMethodName            = "/aipb.AiService/ListKbImports"
-	AiService_GetKbImport_FullMethodName              = "/aipb.AiService/GetKbImport"
-	AiService_StopKbImport_FullMethodName             = "/aipb.AiService/StopKbImport"
-	AiService_ListAgentTasks_FullMethodName           = "/aipb.AiService/ListAgentTasks"
-	AiService_GetAgentTask_FullMethodName             = "/aipb.AiService/GetAgentTask"
-	AiService_ApproveTask_FullMethodName              = "/aipb.AiService/ApproveTask"
-	AiService_RejectTask_FullMethodName               = "/aipb.AiService/RejectTask"
-	AiService_CancelTask_FullMethodName               = "/aipb.AiService/CancelTask"
+	AiService_GetWorkspace_FullMethodName      = "/aipb.AiService/GetWorkspace"
+	AiService_ListApps_FullMethodName          = "/aipb.AiService/ListApps"
+	AiService_GetOptions_FullMethodName        = "/aipb.AiService/GetOptions"
+	AiService_SaveApp_FullMethodName           = "/aipb.AiService/SaveApp"
+	AiService_DeleteApp_FullMethodName         = "/aipb.AiService/DeleteApp"
+	AiService_GrantRoles_FullMethodName        = "/aipb.AiService/GrantRoles"
+	AiService_TestApp_FullMethodName           = "/aipb.AiService/TestApp"
+	AiService_ListThreads_FullMethodName       = "/aipb.AiService/ListThreads"
+	AiService_GetThread_FullMethodName         = "/aipb.AiService/GetThread"
+	AiService_GetRequest_FullMethodName        = "/aipb.AiService/GetRequest"
+	AiService_SendMessageStream_FullMethodName = "/aipb.AiService/SendMessageStream"
+	AiService_ListCalls_FullMethodName         = "/aipb.AiService/ListCalls"
 )
 
 // AiServiceClient is the client API for AiService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AiServiceClient interface {
-	GetUsageSummary(ctx context.Context, in *UsageQueryRequest, opts ...grpc.CallOption) (*UsageSummaryResponse, error)
-	ListUsageCalls(ctx context.Context, in *UsageQueryRequest, opts ...grpc.CallOption) (*ListUsageCallsResponse, error)
-	GetUsagePolicy(ctx context.Context, in *UsagePolicyRequest, opts ...grpc.CallOption) (*UsagePolicyResponse, error)
-	AdminGetUsageSummary(ctx context.Context, in *UsageQueryRequest, opts ...grpc.CallOption) (*UsageSummaryResponse, error)
-	AdminListUsageCalls(ctx context.Context, in *UsageQueryRequest, opts ...grpc.CallOption) (*ListUsageCallsResponse, error)
-	AdminListUsagePolicies(ctx context.Context, in *UsageQueryRequest, opts ...grpc.CallOption) (*ListUsagePoliciesResponse, error)
-	AdminSetUsagePolicy(ctx context.Context, in *SetUsagePolicyRequest, opts ...grpc.CallOption) (*UsagePolicyResponse, error)
-	ListKbEvaluationDatasets(ctx context.Context, in *ListKbEvaluationDatasetsRequest, opts ...grpc.CallOption) (*ListKbEvaluationDatasetsResponse, error)
-	StartKbEvaluation(ctx context.Context, in *StartKbEvaluationRequest, opts ...grpc.CallOption) (*KbEvaluationResponse, error)
-	ListKbEvaluations(ctx context.Context, in *ListKbEvaluationsRequest, opts ...grpc.CallOption) (*ListKbEvaluationsResponse, error)
-	GetKbEvaluation(ctx context.Context, in *GetKbEvaluationRequest, opts ...grpc.CallOption) (*KbEvaluationResponse, error)
-	StopKbEvaluation(ctx context.Context, in *StopKbEvaluationRequest, opts ...grpc.CallOption) (*KbEvaluationResponse, error)
-	SetTaskFeedback(ctx context.Context, in *SetTaskFeedbackRequest, opts ...grpc.CallOption) (*KbFeedbackResponse, error)
-	ListTaskFeedback(ctx context.Context, in *ListTaskFeedbackRequest, opts ...grpc.CallOption) (*ListTaskFeedbackResponse, error)
-	ListKbFeedback(ctx context.Context, in *ListKbFeedbackRequest, opts ...grpc.CallOption) (*ListKbFeedbackResponse, error)
-	GetKbFeedback(ctx context.Context, in *GetKbFeedbackRequest, opts ...grpc.CallOption) (*KbFeedbackResponse, error)
-	ReviewKbFeedback(ctx context.Context, in *ReviewKbFeedbackRequest, opts ...grpc.CallOption) (*KbFeedbackResponse, error)
-	CreateConversation(ctx context.Context, in *CreateConversationRequest, opts ...grpc.CallOption) (*CreateConversationResponse, error)
-	ListConversations(ctx context.Context, in *ListConversationsRequest, opts ...grpc.CallOption) (*ListConversationsResponse, error)
-	GetConversation(ctx context.Context, in *GetConversationRequest, opts ...grpc.CallOption) (*GetConversationResponse, error)
-	DeleteConversation(ctx context.Context, in *DeleteConversationRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
-	UpdateConversation(ctx context.Context, in *UpdateConversationRequest, opts ...grpc.CallOption) (*CreateConversationResponse, error)
-	SetMessageFeedback(ctx context.Context, in *SetMessageFeedbackRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
+	GetWorkspace(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*AppsResponse, error)
+	ListApps(ctx context.Context, in *AppsRequest, opts ...grpc.CallOption) (*AppsResponse, error)
+	GetOptions(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*OptionsResponse, error)
+	SaveApp(ctx context.Context, in *SaveAppRequest, opts ...grpc.CallOption) (*SaveAppResponse, error)
+	DeleteApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+	GrantRoles(ctx context.Context, in *GrantRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+	TestApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+	ListThreads(ctx context.Context, in *ThreadsRequest, opts ...grpc.CallOption) (*ThreadsResponse, error)
+	GetThread(ctx context.Context, in *ThreadRequest, opts ...grpc.CallOption) (*ThreadResponse, error)
+	GetRequest(ctx context.Context, in *LookupRequest, opts ...grpc.CallOption) (*Message, error)
 	SendMessageStream(ctx context.Context, in *SendMessageRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[StreamChunk], error)
-	ListTools(ctx context.Context, in *ListToolsRequest, opts ...grpc.CallOption) (*ListToolsResponse, error)
-	CreateWorkflow(ctx context.Context, in *CreateWorkflowRequest, opts ...grpc.CallOption) (*CreateWorkflowResponse, error)
-	ListWorkflows(ctx context.Context, in *ListWorkflowsRequest, opts ...grpc.CallOption) (*ListWorkflowsResponse, error)
-	GetWorkflow(ctx context.Context, in *GetWorkflowRequest, opts ...grpc.CallOption) (*GetWorkflowResponse, error)
-	UpdateWorkflow(ctx context.Context, in *UpdateWorkflowRequest, opts ...grpc.CallOption) (*GetWorkflowResponse, error)
-	ListWorkflowRevisions(ctx context.Context, in *ListWorkflowRevisionsRequest, opts ...grpc.CallOption) (*ListWorkflowRevisionsResponse, error)
-	GetWorkflowRevision(ctx context.Context, in *GetWorkflowRevisionRequest, opts ...grpc.CallOption) (*GetWorkflowRevisionResponse, error)
-	RestoreWorkflowRevision(ctx context.Context, in *RestoreWorkflowRevisionRequest, opts ...grpc.CallOption) (*GetWorkflowResponse, error)
-	DeleteWorkflow(ctx context.Context, in *DeleteWorkflowRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
-	RunWorkflow(ctx context.Context, in *RunWorkflowRequest, opts ...grpc.CallOption) (*RunWorkflowResponse, error)
-	RunDraft(ctx context.Context, in *RunDraftRequest, opts ...grpc.CallOption) (*RunWorkflowResponse, error)
-	CreateKb(ctx context.Context, in *CreateKbRequest, opts ...grpc.CallOption) (*CreateKbResponse, error)
-	ListKbs(ctx context.Context, in *ListKbsRequest, opts ...grpc.CallOption) (*ListKbsResponse, error)
-	GetKb(ctx context.Context, in *GetKbRequest, opts ...grpc.CallOption) (*GetKbResponse, error)
-	SearchKb(ctx context.Context, in *SearchKbRequest, opts ...grpc.CallOption) (*SearchKbResponse, error)
-	UpdateKb(ctx context.Context, in *UpdateKbRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
-	DeleteKb(ctx context.Context, in *DeleteKbRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
-	CreateKbDoc(ctx context.Context, in *CreateKbDocRequest, opts ...grpc.CallOption) (*CreateKbDocResponse, error)
-	ListKbDocs(ctx context.Context, in *ListKbDocsRequest, opts ...grpc.CallOption) (*ListKbDocsResponse, error)
-	GetKbDoc(ctx context.Context, in *GetKbDocRequest, opts ...grpc.CallOption) (*GetKbDocResponse, error)
-	UpdateKbDoc(ctx context.Context, in *UpdateKbDocRequest, opts ...grpc.CallOption) (*UpdateKbDocResponse, error)
-	DeleteKbDoc(ctx context.Context, in *DeleteKbDocRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
-	RetryKbDoc(ctx context.Context, in *RetryKbDocRequest, opts ...grpc.CallOption) (*RetryKbDocResponse, error)
-	ListKbImports(ctx context.Context, in *ListKbImportsRequest, opts ...grpc.CallOption) (*ListKbImportsResponse, error)
-	GetKbImport(ctx context.Context, in *GetKbImportRequest, opts ...grpc.CallOption) (*GetKbImportResponse, error)
-	StopKbImport(ctx context.Context, in *StopKbImportRequest, opts ...grpc.CallOption) (*GetKbImportResponse, error)
-	ListAgentTasks(ctx context.Context, in *ListAgentTasksRequest, opts ...grpc.CallOption) (*ListAgentTasksResponse, error)
-	GetAgentTask(ctx context.Context, in *GetAgentTaskRequest, opts ...grpc.CallOption) (*GetAgentTaskResponse, error)
-	ApproveTask(ctx context.Context, in *ApproveTaskRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
-	RejectTask(ctx context.Context, in *RejectTaskRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
-	CancelTask(ctx context.Context, in *CancelTaskRequest, opts ...grpc.CallOption) (*NoDataResponse, error)
+	ListCalls(ctx context.Context, in *CallsRequest, opts ...grpc.CallOption) (*CallsResponse, error)
 }
 
 type aiServiceClient struct {
@@ -145,230 +59,100 @@ func NewAiServiceClient(cc grpc.ClientConnInterface) AiServiceClient {
 	return &aiServiceClient{cc}
 }
 
-func (c *aiServiceClient) GetUsageSummary(ctx context.Context, in *UsageQueryRequest, opts ...grpc.CallOption) (*UsageSummaryResponse, error) {
+func (c *aiServiceClient) GetWorkspace(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*AppsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UsageSummaryResponse)
-	err := c.cc.Invoke(ctx, AiService_GetUsageSummary_FullMethodName, in, out, cOpts...)
+	out := new(AppsResponse)
+	err := c.cc.Invoke(ctx, AiService_GetWorkspace_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *aiServiceClient) ListUsageCalls(ctx context.Context, in *UsageQueryRequest, opts ...grpc.CallOption) (*ListUsageCallsResponse, error) {
+func (c *aiServiceClient) ListApps(ctx context.Context, in *AppsRequest, opts ...grpc.CallOption) (*AppsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListUsageCallsResponse)
-	err := c.cc.Invoke(ctx, AiService_ListUsageCalls_FullMethodName, in, out, cOpts...)
+	out := new(AppsResponse)
+	err := c.cc.Invoke(ctx, AiService_ListApps_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *aiServiceClient) GetUsagePolicy(ctx context.Context, in *UsagePolicyRequest, opts ...grpc.CallOption) (*UsagePolicyResponse, error) {
+func (c *aiServiceClient) GetOptions(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*OptionsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UsagePolicyResponse)
-	err := c.cc.Invoke(ctx, AiService_GetUsagePolicy_FullMethodName, in, out, cOpts...)
+	out := new(OptionsResponse)
+	err := c.cc.Invoke(ctx, AiService_GetOptions_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *aiServiceClient) AdminGetUsageSummary(ctx context.Context, in *UsageQueryRequest, opts ...grpc.CallOption) (*UsageSummaryResponse, error) {
+func (c *aiServiceClient) SaveApp(ctx context.Context, in *SaveAppRequest, opts ...grpc.CallOption) (*SaveAppResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UsageSummaryResponse)
-	err := c.cc.Invoke(ctx, AiService_AdminGetUsageSummary_FullMethodName, in, out, cOpts...)
+	out := new(SaveAppResponse)
+	err := c.cc.Invoke(ctx, AiService_SaveApp_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *aiServiceClient) AdminListUsageCalls(ctx context.Context, in *UsageQueryRequest, opts ...grpc.CallOption) (*ListUsageCallsResponse, error) {
+func (c *aiServiceClient) DeleteApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListUsageCallsResponse)
-	err := c.cc.Invoke(ctx, AiService_AdminListUsageCalls_FullMethodName, in, out, cOpts...)
+	out := new(EmptyResponse)
+	err := c.cc.Invoke(ctx, AiService_DeleteApp_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *aiServiceClient) AdminListUsagePolicies(ctx context.Context, in *UsageQueryRequest, opts ...grpc.CallOption) (*ListUsagePoliciesResponse, error) {
+func (c *aiServiceClient) GrantRoles(ctx context.Context, in *GrantRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListUsagePoliciesResponse)
-	err := c.cc.Invoke(ctx, AiService_AdminListUsagePolicies_FullMethodName, in, out, cOpts...)
+	out := new(EmptyResponse)
+	err := c.cc.Invoke(ctx, AiService_GrantRoles_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *aiServiceClient) AdminSetUsagePolicy(ctx context.Context, in *SetUsagePolicyRequest, opts ...grpc.CallOption) (*UsagePolicyResponse, error) {
+func (c *aiServiceClient) TestApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UsagePolicyResponse)
-	err := c.cc.Invoke(ctx, AiService_AdminSetUsagePolicy_FullMethodName, in, out, cOpts...)
+	out := new(EmptyResponse)
+	err := c.cc.Invoke(ctx, AiService_TestApp_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *aiServiceClient) ListKbEvaluationDatasets(ctx context.Context, in *ListKbEvaluationDatasetsRequest, opts ...grpc.CallOption) (*ListKbEvaluationDatasetsResponse, error) {
+func (c *aiServiceClient) ListThreads(ctx context.Context, in *ThreadsRequest, opts ...grpc.CallOption) (*ThreadsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListKbEvaluationDatasetsResponse)
-	err := c.cc.Invoke(ctx, AiService_ListKbEvaluationDatasets_FullMethodName, in, out, cOpts...)
+	out := new(ThreadsResponse)
+	err := c.cc.Invoke(ctx, AiService_ListThreads_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *aiServiceClient) StartKbEvaluation(ctx context.Context, in *StartKbEvaluationRequest, opts ...grpc.CallOption) (*KbEvaluationResponse, error) {
+func (c *aiServiceClient) GetThread(ctx context.Context, in *ThreadRequest, opts ...grpc.CallOption) (*ThreadResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(KbEvaluationResponse)
-	err := c.cc.Invoke(ctx, AiService_StartKbEvaluation_FullMethodName, in, out, cOpts...)
+	out := new(ThreadResponse)
+	err := c.cc.Invoke(ctx, AiService_GetThread_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *aiServiceClient) ListKbEvaluations(ctx context.Context, in *ListKbEvaluationsRequest, opts ...grpc.CallOption) (*ListKbEvaluationsResponse, error) {
+func (c *aiServiceClient) GetRequest(ctx context.Context, in *LookupRequest, opts ...grpc.CallOption) (*Message, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListKbEvaluationsResponse)
-	err := c.cc.Invoke(ctx, AiService_ListKbEvaluations_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) GetKbEvaluation(ctx context.Context, in *GetKbEvaluationRequest, opts ...grpc.CallOption) (*KbEvaluationResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(KbEvaluationResponse)
-	err := c.cc.Invoke(ctx, AiService_GetKbEvaluation_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) StopKbEvaluation(ctx context.Context, in *StopKbEvaluationRequest, opts ...grpc.CallOption) (*KbEvaluationResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(KbEvaluationResponse)
-	err := c.cc.Invoke(ctx, AiService_StopKbEvaluation_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) SetTaskFeedback(ctx context.Context, in *SetTaskFeedbackRequest, opts ...grpc.CallOption) (*KbFeedbackResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(KbFeedbackResponse)
-	err := c.cc.Invoke(ctx, AiService_SetTaskFeedback_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ListTaskFeedback(ctx context.Context, in *ListTaskFeedbackRequest, opts ...grpc.CallOption) (*ListTaskFeedbackResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListTaskFeedbackResponse)
-	err := c.cc.Invoke(ctx, AiService_ListTaskFeedback_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ListKbFeedback(ctx context.Context, in *ListKbFeedbackRequest, opts ...grpc.CallOption) (*ListKbFeedbackResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListKbFeedbackResponse)
-	err := c.cc.Invoke(ctx, AiService_ListKbFeedback_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) GetKbFeedback(ctx context.Context, in *GetKbFeedbackRequest, opts ...grpc.CallOption) (*KbFeedbackResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(KbFeedbackResponse)
-	err := c.cc.Invoke(ctx, AiService_GetKbFeedback_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ReviewKbFeedback(ctx context.Context, in *ReviewKbFeedbackRequest, opts ...grpc.CallOption) (*KbFeedbackResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(KbFeedbackResponse)
-	err := c.cc.Invoke(ctx, AiService_ReviewKbFeedback_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) CreateConversation(ctx context.Context, in *CreateConversationRequest, opts ...grpc.CallOption) (*CreateConversationResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CreateConversationResponse)
-	err := c.cc.Invoke(ctx, AiService_CreateConversation_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ListConversations(ctx context.Context, in *ListConversationsRequest, opts ...grpc.CallOption) (*ListConversationsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListConversationsResponse)
-	err := c.cc.Invoke(ctx, AiService_ListConversations_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) GetConversation(ctx context.Context, in *GetConversationRequest, opts ...grpc.CallOption) (*GetConversationResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetConversationResponse)
-	err := c.cc.Invoke(ctx, AiService_GetConversation_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) DeleteConversation(ctx context.Context, in *DeleteConversationRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NoDataResponse)
-	err := c.cc.Invoke(ctx, AiService_DeleteConversation_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) UpdateConversation(ctx context.Context, in *UpdateConversationRequest, opts ...grpc.CallOption) (*CreateConversationResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CreateConversationResponse)
-	err := c.cc.Invoke(ctx, AiService_UpdateConversation_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) SetMessageFeedback(ctx context.Context, in *SetMessageFeedbackRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NoDataResponse)
-	err := c.cc.Invoke(ctx, AiService_SetMessageFeedback_FullMethodName, in, out, cOpts...)
+	out := new(Message)
+	err := c.cc.Invoke(ctx, AiService_GetRequest_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -394,310 +178,10 @@ func (c *aiServiceClient) SendMessageStream(ctx context.Context, in *SendMessage
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type AiService_SendMessageStreamClient = grpc.ServerStreamingClient[StreamChunk]
 
-func (c *aiServiceClient) ListTools(ctx context.Context, in *ListToolsRequest, opts ...grpc.CallOption) (*ListToolsResponse, error) {
+func (c *aiServiceClient) ListCalls(ctx context.Context, in *CallsRequest, opts ...grpc.CallOption) (*CallsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListToolsResponse)
-	err := c.cc.Invoke(ctx, AiService_ListTools_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) CreateWorkflow(ctx context.Context, in *CreateWorkflowRequest, opts ...grpc.CallOption) (*CreateWorkflowResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CreateWorkflowResponse)
-	err := c.cc.Invoke(ctx, AiService_CreateWorkflow_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ListWorkflows(ctx context.Context, in *ListWorkflowsRequest, opts ...grpc.CallOption) (*ListWorkflowsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListWorkflowsResponse)
-	err := c.cc.Invoke(ctx, AiService_ListWorkflows_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) GetWorkflow(ctx context.Context, in *GetWorkflowRequest, opts ...grpc.CallOption) (*GetWorkflowResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetWorkflowResponse)
-	err := c.cc.Invoke(ctx, AiService_GetWorkflow_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) UpdateWorkflow(ctx context.Context, in *UpdateWorkflowRequest, opts ...grpc.CallOption) (*GetWorkflowResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetWorkflowResponse)
-	err := c.cc.Invoke(ctx, AiService_UpdateWorkflow_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ListWorkflowRevisions(ctx context.Context, in *ListWorkflowRevisionsRequest, opts ...grpc.CallOption) (*ListWorkflowRevisionsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListWorkflowRevisionsResponse)
-	err := c.cc.Invoke(ctx, AiService_ListWorkflowRevisions_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) GetWorkflowRevision(ctx context.Context, in *GetWorkflowRevisionRequest, opts ...grpc.CallOption) (*GetWorkflowRevisionResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetWorkflowRevisionResponse)
-	err := c.cc.Invoke(ctx, AiService_GetWorkflowRevision_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) RestoreWorkflowRevision(ctx context.Context, in *RestoreWorkflowRevisionRequest, opts ...grpc.CallOption) (*GetWorkflowResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetWorkflowResponse)
-	err := c.cc.Invoke(ctx, AiService_RestoreWorkflowRevision_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) DeleteWorkflow(ctx context.Context, in *DeleteWorkflowRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NoDataResponse)
-	err := c.cc.Invoke(ctx, AiService_DeleteWorkflow_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) RunWorkflow(ctx context.Context, in *RunWorkflowRequest, opts ...grpc.CallOption) (*RunWorkflowResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RunWorkflowResponse)
-	err := c.cc.Invoke(ctx, AiService_RunWorkflow_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) RunDraft(ctx context.Context, in *RunDraftRequest, opts ...grpc.CallOption) (*RunWorkflowResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RunWorkflowResponse)
-	err := c.cc.Invoke(ctx, AiService_RunDraft_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) CreateKb(ctx context.Context, in *CreateKbRequest, opts ...grpc.CallOption) (*CreateKbResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CreateKbResponse)
-	err := c.cc.Invoke(ctx, AiService_CreateKb_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ListKbs(ctx context.Context, in *ListKbsRequest, opts ...grpc.CallOption) (*ListKbsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListKbsResponse)
-	err := c.cc.Invoke(ctx, AiService_ListKbs_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) GetKb(ctx context.Context, in *GetKbRequest, opts ...grpc.CallOption) (*GetKbResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetKbResponse)
-	err := c.cc.Invoke(ctx, AiService_GetKb_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) SearchKb(ctx context.Context, in *SearchKbRequest, opts ...grpc.CallOption) (*SearchKbResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SearchKbResponse)
-	err := c.cc.Invoke(ctx, AiService_SearchKb_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) UpdateKb(ctx context.Context, in *UpdateKbRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NoDataResponse)
-	err := c.cc.Invoke(ctx, AiService_UpdateKb_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) DeleteKb(ctx context.Context, in *DeleteKbRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NoDataResponse)
-	err := c.cc.Invoke(ctx, AiService_DeleteKb_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) CreateKbDoc(ctx context.Context, in *CreateKbDocRequest, opts ...grpc.CallOption) (*CreateKbDocResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CreateKbDocResponse)
-	err := c.cc.Invoke(ctx, AiService_CreateKbDoc_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ListKbDocs(ctx context.Context, in *ListKbDocsRequest, opts ...grpc.CallOption) (*ListKbDocsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListKbDocsResponse)
-	err := c.cc.Invoke(ctx, AiService_ListKbDocs_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) GetKbDoc(ctx context.Context, in *GetKbDocRequest, opts ...grpc.CallOption) (*GetKbDocResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetKbDocResponse)
-	err := c.cc.Invoke(ctx, AiService_GetKbDoc_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) UpdateKbDoc(ctx context.Context, in *UpdateKbDocRequest, opts ...grpc.CallOption) (*UpdateKbDocResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UpdateKbDocResponse)
-	err := c.cc.Invoke(ctx, AiService_UpdateKbDoc_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) DeleteKbDoc(ctx context.Context, in *DeleteKbDocRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NoDataResponse)
-	err := c.cc.Invoke(ctx, AiService_DeleteKbDoc_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) RetryKbDoc(ctx context.Context, in *RetryKbDocRequest, opts ...grpc.CallOption) (*RetryKbDocResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RetryKbDocResponse)
-	err := c.cc.Invoke(ctx, AiService_RetryKbDoc_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ListKbImports(ctx context.Context, in *ListKbImportsRequest, opts ...grpc.CallOption) (*ListKbImportsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListKbImportsResponse)
-	err := c.cc.Invoke(ctx, AiService_ListKbImports_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) GetKbImport(ctx context.Context, in *GetKbImportRequest, opts ...grpc.CallOption) (*GetKbImportResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetKbImportResponse)
-	err := c.cc.Invoke(ctx, AiService_GetKbImport_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) StopKbImport(ctx context.Context, in *StopKbImportRequest, opts ...grpc.CallOption) (*GetKbImportResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetKbImportResponse)
-	err := c.cc.Invoke(ctx, AiService_StopKbImport_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ListAgentTasks(ctx context.Context, in *ListAgentTasksRequest, opts ...grpc.CallOption) (*ListAgentTasksResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListAgentTasksResponse)
-	err := c.cc.Invoke(ctx, AiService_ListAgentTasks_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) GetAgentTask(ctx context.Context, in *GetAgentTaskRequest, opts ...grpc.CallOption) (*GetAgentTaskResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetAgentTaskResponse)
-	err := c.cc.Invoke(ctx, AiService_GetAgentTask_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) ApproveTask(ctx context.Context, in *ApproveTaskRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NoDataResponse)
-	err := c.cc.Invoke(ctx, AiService_ApproveTask_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) RejectTask(ctx context.Context, in *RejectTaskRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NoDataResponse)
-	err := c.cc.Invoke(ctx, AiService_RejectTask_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *aiServiceClient) CancelTask(ctx context.Context, in *CancelTaskRequest, opts ...grpc.CallOption) (*NoDataResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NoDataResponse)
-	err := c.cc.Invoke(ctx, AiService_CancelTask_FullMethodName, in, out, cOpts...)
+	out := new(CallsResponse)
+	err := c.cc.Invoke(ctx, AiService_ListCalls_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -708,61 +192,18 @@ func (c *aiServiceClient) CancelTask(ctx context.Context, in *CancelTaskRequest,
 // All implementations must embed UnimplementedAiServiceServer
 // for forward compatibility.
 type AiServiceServer interface {
-	GetUsageSummary(context.Context, *UsageQueryRequest) (*UsageSummaryResponse, error)
-	ListUsageCalls(context.Context, *UsageQueryRequest) (*ListUsageCallsResponse, error)
-	GetUsagePolicy(context.Context, *UsagePolicyRequest) (*UsagePolicyResponse, error)
-	AdminGetUsageSummary(context.Context, *UsageQueryRequest) (*UsageSummaryResponse, error)
-	AdminListUsageCalls(context.Context, *UsageQueryRequest) (*ListUsageCallsResponse, error)
-	AdminListUsagePolicies(context.Context, *UsageQueryRequest) (*ListUsagePoliciesResponse, error)
-	AdminSetUsagePolicy(context.Context, *SetUsagePolicyRequest) (*UsagePolicyResponse, error)
-	ListKbEvaluationDatasets(context.Context, *ListKbEvaluationDatasetsRequest) (*ListKbEvaluationDatasetsResponse, error)
-	StartKbEvaluation(context.Context, *StartKbEvaluationRequest) (*KbEvaluationResponse, error)
-	ListKbEvaluations(context.Context, *ListKbEvaluationsRequest) (*ListKbEvaluationsResponse, error)
-	GetKbEvaluation(context.Context, *GetKbEvaluationRequest) (*KbEvaluationResponse, error)
-	StopKbEvaluation(context.Context, *StopKbEvaluationRequest) (*KbEvaluationResponse, error)
-	SetTaskFeedback(context.Context, *SetTaskFeedbackRequest) (*KbFeedbackResponse, error)
-	ListTaskFeedback(context.Context, *ListTaskFeedbackRequest) (*ListTaskFeedbackResponse, error)
-	ListKbFeedback(context.Context, *ListKbFeedbackRequest) (*ListKbFeedbackResponse, error)
-	GetKbFeedback(context.Context, *GetKbFeedbackRequest) (*KbFeedbackResponse, error)
-	ReviewKbFeedback(context.Context, *ReviewKbFeedbackRequest) (*KbFeedbackResponse, error)
-	CreateConversation(context.Context, *CreateConversationRequest) (*CreateConversationResponse, error)
-	ListConversations(context.Context, *ListConversationsRequest) (*ListConversationsResponse, error)
-	GetConversation(context.Context, *GetConversationRequest) (*GetConversationResponse, error)
-	DeleteConversation(context.Context, *DeleteConversationRequest) (*NoDataResponse, error)
-	UpdateConversation(context.Context, *UpdateConversationRequest) (*CreateConversationResponse, error)
-	SetMessageFeedback(context.Context, *SetMessageFeedbackRequest) (*NoDataResponse, error)
+	GetWorkspace(context.Context, *Actor) (*AppsResponse, error)
+	ListApps(context.Context, *AppsRequest) (*AppsResponse, error)
+	GetOptions(context.Context, *Actor) (*OptionsResponse, error)
+	SaveApp(context.Context, *SaveAppRequest) (*SaveAppResponse, error)
+	DeleteApp(context.Context, *AppRequest) (*EmptyResponse, error)
+	GrantRoles(context.Context, *GrantRequest) (*EmptyResponse, error)
+	TestApp(context.Context, *AppRequest) (*EmptyResponse, error)
+	ListThreads(context.Context, *ThreadsRequest) (*ThreadsResponse, error)
+	GetThread(context.Context, *ThreadRequest) (*ThreadResponse, error)
+	GetRequest(context.Context, *LookupRequest) (*Message, error)
 	SendMessageStream(*SendMessageRequest, grpc.ServerStreamingServer[StreamChunk]) error
-	ListTools(context.Context, *ListToolsRequest) (*ListToolsResponse, error)
-	CreateWorkflow(context.Context, *CreateWorkflowRequest) (*CreateWorkflowResponse, error)
-	ListWorkflows(context.Context, *ListWorkflowsRequest) (*ListWorkflowsResponse, error)
-	GetWorkflow(context.Context, *GetWorkflowRequest) (*GetWorkflowResponse, error)
-	UpdateWorkflow(context.Context, *UpdateWorkflowRequest) (*GetWorkflowResponse, error)
-	ListWorkflowRevisions(context.Context, *ListWorkflowRevisionsRequest) (*ListWorkflowRevisionsResponse, error)
-	GetWorkflowRevision(context.Context, *GetWorkflowRevisionRequest) (*GetWorkflowRevisionResponse, error)
-	RestoreWorkflowRevision(context.Context, *RestoreWorkflowRevisionRequest) (*GetWorkflowResponse, error)
-	DeleteWorkflow(context.Context, *DeleteWorkflowRequest) (*NoDataResponse, error)
-	RunWorkflow(context.Context, *RunWorkflowRequest) (*RunWorkflowResponse, error)
-	RunDraft(context.Context, *RunDraftRequest) (*RunWorkflowResponse, error)
-	CreateKb(context.Context, *CreateKbRequest) (*CreateKbResponse, error)
-	ListKbs(context.Context, *ListKbsRequest) (*ListKbsResponse, error)
-	GetKb(context.Context, *GetKbRequest) (*GetKbResponse, error)
-	SearchKb(context.Context, *SearchKbRequest) (*SearchKbResponse, error)
-	UpdateKb(context.Context, *UpdateKbRequest) (*NoDataResponse, error)
-	DeleteKb(context.Context, *DeleteKbRequest) (*NoDataResponse, error)
-	CreateKbDoc(context.Context, *CreateKbDocRequest) (*CreateKbDocResponse, error)
-	ListKbDocs(context.Context, *ListKbDocsRequest) (*ListKbDocsResponse, error)
-	GetKbDoc(context.Context, *GetKbDocRequest) (*GetKbDocResponse, error)
-	UpdateKbDoc(context.Context, *UpdateKbDocRequest) (*UpdateKbDocResponse, error)
-	DeleteKbDoc(context.Context, *DeleteKbDocRequest) (*NoDataResponse, error)
-	RetryKbDoc(context.Context, *RetryKbDocRequest) (*RetryKbDocResponse, error)
-	ListKbImports(context.Context, *ListKbImportsRequest) (*ListKbImportsResponse, error)
-	GetKbImport(context.Context, *GetKbImportRequest) (*GetKbImportResponse, error)
-	StopKbImport(context.Context, *StopKbImportRequest) (*GetKbImportResponse, error)
-	ListAgentTasks(context.Context, *ListAgentTasksRequest) (*ListAgentTasksResponse, error)
-	GetAgentTask(context.Context, *GetAgentTaskRequest) (*GetAgentTaskResponse, error)
-	ApproveTask(context.Context, *ApproveTaskRequest) (*NoDataResponse, error)
-	RejectTask(context.Context, *RejectTaskRequest) (*NoDataResponse, error)
-	CancelTask(context.Context, *CancelTaskRequest) (*NoDataResponse, error)
+	ListCalls(context.Context, *CallsRequest) (*CallsResponse, error)
 	mustEmbedUnimplementedAiServiceServer()
 }
 
@@ -773,170 +214,41 @@ type AiServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedAiServiceServer struct{}
 
-func (UnimplementedAiServiceServer) GetUsageSummary(context.Context, *UsageQueryRequest) (*UsageSummaryResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetUsageSummary not implemented")
+func (UnimplementedAiServiceServer) GetWorkspace(context.Context, *Actor) (*AppsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWorkspace not implemented")
 }
-func (UnimplementedAiServiceServer) ListUsageCalls(context.Context, *UsageQueryRequest) (*ListUsageCallsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListUsageCalls not implemented")
+func (UnimplementedAiServiceServer) ListApps(context.Context, *AppsRequest) (*AppsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListApps not implemented")
 }
-func (UnimplementedAiServiceServer) GetUsagePolicy(context.Context, *UsagePolicyRequest) (*UsagePolicyResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetUsagePolicy not implemented")
+func (UnimplementedAiServiceServer) GetOptions(context.Context, *Actor) (*OptionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOptions not implemented")
 }
-func (UnimplementedAiServiceServer) AdminGetUsageSummary(context.Context, *UsageQueryRequest) (*UsageSummaryResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method AdminGetUsageSummary not implemented")
+func (UnimplementedAiServiceServer) SaveApp(context.Context, *SaveAppRequest) (*SaveAppResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveApp not implemented")
 }
-func (UnimplementedAiServiceServer) AdminListUsageCalls(context.Context, *UsageQueryRequest) (*ListUsageCallsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method AdminListUsageCalls not implemented")
+func (UnimplementedAiServiceServer) DeleteApp(context.Context, *AppRequest) (*EmptyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteApp not implemented")
 }
-func (UnimplementedAiServiceServer) AdminListUsagePolicies(context.Context, *UsageQueryRequest) (*ListUsagePoliciesResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method AdminListUsagePolicies not implemented")
+func (UnimplementedAiServiceServer) GrantRoles(context.Context, *GrantRequest) (*EmptyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GrantRoles not implemented")
 }
-func (UnimplementedAiServiceServer) AdminSetUsagePolicy(context.Context, *SetUsagePolicyRequest) (*UsagePolicyResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method AdminSetUsagePolicy not implemented")
+func (UnimplementedAiServiceServer) TestApp(context.Context, *AppRequest) (*EmptyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method TestApp not implemented")
 }
-func (UnimplementedAiServiceServer) ListKbEvaluationDatasets(context.Context, *ListKbEvaluationDatasetsRequest) (*ListKbEvaluationDatasetsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListKbEvaluationDatasets not implemented")
+func (UnimplementedAiServiceServer) ListThreads(context.Context, *ThreadsRequest) (*ThreadsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListThreads not implemented")
 }
-func (UnimplementedAiServiceServer) StartKbEvaluation(context.Context, *StartKbEvaluationRequest) (*KbEvaluationResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method StartKbEvaluation not implemented")
+func (UnimplementedAiServiceServer) GetThread(context.Context, *ThreadRequest) (*ThreadResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetThread not implemented")
 }
-func (UnimplementedAiServiceServer) ListKbEvaluations(context.Context, *ListKbEvaluationsRequest) (*ListKbEvaluationsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListKbEvaluations not implemented")
-}
-func (UnimplementedAiServiceServer) GetKbEvaluation(context.Context, *GetKbEvaluationRequest) (*KbEvaluationResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetKbEvaluation not implemented")
-}
-func (UnimplementedAiServiceServer) StopKbEvaluation(context.Context, *StopKbEvaluationRequest) (*KbEvaluationResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method StopKbEvaluation not implemented")
-}
-func (UnimplementedAiServiceServer) SetTaskFeedback(context.Context, *SetTaskFeedbackRequest) (*KbFeedbackResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SetTaskFeedback not implemented")
-}
-func (UnimplementedAiServiceServer) ListTaskFeedback(context.Context, *ListTaskFeedbackRequest) (*ListTaskFeedbackResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListTaskFeedback not implemented")
-}
-func (UnimplementedAiServiceServer) ListKbFeedback(context.Context, *ListKbFeedbackRequest) (*ListKbFeedbackResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListKbFeedback not implemented")
-}
-func (UnimplementedAiServiceServer) GetKbFeedback(context.Context, *GetKbFeedbackRequest) (*KbFeedbackResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetKbFeedback not implemented")
-}
-func (UnimplementedAiServiceServer) ReviewKbFeedback(context.Context, *ReviewKbFeedbackRequest) (*KbFeedbackResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ReviewKbFeedback not implemented")
-}
-func (UnimplementedAiServiceServer) CreateConversation(context.Context, *CreateConversationRequest) (*CreateConversationResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateConversation not implemented")
-}
-func (UnimplementedAiServiceServer) ListConversations(context.Context, *ListConversationsRequest) (*ListConversationsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListConversations not implemented")
-}
-func (UnimplementedAiServiceServer) GetConversation(context.Context, *GetConversationRequest) (*GetConversationResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetConversation not implemented")
-}
-func (UnimplementedAiServiceServer) DeleteConversation(context.Context, *DeleteConversationRequest) (*NoDataResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteConversation not implemented")
-}
-func (UnimplementedAiServiceServer) UpdateConversation(context.Context, *UpdateConversationRequest) (*CreateConversationResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method UpdateConversation not implemented")
-}
-func (UnimplementedAiServiceServer) SetMessageFeedback(context.Context, *SetMessageFeedbackRequest) (*NoDataResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SetMessageFeedback not implemented")
+func (UnimplementedAiServiceServer) GetRequest(context.Context, *LookupRequest) (*Message, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetRequest not implemented")
 }
 func (UnimplementedAiServiceServer) SendMessageStream(*SendMessageRequest, grpc.ServerStreamingServer[StreamChunk]) error {
 	return status.Error(codes.Unimplemented, "method SendMessageStream not implemented")
 }
-func (UnimplementedAiServiceServer) ListTools(context.Context, *ListToolsRequest) (*ListToolsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListTools not implemented")
-}
-func (UnimplementedAiServiceServer) CreateWorkflow(context.Context, *CreateWorkflowRequest) (*CreateWorkflowResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateWorkflow not implemented")
-}
-func (UnimplementedAiServiceServer) ListWorkflows(context.Context, *ListWorkflowsRequest) (*ListWorkflowsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListWorkflows not implemented")
-}
-func (UnimplementedAiServiceServer) GetWorkflow(context.Context, *GetWorkflowRequest) (*GetWorkflowResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetWorkflow not implemented")
-}
-func (UnimplementedAiServiceServer) UpdateWorkflow(context.Context, *UpdateWorkflowRequest) (*GetWorkflowResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method UpdateWorkflow not implemented")
-}
-func (UnimplementedAiServiceServer) ListWorkflowRevisions(context.Context, *ListWorkflowRevisionsRequest) (*ListWorkflowRevisionsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListWorkflowRevisions not implemented")
-}
-func (UnimplementedAiServiceServer) GetWorkflowRevision(context.Context, *GetWorkflowRevisionRequest) (*GetWorkflowRevisionResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetWorkflowRevision not implemented")
-}
-func (UnimplementedAiServiceServer) RestoreWorkflowRevision(context.Context, *RestoreWorkflowRevisionRequest) (*GetWorkflowResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RestoreWorkflowRevision not implemented")
-}
-func (UnimplementedAiServiceServer) DeleteWorkflow(context.Context, *DeleteWorkflowRequest) (*NoDataResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteWorkflow not implemented")
-}
-func (UnimplementedAiServiceServer) RunWorkflow(context.Context, *RunWorkflowRequest) (*RunWorkflowResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RunWorkflow not implemented")
-}
-func (UnimplementedAiServiceServer) RunDraft(context.Context, *RunDraftRequest) (*RunWorkflowResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RunDraft not implemented")
-}
-func (UnimplementedAiServiceServer) CreateKb(context.Context, *CreateKbRequest) (*CreateKbResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateKb not implemented")
-}
-func (UnimplementedAiServiceServer) ListKbs(context.Context, *ListKbsRequest) (*ListKbsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListKbs not implemented")
-}
-func (UnimplementedAiServiceServer) GetKb(context.Context, *GetKbRequest) (*GetKbResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetKb not implemented")
-}
-func (UnimplementedAiServiceServer) SearchKb(context.Context, *SearchKbRequest) (*SearchKbResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method SearchKb not implemented")
-}
-func (UnimplementedAiServiceServer) UpdateKb(context.Context, *UpdateKbRequest) (*NoDataResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method UpdateKb not implemented")
-}
-func (UnimplementedAiServiceServer) DeleteKb(context.Context, *DeleteKbRequest) (*NoDataResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteKb not implemented")
-}
-func (UnimplementedAiServiceServer) CreateKbDoc(context.Context, *CreateKbDocRequest) (*CreateKbDocResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateKbDoc not implemented")
-}
-func (UnimplementedAiServiceServer) ListKbDocs(context.Context, *ListKbDocsRequest) (*ListKbDocsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListKbDocs not implemented")
-}
-func (UnimplementedAiServiceServer) GetKbDoc(context.Context, *GetKbDocRequest) (*GetKbDocResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetKbDoc not implemented")
-}
-func (UnimplementedAiServiceServer) UpdateKbDoc(context.Context, *UpdateKbDocRequest) (*UpdateKbDocResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method UpdateKbDoc not implemented")
-}
-func (UnimplementedAiServiceServer) DeleteKbDoc(context.Context, *DeleteKbDocRequest) (*NoDataResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteKbDoc not implemented")
-}
-func (UnimplementedAiServiceServer) RetryKbDoc(context.Context, *RetryKbDocRequest) (*RetryKbDocResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RetryKbDoc not implemented")
-}
-func (UnimplementedAiServiceServer) ListKbImports(context.Context, *ListKbImportsRequest) (*ListKbImportsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListKbImports not implemented")
-}
-func (UnimplementedAiServiceServer) GetKbImport(context.Context, *GetKbImportRequest) (*GetKbImportResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetKbImport not implemented")
-}
-func (UnimplementedAiServiceServer) StopKbImport(context.Context, *StopKbImportRequest) (*GetKbImportResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method StopKbImport not implemented")
-}
-func (UnimplementedAiServiceServer) ListAgentTasks(context.Context, *ListAgentTasksRequest) (*ListAgentTasksResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListAgentTasks not implemented")
-}
-func (UnimplementedAiServiceServer) GetAgentTask(context.Context, *GetAgentTaskRequest) (*GetAgentTaskResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetAgentTask not implemented")
-}
-func (UnimplementedAiServiceServer) ApproveTask(context.Context, *ApproveTaskRequest) (*NoDataResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ApproveTask not implemented")
-}
-func (UnimplementedAiServiceServer) RejectTask(context.Context, *RejectTaskRequest) (*NoDataResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RejectTask not implemented")
-}
-func (UnimplementedAiServiceServer) CancelTask(context.Context, *CancelTaskRequest) (*NoDataResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CancelTask not implemented")
+func (UnimplementedAiServiceServer) ListCalls(context.Context, *CallsRequest) (*CallsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListCalls not implemented")
 }
 func (UnimplementedAiServiceServer) mustEmbedUnimplementedAiServiceServer() {}
 func (UnimplementedAiServiceServer) testEmbeddedByValue()                   {}
@@ -959,416 +271,182 @@ func RegisterAiServiceServer(s grpc.ServiceRegistrar, srv AiServiceServer) {
 	s.RegisterService(&AiService_ServiceDesc, srv)
 }
 
-func _AiService_GetUsageSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UsageQueryRequest)
+func _AiService_GetWorkspace_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Actor)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).GetUsageSummary(ctx, in)
+		return srv.(AiServiceServer).GetWorkspace(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_GetUsageSummary_FullMethodName,
+		FullMethod: AiService_GetWorkspace_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetUsageSummary(ctx, req.(*UsageQueryRequest))
+		return srv.(AiServiceServer).GetWorkspace(ctx, req.(*Actor))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AiService_ListUsageCalls_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UsageQueryRequest)
+func _AiService_ListApps_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AppsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).ListUsageCalls(ctx, in)
+		return srv.(AiServiceServer).ListApps(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_ListUsageCalls_FullMethodName,
+		FullMethod: AiService_ListApps_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListUsageCalls(ctx, req.(*UsageQueryRequest))
+		return srv.(AiServiceServer).ListApps(ctx, req.(*AppsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AiService_GetUsagePolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UsagePolicyRequest)
+func _AiService_GetOptions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Actor)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).GetUsagePolicy(ctx, in)
+		return srv.(AiServiceServer).GetOptions(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_GetUsagePolicy_FullMethodName,
+		FullMethod: AiService_GetOptions_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetUsagePolicy(ctx, req.(*UsagePolicyRequest))
+		return srv.(AiServiceServer).GetOptions(ctx, req.(*Actor))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AiService_AdminGetUsageSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UsageQueryRequest)
+func _AiService_SaveApp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveAppRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).AdminGetUsageSummary(ctx, in)
+		return srv.(AiServiceServer).SaveApp(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_AdminGetUsageSummary_FullMethodName,
+		FullMethod: AiService_SaveApp_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).AdminGetUsageSummary(ctx, req.(*UsageQueryRequest))
+		return srv.(AiServiceServer).SaveApp(ctx, req.(*SaveAppRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AiService_AdminListUsageCalls_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UsageQueryRequest)
+func _AiService_DeleteApp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AppRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).AdminListUsageCalls(ctx, in)
+		return srv.(AiServiceServer).DeleteApp(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_AdminListUsageCalls_FullMethodName,
+		FullMethod: AiService_DeleteApp_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).AdminListUsageCalls(ctx, req.(*UsageQueryRequest))
+		return srv.(AiServiceServer).DeleteApp(ctx, req.(*AppRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AiService_AdminListUsagePolicies_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UsageQueryRequest)
+func _AiService_GrantRoles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GrantRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).AdminListUsagePolicies(ctx, in)
+		return srv.(AiServiceServer).GrantRoles(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_AdminListUsagePolicies_FullMethodName,
+		FullMethod: AiService_GrantRoles_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).AdminListUsagePolicies(ctx, req.(*UsageQueryRequest))
+		return srv.(AiServiceServer).GrantRoles(ctx, req.(*GrantRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AiService_AdminSetUsagePolicy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SetUsagePolicyRequest)
+func _AiService_TestApp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AppRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).AdminSetUsagePolicy(ctx, in)
+		return srv.(AiServiceServer).TestApp(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_AdminSetUsagePolicy_FullMethodName,
+		FullMethod: AiService_TestApp_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).AdminSetUsagePolicy(ctx, req.(*SetUsagePolicyRequest))
+		return srv.(AiServiceServer).TestApp(ctx, req.(*AppRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AiService_ListKbEvaluationDatasets_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListKbEvaluationDatasetsRequest)
+func _AiService_ListThreads_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThreadsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).ListKbEvaluationDatasets(ctx, in)
+		return srv.(AiServiceServer).ListThreads(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_ListKbEvaluationDatasets_FullMethodName,
+		FullMethod: AiService_ListThreads_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListKbEvaluationDatasets(ctx, req.(*ListKbEvaluationDatasetsRequest))
+		return srv.(AiServiceServer).ListThreads(ctx, req.(*ThreadsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AiService_StartKbEvaluation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StartKbEvaluationRequest)
+func _AiService_GetThread_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ThreadRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).StartKbEvaluation(ctx, in)
+		return srv.(AiServiceServer).GetThread(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_StartKbEvaluation_FullMethodName,
+		FullMethod: AiService_GetThread_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).StartKbEvaluation(ctx, req.(*StartKbEvaluationRequest))
+		return srv.(AiServiceServer).GetThread(ctx, req.(*ThreadRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _AiService_ListKbEvaluations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListKbEvaluationsRequest)
+func _AiService_GetRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LookupRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).ListKbEvaluations(ctx, in)
+		return srv.(AiServiceServer).GetRequest(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_ListKbEvaluations_FullMethodName,
+		FullMethod: AiService_GetRequest_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListKbEvaluations(ctx, req.(*ListKbEvaluationsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_GetKbEvaluation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetKbEvaluationRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).GetKbEvaluation(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_GetKbEvaluation_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetKbEvaluation(ctx, req.(*GetKbEvaluationRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_StopKbEvaluation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StopKbEvaluationRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).StopKbEvaluation(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_StopKbEvaluation_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).StopKbEvaluation(ctx, req.(*StopKbEvaluationRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_SetTaskFeedback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SetTaskFeedbackRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).SetTaskFeedback(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_SetTaskFeedback_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).SetTaskFeedback(ctx, req.(*SetTaskFeedbackRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ListTaskFeedback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListTaskFeedbackRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ListTaskFeedback(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ListTaskFeedback_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListTaskFeedback(ctx, req.(*ListTaskFeedbackRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ListKbFeedback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListKbFeedbackRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ListKbFeedback(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ListKbFeedback_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListKbFeedback(ctx, req.(*ListKbFeedbackRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_GetKbFeedback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetKbFeedbackRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).GetKbFeedback(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_GetKbFeedback_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetKbFeedback(ctx, req.(*GetKbFeedbackRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ReviewKbFeedback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ReviewKbFeedbackRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ReviewKbFeedback(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ReviewKbFeedback_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ReviewKbFeedback(ctx, req.(*ReviewKbFeedbackRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_CreateConversation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateConversationRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).CreateConversation(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_CreateConversation_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).CreateConversation(ctx, req.(*CreateConversationRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ListConversations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListConversationsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ListConversations(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ListConversations_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListConversations(ctx, req.(*ListConversationsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_GetConversation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetConversationRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).GetConversation(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_GetConversation_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetConversation(ctx, req.(*GetConversationRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_DeleteConversation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteConversationRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).DeleteConversation(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_DeleteConversation_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).DeleteConversation(ctx, req.(*DeleteConversationRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_UpdateConversation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UpdateConversationRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).UpdateConversation(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_UpdateConversation_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).UpdateConversation(ctx, req.(*UpdateConversationRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_SetMessageFeedback_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SetMessageFeedbackRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).SetMessageFeedback(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_SetMessageFeedback_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).SetMessageFeedback(ctx, req.(*SetMessageFeedbackRequest))
+		return srv.(AiServiceServer).GetRequest(ctx, req.(*LookupRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1384,560 +462,20 @@ func _AiService_SendMessageStream_Handler(srv interface{}, stream grpc.ServerStr
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type AiService_SendMessageStreamServer = grpc.ServerStreamingServer[StreamChunk]
 
-func _AiService_ListTools_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListToolsRequest)
+func _AiService_ListCalls_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CallsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AiServiceServer).ListTools(ctx, in)
+		return srv.(AiServiceServer).ListCalls(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: AiService_ListTools_FullMethodName,
+		FullMethod: AiService_ListCalls_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListTools(ctx, req.(*ListToolsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_CreateWorkflow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateWorkflowRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).CreateWorkflow(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_CreateWorkflow_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).CreateWorkflow(ctx, req.(*CreateWorkflowRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ListWorkflows_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListWorkflowsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ListWorkflows(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ListWorkflows_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListWorkflows(ctx, req.(*ListWorkflowsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_GetWorkflow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetWorkflowRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).GetWorkflow(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_GetWorkflow_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetWorkflow(ctx, req.(*GetWorkflowRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_UpdateWorkflow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UpdateWorkflowRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).UpdateWorkflow(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_UpdateWorkflow_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).UpdateWorkflow(ctx, req.(*UpdateWorkflowRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ListWorkflowRevisions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListWorkflowRevisionsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ListWorkflowRevisions(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ListWorkflowRevisions_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListWorkflowRevisions(ctx, req.(*ListWorkflowRevisionsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_GetWorkflowRevision_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetWorkflowRevisionRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).GetWorkflowRevision(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_GetWorkflowRevision_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetWorkflowRevision(ctx, req.(*GetWorkflowRevisionRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_RestoreWorkflowRevision_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RestoreWorkflowRevisionRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).RestoreWorkflowRevision(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_RestoreWorkflowRevision_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).RestoreWorkflowRevision(ctx, req.(*RestoreWorkflowRevisionRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_DeleteWorkflow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteWorkflowRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).DeleteWorkflow(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_DeleteWorkflow_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).DeleteWorkflow(ctx, req.(*DeleteWorkflowRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_RunWorkflow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RunWorkflowRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).RunWorkflow(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_RunWorkflow_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).RunWorkflow(ctx, req.(*RunWorkflowRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_RunDraft_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RunDraftRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).RunDraft(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_RunDraft_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).RunDraft(ctx, req.(*RunDraftRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_CreateKb_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateKbRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).CreateKb(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_CreateKb_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).CreateKb(ctx, req.(*CreateKbRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ListKbs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListKbsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ListKbs(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ListKbs_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListKbs(ctx, req.(*ListKbsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_GetKb_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetKbRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).GetKb(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_GetKb_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetKb(ctx, req.(*GetKbRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_SearchKb_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(SearchKbRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).SearchKb(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_SearchKb_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).SearchKb(ctx, req.(*SearchKbRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_UpdateKb_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UpdateKbRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).UpdateKb(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_UpdateKb_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).UpdateKb(ctx, req.(*UpdateKbRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_DeleteKb_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteKbRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).DeleteKb(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_DeleteKb_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).DeleteKb(ctx, req.(*DeleteKbRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_CreateKbDoc_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateKbDocRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).CreateKbDoc(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_CreateKbDoc_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).CreateKbDoc(ctx, req.(*CreateKbDocRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ListKbDocs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListKbDocsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ListKbDocs(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ListKbDocs_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListKbDocs(ctx, req.(*ListKbDocsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_GetKbDoc_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetKbDocRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).GetKbDoc(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_GetKbDoc_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetKbDoc(ctx, req.(*GetKbDocRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_UpdateKbDoc_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UpdateKbDocRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).UpdateKbDoc(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_UpdateKbDoc_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).UpdateKbDoc(ctx, req.(*UpdateKbDocRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_DeleteKbDoc_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteKbDocRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).DeleteKbDoc(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_DeleteKbDoc_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).DeleteKbDoc(ctx, req.(*DeleteKbDocRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_RetryKbDoc_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RetryKbDocRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).RetryKbDoc(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_RetryKbDoc_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).RetryKbDoc(ctx, req.(*RetryKbDocRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ListKbImports_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListKbImportsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ListKbImports(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ListKbImports_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListKbImports(ctx, req.(*ListKbImportsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_GetKbImport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetKbImportRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).GetKbImport(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_GetKbImport_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetKbImport(ctx, req.(*GetKbImportRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_StopKbImport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StopKbImportRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).StopKbImport(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_StopKbImport_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).StopKbImport(ctx, req.(*StopKbImportRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ListAgentTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListAgentTasksRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ListAgentTasks(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ListAgentTasks_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ListAgentTasks(ctx, req.(*ListAgentTasksRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_GetAgentTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetAgentTaskRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).GetAgentTask(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_GetAgentTask_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).GetAgentTask(ctx, req.(*GetAgentTaskRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_ApproveTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ApproveTaskRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).ApproveTask(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_ApproveTask_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).ApproveTask(ctx, req.(*ApproveTaskRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_RejectTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RejectTaskRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).RejectTask(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_RejectTask_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).RejectTask(ctx, req.(*RejectTaskRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _AiService_CancelTask_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CancelTaskRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(AiServiceServer).CancelTask(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: AiService_CancelTask_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AiServiceServer).CancelTask(ctx, req.(*CancelTaskRequest))
+		return srv.(AiServiceServer).ListCalls(ctx, req.(*CallsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1950,220 +488,48 @@ var AiService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*AiServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "GetUsageSummary",
-			Handler:    _AiService_GetUsageSummary_Handler,
+			MethodName: "GetWorkspace",
+			Handler:    _AiService_GetWorkspace_Handler,
 		},
 		{
-			MethodName: "ListUsageCalls",
-			Handler:    _AiService_ListUsageCalls_Handler,
+			MethodName: "ListApps",
+			Handler:    _AiService_ListApps_Handler,
 		},
 		{
-			MethodName: "GetUsagePolicy",
-			Handler:    _AiService_GetUsagePolicy_Handler,
+			MethodName: "GetOptions",
+			Handler:    _AiService_GetOptions_Handler,
 		},
 		{
-			MethodName: "AdminGetUsageSummary",
-			Handler:    _AiService_AdminGetUsageSummary_Handler,
+			MethodName: "SaveApp",
+			Handler:    _AiService_SaveApp_Handler,
 		},
 		{
-			MethodName: "AdminListUsageCalls",
-			Handler:    _AiService_AdminListUsageCalls_Handler,
+			MethodName: "DeleteApp",
+			Handler:    _AiService_DeleteApp_Handler,
 		},
 		{
-			MethodName: "AdminListUsagePolicies",
-			Handler:    _AiService_AdminListUsagePolicies_Handler,
+			MethodName: "GrantRoles",
+			Handler:    _AiService_GrantRoles_Handler,
 		},
 		{
-			MethodName: "AdminSetUsagePolicy",
-			Handler:    _AiService_AdminSetUsagePolicy_Handler,
+			MethodName: "TestApp",
+			Handler:    _AiService_TestApp_Handler,
 		},
 		{
-			MethodName: "ListKbEvaluationDatasets",
-			Handler:    _AiService_ListKbEvaluationDatasets_Handler,
+			MethodName: "ListThreads",
+			Handler:    _AiService_ListThreads_Handler,
 		},
 		{
-			MethodName: "StartKbEvaluation",
-			Handler:    _AiService_StartKbEvaluation_Handler,
+			MethodName: "GetThread",
+			Handler:    _AiService_GetThread_Handler,
 		},
 		{
-			MethodName: "ListKbEvaluations",
-			Handler:    _AiService_ListKbEvaluations_Handler,
+			MethodName: "GetRequest",
+			Handler:    _AiService_GetRequest_Handler,
 		},
 		{
-			MethodName: "GetKbEvaluation",
-			Handler:    _AiService_GetKbEvaluation_Handler,
-		},
-		{
-			MethodName: "StopKbEvaluation",
-			Handler:    _AiService_StopKbEvaluation_Handler,
-		},
-		{
-			MethodName: "SetTaskFeedback",
-			Handler:    _AiService_SetTaskFeedback_Handler,
-		},
-		{
-			MethodName: "ListTaskFeedback",
-			Handler:    _AiService_ListTaskFeedback_Handler,
-		},
-		{
-			MethodName: "ListKbFeedback",
-			Handler:    _AiService_ListKbFeedback_Handler,
-		},
-		{
-			MethodName: "GetKbFeedback",
-			Handler:    _AiService_GetKbFeedback_Handler,
-		},
-		{
-			MethodName: "ReviewKbFeedback",
-			Handler:    _AiService_ReviewKbFeedback_Handler,
-		},
-		{
-			MethodName: "CreateConversation",
-			Handler:    _AiService_CreateConversation_Handler,
-		},
-		{
-			MethodName: "ListConversations",
-			Handler:    _AiService_ListConversations_Handler,
-		},
-		{
-			MethodName: "GetConversation",
-			Handler:    _AiService_GetConversation_Handler,
-		},
-		{
-			MethodName: "DeleteConversation",
-			Handler:    _AiService_DeleteConversation_Handler,
-		},
-		{
-			MethodName: "UpdateConversation",
-			Handler:    _AiService_UpdateConversation_Handler,
-		},
-		{
-			MethodName: "SetMessageFeedback",
-			Handler:    _AiService_SetMessageFeedback_Handler,
-		},
-		{
-			MethodName: "ListTools",
-			Handler:    _AiService_ListTools_Handler,
-		},
-		{
-			MethodName: "CreateWorkflow",
-			Handler:    _AiService_CreateWorkflow_Handler,
-		},
-		{
-			MethodName: "ListWorkflows",
-			Handler:    _AiService_ListWorkflows_Handler,
-		},
-		{
-			MethodName: "GetWorkflow",
-			Handler:    _AiService_GetWorkflow_Handler,
-		},
-		{
-			MethodName: "UpdateWorkflow",
-			Handler:    _AiService_UpdateWorkflow_Handler,
-		},
-		{
-			MethodName: "ListWorkflowRevisions",
-			Handler:    _AiService_ListWorkflowRevisions_Handler,
-		},
-		{
-			MethodName: "GetWorkflowRevision",
-			Handler:    _AiService_GetWorkflowRevision_Handler,
-		},
-		{
-			MethodName: "RestoreWorkflowRevision",
-			Handler:    _AiService_RestoreWorkflowRevision_Handler,
-		},
-		{
-			MethodName: "DeleteWorkflow",
-			Handler:    _AiService_DeleteWorkflow_Handler,
-		},
-		{
-			MethodName: "RunWorkflow",
-			Handler:    _AiService_RunWorkflow_Handler,
-		},
-		{
-			MethodName: "RunDraft",
-			Handler:    _AiService_RunDraft_Handler,
-		},
-		{
-			MethodName: "CreateKb",
-			Handler:    _AiService_CreateKb_Handler,
-		},
-		{
-			MethodName: "ListKbs",
-			Handler:    _AiService_ListKbs_Handler,
-		},
-		{
-			MethodName: "GetKb",
-			Handler:    _AiService_GetKb_Handler,
-		},
-		{
-			MethodName: "SearchKb",
-			Handler:    _AiService_SearchKb_Handler,
-		},
-		{
-			MethodName: "UpdateKb",
-			Handler:    _AiService_UpdateKb_Handler,
-		},
-		{
-			MethodName: "DeleteKb",
-			Handler:    _AiService_DeleteKb_Handler,
-		},
-		{
-			MethodName: "CreateKbDoc",
-			Handler:    _AiService_CreateKbDoc_Handler,
-		},
-		{
-			MethodName: "ListKbDocs",
-			Handler:    _AiService_ListKbDocs_Handler,
-		},
-		{
-			MethodName: "GetKbDoc",
-			Handler:    _AiService_GetKbDoc_Handler,
-		},
-		{
-			MethodName: "UpdateKbDoc",
-			Handler:    _AiService_UpdateKbDoc_Handler,
-		},
-		{
-			MethodName: "DeleteKbDoc",
-			Handler:    _AiService_DeleteKbDoc_Handler,
-		},
-		{
-			MethodName: "RetryKbDoc",
-			Handler:    _AiService_RetryKbDoc_Handler,
-		},
-		{
-			MethodName: "ListKbImports",
-			Handler:    _AiService_ListKbImports_Handler,
-		},
-		{
-			MethodName: "GetKbImport",
-			Handler:    _AiService_GetKbImport_Handler,
-		},
-		{
-			MethodName: "StopKbImport",
-			Handler:    _AiService_StopKbImport_Handler,
-		},
-		{
-			MethodName: "ListAgentTasks",
-			Handler:    _AiService_ListAgentTasks_Handler,
-		},
-		{
-			MethodName: "GetAgentTask",
-			Handler:    _AiService_GetAgentTask_Handler,
-		},
-		{
-			MethodName: "ApproveTask",
-			Handler:    _AiService_ApproveTask_Handler,
-		},
-		{
-			MethodName: "RejectTask",
-			Handler:    _AiService_RejectTask_Handler,
-		},
-		{
-			MethodName: "CancelTask",
-			Handler:    _AiService_CancelTask_Handler,
+			MethodName: "ListCalls",
+			Handler:    _AiService_ListCalls_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

@@ -65,11 +65,11 @@ tests:
         values: '0+100x10'
       - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="200",le="+Inf"}'
         values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/ai/messages/stream",method="POST",code="200",le="1000"}'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/messages/stream",method="POST",code="200",le="1000"}'
         values: '0+0x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/ai/messages/stream",method="POST",code="200",le="5000"}'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/messages/stream",method="POST",code="200",le="5000"}'
         values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/ai/messages/stream",method="POST",code="200",le="+Inf"}'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/messages/stream",method="POST",code="200",le="+Inf"}'
         values: '0+100x10'
     alert_rule_test:
       - eval_time: 10m
@@ -82,7 +82,7 @@ tests:
               summary: "api:6061 HTTP P95 超过 3 秒"
               description: "排除 AI、租户、App、文件上传、SSE 流式与下载等长超时路径；普通路径阈值 3000 ms。"
 
-  # RpcP95LatencyHigh：admin-rpc 触发；ai-rpc 走 30 秒阈值，不触发 1 秒规则
+  # RpcP95LatencyHigh：admin-rpc 与 ai-rpc 的一元请求达到告警阈值
   - interval: 1m
     input_series:
       - series: 'rpc_server_requests_duration_ms_bucket{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/ListUsers",le="1000"}'
@@ -91,11 +91,11 @@ tests:
         values: '0+100x10'
       - series: 'rpc_server_requests_duration_ms_bucket{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/ListUsers",le="+Inf"}'
         values: '0+100x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="1000"}'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/GetWorkspace",le="1000"}'
         values: '0+0x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="5000"}'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/GetWorkspace",le="5000"}'
         values: '0+100x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="+Inf"}'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/GetWorkspace",le="+Inf"}'
         values: '0+100x10'
     alert_rule_test:
       - eval_time: 10m
@@ -106,7 +106,13 @@ tests:
               severity: warning
             exp_annotations:
               summary: "admin-rpc:6062 RPC P95 超过 1 秒"
-              description: "admin-rpc 默认超时 2 秒，阈值 1000 ms。"
+              description: "admin-rpc 和 ai-rpc 一元请求的 P95 阈值为 1000 ms。"
+          - exp_labels:
+              instance: ai-rpc:6065
+              severity: warning
+            exp_annotations:
+              summary: "ai-rpc:6065 RPC P95 超过 1 秒"
+              description: "admin-rpc 和 ai-rpc 一元请求的 P95 阈值为 1000 ms。"
       - eval_time: 10m
         alertname: RpcP95LatencyHighLongTimeout
         exp_alerts: []
@@ -262,34 +268,34 @@ tests:
               summary: "file-rpc:6064 RPC P95 超过 5 秒"
               description: "app-rpc 超时 12 秒、file-rpc 超时 35 秒，统一阈值 5000 ms。"
 
-  # RpcP95LatencyHighLongTimeout：ai-rpc 超过 30 秒才触发
+  # RpcP95LatencyHighLongTimeout：tenant-rpc 超过 30 秒才触发
   - interval: 1m
     input_series:
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="30000"}'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="tenant-rpc:6066",job="gozero-platform",method="/tenantpb.TenantService/CreateTenant",le="30000"}'
         values: '0+0x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="60000"}'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="tenant-rpc:6066",job="gozero-platform",method="/tenantpb.TenantService/CreateTenant",le="60000"}'
         values: '0+100x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/Chat",le="+Inf"}'
+      - series: 'rpc_server_requests_duration_ms_bucket{instance="tenant-rpc:6066",job="gozero-platform",method="/tenantpb.TenantService/CreateTenant",le="+Inf"}'
         values: '0+100x10'
     alert_rule_test:
       - eval_time: 10m
         alertname: RpcP95LatencyHighLongTimeout
         exp_alerts:
           - exp_labels:
-              instance: ai-rpc:6065
+              instance: tenant-rpc:6066
               severity: warning
             exp_annotations:
-              summary: "ai-rpc:6065 RPC P95 超过 30 秒"
-              description: "ai-rpc 与 tenant-rpc 的超时为 120 秒，阈值单独放宽。"
+              summary: "tenant-rpc:6066 RPC P95 超过 30 秒"
+              description: "tenant-rpc 的超时为 120 秒，阈值单独放宽。"
 
   # HTTP 长超时路由：分别进入 30 秒、15 秒和 5 秒规则，不进入普通 3 秒规则
   - interval: 1m
     input_series:
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/conversations",method="POST",code="200",le="30000"}'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/tenant/create",method="POST",code="200",le="30000"}'
         values: '0+0x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/conversations",method="POST",code="200",le="60000"}'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/tenant/create",method="POST",code="200",le="60000"}'
         values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/conversations",method="POST",code="200",le="+Inf"}'
+      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/tenant/create",method="POST",code="200",le="+Inf"}'
         values: '0+100x10'
       - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/file/upload",method="POST",code="200",le="15000"}'
         values: '0+0x10'
@@ -315,7 +321,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: "api:6061 长超时 HTTP 路由 P95 超过 30 秒"
-              description: "AI 与租户路由超时为 120 秒，阈值 30000 ms。"
+              description: "租户路由超时为 120 秒，阈值 30000 ms。"
       - eval_time: 10m
         alertname: HttpP95LatencyHighFileUpload
         exp_alerts:
@@ -334,3 +340,29 @@ tests:
             exp_annotations:
               summary: "api:6061 App HTTP P95 超过 5 秒"
               description: "App 路由超时为 20 秒，阈值 5000 ms。"
+
+  # 已结束的流式请求平均耗时 36 秒，其他实例的 30 秒临界值和普通应用接口不触发。
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_duration_ms_sum{instance="api:6061",path="/v1/sys/ai/messages/stream"}'
+        values: '0+72000x10'
+      - series: 'http_server_requests_duration_ms_count{instance="api:6061",path="/v1/sys/ai/messages/stream"}'
+        values: '0+2x10'
+      - series: 'http_server_requests_duration_ms_sum{instance="api2:6061",path="/v1/sys/ai/messages/stream"}'
+        values: '0+30000x10'
+      - series: 'http_server_requests_duration_ms_count{instance="api2:6061",path="/v1/sys/ai/messages/stream"}'
+        values: '0+1x10'
+      - series: 'http_server_requests_duration_ms_sum{instance="api2:6061",path="/v1/sys/ai/apps"}'
+        values: '0+50000x10'
+      - series: 'http_server_requests_duration_ms_count{instance="api2:6061",path="/v1/sys/ai/apps"}'
+        values: '0+1x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AiStreamLatencyHigh
+        exp_alerts:
+          - exp_labels:
+              instance: api:6061
+              severity: warning
+            exp_annotations:
+              summary: "api:6061 AI 流式请求平均耗时超过 30 秒"
+              description: "统计最近 5 分钟已完成的 AI 流式请求。"

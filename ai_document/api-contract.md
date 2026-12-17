@@ -72,7 +72,7 @@
 - [后台模块](../go-zero-admin/application/admin/api/desc/sys)共用 `/v1/sys`，后接认证 `/auth`、用户 `/user`、角色 `/role`、菜单 `/menu`、部门 `/dept`、字典 `/dict`、文件 `/file`、审计 `/audit`、个人资料 `/profile`、API 资源 `/api` 或租户 `/tenant`。
 - [通知](../go-zero-admin/application/admin/api/desc/sys/notification.api)用 `/v1/sys/notification`，[异步导出](../go-zero-admin/application/admin/api/desc/sys/export.api)用 `/v1/sys/export`。
 - [App 独立认证域](../go-zero-admin/application/admin/api/desc/app/app.api)用 `/v1/app`，[后台 App 管理](../go-zero-admin/application/admin/api/desc/sys/app.api)用 `/v1/sys/app`。
-- [AI、工作流与知识库](../go-zero-admin/application/admin/api/desc/sys/ai.api)用 `/v1/sys/ai`，[用量与额度](../go-zero-admin/application/admin/api/desc/sys/ai_usage.api)用 `/v1/sys/ai/usage`。
+- [AI 应用](../go-zero-admin/application/admin/api/desc/sys/ai.api)统一使用 `/v1/sys/ai`，基础演示版不装配 AI RPC。未装配时，个人菜单和权限码接口隐藏 AI 入口与按钮，直接调用返回服务不可用。
 
 ## 后台管理行为
 
@@ -92,7 +92,7 @@
 - 用户查询、写入和用户导出分别使用角色的 `read_data_scope/write_data_scope/export_data_scope`。各字段接受 `INHERIT/ALL/DEPT_AND_CHILDREN/DEPT/SELF`，新增和存量默认 INHERIT，继承该角色的 `data_scope`。更新省略保留原值，显式 INHERIT 恢复继承。每次仅合并当前部门域下授予相应接口操作的有效角色范围。用户权限说明中的可见人数按用户列表查询计算。越界目标返回 403，`dept_id=0` 不代表全部部门，`SELF` 不能创建他人。个人资料和认证状态固定本人；`GET /v1/sys/menu/my`、`GET /v1/sys/menu/my/perm-codes` 与本人通知接口只依赖有效会话，不要求菜单管理权限。
 - 角色 `code` 创建后不可修改；主部门实际变更和角色分配仅超级管理员执行，禁止移除最后一个有效超级管理员。角色菜单编辑必须携带 `expected_menu_ids`，不一致返回 409，整次回滚；`[]` 表示空集，比较忽略顺序和重复项。
 - 修改角色基础、读取、写入或导出范围时，`PUT /v1/sys/role/:id` 在 `expected_scope_values` 对象中提交所改字段在详情中的原值，键名与更新字段一致。缺少实际变更字段的原值返回 400，原值过期返回 409，整次更新回滚。角色表单只发送改动的字段，各范围独立比较。普通资料编辑及旧客户端原样回传当前范围可省略该对象。
-- 委派共享角色时，服务端校验目标绑定域中的操作权及对应动作的数据范围。全局绑定要求拥有全局域的对应操作权，无法确定覆盖关系的自定义策略由超级管理员维护。
+- 委派共享角色时，服务端校验目标绑定域中的操作权及对应动作的数据范围。全局绑定要求拥有全局域的对应操作权，无法确定覆盖关系的自定义策略由超级管理员维护。仍绑定 AI 应用的停用角色仅允许全局超级管理员重新启用。
 - 管理员重置密码时，目标在其用户写入范围内且启用；只有全局超级管理员可重置全局超级管理员的密码。本人通过个人改密入口核验原密码。
 - 创建角色时授予初始菜单、通过通用角色编辑写入菜单集合（含清空），以及专用菜单分配，均要求在当前部门拥有分配菜单的操作权；仅编辑角色资料无需此权限。
 - 用户详情返回 `role_bindings_version`，对应本次读取的角色及部门域绑定集合。用户列表仅返回概要，绑定版本从详情取得。更新用户携带 `role_ids`（含清空）或实际变更主部门时，须提交该次详情的 `expected_role_bindings_version`。缺失或格式无效返回 400，绑定已改变返回 409 并回滚整次编辑；普通资料编辑无需版本。冲突后重新加载详情方可重试。
@@ -170,89 +170,20 @@
 - 创建进入 creating，管理员与桶就绪后可标记 `admin_account_ready`，应用就绪并装载路由后为 active；删除先持久化 deleting，再清理路由、容器和对象存储，全部完成后软删除，失败可重试。
 - `slug=platform` 为保留标识，`localhost/platform.localhost` 保留给平台；平台别名 `platform-api` 与租户别名 `<slug>-api` 分开。详情抽屉只读。
 
-## AI HTTP 与执行约定
+## AI 应用
 
-统一前缀 `/v1/sys/ai`，仅后台认证用户访问，Actor 由服务端生成。会话、工作流、任务和知识库仅本人可读写，越权或不存在均返回 404。列表默认 1/20、最大 100，query 去空白且最多 128 字符。
+AI 工作台、应用管理、调用记录对应 `/ai/chat`、`/ai/apps`、`/ai/calls`。HTTP 使用后台身份和当前部门，服务端复核接口及应用授权。授权角色为空时仅超级管理员可用。应用配置与角色授权全局生效，新增、编辑、启停、授权、删除和连接测试要求全局超级管理员身份及相应接口权限。拥有列表权限的其他角色只读。普通用户只能读自己在当前部门创建且仍有权限的会话。非超级管理员的调用记录仅限当前部门，记录接口不返回问题、答案、引用正文、外部会话标识或凭据。
 
-- AI 页面包含 `/ai/chat`、`/ai/knowledge`、`/ai/workflows`、`/ai/tasks`、`/ai/tools`。操作码按 conversation/workflow/task/kb/tool 独立配置，菜单可见性与 Casbin 路由权限分别校验，初始化仅授予超级管理员。
-- `GET /tools` 返回工具 name/description/parameters_schema/capabilities。`capabilities={retrieval_configured,analysis_configured,ingestion_mode}`，只表示客户端配置，不代表供应商实时健康，不暴露地址或密钥。
-- 对话支持创建、分页、重命名/置顶、详情游标、删除和反馈。`GET /conversations/:id` 接收 before_id/page_size（默认 20，最大 20），返回 conversation/messages/has_more/next_before_id。
-- 发送统一使用 `POST /v1/sys/ai/messages/stream`：request_id 为规范 UUID，conversation_id=0 自动新建，content 非空且最多 16000 字节，可选 kb_id/grounded/doc_id；request_id 在用户内幂等，载荷变化返回 400。
-- 消息持久化 user/assistant 状态，running/succeeded/failed；失败助手正文为空，终帧前的部分内容不落库。done 仅在消息对成功提交后返回，result 含 conversation_id/conversation/user_message/ai_message。断流或未知结果按原 request_id 重查，不自动重放模型。
-- 指定知识库必须先校验归属；grounded=true 无片段时直接说明资料不足，不调用聊天模型。`doc_id>0` 必须配合 kb_id>0 和 grounded=true，未就绪返回 409。来源取实际送模片段，不允许模型伪造。
-- 模型 Key 来自 `AI_<PROVIDER>_KEY`，空白即关闭；关闭时发送返回 503，不生成伪造回答，密钥不回显、不记录。历史只使用 succeeded 消息，token 未知不补造。
+- `GET /workspace` 返回可用应用，`GET /threads`、`GET /threads/:id` 分页查历史和消息，消息按最近一页开始、页内正序。应用版本变更后原会话只读。每条消息包含问题、回答、来源标题与摘录、状态和可空 tokens。时间为 Unix 秒。
+- `POST /messages/stream` 接收 request_id（UUID）、app_id、可选 thread_id、question（1–16000 字）。服务端先登记请求再访问上游，重复请求号拒绝执行，同一会话仅允许一次在途请求。`GET /requests/:request_id` 只按原标识查结果，断流、超时或取消不得自动重发。
+- `GET /apps` 返回配置和角色 ID，`GET /options` 返回可选角色和运维预设的连接名称与平台。创建用 `POST /apps`，全量编辑与启停用 `PUT /apps/:id`，删除用 `DELETE /apps/:id?version=N`，替换角色用 `PUT /apps/:id/roles`（显式空数组撤销所有授权），连接检查用 `POST /apps/:id/test`。修改带原 version，冲突返回 409。Dify 按连接选择应用，支持 chat/workflow。RAGFlow 需填 external_id，支持 chat/retrieval。URL 与密钥只在服务端配置。
+- `GET /calls` 按 days（1、7、30 个自然日）、keyword、app_id、dept_id、status 筛选，返回列表、汇总及筛选选项。非超级管理员的应用筛选项取当前部门在所选日期范围内最后一次调用时的应用名称。状态为 running、succeeded、failed、timeout、cancelled 或 unknown。未取得的 tokens 为 null，汇总仅累加已知值，unknown_tokens 为用量未知条数。超时未确认的记录按未知处理，不重放。
 
 ### SSE 协议
 
-| event | data 字段 | 说明 |
-|---|---|---|
-| meta | conversation_id、user_message_id、ai_message_id | 首帧，消息对预留成功后下发 |
-| delta | content | 助手正文增量 |
-| tool | name、status(start/done) | 工具提示，不代表执行结果或费用 |
-| done | tokens、usage_complete、result | 成功终帧，消息均为 succeeded |
-| error | code、msg | 业务失败终帧，语义同统一信封 |
+仅发送路由使用 SSE。解析、校验或建立 RPC 流失败时返回统一 JSON 错误。首帧前因鉴权或请求登记被明确拒绝时也返回 JSON 错误。开流后使用 JSON 数据帧，`meta` 含 request_id 和 thread_id，`delta` 含预览文本 text，`done` 含持久化后的完整 message，`error` 含安全错误提示 message。上游可能修订回答或引用，客户端以 `done.message` 为准，空回答不能确认成功。注释心跳不改变业务状态。
 
-- 客户端必须携带 `Accept: text/event-stream`；只有发送路由启用 SSE。开流前错误走统一 JSON，开流后写入或 Flush 失败立即结束连接。心跳使用 `: ping`，中断后按原请求重查。
-- 业务整体截止时间由 AI.TimeoutSeconds（1..90 秒）控制；done 后才允许前端精确回填缓存，断流或边界不确定时重新读取。
-
-### 工作流执行定义与运行记录
-
-`definition` 为 `{"steps":[{"name":"步骤名","tool":"text_stats","input":{"text":"示例"},"approval":true}]}`，1..32 步，步骤 input 为对象，name 最多 128 字符。仅手动执行，新增或更新 interval_seconds 非 0 返回 400。
-
-- [工作流与任务](../go-zero-admin/application/admin/api/desc/sys/ai.api)均分页列出摘要。工作流列表含 `step_count`，`definition` 为空串，详情返回完整定义。任务列表和 `meta_only=true` 的任务详情不加载输入、结果、定义和步骤，完整详情才返回这些内容。
-- 工作流更新和恢复都须携带 `expected_revision`，版本冲突返回 409。写入时在同一事务归档旧快照并递增版本。`/workflows/:id/revisions` 分页返回历史，按版本读取完整快照，恢复快照不执行任务。
-- 已保存流程用 `POST /workflows/:id/run`，未保存草稿用 `POST /tasks/run`（`workflow_id=0`）。两者均按 `request_id` 提交，返回 `task_id/status`，按相同规则在后台执行。
-- 任务保存 `created_by/workflow_snapshot/next_step`，审批在对应步骤执行前暂停（含最后一步），approve/reject 必须携带 expected_step 并原子比较，迟到或重放不得改变下一审批点。取消通过原子状态转换阻止后续步骤。
-- steps 含 index/id/name/tool/input/output/status/error/started_at/completed_at，任务和步骤状态原子提交；累计记录≤128KiB。步骤可选 usage，缺字段或 complete=false 表示未知，零值不代表免费。
-- `running` 任务超过 100 秒未更新时，后台轮询或详情查询会将其标记为失败，保留已有用量和结果。步骤记录接近上限时，错误与完成时间以任务级字段为准。外部执行结果可能未知，禁止自动重放。
-- 运行记录支持两条本人终态任务只读对照，不触发模型，不将文字差异解释为质量提升。
-- 工具仅使用服务端注册表；version:2 支持稳定步骤 ID 和受限 `$ref` 引用，禁止表达式、脚本和原型属性。审批使用本次任务快照，后续流程修改不影响。
-
-## 知识库与向量检索
-
-### 归属、降级与检索
-
-- 🚧 知识库仅创建者可读写，越权与不存在均返回 404；操作码为 `sys:ai:kb:list/create/edit/delete`。页面为 `/ai/knowledge`。
-- [知识库](../go-zero-admin/application/admin/api/desc/sys/ai.api)创建、普通列表和详情均返回 `capabilities`，详情含状态统计。普通列表读取 `list/total`，`choices_only=true` 时读取 `choices/total`，选项只含 ID 和名称，仅此模式可按 `id` 筛选。
-- Qdrant.Address 非空即启用；Embedding 使用 AI.EmbeddingProvider 和 AI_QWEN_KEY。未配置时 CRUD 可用，摄取返回 503，`kb_search` 对模型不可见，禁止伪造检索内容。
-- MySQL 是知识库、文档、chunk 和作业的事实源，Qdrant 仅保存可重建向量索引。写入顺序为 MySQL 提交 → embed → Qdrant upsert → chunk ready；召回后必须回 MySQL 复核归属、状态和软删。
-- collection 名含模型与维度，更换模型或维度必须新建集合并全量重嵌入。检索内容为不可信文本，预算为本地估算，不等于供应商计费 token。
-- 直接检索的 `query` 最多 2000 个 UTF-8 字节，不调用聊天模型，最多 20 候选、最多 5 片段，同分按 chunk_id 升序；返回 `list/elapsed_ms`，空结果为 `[]`，故障返回 503。分数是相似度，不是正确率。
-- `kb_search` 参数 `{query,kb_id?}`，只检索本人 ready 文档的 ready chunk，返回 `chunk_id/kb_id/doc_id/doc_title/snippet/score`，并注明不代表完整原文。
-- 向量恢复采用有界退避；自动对账只在完整 ID 快照下删除确认的孤儿，失败或超限不删除，不自动重放付费调用。
-
-### 文档与后台摄取
-
-- 文档 title≤128 字符，content 非空且≤64 KiB。创建、更新和重试均须携带规范 UUID `request_id`，`batch_id` 可选，省略时使用 `request_id`。响应返回文档、作业 ID 与批次 ID。复用相同文档不重复 Embedding。
-- 更新必须携带 expected_version；仅改标题且正文和模型相同则保留 ready、分块和向量，正文变化按新版本重建。迟到结果不得覆盖新版本或恢复删除。
-- 文档列表不读取正文，`total` 按筛选条件统计，ready/pending/failed 计数覆盖全库。列表传 `meta_only=true` 时只返回统计和 `page_signature`，不返回文档明细。详情默认含正文，按固定 ID 轮询时传 `meta_only=true` 只取元数据。
-- 批量导入每批≤20 个 TXT/Markdown，单文件≤64KiB、最多 2 并发，逐项报告成功/失败/未知，未知结果禁止自动重发。
-- 摄取批次由首个文档原子创建，每批最多 20 项。批次列表分页，详情和停止操作按本人知识库与 `batch_id` 返回批次及明细。停止只取消 queued 和后续入队，running 继续。worker 有界执行，未领取作业可跨重启继续，租约过期标失败，不自动重放付费调用。
-
-### 分析反馈与回归
-
-- 评价针对本人成功的 `kb_analyze` 步骤，类型为 helpful/incorrect_answer/missing_knowledge/irrelevant_source，note≤1000 字节。快照取服务端步骤记录，不接受客户端伪造原答案或来源。
-- `AiKbFeedbackInfo` 含 id/kb_id/task_id/step_index/feedback/note/status/revision/question/answer/snapshot/review/created_at/updated_at/reviewed_at。修改评价清空旧复核并递增 revision，旧 revision 更新不同内容返回 409。
-- review 含 answerable/expected_answer/required_facts/evidence/reason；accepted 必须有预期答案和说明，evidence 的 source_index 必须存在于历史快照，quote 必须逐字属于对应片段。冲突返回 409。
-- 操作码 `sys:ai:task:feedback` 和 `sys:ai:kb:review` 初始化仅授予超级管理员；读取分别沿用任务和知识库权限，不新增跨用户审核授权。
-
-### 知识库质量验收
-
-- `GET /kbs/:id/evaluation-datasets` 返回 `key/name/sha256/dataset`，`meta_only=true` 时省略 dataset；`POST /kbs/:id/evaluations` 接收 request_id/dataset_key/dataset_sha256/group_key/case_ids；另支持列表、详情和停止。
-- `evaluation` 含 id/kb_id/request_id/dataset_key/dataset_sha256/group_key/status/case_count/completed_count/failed_count/stop_requested/corpus_verified/error/snapshot/bindings/context/observations 及执行时间。status 为 pending/running/succeeded/failed/cancelled/unknown，只表示执行状态，不代表答案质量。
-- request_id 为规范 UUID，每批 1..30 个同 group 题目；同 UUID 同内容返回原批次。题集 SHA 或语料不匹配返回 409，配置缺失或执行槽占满返回 503。
-- `progress_only=true` 只返回进度和 observations_sha256，大字段为空；known_observations_sha256 一致时 observations 为空，否则返回最新观测。
-- 支持自定义 `dataset_snapshot`（≤256KiB），仅用于 `dataset_key=custom-<SHA256前32位>`。自定义资料必须携带 source_doc_id/source_doc_version/source/content 及匹配 SHA，服务端按当前本人库核对，不能扩大读取范围。
-- 停止只阻止未领取项，未知结果保留原 UUID/task_id；进程中断或租约过期标 unknown，迟到结果不得恢复终态。词法检查不能证明完整问项、引用正确或生产准确率。
-
-## 用量与额度
-
-- `/ai/usage` 展示新账本起算后的安全计量，不从历史消息或任务数补造用量。`sys:ai:usage:read` 读取本人，`sys:ai:usage:admin` 读取全栈，`sys:ai:usage:manage` 修改额度，初始化仅授予超级管理员。
-- 本人接口为 `/summary`、`/calls`、`/policy`；管理员为 `/admin/summary`、`/admin/calls`、`/admin/policies`，PUT `/admin/policies/:user_id` 修改策略。日期按 Asia/Shanghai 的 YYYY-MM-DD，默认最近 7 日、最多 31 日。
-- 每次真实 provider HTTP 尝试独立 attempt_id，账本不存 prompt、正文、Key 或 headers。source 为 chat/analysis/kb_search/kb_ingest/evaluation，operation 为 chat/embedding；未知 tokens 省略，零不代表免费。
-- status 为 reserved/running/succeeded/failed/cancelled/unknown/not_sent，usage_state 为 unknown/partial/complete/invalid。失败或取消不推定免费，Embedding 不伪造输出 token。
-- 策略 PUT 必填 expected_version（0 仅新建），含 daily_request_limit/daily_token_warning/inherit_default/global_concurrent_limit。版本冲突 409，准入拒绝 429，账本或 Redis 不可用 503 且不发起新调用。
-- 额度按已知值提醒，不宣称金额或未知消耗硬封顶；并发只覆盖共享同一 MySQL/Redis 的实例，不声称跨独立租户栈。
+仅当有效的 `done` 帧写入并刷新成功，HTTP 操作审计才记为成功。写入或刷新失败立即取消上游，模型调用结果和用量按实际执行情况独立记录。日志中禁止记录对话内容、连接密钥或上游原始报错。
 
 ## 链路限制
 

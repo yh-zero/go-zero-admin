@@ -21,152 +21,17 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type PageRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Page          int64                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
-	PageSize      int64                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PageRequest) Reset() {
-	*x = PageRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PageRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PageRequest) ProtoMessage() {}
-
-func (x *PageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PageRequest.ProtoReflect.Descriptor instead.
-func (*PageRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *PageRequest) GetPage() int64 {
-	if x != nil {
-		return x.Page
-	}
-	return 0
-}
-
-func (x *PageRequest) GetPageSize() int64 {
-	if x != nil {
-		return x.PageSize
-	}
-	return 0
-}
-
-type PageResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Total         int64                  `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PageResponse) Reset() {
-	*x = PageResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PageResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PageResponse) ProtoMessage() {}
-
-func (x *PageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PageResponse.ProtoReflect.Descriptor instead.
-func (*PageResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *PageResponse) GetTotal() int64 {
-	if x != nil {
-		return x.Total
-	}
-	return 0
-}
-
-type NoDataResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *NoDataResponse) Reset() {
-	*x = NoDataResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *NoDataResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*NoDataResponse) ProtoMessage() {}
-
-func (x *NoDataResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use NoDataResponse.ProtoReflect.Descriptor instead.
-func (*NoDataResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{2}
-}
-
 type Actor struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Username      string                 `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
 	DeptId        int64                  `protobuf:"varint,3,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`
-	Ip            string                 `protobuf:"bytes,4,opt,name=ip,proto3" json:"ip,omitempty"`
-	UserAgent     string                 `protobuf:"bytes,5,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Actor) Reset() {
 	*x = Actor{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[3]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -178,7 +43,7 @@ func (x *Actor) String() string {
 func (*Actor) ProtoMessage() {}
 
 func (x *Actor) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[3]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -191,7 +56,7 @@ func (x *Actor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Actor.ProtoReflect.Descriptor instead.
 func (*Actor) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{3}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Actor) GetUserId() int64 {
@@ -201,13 +66,6 @@ func (x *Actor) GetUserId() int64 {
 	return 0
 }
 
-func (x *Actor) GetUsername() string {
-	if x != nil {
-		return x.Username
-	}
-	return ""
-}
-
 func (x *Actor) GetDeptId() int64 {
 	if x != nil {
 		return x.DeptId
@@ -215,45 +73,27 @@ func (x *Actor) GetDeptId() int64 {
 	return 0
 }
 
-func (x *Actor) GetIp() string {
-	if x != nil {
-		return x.Ip
-	}
-	return ""
-}
-
-func (x *Actor) GetUserAgent() string {
-	if x != nil {
-		return x.UserAgent
-	}
-	return ""
-}
-
-// ========== 供应商请求账本与容量治理 ==========
-type UsagePeriod struct {
+type EmptyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	FromDay       string                 `protobuf:"bytes,1,opt,name=from_day,json=fromDay,proto3" json:"from_day,omitempty"`
-	ToDay         string                 `protobuf:"bytes,2,opt,name=to_day,json=toDay,proto3" json:"to_day,omitempty"`
-	Timezone      string                 `protobuf:"bytes,3,opt,name=timezone,proto3" json:"timezone,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UsagePeriod) Reset() {
-	*x = UsagePeriod{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[4]
+func (x *EmptyResponse) Reset() {
+	*x = EmptyResponse{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UsagePeriod) String() string {
+func (x *EmptyResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UsagePeriod) ProtoMessage() {}
+func (*EmptyResponse) ProtoMessage() {}
 
-func (x *UsagePeriod) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[4]
+func (x *EmptyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -264,432 +104,34 @@ func (x *UsagePeriod) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UsagePeriod.ProtoReflect.Descriptor instead.
-func (*UsagePeriod) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{4}
+// Deprecated: Use EmptyResponse.ProtoReflect.Descriptor instead.
+func (*EmptyResponse) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *UsagePeriod) GetFromDay() string {
-	if x != nil {
-		return x.FromDay
-	}
-	return ""
-}
-
-func (x *UsagePeriod) GetToDay() string {
-	if x != nil {
-		return x.ToDay
-	}
-	return ""
-}
-
-func (x *UsagePeriod) GetTimezone() string {
-	if x != nil {
-		return x.Timezone
-	}
-	return ""
-}
-
-type UsageGroup struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	Source                string                 `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
-	Operation             string                 `protobuf:"bytes,2,opt,name=operation,proto3" json:"operation,omitempty"`
-	Provider              string                 `protobuf:"bytes,3,opt,name=provider,proto3" json:"provider,omitempty"`
-	Model                 string                 `protobuf:"bytes,4,opt,name=model,proto3" json:"model,omitempty"`
-	ConfirmedRequests     int64                  `protobuf:"varint,5,opt,name=confirmed_requests,json=confirmedRequests,proto3" json:"confirmed_requests,omitempty"`
-	ReservedRequests      int64                  `protobuf:"varint,6,opt,name=reserved_requests,json=reservedRequests,proto3" json:"reserved_requests,omitempty"`
-	NotSentRequests       int64                  `protobuf:"varint,7,opt,name=not_sent_requests,json=notSentRequests,proto3" json:"not_sent_requests,omitempty"`
-	UncertainRequests     int64                  `protobuf:"varint,8,opt,name=uncertain_requests,json=uncertainRequests,proto3" json:"uncertain_requests,omitempty"`
-	SucceededRequests     int64                  `protobuf:"varint,9,opt,name=succeeded_requests,json=succeededRequests,proto3" json:"succeeded_requests,omitempty"`
-	FailedRequests        int64                  `protobuf:"varint,10,opt,name=failed_requests,json=failedRequests,proto3" json:"failed_requests,omitempty"`
-	CancelledRequests     int64                  `protobuf:"varint,11,opt,name=cancelled_requests,json=cancelledRequests,proto3" json:"cancelled_requests,omitempty"`
-	CompleteRequests      int64                  `protobuf:"varint,12,opt,name=complete_requests,json=completeRequests,proto3" json:"complete_requests,omitempty"`
-	PartialRequests       int64                  `protobuf:"varint,13,opt,name=partial_requests,json=partialRequests,proto3" json:"partial_requests,omitempty"`
-	UnknownRequests       int64                  `protobuf:"varint,14,opt,name=unknown_requests,json=unknownRequests,proto3" json:"unknown_requests,omitempty"`
-	InvalidRequests       int64                  `protobuf:"varint,15,opt,name=invalid_requests,json=invalidRequests,proto3" json:"invalid_requests,omitempty"`
-	KnownPromptTokens     int64                  `protobuf:"varint,16,opt,name=known_prompt_tokens,json=knownPromptTokens,proto3" json:"known_prompt_tokens,omitempty"`
-	KnownCompletionTokens int64                  `protobuf:"varint,17,opt,name=known_completion_tokens,json=knownCompletionTokens,proto3" json:"known_completion_tokens,omitempty"`
-	KnownEmbeddingTokens  int64                  `protobuf:"varint,18,opt,name=known_embedding_tokens,json=knownEmbeddingTokens,proto3" json:"known_embedding_tokens,omitempty"`
-	KnownTotalTokens      int64                  `protobuf:"varint,19,opt,name=known_total_tokens,json=knownTotalTokens,proto3" json:"known_total_tokens,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
-}
-
-func (x *UsageGroup) Reset() {
-	*x = UsageGroup{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UsageGroup) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UsageGroup) ProtoMessage() {}
-
-func (x *UsageGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UsageGroup.ProtoReflect.Descriptor instead.
-func (*UsageGroup) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *UsageGroup) GetSource() string {
-	if x != nil {
-		return x.Source
-	}
-	return ""
-}
-
-func (x *UsageGroup) GetOperation() string {
-	if x != nil {
-		return x.Operation
-	}
-	return ""
-}
-
-func (x *UsageGroup) GetProvider() string {
-	if x != nil {
-		return x.Provider
-	}
-	return ""
-}
-
-func (x *UsageGroup) GetModel() string {
-	if x != nil {
-		return x.Model
-	}
-	return ""
-}
-
-func (x *UsageGroup) GetConfirmedRequests() int64 {
-	if x != nil {
-		return x.ConfirmedRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetReservedRequests() int64 {
-	if x != nil {
-		return x.ReservedRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetNotSentRequests() int64 {
-	if x != nil {
-		return x.NotSentRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetUncertainRequests() int64 {
-	if x != nil {
-		return x.UncertainRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetSucceededRequests() int64 {
-	if x != nil {
-		return x.SucceededRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetFailedRequests() int64 {
-	if x != nil {
-		return x.FailedRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetCancelledRequests() int64 {
-	if x != nil {
-		return x.CancelledRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetCompleteRequests() int64 {
-	if x != nil {
-		return x.CompleteRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetPartialRequests() int64 {
-	if x != nil {
-		return x.PartialRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetUnknownRequests() int64 {
-	if x != nil {
-		return x.UnknownRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetInvalidRequests() int64 {
-	if x != nil {
-		return x.InvalidRequests
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetKnownPromptTokens() int64 {
-	if x != nil {
-		return x.KnownPromptTokens
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetKnownCompletionTokens() int64 {
-	if x != nil {
-		return x.KnownCompletionTokens
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetKnownEmbeddingTokens() int64 {
-	if x != nil {
-		return x.KnownEmbeddingTokens
-	}
-	return 0
-}
-
-func (x *UsageGroup) GetKnownTotalTokens() int64 {
-	if x != nil {
-		return x.KnownTotalTokens
-	}
-	return 0
-}
-
-type UsageSummaryInfo struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	Period                *UsagePeriod           `protobuf:"bytes,1,opt,name=period,proto3" json:"period,omitempty"`
-	RecordingStartedAt    int64                  `protobuf:"varint,2,opt,name=recording_started_at,json=recordingStartedAt,proto3" json:"recording_started_at,omitempty"`
-	ConfirmedRequests     int64                  `protobuf:"varint,3,opt,name=confirmed_requests,json=confirmedRequests,proto3" json:"confirmed_requests,omitempty"`
-	ReservedRequests      int64                  `protobuf:"varint,4,opt,name=reserved_requests,json=reservedRequests,proto3" json:"reserved_requests,omitempty"`
-	NotSentRequests       int64                  `protobuf:"varint,5,opt,name=not_sent_requests,json=notSentRequests,proto3" json:"not_sent_requests,omitempty"`
-	UncertainRequests     int64                  `protobuf:"varint,6,opt,name=uncertain_requests,json=uncertainRequests,proto3" json:"uncertain_requests,omitempty"`
-	SucceededRequests     int64                  `protobuf:"varint,7,opt,name=succeeded_requests,json=succeededRequests,proto3" json:"succeeded_requests,omitempty"`
-	FailedRequests        int64                  `protobuf:"varint,8,opt,name=failed_requests,json=failedRequests,proto3" json:"failed_requests,omitempty"`
-	CancelledRequests     int64                  `protobuf:"varint,9,opt,name=cancelled_requests,json=cancelledRequests,proto3" json:"cancelled_requests,omitempty"`
-	CompleteRequests      int64                  `protobuf:"varint,10,opt,name=complete_requests,json=completeRequests,proto3" json:"complete_requests,omitempty"`
-	PartialRequests       int64                  `protobuf:"varint,11,opt,name=partial_requests,json=partialRequests,proto3" json:"partial_requests,omitempty"`
-	UnknownRequests       int64                  `protobuf:"varint,12,opt,name=unknown_requests,json=unknownRequests,proto3" json:"unknown_requests,omitempty"`
-	InvalidRequests       int64                  `protobuf:"varint,13,opt,name=invalid_requests,json=invalidRequests,proto3" json:"invalid_requests,omitempty"`
-	KnownPromptTokens     int64                  `protobuf:"varint,14,opt,name=known_prompt_tokens,json=knownPromptTokens,proto3" json:"known_prompt_tokens,omitempty"`
-	KnownCompletionTokens int64                  `protobuf:"varint,15,opt,name=known_completion_tokens,json=knownCompletionTokens,proto3" json:"known_completion_tokens,omitempty"`
-	KnownEmbeddingTokens  int64                  `protobuf:"varint,16,opt,name=known_embedding_tokens,json=knownEmbeddingTokens,proto3" json:"known_embedding_tokens,omitempty"`
-	KnownTotalTokens      int64                  `protobuf:"varint,17,opt,name=known_total_tokens,json=knownTotalTokens,proto3" json:"known_total_tokens,omitempty"`
-	Groups                []*UsageGroup          `protobuf:"bytes,18,rep,name=groups,proto3" json:"groups,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
-}
-
-func (x *UsageSummaryInfo) Reset() {
-	*x = UsageSummaryInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UsageSummaryInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UsageSummaryInfo) ProtoMessage() {}
-
-func (x *UsageSummaryInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UsageSummaryInfo.ProtoReflect.Descriptor instead.
-func (*UsageSummaryInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *UsageSummaryInfo) GetPeriod() *UsagePeriod {
-	if x != nil {
-		return x.Period
-	}
-	return nil
-}
-
-func (x *UsageSummaryInfo) GetRecordingStartedAt() int64 {
-	if x != nil {
-		return x.RecordingStartedAt
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetConfirmedRequests() int64 {
-	if x != nil {
-		return x.ConfirmedRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetReservedRequests() int64 {
-	if x != nil {
-		return x.ReservedRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetNotSentRequests() int64 {
-	if x != nil {
-		return x.NotSentRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetUncertainRequests() int64 {
-	if x != nil {
-		return x.UncertainRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetSucceededRequests() int64 {
-	if x != nil {
-		return x.SucceededRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetFailedRequests() int64 {
-	if x != nil {
-		return x.FailedRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetCancelledRequests() int64 {
-	if x != nil {
-		return x.CancelledRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetCompleteRequests() int64 {
-	if x != nil {
-		return x.CompleteRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetPartialRequests() int64 {
-	if x != nil {
-		return x.PartialRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetUnknownRequests() int64 {
-	if x != nil {
-		return x.UnknownRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetInvalidRequests() int64 {
-	if x != nil {
-		return x.InvalidRequests
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetKnownPromptTokens() int64 {
-	if x != nil {
-		return x.KnownPromptTokens
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetKnownCompletionTokens() int64 {
-	if x != nil {
-		return x.KnownCompletionTokens
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetKnownEmbeddingTokens() int64 {
-	if x != nil {
-		return x.KnownEmbeddingTokens
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetKnownTotalTokens() int64 {
-	if x != nil {
-		return x.KnownTotalTokens
-	}
-	return 0
-}
-
-func (x *UsageSummaryInfo) GetGroups() []*UsageGroup {
-	if x != nil {
-		return x.Groups
-	}
-	return nil
-}
-
-type UsageQueryRequest struct {
+type Option struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	FromDay       string                 `protobuf:"bytes,3,opt,name=from_day,json=fromDay,proto3" json:"from_day,omitempty"`
-	ToDay         string                 `protobuf:"bytes,4,opt,name=to_day,json=toDay,proto3" json:"to_day,omitempty"`
-	Source        string                 `protobuf:"bytes,5,opt,name=source,proto3" json:"source,omitempty"`
-	Operation     string                 `protobuf:"bytes,6,opt,name=operation,proto3" json:"operation,omitempty"`
-	Provider      string                 `protobuf:"bytes,7,opt,name=provider,proto3" json:"provider,omitempty"`
-	Model         string                 `protobuf:"bytes,8,opt,name=model,proto3" json:"model,omitempty"`
-	Status        string                 `protobuf:"bytes,9,opt,name=status,proto3" json:"status,omitempty"`
-	UsageState    string                 `protobuf:"bytes,10,opt,name=usage_state,json=usageState,proto3" json:"usage_state,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,11,opt,name=page,proto3" json:"page,omitempty"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UsageQueryRequest) Reset() {
-	*x = UsageQueryRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[7]
+func (x *Option) Reset() {
+	*x = Option{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UsageQueryRequest) String() string {
+func (x *Option) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UsageQueryRequest) ProtoMessage() {}
+func (*Option) ProtoMessage() {}
 
-func (x *UsageQueryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[7]
+func (x *Option) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -700,391 +142,48 @@ func (x *UsageQueryRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UsageQueryRequest.ProtoReflect.Descriptor instead.
-func (*UsageQueryRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{7}
+// Deprecated: Use Option.ProtoReflect.Descriptor instead.
+func (*Option) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *UsageQueryRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *UsageQueryRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *UsageQueryRequest) GetFromDay() string {
-	if x != nil {
-		return x.FromDay
-	}
-	return ""
-}
-
-func (x *UsageQueryRequest) GetToDay() string {
-	if x != nil {
-		return x.ToDay
-	}
-	return ""
-}
-
-func (x *UsageQueryRequest) GetSource() string {
-	if x != nil {
-		return x.Source
-	}
-	return ""
-}
-
-func (x *UsageQueryRequest) GetOperation() string {
-	if x != nil {
-		return x.Operation
-	}
-	return ""
-}
-
-func (x *UsageQueryRequest) GetProvider() string {
-	if x != nil {
-		return x.Provider
-	}
-	return ""
-}
-
-func (x *UsageQueryRequest) GetModel() string {
-	if x != nil {
-		return x.Model
-	}
-	return ""
-}
-
-func (x *UsageQueryRequest) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *UsageQueryRequest) GetUsageState() string {
-	if x != nil {
-		return x.UsageState
-	}
-	return ""
-}
-
-func (x *UsageQueryRequest) GetPage() *PageRequest {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type UsageSummaryResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Summary       *UsageSummaryInfo      `protobuf:"bytes,1,opt,name=summary,proto3" json:"summary,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UsageSummaryResponse) Reset() {
-	*x = UsageSummaryResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UsageSummaryResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UsageSummaryResponse) ProtoMessage() {}
-
-func (x *UsageSummaryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UsageSummaryResponse.ProtoReflect.Descriptor instead.
-func (*UsageSummaryResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *UsageSummaryResponse) GetSummary() *UsageSummaryInfo {
-	if x != nil {
-		return x.Summary
-	}
-	return nil
-}
-
-type UsageCallInfo struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	Id                int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	AttemptId         string                 `protobuf:"bytes,2,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
-	OwnerId           int64                  `protobuf:"varint,3,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
-	Source            string                 `protobuf:"bytes,4,opt,name=source,proto3" json:"source,omitempty"`
-	Operation         string                 `protobuf:"bytes,5,opt,name=operation,proto3" json:"operation,omitempty"`
-	RequestId         string                 `protobuf:"bytes,6,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	SourceId          int64                  `protobuf:"varint,7,opt,name=source_id,json=sourceId,proto3" json:"source_id,omitempty"`
-	StepIndex         int64                  `protobuf:"varint,8,opt,name=step_index,json=stepIndex,proto3" json:"step_index,omitempty"`
-	BatchIndex        int64                  `protobuf:"varint,9,opt,name=batch_index,json=batchIndex,proto3" json:"batch_index,omitempty"`
-	Provider          string                 `protobuf:"bytes,10,opt,name=provider,proto3" json:"provider,omitempty"`
-	Model             string                 `protobuf:"bytes,11,opt,name=model,proto3" json:"model,omitempty"`
-	QuotaDay          string                 `protobuf:"bytes,12,opt,name=quota_day,json=quotaDay,proto3" json:"quota_day,omitempty"`
-	QuotaCharged      bool                   `protobuf:"varint,13,opt,name=quota_charged,json=quotaCharged,proto3" json:"quota_charged,omitempty"`
-	DispatchConfirmed bool                   `protobuf:"varint,14,opt,name=dispatch_confirmed,json=dispatchConfirmed,proto3" json:"dispatch_confirmed,omitempty"`
-	Status            string                 `protobuf:"bytes,15,opt,name=status,proto3" json:"status,omitempty"`
-	UsageState        string                 `protobuf:"bytes,16,opt,name=usage_state,json=usageState,proto3" json:"usage_state,omitempty"`
-	PromptTokens      *int64                 `protobuf:"varint,17,opt,name=prompt_tokens,json=promptTokens,proto3,oneof" json:"prompt_tokens,omitempty"`
-	CompletionTokens  *int64                 `protobuf:"varint,18,opt,name=completion_tokens,json=completionTokens,proto3,oneof" json:"completion_tokens,omitempty"`
-	TotalTokens       *int64                 `protobuf:"varint,19,opt,name=total_tokens,json=totalTokens,proto3,oneof" json:"total_tokens,omitempty"`
-	HttpStatus        int64                  `protobuf:"varint,20,opt,name=http_status,json=httpStatus,proto3" json:"http_status,omitempty"`
-	ProviderRequestId string                 `protobuf:"bytes,21,opt,name=provider_request_id,json=providerRequestId,proto3" json:"provider_request_id,omitempty"`
-	ErrorCode         string                 `protobuf:"bytes,22,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
-	StartedAt         int64                  `protobuf:"varint,23,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
-	DispatchedAt      int64                  `protobuf:"varint,24,opt,name=dispatched_at,json=dispatchedAt,proto3" json:"dispatched_at,omitempty"`
-	CompletedAt       int64                  `protobuf:"varint,25,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
-}
-
-func (x *UsageCallInfo) Reset() {
-	*x = UsageCallInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UsageCallInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UsageCallInfo) ProtoMessage() {}
-
-func (x *UsageCallInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UsageCallInfo.ProtoReflect.Descriptor instead.
-func (*UsageCallInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *UsageCallInfo) GetId() int64 {
+func (x *Option) GetId() int64 {
 	if x != nil {
 		return x.Id
 	}
 	return 0
 }
 
-func (x *UsageCallInfo) GetAttemptId() string {
+func (x *Option) GetName() string {
 	if x != nil {
-		return x.AttemptId
+		return x.Name
 	}
 	return ""
 }
 
-func (x *UsageCallInfo) GetOwnerId() int64 {
-	if x != nil {
-		return x.OwnerId
-	}
-	return 0
-}
-
-func (x *UsageCallInfo) GetSource() string {
-	if x != nil {
-		return x.Source
-	}
-	return ""
-}
-
-func (x *UsageCallInfo) GetOperation() string {
-	if x != nil {
-		return x.Operation
-	}
-	return ""
-}
-
-func (x *UsageCallInfo) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-func (x *UsageCallInfo) GetSourceId() int64 {
-	if x != nil {
-		return x.SourceId
-	}
-	return 0
-}
-
-func (x *UsageCallInfo) GetStepIndex() int64 {
-	if x != nil {
-		return x.StepIndex
-	}
-	return 0
-}
-
-func (x *UsageCallInfo) GetBatchIndex() int64 {
-	if x != nil {
-		return x.BatchIndex
-	}
-	return 0
-}
-
-func (x *UsageCallInfo) GetProvider() string {
-	if x != nil {
-		return x.Provider
-	}
-	return ""
-}
-
-func (x *UsageCallInfo) GetModel() string {
-	if x != nil {
-		return x.Model
-	}
-	return ""
-}
-
-func (x *UsageCallInfo) GetQuotaDay() string {
-	if x != nil {
-		return x.QuotaDay
-	}
-	return ""
-}
-
-func (x *UsageCallInfo) GetQuotaCharged() bool {
-	if x != nil {
-		return x.QuotaCharged
-	}
-	return false
-}
-
-func (x *UsageCallInfo) GetDispatchConfirmed() bool {
-	if x != nil {
-		return x.DispatchConfirmed
-	}
-	return false
-}
-
-func (x *UsageCallInfo) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *UsageCallInfo) GetUsageState() string {
-	if x != nil {
-		return x.UsageState
-	}
-	return ""
-}
-
-func (x *UsageCallInfo) GetPromptTokens() int64 {
-	if x != nil && x.PromptTokens != nil {
-		return *x.PromptTokens
-	}
-	return 0
-}
-
-func (x *UsageCallInfo) GetCompletionTokens() int64 {
-	if x != nil && x.CompletionTokens != nil {
-		return *x.CompletionTokens
-	}
-	return 0
-}
-
-func (x *UsageCallInfo) GetTotalTokens() int64 {
-	if x != nil && x.TotalTokens != nil {
-		return *x.TotalTokens
-	}
-	return 0
-}
-
-func (x *UsageCallInfo) GetHttpStatus() int64 {
-	if x != nil {
-		return x.HttpStatus
-	}
-	return 0
-}
-
-func (x *UsageCallInfo) GetProviderRequestId() string {
-	if x != nil {
-		return x.ProviderRequestId
-	}
-	return ""
-}
-
-func (x *UsageCallInfo) GetErrorCode() string {
-	if x != nil {
-		return x.ErrorCode
-	}
-	return ""
-}
-
-func (x *UsageCallInfo) GetStartedAt() int64 {
-	if x != nil {
-		return x.StartedAt
-	}
-	return 0
-}
-
-func (x *UsageCallInfo) GetDispatchedAt() int64 {
-	if x != nil {
-		return x.DispatchedAt
-	}
-	return 0
-}
-
-func (x *UsageCallInfo) GetCompletedAt() int64 {
-	if x != nil {
-		return x.CompletedAt
-	}
-	return 0
-}
-
-type ListUsageCallsResponse struct {
+type Connection struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*UsageCallInfo       `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Platform      string                 `protobuf:"bytes,2,opt,name=platform,proto3" json:"platform,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListUsageCallsResponse) Reset() {
-	*x = ListUsageCallsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[10]
+func (x *Connection) Reset() {
+	*x = Connection{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListUsageCallsResponse) String() string {
+func (x *Connection) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListUsageCallsResponse) ProtoMessage() {}
+func (*Connection) ProtoMessage() {}
 
-func (x *ListUsageCallsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[10]
+func (x *Connection) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1095,204 +194,212 @@ func (x *ListUsageCallsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListUsageCallsResponse.ProtoReflect.Descriptor instead.
-func (*ListUsageCallsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{10}
+// Deprecated: Use Connection.ProtoReflect.Descriptor instead.
+func (*Connection) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *ListUsageCallsResponse) GetList() []*UsageCallInfo {
+func (x *Connection) GetName() string {
 	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListUsageCallsResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type UsagePolicyInfo struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	OwnerId               int64                  `protobuf:"varint,1,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
-	QuotaDay              string                 `protobuf:"bytes,2,opt,name=quota_day,json=quotaDay,proto3" json:"quota_day,omitempty"`
-	DailyRequestLimit     int64                  `protobuf:"varint,3,opt,name=daily_request_limit,json=dailyRequestLimit,proto3" json:"daily_request_limit,omitempty"`
-	UsedRequests          int64                  `protobuf:"varint,4,opt,name=used_requests,json=usedRequests,proto3" json:"used_requests,omitempty"`
-	RemainingRequests     int64                  `protobuf:"varint,5,opt,name=remaining_requests,json=remainingRequests,proto3" json:"remaining_requests,omitempty"`
-	Unlimited             bool                   `protobuf:"varint,6,opt,name=unlimited,proto3" json:"unlimited,omitempty"`
-	Inherited             bool                   `protobuf:"varint,7,opt,name=inherited,proto3" json:"inherited,omitempty"`
-	DailyTokenWarning     int64                  `protobuf:"varint,8,opt,name=daily_token_warning,json=dailyTokenWarning,proto3" json:"daily_token_warning,omitempty"`
-	KnownTokens           int64                  `protobuf:"varint,9,opt,name=known_tokens,json=knownTokens,proto3" json:"known_tokens,omitempty"`
-	WarningReached        bool                   `protobuf:"varint,10,opt,name=warning_reached,json=warningReached,proto3" json:"warning_reached,omitempty"`
-	IncompleteRequests    int64                  `protobuf:"varint,11,opt,name=incomplete_requests,json=incompleteRequests,proto3" json:"incomplete_requests,omitempty"`
-	Version               int64                  `protobuf:"varint,12,opt,name=version,proto3" json:"version,omitempty"`
-	GlobalConcurrentLimit int64                  `protobuf:"varint,13,opt,name=global_concurrent_limit,json=globalConcurrentLimit,proto3" json:"global_concurrent_limit,omitempty"`
-	ActiveCalls           int64                  `protobuf:"varint,14,opt,name=active_calls,json=activeCalls,proto3" json:"active_calls,omitempty"`
-	ActiveKnown           bool                   `protobuf:"varint,15,opt,name=active_known,json=activeKnown,proto3" json:"active_known,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
-}
-
-func (x *UsagePolicyInfo) Reset() {
-	*x = UsagePolicyInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UsagePolicyInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UsagePolicyInfo) ProtoMessage() {}
-
-func (x *UsagePolicyInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UsagePolicyInfo.ProtoReflect.Descriptor instead.
-func (*UsagePolicyInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *UsagePolicyInfo) GetOwnerId() int64 {
-	if x != nil {
-		return x.OwnerId
-	}
-	return 0
-}
-
-func (x *UsagePolicyInfo) GetQuotaDay() string {
-	if x != nil {
-		return x.QuotaDay
+		return x.Name
 	}
 	return ""
 }
 
-func (x *UsagePolicyInfo) GetDailyRequestLimit() int64 {
+func (x *Connection) GetPlatform() string {
 	if x != nil {
-		return x.DailyRequestLimit
+		return x.Platform
+	}
+	return ""
+}
+
+type OptionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Connections   []*Connection          `protobuf:"bytes,1,rep,name=connections,proto3" json:"connections,omitempty"`
+	Roles         []*Option              `protobuf:"bytes,2,rep,name=roles,proto3" json:"roles,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OptionsResponse) Reset() {
+	*x = OptionsResponse{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OptionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OptionsResponse) ProtoMessage() {}
+
+func (x *OptionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OptionsResponse.ProtoReflect.Descriptor instead.
+func (*OptionsResponse) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *OptionsResponse) GetConnections() []*Connection {
+	if x != nil {
+		return x.Connections
+	}
+	return nil
+}
+
+func (x *OptionsResponse) GetRoles() []*Option {
+	if x != nil {
+		return x.Roles
+	}
+	return nil
+}
+
+type App struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Platform       string                 `protobuf:"bytes,3,opt,name=platform,proto3" json:"platform,omitempty"`
+	Kind           string                 `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
+	Version        int64                  `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+	ConnectionName string                 `protobuf:"bytes,6,opt,name=connection_name,json=connectionName,proto3" json:"connection_name,omitempty"`
+	ExternalId     string                 `protobuf:"bytes,7,opt,name=external_id,json=externalId,proto3" json:"external_id,omitempty"`
+	Enabled        bool                   `protobuf:"varint,8,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	RoleIds        []int64                `protobuf:"varint,9,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *App) Reset() {
+	*x = App{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *App) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*App) ProtoMessage() {}
+
+func (x *App) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use App.ProtoReflect.Descriptor instead.
+func (*App) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *App) GetId() int64 {
+	if x != nil {
+		return x.Id
 	}
 	return 0
 }
 
-func (x *UsagePolicyInfo) GetUsedRequests() int64 {
+func (x *App) GetName() string {
 	if x != nil {
-		return x.UsedRequests
+		return x.Name
 	}
-	return 0
+	return ""
 }
 
-func (x *UsagePolicyInfo) GetRemainingRequests() int64 {
+func (x *App) GetPlatform() string {
 	if x != nil {
-		return x.RemainingRequests
+		return x.Platform
 	}
-	return 0
+	return ""
 }
 
-func (x *UsagePolicyInfo) GetUnlimited() bool {
+func (x *App) GetKind() string {
 	if x != nil {
-		return x.Unlimited
+		return x.Kind
 	}
-	return false
+	return ""
 }
 
-func (x *UsagePolicyInfo) GetInherited() bool {
-	if x != nil {
-		return x.Inherited
-	}
-	return false
-}
-
-func (x *UsagePolicyInfo) GetDailyTokenWarning() int64 {
-	if x != nil {
-		return x.DailyTokenWarning
-	}
-	return 0
-}
-
-func (x *UsagePolicyInfo) GetKnownTokens() int64 {
-	if x != nil {
-		return x.KnownTokens
-	}
-	return 0
-}
-
-func (x *UsagePolicyInfo) GetWarningReached() bool {
-	if x != nil {
-		return x.WarningReached
-	}
-	return false
-}
-
-func (x *UsagePolicyInfo) GetIncompleteRequests() int64 {
-	if x != nil {
-		return x.IncompleteRequests
-	}
-	return 0
-}
-
-func (x *UsagePolicyInfo) GetVersion() int64 {
+func (x *App) GetVersion() int64 {
 	if x != nil {
 		return x.Version
 	}
 	return 0
 }
 
-func (x *UsagePolicyInfo) GetGlobalConcurrentLimit() int64 {
+func (x *App) GetConnectionName() string {
 	if x != nil {
-		return x.GlobalConcurrentLimit
+		return x.ConnectionName
 	}
-	return 0
+	return ""
 }
 
-func (x *UsagePolicyInfo) GetActiveCalls() int64 {
+func (x *App) GetExternalId() string {
 	if x != nil {
-		return x.ActiveCalls
+		return x.ExternalId
 	}
-	return 0
+	return ""
 }
 
-func (x *UsagePolicyInfo) GetActiveKnown() bool {
+func (x *App) GetEnabled() bool {
 	if x != nil {
-		return x.ActiveKnown
+		return x.Enabled
 	}
 	return false
 }
 
-type UsagePolicyRequest struct {
+func (x *App) GetRoleIds() []int64 {
+	if x != nil {
+		return x.RoleIds
+	}
+	return nil
+}
+
+type AppsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	UserId        int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Page          int64                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int64                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Keyword       string                 `protobuf:"bytes,4,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	Platform      string                 `protobuf:"bytes,5,opt,name=platform,proto3" json:"platform,omitempty"`
+	Enabled       string                 `protobuf:"bytes,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UsagePolicyRequest) Reset() {
-	*x = UsagePolicyRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[12]
+func (x *AppsRequest) Reset() {
+	*x = AppsRequest{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UsagePolicyRequest) String() string {
+func (x *AppsRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UsagePolicyRequest) ProtoMessage() {}
+func (*AppsRequest) ProtoMessage() {}
 
-func (x *UsagePolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[12]
+func (x *AppsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1303,899 +410,76 @@ func (x *UsagePolicyRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UsagePolicyRequest.ProtoReflect.Descriptor instead.
-func (*UsagePolicyRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{12}
+// Deprecated: Use AppsRequest.ProtoReflect.Descriptor instead.
+func (*AppsRequest) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *UsagePolicyRequest) GetActor() *Actor {
+func (x *AppsRequest) GetActor() *Actor {
 	if x != nil {
 		return x.Actor
 	}
 	return nil
 }
 
-func (x *UsagePolicyRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-type UsagePolicyResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Policy        *UsagePolicyInfo       `protobuf:"bytes,1,opt,name=policy,proto3" json:"policy,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UsagePolicyResponse) Reset() {
-	*x = UsagePolicyResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[13]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UsagePolicyResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UsagePolicyResponse) ProtoMessage() {}
-
-func (x *UsagePolicyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[13]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UsagePolicyResponse.ProtoReflect.Descriptor instead.
-func (*UsagePolicyResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{13}
-}
-
-func (x *UsagePolicyResponse) GetPolicy() *UsagePolicyInfo {
-	if x != nil {
-		return x.Policy
-	}
-	return nil
-}
-
-type ListUsagePoliciesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*UsagePolicyInfo     `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListUsagePoliciesResponse) Reset() {
-	*x = ListUsagePoliciesResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[14]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListUsagePoliciesResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListUsagePoliciesResponse) ProtoMessage() {}
-
-func (x *ListUsagePoliciesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[14]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListUsagePoliciesResponse.ProtoReflect.Descriptor instead.
-func (*ListUsagePoliciesResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *ListUsagePoliciesResponse) GetList() []*UsagePolicyInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListUsagePoliciesResponse) GetPage() *PageResponse {
+func (x *AppsRequest) GetPage() int64 {
 	if x != nil {
 		return x.Page
 	}
-	return nil
-}
-
-type SetUsagePolicyRequest struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	Actor                 *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	UserId                int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	ExpectedVersion       *int64                 `protobuf:"varint,3,opt,name=expected_version,json=expectedVersion,proto3,oneof" json:"expected_version,omitempty"`
-	DailyRequestLimit     *int64                 `protobuf:"varint,4,opt,name=daily_request_limit,json=dailyRequestLimit,proto3,oneof" json:"daily_request_limit,omitempty"`
-	DailyTokenWarning     *int64                 `protobuf:"varint,5,opt,name=daily_token_warning,json=dailyTokenWarning,proto3,oneof" json:"daily_token_warning,omitempty"`
-	GlobalConcurrentLimit *int64                 `protobuf:"varint,6,opt,name=global_concurrent_limit,json=globalConcurrentLimit,proto3,oneof" json:"global_concurrent_limit,omitempty"`
-	InheritDefault        bool                   `protobuf:"varint,7,opt,name=inherit_default,json=inheritDefault,proto3" json:"inherit_default,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
-}
-
-func (x *SetUsagePolicyRequest) Reset() {
-	*x = SetUsagePolicyRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SetUsagePolicyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SetUsagePolicyRequest) ProtoMessage() {}
-
-func (x *SetUsagePolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SetUsagePolicyRequest.ProtoReflect.Descriptor instead.
-func (*SetUsagePolicyRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *SetUsagePolicyRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *SetUsagePolicyRequest) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
 	return 0
 }
 
-func (x *SetUsagePolicyRequest) GetExpectedVersion() int64 {
-	if x != nil && x.ExpectedVersion != nil {
-		return *x.ExpectedVersion
-	}
-	return 0
-}
-
-func (x *SetUsagePolicyRequest) GetDailyRequestLimit() int64 {
-	if x != nil && x.DailyRequestLimit != nil {
-		return *x.DailyRequestLimit
-	}
-	return 0
-}
-
-func (x *SetUsagePolicyRequest) GetDailyTokenWarning() int64 {
-	if x != nil && x.DailyTokenWarning != nil {
-		return *x.DailyTokenWarning
-	}
-	return 0
-}
-
-func (x *SetUsagePolicyRequest) GetGlobalConcurrentLimit() int64 {
-	if x != nil && x.GlobalConcurrentLimit != nil {
-		return *x.GlobalConcurrentLimit
-	}
-	return 0
-}
-
-func (x *SetUsagePolicyRequest) GetInheritDefault() bool {
-	if x != nil {
-		return x.InheritDefault
-	}
-	return false
-}
-
-// ========== 会话与消息（阶段 1） ==========
-type ChatMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Role          string                 `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`
-	Content       string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
-	ToolCalls     string                 `protobuf:"bytes,4,opt,name=tool_calls,json=toolCalls,proto3" json:"tool_calls,omitempty"`
-	Tokens        int64                  `protobuf:"varint,5,opt,name=tokens,proto3" json:"tokens,omitempty"`
-	CreatedAt     int64                  `protobuf:"varint,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	Status        string                 `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`
-	Error         string                 `protobuf:"bytes,8,opt,name=error,proto3" json:"error,omitempty"`
-	Sources       []*KbSearchHit         `protobuf:"bytes,9,rep,name=sources,proto3" json:"sources,omitempty"`
-	Feedback      string                 `protobuf:"bytes,10,opt,name=feedback,proto3" json:"feedback,omitempty"`
-	FeedbackNote  string                 `protobuf:"bytes,11,opt,name=feedback_note,json=feedbackNote,proto3" json:"feedback_note,omitempty"`
-	KbId          int64                  `protobuf:"varint,12,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	DocId         int64                  `protobuf:"varint,13,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
-	Grounded      bool                   `protobuf:"varint,14,opt,name=grounded,proto3" json:"grounded,omitempty"` // 发送时的实际范围，历史消息可能缺失。
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ChatMessage) Reset() {
-	*x = ChatMessage{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[16]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ChatMessage) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ChatMessage) ProtoMessage() {}
-
-func (x *ChatMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[16]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ChatMessage.ProtoReflect.Descriptor instead.
-func (*ChatMessage) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{16}
-}
-
-func (x *ChatMessage) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *ChatMessage) GetRole() string {
-	if x != nil {
-		return x.Role
-	}
-	return ""
-}
-
-func (x *ChatMessage) GetContent() string {
-	if x != nil {
-		return x.Content
-	}
-	return ""
-}
-
-func (x *ChatMessage) GetToolCalls() string {
-	if x != nil {
-		return x.ToolCalls
-	}
-	return ""
-}
-
-func (x *ChatMessage) GetTokens() int64 {
-	if x != nil {
-		return x.Tokens
-	}
-	return 0
-}
-
-func (x *ChatMessage) GetCreatedAt() int64 {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return 0
-}
-
-func (x *ChatMessage) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *ChatMessage) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *ChatMessage) GetSources() []*KbSearchHit {
-	if x != nil {
-		return x.Sources
-	}
-	return nil
-}
-
-func (x *ChatMessage) GetFeedback() string {
-	if x != nil {
-		return x.Feedback
-	}
-	return ""
-}
-
-func (x *ChatMessage) GetFeedbackNote() string {
-	if x != nil {
-		return x.FeedbackNote
-	}
-	return ""
-}
-
-func (x *ChatMessage) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *ChatMessage) GetDocId() int64 {
-	if x != nil {
-		return x.DocId
-	}
-	return 0
-}
-
-func (x *ChatMessage) GetGrounded() bool {
-	if x != nil {
-		return x.Grounded
-	}
-	return false
-}
-
-type ConversationInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	UserId        int64                  `protobuf:"varint,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	MessageCount  int64                  `protobuf:"varint,4,opt,name=message_count,json=messageCount,proto3" json:"message_count,omitempty"`
-	CreatedAt     int64                  `protobuf:"varint,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     int64                  `protobuf:"varint,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Pinned        bool                   `protobuf:"varint,7,opt,name=pinned,proto3" json:"pinned,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ConversationInfo) Reset() {
-	*x = ConversationInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[17]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ConversationInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ConversationInfo) ProtoMessage() {}
-
-func (x *ConversationInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[17]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ConversationInfo.ProtoReflect.Descriptor instead.
-func (*ConversationInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{17}
-}
-
-func (x *ConversationInfo) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *ConversationInfo) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *ConversationInfo) GetUserId() int64 {
-	if x != nil {
-		return x.UserId
-	}
-	return 0
-}
-
-func (x *ConversationInfo) GetMessageCount() int64 {
-	if x != nil {
-		return x.MessageCount
-	}
-	return 0
-}
-
-func (x *ConversationInfo) GetCreatedAt() int64 {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return 0
-}
-
-func (x *ConversationInfo) GetUpdatedAt() int64 {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return 0
-}
-
-func (x *ConversationInfo) GetPinned() bool {
-	if x != nil {
-		return x.Pinned
-	}
-	return false
-}
-
-type CreateConversationRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateConversationRequest) Reset() {
-	*x = CreateConversationRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[18]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateConversationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateConversationRequest) ProtoMessage() {}
-
-func (x *CreateConversationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[18]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateConversationRequest.ProtoReflect.Descriptor instead.
-func (*CreateConversationRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{18}
-}
-
-func (x *CreateConversationRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *CreateConversationRequest) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-type CreateConversationResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Conversation  *ConversationInfo      `protobuf:"bytes,1,opt,name=conversation,proto3" json:"conversation,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateConversationResponse) Reset() {
-	*x = CreateConversationResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[19]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateConversationResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateConversationResponse) ProtoMessage() {}
-
-func (x *CreateConversationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[19]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateConversationResponse.ProtoReflect.Descriptor instead.
-func (*CreateConversationResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{19}
-}
-
-func (x *CreateConversationResponse) GetConversation() *ConversationInfo {
-	if x != nil {
-		return x.Conversation
-	}
-	return nil
-}
-
-type ListConversationsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListConversationsRequest) Reset() {
-	*x = ListConversationsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[20]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListConversationsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListConversationsRequest) ProtoMessage() {}
-
-func (x *ListConversationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[20]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListConversationsRequest.ProtoReflect.Descriptor instead.
-func (*ListConversationsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{20}
-}
-
-func (x *ListConversationsRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ListConversationsRequest) GetPage() *PageRequest {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-func (x *ListConversationsRequest) GetQuery() string {
-	if x != nil {
-		return x.Query
-	}
-	return ""
-}
-
-type UpdateConversationRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Actor          *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	ConversationId int64                  `protobuf:"varint,2,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
-	Title          *string                `protobuf:"bytes,3,opt,name=title,proto3,oneof" json:"title,omitempty"`
-	Pinned         *bool                  `protobuf:"varint,4,opt,name=pinned,proto3,oneof" json:"pinned,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *UpdateConversationRequest) Reset() {
-	*x = UpdateConversationRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[21]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateConversationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateConversationRequest) ProtoMessage() {}
-
-func (x *UpdateConversationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[21]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateConversationRequest.ProtoReflect.Descriptor instead.
-func (*UpdateConversationRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{21}
-}
-
-func (x *UpdateConversationRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *UpdateConversationRequest) GetConversationId() int64 {
-	if x != nil {
-		return x.ConversationId
-	}
-	return 0
-}
-
-func (x *UpdateConversationRequest) GetTitle() string {
-	if x != nil && x.Title != nil {
-		return *x.Title
-	}
-	return ""
-}
-
-func (x *UpdateConversationRequest) GetPinned() bool {
-	if x != nil && x.Pinned != nil {
-		return *x.Pinned
-	}
-	return false
-}
-
-type SetMessageFeedbackRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Actor          *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	ConversationId int64                  `protobuf:"varint,2,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
-	MessageId      int64                  `protobuf:"varint,3,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
-	Feedback       string                 `protobuf:"bytes,4,opt,name=feedback,proto3" json:"feedback,omitempty"`
-	Note           string                 `protobuf:"bytes,5,opt,name=note,proto3" json:"note,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *SetMessageFeedbackRequest) Reset() {
-	*x = SetMessageFeedbackRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[22]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SetMessageFeedbackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SetMessageFeedbackRequest) ProtoMessage() {}
-
-func (x *SetMessageFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[22]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SetMessageFeedbackRequest.ProtoReflect.Descriptor instead.
-func (*SetMessageFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{22}
-}
-
-func (x *SetMessageFeedbackRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *SetMessageFeedbackRequest) GetConversationId() int64 {
-	if x != nil {
-		return x.ConversationId
-	}
-	return 0
-}
-
-func (x *SetMessageFeedbackRequest) GetMessageId() int64 {
-	if x != nil {
-		return x.MessageId
-	}
-	return 0
-}
-
-func (x *SetMessageFeedbackRequest) GetFeedback() string {
-	if x != nil {
-		return x.Feedback
-	}
-	return ""
-}
-
-func (x *SetMessageFeedbackRequest) GetNote() string {
-	if x != nil {
-		return x.Note
-	}
-	return ""
-}
-
-type ListConversationsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*ConversationInfo    `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListConversationsResponse) Reset() {
-	*x = ListConversationsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[23]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListConversationsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListConversationsResponse) ProtoMessage() {}
-
-func (x *ListConversationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[23]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListConversationsResponse.ProtoReflect.Descriptor instead.
-func (*ListConversationsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{23}
-}
-
-func (x *ListConversationsResponse) GetList() []*ConversationInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListConversationsResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type GetConversationRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Actor          *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	ConversationId int64                  `protobuf:"varint,2,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
-	BeforeId       int64                  `protobuf:"varint,3,opt,name=before_id,json=beforeId,proto3" json:"before_id,omitempty"`
-	PageSize       int64                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *GetConversationRequest) Reset() {
-	*x = GetConversationRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[24]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetConversationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetConversationRequest) ProtoMessage() {}
-
-func (x *GetConversationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[24]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetConversationRequest.ProtoReflect.Descriptor instead.
-func (*GetConversationRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{24}
-}
-
-func (x *GetConversationRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *GetConversationRequest) GetConversationId() int64 {
-	if x != nil {
-		return x.ConversationId
-	}
-	return 0
-}
-
-func (x *GetConversationRequest) GetBeforeId() int64 {
-	if x != nil {
-		return x.BeforeId
-	}
-	return 0
-}
-
-func (x *GetConversationRequest) GetPageSize() int64 {
+func (x *AppsRequest) GetPageSize() int64 {
 	if x != nil {
 		return x.PageSize
 	}
 	return 0
 }
 
-type GetConversationResponse struct {
+func (x *AppsRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *AppsRequest) GetPlatform() string {
+	if x != nil {
+		return x.Platform
+	}
+	return ""
+}
+
+func (x *AppsRequest) GetEnabled() string {
+	if x != nil {
+		return x.Enabled
+	}
+	return ""
+}
+
+type AppsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Conversation  *ConversationInfo      `protobuf:"bytes,1,opt,name=conversation,proto3" json:"conversation,omitempty"`
-	Messages      []*ChatMessage         `protobuf:"bytes,2,rep,name=messages,proto3" json:"messages,omitempty"`
-	HasMore       bool                   `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
-	NextBeforeId  int64                  `protobuf:"varint,4,opt,name=next_before_id,json=nextBeforeId,proto3" json:"next_before_id,omitempty"`
+	List          []*App                 `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetConversationResponse) Reset() {
-	*x = GetConversationResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[25]
+func (x *AppsResponse) Reset() {
+	*x = AppsResponse{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetConversationResponse) String() string {
+func (x *AppsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetConversationResponse) ProtoMessage() {}
+func (*AppsResponse) ProtoMessage() {}
 
-func (x *GetConversationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[25]
+func (x *AppsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2206,62 +490,54 @@ func (x *GetConversationResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetConversationResponse.ProtoReflect.Descriptor instead.
-func (*GetConversationResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{25}
+// Deprecated: Use AppsResponse.ProtoReflect.Descriptor instead.
+func (*AppsResponse) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *GetConversationResponse) GetConversation() *ConversationInfo {
+func (x *AppsResponse) GetList() []*App {
 	if x != nil {
-		return x.Conversation
+		return x.List
 	}
 	return nil
 }
 
-func (x *GetConversationResponse) GetMessages() []*ChatMessage {
+func (x *AppsResponse) GetTotal() int64 {
 	if x != nil {
-		return x.Messages
-	}
-	return nil
-}
-
-func (x *GetConversationResponse) GetHasMore() bool {
-	if x != nil {
-		return x.HasMore
-	}
-	return false
-}
-
-func (x *GetConversationResponse) GetNextBeforeId() int64 {
-	if x != nil {
-		return x.NextBeforeId
+		return x.Total
 	}
 	return 0
 }
 
-type DeleteConversationRequest struct {
+type SaveAppRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Actor          *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	ConversationId int64                  `protobuf:"varint,2,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	Id             int64                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	Name           string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	ConnectionName string                 `protobuf:"bytes,4,opt,name=connection_name,json=connectionName,proto3" json:"connection_name,omitempty"`
+	Kind           string                 `protobuf:"bytes,5,opt,name=kind,proto3" json:"kind,omitempty"`
+	ExternalId     string                 `protobuf:"bytes,6,opt,name=external_id,json=externalId,proto3" json:"external_id,omitempty"`
+	Enabled        bool                   `protobuf:"varint,7,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Version        int64                  `protobuf:"varint,8,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
-func (x *DeleteConversationRequest) Reset() {
-	*x = DeleteConversationRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[26]
+func (x *SaveAppRequest) Reset() {
+	*x = SaveAppRequest{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *DeleteConversationRequest) String() string {
+func (x *SaveAppRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*DeleteConversationRequest) ProtoMessage() {}
+func (*SaveAppRequest) ProtoMessage() {}
 
-func (x *DeleteConversationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[26]
+func (x *SaveAppRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2272,42 +548,789 @@ func (x *DeleteConversationRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use DeleteConversationRequest.ProtoReflect.Descriptor instead.
-func (*DeleteConversationRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{26}
+// Deprecated: Use SaveAppRequest.ProtoReflect.Descriptor instead.
+func (*SaveAppRequest) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *DeleteConversationRequest) GetActor() *Actor {
+func (x *SaveAppRequest) GetActor() *Actor {
 	if x != nil {
 		return x.Actor
 	}
 	return nil
 }
 
-func (x *DeleteConversationRequest) GetConversationId() int64 {
+func (x *SaveAppRequest) GetId() int64 {
 	if x != nil {
-		return x.ConversationId
+		return x.Id
 	}
 	return 0
 }
 
-// SendMessage：多轮 function calling（LLM 提议工具 → 服务端执行 → 回填），最多 5 轮
+func (x *SaveAppRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SaveAppRequest) GetConnectionName() string {
+	if x != nil {
+		return x.ConnectionName
+	}
+	return ""
+}
+
+func (x *SaveAppRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *SaveAppRequest) GetExternalId() string {
+	if x != nil {
+		return x.ExternalId
+	}
+	return ""
+}
+
+func (x *SaveAppRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *SaveAppRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type SaveAppResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SaveAppResponse) Reset() {
+	*x = SaveAppResponse{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveAppResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveAppResponse) ProtoMessage() {}
+
+func (x *SaveAppResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveAppResponse.ProtoReflect.Descriptor instead.
+func (*SaveAppResponse) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *SaveAppResponse) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type AppRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
+	Id            int64                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	Version       int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AppRequest) Reset() {
+	*x = AppRequest{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppRequest) ProtoMessage() {}
+
+func (x *AppRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppRequest.ProtoReflect.Descriptor instead.
+func (*AppRequest) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *AppRequest) GetActor() *Actor {
+	if x != nil {
+		return x.Actor
+	}
+	return nil
+}
+
+func (x *AppRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *AppRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type GrantRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
+	Id            int64                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	Version       int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	RoleIds       []int64                `protobuf:"varint,4,rep,packed,name=role_ids,json=roleIds,proto3" json:"role_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GrantRequest) Reset() {
+	*x = GrantRequest{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GrantRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GrantRequest) ProtoMessage() {}
+
+func (x *GrantRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GrantRequest.ProtoReflect.Descriptor instead.
+func (*GrantRequest) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GrantRequest) GetActor() *Actor {
+	if x != nil {
+		return x.Actor
+	}
+	return nil
+}
+
+func (x *GrantRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *GrantRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *GrantRequest) GetRoleIds() []int64 {
+	if x != nil {
+		return x.RoleIds
+	}
+	return nil
+}
+
+type ThreadsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
+	Page          int64                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int64                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Keyword       string                 `protobuf:"bytes,4,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThreadsRequest) Reset() {
+	*x = ThreadsRequest{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThreadsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThreadsRequest) ProtoMessage() {}
+
+func (x *ThreadsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThreadsRequest.ProtoReflect.Descriptor instead.
+func (*ThreadsRequest) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ThreadsRequest) GetActor() *Actor {
+	if x != nil {
+		return x.Actor
+	}
+	return nil
+}
+
+func (x *ThreadsRequest) GetPage() int64 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ThreadsRequest) GetPageSize() int64 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ThreadsRequest) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+type ThreadRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
+	Id            int64                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	Page          int64                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int64                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThreadRequest) Reset() {
+	*x = ThreadRequest{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThreadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThreadRequest) ProtoMessage() {}
+
+func (x *ThreadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThreadRequest.ProtoReflect.Descriptor instead.
+func (*ThreadRequest) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ThreadRequest) GetActor() *Actor {
+	if x != nil {
+		return x.Actor
+	}
+	return nil
+}
+
+func (x *ThreadRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ThreadRequest) GetPage() int64 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ThreadRequest) GetPageSize() int64 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type Thread struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	AppId         int64                  `protobuf:"varint,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	AppVersion    int64                  `protobuf:"varint,3,opt,name=app_version,json=appVersion,proto3" json:"app_version,omitempty"`
+	Title         string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	UpdatedAt     int64                  `protobuf:"varint,5,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Thread) Reset() {
+	*x = Thread{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Thread) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Thread) ProtoMessage() {}
+
+func (x *Thread) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Thread.ProtoReflect.Descriptor instead.
+func (*Thread) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *Thread) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *Thread) GetAppId() int64 {
+	if x != nil {
+		return x.AppId
+	}
+	return 0
+}
+
+func (x *Thread) GetAppVersion() int64 {
+	if x != nil {
+		return x.AppVersion
+	}
+	return 0
+}
+
+func (x *Thread) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Thread) GetUpdatedAt() int64 {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return 0
+}
+
+type ThreadsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	List          []*Thread              `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThreadsResponse) Reset() {
+	*x = ThreadsResponse{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThreadsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThreadsResponse) ProtoMessage() {}
+
+func (x *ThreadsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThreadsResponse.ProtoReflect.Descriptor instead.
+func (*ThreadsResponse) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ThreadsResponse) GetList() []*Thread {
+	if x != nil {
+		return x.List
+	}
+	return nil
+}
+
+func (x *ThreadsResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type Source struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Title         string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Content       string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Source) Reset() {
+	*x = Source{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Source) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Source) ProtoMessage() {}
+
+func (x *Source) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Source.ProtoReflect.Descriptor instead.
+func (*Source) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *Source) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Source) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+type Message struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	ThreadId      int64                  `protobuf:"varint,3,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	Question      string                 `protobuf:"bytes,4,opt,name=question,proto3" json:"question,omitempty"`
+	Answer        string                 `protobuf:"bytes,5,opt,name=answer,proto3" json:"answer,omitempty"`
+	Sources       []*Source              `protobuf:"bytes,6,rep,name=sources,proto3" json:"sources,omitempty"`
+	Status        string                 `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`
+	Tokens        *int64                 `protobuf:"varint,8,opt,name=tokens,proto3,oneof" json:"tokens,omitempty"`
+	CreatedAt     int64                  `protobuf:"varint,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Message) Reset() {
+	*x = Message{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Message) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Message) ProtoMessage() {}
+
+func (x *Message) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Message.ProtoReflect.Descriptor instead.
+func (*Message) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *Message) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *Message) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *Message) GetThreadId() int64 {
+	if x != nil {
+		return x.ThreadId
+	}
+	return 0
+}
+
+func (x *Message) GetQuestion() string {
+	if x != nil {
+		return x.Question
+	}
+	return ""
+}
+
+func (x *Message) GetAnswer() string {
+	if x != nil {
+		return x.Answer
+	}
+	return ""
+}
+
+func (x *Message) GetSources() []*Source {
+	if x != nil {
+		return x.Sources
+	}
+	return nil
+}
+
+func (x *Message) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *Message) GetTokens() int64 {
+	if x != nil && x.Tokens != nil {
+		return *x.Tokens
+	}
+	return 0
+}
+
+func (x *Message) GetCreatedAt() int64 {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return 0
+}
+
+type ThreadResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Thread        *Thread                `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	List          []*Message             `protobuf:"bytes,2,rep,name=list,proto3" json:"list,omitempty"`
+	Total         int64                  `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ThreadResponse) Reset() {
+	*x = ThreadResponse{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ThreadResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ThreadResponse) ProtoMessage() {}
+
+func (x *ThreadResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ThreadResponse.ProtoReflect.Descriptor instead.
+func (*ThreadResponse) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ThreadResponse) GetThread() *Thread {
+	if x != nil {
+		return x.Thread
+	}
+	return nil
+}
+
+func (x *ThreadResponse) GetList() []*Message {
+	if x != nil {
+		return x.List
+	}
+	return nil
+}
+
+func (x *ThreadResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type LookupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
+	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LookupRequest) Reset() {
+	*x = LookupRequest{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LookupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LookupRequest) ProtoMessage() {}
+
+func (x *LookupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LookupRequest.ProtoReflect.Descriptor instead.
+func (*LookupRequest) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *LookupRequest) GetActor() *Actor {
+	if x != nil {
+		return x.Actor
+	}
+	return nil
+}
+
+func (x *LookupRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
 type SendMessageRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Actor          *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	ConversationId int64                  `protobuf:"varint,2,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"` // 0 = 自动创建新会话
-	Content        string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
-	RequestId      string                 `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	KbId           int64                  `protobuf:"varint,5,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	Grounded       bool                   `protobuf:"varint,6,opt,name=grounded,proto3" json:"grounded,omitempty"`
-	DocId          int64                  `protobuf:"varint,7,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"` // 非零时仅检索本库的指定文档，要求 grounded。
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
+	RequestId     string                 `protobuf:"bytes,20,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	AppId         int64                  `protobuf:"varint,21,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	ThreadId      int64                  `protobuf:"varint,22,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	Question      string                 `protobuf:"bytes,23,opt,name=question,proto3" json:"question,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SendMessageRequest) Reset() {
 	*x = SendMessageRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[27]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2319,7 +1342,7 @@ func (x *SendMessageRequest) String() string {
 func (*SendMessageRequest) ProtoMessage() {}
 
 func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[27]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2332,7 +1355,7 @@ func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendMessageRequest.ProtoReflect.Descriptor instead.
 func (*SendMessageRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{27}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SendMessageRequest) GetActor() *Actor {
@@ -2342,20 +1365,6 @@ func (x *SendMessageRequest) GetActor() *Actor {
 	return nil
 }
 
-func (x *SendMessageRequest) GetConversationId() int64 {
-	if x != nil {
-		return x.ConversationId
-	}
-	return 0
-}
-
-func (x *SendMessageRequest) GetContent() string {
-	if x != nil {
-		return x.Content
-	}
-	return ""
-}
-
 func (x *SendMessageRequest) GetRequestId() string {
 	if x != nil {
 		return x.RequestId
@@ -2363,115 +1372,41 @@ func (x *SendMessageRequest) GetRequestId() string {
 	return ""
 }
 
-func (x *SendMessageRequest) GetKbId() int64 {
+func (x *SendMessageRequest) GetAppId() int64 {
 	if x != nil {
-		return x.KbId
+		return x.AppId
 	}
 	return 0
 }
 
-func (x *SendMessageRequest) GetGrounded() bool {
+func (x *SendMessageRequest) GetThreadId() int64 {
 	if x != nil {
-		return x.Grounded
-	}
-	return false
-}
-
-func (x *SendMessageRequest) GetDocId() int64 {
-	if x != nil {
-		return x.DocId
+		return x.ThreadId
 	}
 	return 0
 }
 
-type SendMessageResponse struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	UserMessage    *ChatMessage           `protobuf:"bytes,1,opt,name=user_message,json=userMessage,proto3" json:"user_message,omitempty"`
-	AiMessage      *ChatMessage           `protobuf:"bytes,2,opt,name=ai_message,json=aiMessage,proto3" json:"ai_message,omitempty"`
-	ConversationId int64                  `protobuf:"varint,3,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
-	Conversation   *ConversationInfo      `protobuf:"bytes,4,opt,name=conversation,proto3" json:"conversation,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *SendMessageResponse) Reset() {
-	*x = SendMessageResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[28]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SendMessageResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SendMessageResponse) ProtoMessage() {}
-
-func (x *SendMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[28]
+func (x *SendMessageRequest) GetQuestion() string {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
+		return x.Question
 	}
-	return mi.MessageOf(x)
+	return ""
 }
 
-// Deprecated: Use SendMessageResponse.ProtoReflect.Descriptor instead.
-func (*SendMessageResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{28}
-}
-
-func (x *SendMessageResponse) GetUserMessage() *ChatMessage {
-	if x != nil {
-		return x.UserMessage
-	}
-	return nil
-}
-
-func (x *SendMessageResponse) GetAiMessage() *ChatMessage {
-	if x != nil {
-		return x.AiMessage
-	}
-	return nil
-}
-
-func (x *SendMessageResponse) GetConversationId() int64 {
-	if x != nil {
-		return x.ConversationId
-	}
-	return 0
-}
-
-func (x *SendMessageResponse) GetConversation() *ConversationInfo {
-	if x != nil {
-		return x.Conversation
-	}
-	return nil
-}
-
-// SendMessageStream：服务端流式发送；type 对应 SSE 事件 meta/delta/tool/done/error
 type StreamChunk struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Type           string                 `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`                                            // meta / delta / tool / done / error
-	Content        string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`                                      // delta 文本增量 / tool 名 / error 消息
-	ConversationId int64                  `protobuf:"varint,3,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"` // meta 帧
-	UserMessageId  int64                  `protobuf:"varint,4,opt,name=user_message_id,json=userMessageId,proto3" json:"user_message_id,omitempty"`  // meta 帧
-	AiMessageId    int64                  `protobuf:"varint,5,opt,name=ai_message_id,json=aiMessageId,proto3" json:"ai_message_id,omitempty"`        // meta 帧
-	Tokens         int64                  `protobuf:"varint,6,opt,name=tokens,proto3" json:"tokens,omitempty"`                                       // done 帧：已知累计 token
-	UsageComplete  bool                   `protobuf:"varint,7,opt,name=usage_complete,json=usageComplete,proto3" json:"usage_complete,omitempty"`    // done 帧：用量是否完整
-	ErrorCode      int32                  `protobuf:"varint,8,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`                // error 帧：业务错误码
-	ToolStatus     string                 `protobuf:"bytes,9,opt,name=tool_status,json=toolStatus,proto3" json:"tool_status,omitempty"`              // tool 帧：start / done
-	Result         *SendMessageResponse   `protobuf:"bytes,10,opt,name=result,proto3" json:"result,omitempty"`                                       // done 帧：成功提交后的权威消息对与当前会话摘要
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Type          string                 `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	RequestId     string                 `protobuf:"bytes,20,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	ThreadId      int64                  `protobuf:"varint,21,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	Text          string                 `protobuf:"bytes,22,opt,name=text,proto3" json:"text,omitempty"`
+	Message       *Message               `protobuf:"bytes,23,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *StreamChunk) Reset() {
 	*x = StreamChunk{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[29]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2483,7 +1418,7 @@ func (x *StreamChunk) String() string {
 func (*StreamChunk) ProtoMessage() {}
 
 func (x *StreamChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[29]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2496,7 +1431,7 @@ func (x *StreamChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamChunk.ProtoReflect.Descriptor instead.
 func (*StreamChunk) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{29}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *StreamChunk) GetType() string {
@@ -2506,502 +1441,303 @@ func (x *StreamChunk) GetType() string {
 	return ""
 }
 
-func (x *StreamChunk) GetContent() string {
+func (x *StreamChunk) GetRequestId() string {
 	if x != nil {
-		return x.Content
+		return x.RequestId
 	}
 	return ""
 }
 
-func (x *StreamChunk) GetConversationId() int64 {
+func (x *StreamChunk) GetThreadId() int64 {
 	if x != nil {
-		return x.ConversationId
+		return x.ThreadId
 	}
 	return 0
 }
 
-func (x *StreamChunk) GetUserMessageId() int64 {
+func (x *StreamChunk) GetText() string {
 	if x != nil {
-		return x.UserMessageId
+		return x.Text
+	}
+	return ""
+}
+
+func (x *StreamChunk) GetMessage() *Message {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
+type CallsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
+	Page          int64                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int64                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Days          int64                  `protobuf:"varint,4,opt,name=days,proto3" json:"days,omitempty"`
+	Keyword       string                 `protobuf:"bytes,5,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	AppId         int64                  `protobuf:"varint,6,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	DeptId        int64                  `protobuf:"varint,7,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`
+	Status        string                 `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CallsRequest) Reset() {
+	*x = CallsRequest{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CallsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CallsRequest) ProtoMessage() {}
+
+func (x *CallsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CallsRequest.ProtoReflect.Descriptor instead.
+func (*CallsRequest) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *CallsRequest) GetActor() *Actor {
+	if x != nil {
+		return x.Actor
+	}
+	return nil
+}
+
+func (x *CallsRequest) GetPage() int64 {
+	if x != nil {
+		return x.Page
 	}
 	return 0
 }
 
-func (x *StreamChunk) GetAiMessageId() int64 {
+func (x *CallsRequest) GetPageSize() int64 {
 	if x != nil {
-		return x.AiMessageId
+		return x.PageSize
 	}
 	return 0
 }
 
-func (x *StreamChunk) GetTokens() int64 {
+func (x *CallsRequest) GetDays() int64 {
 	if x != nil {
-		return x.Tokens
+		return x.Days
 	}
 	return 0
 }
 
-func (x *StreamChunk) GetUsageComplete() bool {
+func (x *CallsRequest) GetKeyword() string {
 	if x != nil {
-		return x.UsageComplete
+		return x.Keyword
 	}
-	return false
+	return ""
 }
 
-func (x *StreamChunk) GetErrorCode() int32 {
+func (x *CallsRequest) GetAppId() int64 {
+	if x != nil {
+		return x.AppId
+	}
+	return 0
+}
+
+func (x *CallsRequest) GetDeptId() int64 {
+	if x != nil {
+		return x.DeptId
+	}
+	return 0
+}
+
+func (x *CallsRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+type Call struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	ThreadId      int64                  `protobuf:"varint,3,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	AppId         int64                  `protobuf:"varint,4,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	AppName       string                 `protobuf:"bytes,5,opt,name=app_name,json=appName,proto3" json:"app_name,omitempty"`
+	Platform      string                 `protobuf:"bytes,6,opt,name=platform,proto3" json:"platform,omitempty"`
+	Username      string                 `protobuf:"bytes,7,opt,name=username,proto3" json:"username,omitempty"`
+	DeptName      string                 `protobuf:"bytes,8,opt,name=dept_name,json=deptName,proto3" json:"dept_name,omitempty"`
+	Status        string                 `protobuf:"bytes,9,opt,name=status,proto3" json:"status,omitempty"`
+	LatencyMs     int64                  `protobuf:"varint,10,opt,name=latency_ms,json=latencyMs,proto3" json:"latency_ms,omitempty"`
+	Tokens        *int64                 `protobuf:"varint,11,opt,name=tokens,proto3,oneof" json:"tokens,omitempty"`
+	ErrorCode     string                 `protobuf:"bytes,12,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	CreatedAt     int64                  `protobuf:"varint,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Call) Reset() {
+	*x = Call{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Call) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Call) ProtoMessage() {}
+
+func (x *Call) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Call.ProtoReflect.Descriptor instead.
+func (*Call) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *Call) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *Call) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+func (x *Call) GetThreadId() int64 {
+	if x != nil {
+		return x.ThreadId
+	}
+	return 0
+}
+
+func (x *Call) GetAppId() int64 {
+	if x != nil {
+		return x.AppId
+	}
+	return 0
+}
+
+func (x *Call) GetAppName() string {
+	if x != nil {
+		return x.AppName
+	}
+	return ""
+}
+
+func (x *Call) GetPlatform() string {
+	if x != nil {
+		return x.Platform
+	}
+	return ""
+}
+
+func (x *Call) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *Call) GetDeptName() string {
+	if x != nil {
+		return x.DeptName
+	}
+	return ""
+}
+
+func (x *Call) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *Call) GetLatencyMs() int64 {
+	if x != nil {
+		return x.LatencyMs
+	}
+	return 0
+}
+
+func (x *Call) GetTokens() int64 {
+	if x != nil && x.Tokens != nil {
+		return *x.Tokens
+	}
+	return 0
+}
+
+func (x *Call) GetErrorCode() string {
 	if x != nil {
 		return x.ErrorCode
 	}
-	return 0
-}
-
-func (x *StreamChunk) GetToolStatus() string {
-	if x != nil {
-		return x.ToolStatus
-	}
 	return ""
 }
 
-func (x *StreamChunk) GetResult() *SendMessageResponse {
-	if x != nil {
-		return x.Result
-	}
-	return nil
-}
-
-// ========== 工具注册表（阶段 1） ==========
-type ToolInfo struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Name             string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Description      string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	ParametersSchema string                 `protobuf:"bytes,3,opt,name=parameters_schema,json=parametersSchema,proto3" json:"parameters_schema,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *ToolInfo) Reset() {
-	*x = ToolInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[30]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ToolInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ToolInfo) ProtoMessage() {}
-
-func (x *ToolInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[30]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ToolInfo.ProtoReflect.Descriptor instead.
-func (*ToolInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{30}
-}
-
-func (x *ToolInfo) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *ToolInfo) GetDescription() string {
-	if x != nil {
-		return x.Description
-	}
-	return ""
-}
-
-func (x *ToolInfo) GetParametersSchema() string {
-	if x != nil {
-		return x.ParametersSchema
-	}
-	return ""
-}
-
-type ListToolsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListToolsRequest) Reset() {
-	*x = ListToolsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[31]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListToolsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListToolsRequest) ProtoMessage() {}
-
-func (x *ListToolsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[31]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListToolsRequest.ProtoReflect.Descriptor instead.
-func (*ListToolsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{31}
-}
-
-func (x *ListToolsRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-type Capabilities struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	RetrievalConfigured bool                   `protobuf:"varint,1,opt,name=retrieval_configured,json=retrievalConfigured,proto3" json:"retrieval_configured,omitempty"`
-	AnalysisConfigured  bool                   `protobuf:"varint,2,opt,name=analysis_configured,json=analysisConfigured,proto3" json:"analysis_configured,omitempty"`
-	IngestionMode       string                 `protobuf:"bytes,3,opt,name=ingestion_mode,json=ingestionMode,proto3" json:"ingestion_mode,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
-}
-
-func (x *Capabilities) Reset() {
-	*x = Capabilities{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[32]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Capabilities) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Capabilities) ProtoMessage() {}
-
-func (x *Capabilities) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[32]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Capabilities.ProtoReflect.Descriptor instead.
-func (*Capabilities) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{32}
-}
-
-func (x *Capabilities) GetRetrievalConfigured() bool {
-	if x != nil {
-		return x.RetrievalConfigured
-	}
-	return false
-}
-
-func (x *Capabilities) GetAnalysisConfigured() bool {
-	if x != nil {
-		return x.AnalysisConfigured
-	}
-	return false
-}
-
-func (x *Capabilities) GetIngestionMode() string {
-	if x != nil {
-		return x.IngestionMode
-	}
-	return ""
-}
-
-type ListToolsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*ToolInfo            `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Capabilities  *Capabilities          `protobuf:"bytes,2,opt,name=capabilities,proto3" json:"capabilities,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListToolsResponse) Reset() {
-	*x = ListToolsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[33]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListToolsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListToolsResponse) ProtoMessage() {}
-
-func (x *ListToolsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[33]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListToolsResponse.ProtoReflect.Descriptor instead.
-func (*ListToolsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{33}
-}
-
-func (x *ListToolsResponse) GetList() []*ToolInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListToolsResponse) GetCapabilities() *Capabilities {
-	if x != nil {
-		return x.Capabilities
-	}
-	return nil
-}
-
-// ========== 工作流（阶段 2） ==========
-type WorkflowInfo struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Definition      string                 `protobuf:"bytes,3,opt,name=definition,proto3" json:"definition,omitempty"`
-	IntervalSeconds int64                  `protobuf:"varint,4,opt,name=interval_seconds,json=intervalSeconds,proto3" json:"interval_seconds,omitempty"`
-	Enabled         int64                  `protobuf:"varint,5,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	NextRunAt       int64                  `protobuf:"varint,6,opt,name=next_run_at,json=nextRunAt,proto3" json:"next_run_at,omitempty"`
-	CreatedBy       int64                  `protobuf:"varint,7,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
-	CreatedAt       int64                  `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt       int64                  `protobuf:"varint,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	StepCount       int64                  `protobuf:"varint,10,opt,name=step_count,json=stepCount,proto3" json:"step_count,omitempty"`
-	Revision        int64                  `protobuf:"varint,11,opt,name=revision,proto3" json:"revision,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *WorkflowInfo) Reset() {
-	*x = WorkflowInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[34]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *WorkflowInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*WorkflowInfo) ProtoMessage() {}
-
-func (x *WorkflowInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[34]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use WorkflowInfo.ProtoReflect.Descriptor instead.
-func (*WorkflowInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{34}
-}
-
-func (x *WorkflowInfo) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *WorkflowInfo) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *WorkflowInfo) GetDefinition() string {
-	if x != nil {
-		return x.Definition
-	}
-	return ""
-}
-
-func (x *WorkflowInfo) GetIntervalSeconds() int64 {
-	if x != nil {
-		return x.IntervalSeconds
-	}
-	return 0
-}
-
-func (x *WorkflowInfo) GetEnabled() int64 {
-	if x != nil {
-		return x.Enabled
-	}
-	return 0
-}
-
-func (x *WorkflowInfo) GetNextRunAt() int64 {
-	if x != nil {
-		return x.NextRunAt
-	}
-	return 0
-}
-
-func (x *WorkflowInfo) GetCreatedBy() int64 {
-	if x != nil {
-		return x.CreatedBy
-	}
-	return 0
-}
-
-func (x *WorkflowInfo) GetCreatedAt() int64 {
+func (x *Call) GetCreatedAt() int64 {
 	if x != nil {
 		return x.CreatedAt
 	}
 	return 0
 }
 
-func (x *WorkflowInfo) GetUpdatedAt() int64 {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return 0
-}
-
-func (x *WorkflowInfo) GetStepCount() int64 {
-	if x != nil {
-		return x.StepCount
-	}
-	return 0
-}
-
-func (x *WorkflowInfo) GetRevision() int64 {
-	if x != nil {
-		return x.Revision
-	}
-	return 0
-}
-
-// definition JSON DSL：{"steps":[{"name":"","tool":"","input":{},"approval":true}]}
-type CreateWorkflowRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Actor           *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Definition      string                 `protobuf:"bytes,3,opt,name=definition,proto3" json:"definition,omitempty"`
-	IntervalSeconds int64                  `protobuf:"varint,4,opt,name=interval_seconds,json=intervalSeconds,proto3" json:"interval_seconds,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *CreateWorkflowRequest) Reset() {
-	*x = CreateWorkflowRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[35]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateWorkflowRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateWorkflowRequest) ProtoMessage() {}
-
-func (x *CreateWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[35]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateWorkflowRequest.ProtoReflect.Descriptor instead.
-func (*CreateWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{35}
-}
-
-func (x *CreateWorkflowRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *CreateWorkflowRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *CreateWorkflowRequest) GetDefinition() string {
-	if x != nil {
-		return x.Definition
-	}
-	return ""
-}
-
-func (x *CreateWorkflowRequest) GetIntervalSeconds() int64 {
-	if x != nil {
-		return x.IntervalSeconds
-	}
-	return 0
-}
-
-type CreateWorkflowResponse struct {
+type CallsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Workflow      *WorkflowInfo          `protobuf:"bytes,1,opt,name=workflow,proto3" json:"workflow,omitempty"`
+	List          []*Call                `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	Succeeded     int64                  `protobuf:"varint,3,opt,name=succeeded,proto3" json:"succeeded,omitempty"`
+	AvgLatencyMs  int64                  `protobuf:"varint,4,opt,name=avg_latency_ms,json=avgLatencyMs,proto3" json:"avg_latency_ms,omitempty"`
+	Tokens        int64                  `protobuf:"varint,5,opt,name=tokens,proto3" json:"tokens,omitempty"`
+	UnknownTokens int64                  `protobuf:"varint,6,opt,name=unknown_tokens,json=unknownTokens,proto3" json:"unknown_tokens,omitempty"`
+	Apps          []*Option              `protobuf:"bytes,7,rep,name=apps,proto3" json:"apps,omitempty"`
+	Departments   []*Option              `protobuf:"bytes,8,rep,name=departments,proto3" json:"departments,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CreateWorkflowResponse) Reset() {
-	*x = CreateWorkflowResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[36]
+func (x *CallsResponse) Reset() {
+	*x = CallsResponse{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CreateWorkflowResponse) String() string {
+func (x *CallsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CreateWorkflowResponse) ProtoMessage() {}
+func (*CallsResponse) ProtoMessage() {}
 
-func (x *CreateWorkflowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[36]
+func (x *CallsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3012,6486 +1748,243 @@ func (x *CreateWorkflowResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CreateWorkflowResponse.ProtoReflect.Descriptor instead.
-func (*CreateWorkflowResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{36}
+// Deprecated: Use CallsResponse.ProtoReflect.Descriptor instead.
+func (*CallsResponse) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{24}
 }
 
-func (x *CreateWorkflowResponse) GetWorkflow() *WorkflowInfo {
-	if x != nil {
-		return x.Workflow
-	}
-	return nil
-}
-
-type ListWorkflowsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListWorkflowsRequest) Reset() {
-	*x = ListWorkflowsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[37]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListWorkflowsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListWorkflowsRequest) ProtoMessage() {}
-
-func (x *ListWorkflowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[37]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListWorkflowsRequest.ProtoReflect.Descriptor instead.
-func (*ListWorkflowsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{37}
-}
-
-func (x *ListWorkflowsRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ListWorkflowsRequest) GetPage() *PageRequest {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-func (x *ListWorkflowsRequest) GetQuery() string {
-	if x != nil {
-		return x.Query
-	}
-	return ""
-}
-
-type ListWorkflowsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*WorkflowInfo        `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListWorkflowsResponse) Reset() {
-	*x = ListWorkflowsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[38]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListWorkflowsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListWorkflowsResponse) ProtoMessage() {}
-
-func (x *ListWorkflowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[38]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListWorkflowsResponse.ProtoReflect.Descriptor instead.
-func (*ListWorkflowsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{38}
-}
-
-func (x *ListWorkflowsResponse) GetList() []*WorkflowInfo {
+func (x *CallsResponse) GetList() []*Call {
 	if x != nil {
 		return x.List
 	}
 	return nil
 }
 
-func (x *ListWorkflowsResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type GetWorkflowRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	WorkflowId    int64                  `protobuf:"varint,2,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetWorkflowRequest) Reset() {
-	*x = GetWorkflowRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[39]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetWorkflowRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetWorkflowRequest) ProtoMessage() {}
-
-func (x *GetWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[39]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetWorkflowRequest.ProtoReflect.Descriptor instead.
-func (*GetWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{39}
-}
-
-func (x *GetWorkflowRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *GetWorkflowRequest) GetWorkflowId() int64 {
-	if x != nil {
-		return x.WorkflowId
-	}
-	return 0
-}
-
-type GetWorkflowResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Workflow      *WorkflowInfo          `protobuf:"bytes,1,opt,name=workflow,proto3" json:"workflow,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetWorkflowResponse) Reset() {
-	*x = GetWorkflowResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[40]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetWorkflowResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetWorkflowResponse) ProtoMessage() {}
-
-func (x *GetWorkflowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[40]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetWorkflowResponse.ProtoReflect.Descriptor instead.
-func (*GetWorkflowResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{40}
-}
-
-func (x *GetWorkflowResponse) GetWorkflow() *WorkflowInfo {
-	if x != nil {
-		return x.Workflow
-	}
-	return nil
-}
-
-type UpdateWorkflowRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Actor            *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	WorkflowId       int64                  `protobuf:"varint,2,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
-	Name             *string                `protobuf:"bytes,3,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Definition       *string                `protobuf:"bytes,4,opt,name=definition,proto3,oneof" json:"definition,omitempty"`
-	IntervalSeconds  *int64                 `protobuf:"varint,5,opt,name=interval_seconds,json=intervalSeconds,proto3,oneof" json:"interval_seconds,omitempty"`
-	Enabled          *int64                 `protobuf:"varint,6,opt,name=enabled,proto3,oneof" json:"enabled,omitempty"`
-	ExpectedRevision int64                  `protobuf:"varint,7,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *UpdateWorkflowRequest) Reset() {
-	*x = UpdateWorkflowRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[41]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateWorkflowRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateWorkflowRequest) ProtoMessage() {}
-
-func (x *UpdateWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[41]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateWorkflowRequest.ProtoReflect.Descriptor instead.
-func (*UpdateWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{41}
-}
-
-func (x *UpdateWorkflowRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *UpdateWorkflowRequest) GetWorkflowId() int64 {
-	if x != nil {
-		return x.WorkflowId
-	}
-	return 0
-}
-
-func (x *UpdateWorkflowRequest) GetName() string {
-	if x != nil && x.Name != nil {
-		return *x.Name
-	}
-	return ""
-}
-
-func (x *UpdateWorkflowRequest) GetDefinition() string {
-	if x != nil && x.Definition != nil {
-		return *x.Definition
-	}
-	return ""
-}
-
-func (x *UpdateWorkflowRequest) GetIntervalSeconds() int64 {
-	if x != nil && x.IntervalSeconds != nil {
-		return *x.IntervalSeconds
-	}
-	return 0
-}
-
-func (x *UpdateWorkflowRequest) GetEnabled() int64 {
-	if x != nil && x.Enabled != nil {
-		return *x.Enabled
-	}
-	return 0
-}
-
-func (x *UpdateWorkflowRequest) GetExpectedRevision() int64 {
-	if x != nil {
-		return x.ExpectedRevision
-	}
-	return 0
-}
-
-type WorkflowRevisionInfo struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	WorkflowId      int64                  `protobuf:"varint,2,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
-	Revision        int64                  `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
-	Name            string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
-	Definition      string                 `protobuf:"bytes,5,opt,name=definition,proto3" json:"definition,omitempty"`
-	IntervalSeconds int64                  `protobuf:"varint,6,opt,name=interval_seconds,json=intervalSeconds,proto3" json:"interval_seconds,omitempty"`
-	Enabled         int64                  `protobuf:"varint,7,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	StepCount       int64                  `protobuf:"varint,8,opt,name=step_count,json=stepCount,proto3" json:"step_count,omitempty"`
-	CreatedAt       int64                  `protobuf:"varint,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *WorkflowRevisionInfo) Reset() {
-	*x = WorkflowRevisionInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[42]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *WorkflowRevisionInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*WorkflowRevisionInfo) ProtoMessage() {}
-
-func (x *WorkflowRevisionInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[42]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use WorkflowRevisionInfo.ProtoReflect.Descriptor instead.
-func (*WorkflowRevisionInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{42}
-}
-
-func (x *WorkflowRevisionInfo) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *WorkflowRevisionInfo) GetWorkflowId() int64 {
-	if x != nil {
-		return x.WorkflowId
-	}
-	return 0
-}
-
-func (x *WorkflowRevisionInfo) GetRevision() int64 {
-	if x != nil {
-		return x.Revision
-	}
-	return 0
-}
-
-func (x *WorkflowRevisionInfo) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *WorkflowRevisionInfo) GetDefinition() string {
-	if x != nil {
-		return x.Definition
-	}
-	return ""
-}
-
-func (x *WorkflowRevisionInfo) GetIntervalSeconds() int64 {
-	if x != nil {
-		return x.IntervalSeconds
-	}
-	return 0
-}
-
-func (x *WorkflowRevisionInfo) GetEnabled() int64 {
-	if x != nil {
-		return x.Enabled
-	}
-	return 0
-}
-
-func (x *WorkflowRevisionInfo) GetStepCount() int64 {
-	if x != nil {
-		return x.StepCount
-	}
-	return 0
-}
-
-func (x *WorkflowRevisionInfo) GetCreatedAt() int64 {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return 0
-}
-
-type ListWorkflowRevisionsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	WorkflowId    int64                  `protobuf:"varint,2,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,3,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListWorkflowRevisionsRequest) Reset() {
-	*x = ListWorkflowRevisionsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[43]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListWorkflowRevisionsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListWorkflowRevisionsRequest) ProtoMessage() {}
-
-func (x *ListWorkflowRevisionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[43]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListWorkflowRevisionsRequest.ProtoReflect.Descriptor instead.
-func (*ListWorkflowRevisionsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{43}
-}
-
-func (x *ListWorkflowRevisionsRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ListWorkflowRevisionsRequest) GetWorkflowId() int64 {
-	if x != nil {
-		return x.WorkflowId
-	}
-	return 0
-}
-
-func (x *ListWorkflowRevisionsRequest) GetPage() *PageRequest {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type ListWorkflowRevisionsResponse struct {
-	state         protoimpl.MessageState  `protogen:"open.v1"`
-	List          []*WorkflowRevisionInfo `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse           `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListWorkflowRevisionsResponse) Reset() {
-	*x = ListWorkflowRevisionsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[44]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListWorkflowRevisionsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListWorkflowRevisionsResponse) ProtoMessage() {}
-
-func (x *ListWorkflowRevisionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[44]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListWorkflowRevisionsResponse.ProtoReflect.Descriptor instead.
-func (*ListWorkflowRevisionsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{44}
-}
-
-func (x *ListWorkflowRevisionsResponse) GetList() []*WorkflowRevisionInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListWorkflowRevisionsResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type GetWorkflowRevisionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	WorkflowId    int64                  `protobuf:"varint,2,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
-	Revision      int64                  `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetWorkflowRevisionRequest) Reset() {
-	*x = GetWorkflowRevisionRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[45]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetWorkflowRevisionRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetWorkflowRevisionRequest) ProtoMessage() {}
-
-func (x *GetWorkflowRevisionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[45]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetWorkflowRevisionRequest.ProtoReflect.Descriptor instead.
-func (*GetWorkflowRevisionRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{45}
-}
-
-func (x *GetWorkflowRevisionRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *GetWorkflowRevisionRequest) GetWorkflowId() int64 {
-	if x != nil {
-		return x.WorkflowId
-	}
-	return 0
-}
-
-func (x *GetWorkflowRevisionRequest) GetRevision() int64 {
-	if x != nil {
-		return x.Revision
-	}
-	return 0
-}
-
-type GetWorkflowRevisionResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Revision      *WorkflowRevisionInfo  `protobuf:"bytes,1,opt,name=revision,proto3" json:"revision,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetWorkflowRevisionResponse) Reset() {
-	*x = GetWorkflowRevisionResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[46]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetWorkflowRevisionResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetWorkflowRevisionResponse) ProtoMessage() {}
-
-func (x *GetWorkflowRevisionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[46]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetWorkflowRevisionResponse.ProtoReflect.Descriptor instead.
-func (*GetWorkflowRevisionResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{46}
-}
-
-func (x *GetWorkflowRevisionResponse) GetRevision() *WorkflowRevisionInfo {
-	if x != nil {
-		return x.Revision
-	}
-	return nil
-}
-
-type RestoreWorkflowRevisionRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Actor            *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	WorkflowId       int64                  `protobuf:"varint,2,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
-	Revision         int64                  `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
-	ExpectedRevision int64                  `protobuf:"varint,4,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *RestoreWorkflowRevisionRequest) Reset() {
-	*x = RestoreWorkflowRevisionRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[47]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RestoreWorkflowRevisionRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RestoreWorkflowRevisionRequest) ProtoMessage() {}
-
-func (x *RestoreWorkflowRevisionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[47]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RestoreWorkflowRevisionRequest.ProtoReflect.Descriptor instead.
-func (*RestoreWorkflowRevisionRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{47}
-}
-
-func (x *RestoreWorkflowRevisionRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *RestoreWorkflowRevisionRequest) GetWorkflowId() int64 {
-	if x != nil {
-		return x.WorkflowId
-	}
-	return 0
-}
-
-func (x *RestoreWorkflowRevisionRequest) GetRevision() int64 {
-	if x != nil {
-		return x.Revision
-	}
-	return 0
-}
-
-func (x *RestoreWorkflowRevisionRequest) GetExpectedRevision() int64 {
-	if x != nil {
-		return x.ExpectedRevision
-	}
-	return 0
-}
-
-type DeleteWorkflowRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	WorkflowId    int64                  `protobuf:"varint,2,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeleteWorkflowRequest) Reset() {
-	*x = DeleteWorkflowRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[48]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteWorkflowRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteWorkflowRequest) ProtoMessage() {}
-
-func (x *DeleteWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[48]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteWorkflowRequest.ProtoReflect.Descriptor instead.
-func (*DeleteWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{48}
-}
-
-func (x *DeleteWorkflowRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *DeleteWorkflowRequest) GetWorkflowId() int64 {
-	if x != nil {
-		return x.WorkflowId
-	}
-	return 0
-}
-
-type RunWorkflowRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	WorkflowId    int64                  `protobuf:"varint,2,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
-	Input         string                 `protobuf:"bytes,3,opt,name=input,proto3" json:"input,omitempty"`
-	RequestId     string                 `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RunWorkflowRequest) Reset() {
-	*x = RunWorkflowRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[49]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RunWorkflowRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RunWorkflowRequest) ProtoMessage() {}
-
-func (x *RunWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[49]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RunWorkflowRequest.ProtoReflect.Descriptor instead.
-func (*RunWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{49}
-}
-
-func (x *RunWorkflowRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *RunWorkflowRequest) GetWorkflowId() int64 {
-	if x != nil {
-		return x.WorkflowId
-	}
-	return 0
-}
-
-func (x *RunWorkflowRequest) GetInput() string {
-	if x != nil {
-		return x.Input
-	}
-	return ""
-}
-
-func (x *RunWorkflowRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type RunWorkflowResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TaskId        int64                  `protobuf:"varint,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RunWorkflowResponse) Reset() {
-	*x = RunWorkflowResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[50]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RunWorkflowResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RunWorkflowResponse) ProtoMessage() {}
-
-func (x *RunWorkflowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[50]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RunWorkflowResponse.ProtoReflect.Descriptor instead.
-func (*RunWorkflowResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{50}
-}
-
-func (x *RunWorkflowResponse) GetTaskId() int64 {
-	if x != nil {
-		return x.TaskId
-	}
-	return 0
-}
-
-func (x *RunWorkflowResponse) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-type RunDraftRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Definition    string                 `protobuf:"bytes,3,opt,name=definition,proto3" json:"definition,omitempty"`
-	Input         string                 `protobuf:"bytes,4,opt,name=input,proto3" json:"input,omitempty"`
-	RequestId     string                 `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RunDraftRequest) Reset() {
-	*x = RunDraftRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[51]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RunDraftRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RunDraftRequest) ProtoMessage() {}
-
-func (x *RunDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[51]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RunDraftRequest.ProtoReflect.Descriptor instead.
-func (*RunDraftRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{51}
-}
-
-func (x *RunDraftRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *RunDraftRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *RunDraftRequest) GetDefinition() string {
-	if x != nil {
-		return x.Definition
-	}
-	return ""
-}
-
-func (x *RunDraftRequest) GetInput() string {
-	if x != nil {
-		return x.Input
-	}
-	return ""
-}
-
-func (x *RunDraftRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-// ========== 任务与审批（阶段 2） ==========
-type AgentTaskInfo struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	WorkflowId     int64                  `protobuf:"varint,2,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
-	ConversationId int64                  `protobuf:"varint,3,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
-	Status         string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
-	Input          string                 `protobuf:"bytes,5,opt,name=input,proto3" json:"input,omitempty"`
-	Result         string                 `protobuf:"bytes,6,opt,name=result,proto3" json:"result,omitempty"`
-	Error          string                 `protobuf:"bytes,7,opt,name=error,proto3" json:"error,omitempty"`
-	ApprovedBy     int64                  `protobuf:"varint,8,opt,name=approved_by,json=approvedBy,proto3" json:"approved_by,omitempty"`
-	CreatedAt      int64                  `protobuf:"varint,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	CompletedAt    int64                  `protobuf:"varint,10,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
-	NextStep       int64                  `protobuf:"varint,11,opt,name=next_step,json=nextStep,proto3" json:"next_step,omitempty"`
-	Steps          []*WorkflowStepInfo    `protobuf:"bytes,12,rep,name=steps,proto3" json:"steps,omitempty"`
-	UpdatedAt      int64                  `protobuf:"varint,13,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	RequestId      string                 `protobuf:"bytes,14,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	Title          string                 `protobuf:"bytes,15,opt,name=title,proto3" json:"title,omitempty"`
-	WorkflowName   string                 `protobuf:"bytes,16,opt,name=workflow_name,json=workflowName,proto3" json:"workflow_name,omitempty"`
-	InputSummary   string                 `protobuf:"bytes,17,opt,name=input_summary,json=inputSummary,proto3" json:"input_summary,omitempty"`
-	Definition     string                 `protobuf:"bytes,18,opt,name=definition,proto3" json:"definition,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *AgentTaskInfo) Reset() {
-	*x = AgentTaskInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[52]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AgentTaskInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AgentTaskInfo) ProtoMessage() {}
-
-func (x *AgentTaskInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[52]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AgentTaskInfo.ProtoReflect.Descriptor instead.
-func (*AgentTaskInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{52}
-}
-
-func (x *AgentTaskInfo) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *AgentTaskInfo) GetWorkflowId() int64 {
-	if x != nil {
-		return x.WorkflowId
-	}
-	return 0
-}
-
-func (x *AgentTaskInfo) GetConversationId() int64 {
-	if x != nil {
-		return x.ConversationId
-	}
-	return 0
-}
-
-func (x *AgentTaskInfo) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *AgentTaskInfo) GetInput() string {
-	if x != nil {
-		return x.Input
-	}
-	return ""
-}
-
-func (x *AgentTaskInfo) GetResult() string {
-	if x != nil {
-		return x.Result
-	}
-	return ""
-}
-
-func (x *AgentTaskInfo) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *AgentTaskInfo) GetApprovedBy() int64 {
-	if x != nil {
-		return x.ApprovedBy
-	}
-	return 0
-}
-
-func (x *AgentTaskInfo) GetCreatedAt() int64 {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return 0
-}
-
-func (x *AgentTaskInfo) GetCompletedAt() int64 {
-	if x != nil {
-		return x.CompletedAt
-	}
-	return 0
-}
-
-func (x *AgentTaskInfo) GetNextStep() int64 {
-	if x != nil {
-		return x.NextStep
-	}
-	return 0
-}
-
-func (x *AgentTaskInfo) GetSteps() []*WorkflowStepInfo {
-	if x != nil {
-		return x.Steps
-	}
-	return nil
-}
-
-func (x *AgentTaskInfo) GetUpdatedAt() int64 {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return 0
-}
-
-func (x *AgentTaskInfo) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-func (x *AgentTaskInfo) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *AgentTaskInfo) GetWorkflowName() string {
-	if x != nil {
-		return x.WorkflowName
-	}
-	return ""
-}
-
-func (x *AgentTaskInfo) GetInputSummary() string {
-	if x != nil {
-		return x.InputSummary
-	}
-	return ""
-}
-
-func (x *AgentTaskInfo) GetDefinition() string {
-	if x != nil {
-		return x.Definition
-	}
-	return ""
-}
-
-type WorkflowStepInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Index         int64                  `protobuf:"varint,1,opt,name=index,proto3" json:"index,omitempty"`
-	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Tool          string                 `protobuf:"bytes,4,opt,name=tool,proto3" json:"tool,omitempty"`
-	Input         string                 `protobuf:"bytes,5,opt,name=input,proto3" json:"input,omitempty"`
-	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
-	Output        string                 `protobuf:"bytes,7,opt,name=output,proto3" json:"output,omitempty"`
-	Error         string                 `protobuf:"bytes,8,opt,name=error,proto3" json:"error,omitempty"`
-	StartedAt     int64                  `protobuf:"varint,9,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
-	CompletedAt   int64                  `protobuf:"varint,10,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
-	Usage         *WorkflowStepUsage     `protobuf:"bytes,11,opt,name=usage,proto3" json:"usage,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *WorkflowStepInfo) Reset() {
-	*x = WorkflowStepInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[53]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *WorkflowStepInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*WorkflowStepInfo) ProtoMessage() {}
-
-func (x *WorkflowStepInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[53]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use WorkflowStepInfo.ProtoReflect.Descriptor instead.
-func (*WorkflowStepInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{53}
-}
-
-func (x *WorkflowStepInfo) GetIndex() int64 {
-	if x != nil {
-		return x.Index
-	}
-	return 0
-}
-
-func (x *WorkflowStepInfo) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *WorkflowStepInfo) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *WorkflowStepInfo) GetTool() string {
-	if x != nil {
-		return x.Tool
-	}
-	return ""
-}
-
-func (x *WorkflowStepInfo) GetInput() string {
-	if x != nil {
-		return x.Input
-	}
-	return ""
-}
-
-func (x *WorkflowStepInfo) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *WorkflowStepInfo) GetOutput() string {
-	if x != nil {
-		return x.Output
-	}
-	return ""
-}
-
-func (x *WorkflowStepInfo) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *WorkflowStepInfo) GetStartedAt() int64 {
-	if x != nil {
-		return x.StartedAt
-	}
-	return 0
-}
-
-func (x *WorkflowStepInfo) GetCompletedAt() int64 {
-	if x != nil {
-		return x.CompletedAt
-	}
-	return 0
-}
-
-func (x *WorkflowStepInfo) GetUsage() *WorkflowStepUsage {
-	if x != nil {
-		return x.Usage
-	}
-	return nil
-}
-
-type WorkflowStepUsage struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Scope            string                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	PromptTokens     int64                  `protobuf:"varint,2,opt,name=prompt_tokens,json=promptTokens,proto3" json:"prompt_tokens,omitempty"`
-	CompletionTokens int64                  `protobuf:"varint,3,opt,name=completion_tokens,json=completionTokens,proto3" json:"completion_tokens,omitempty"`
-	TotalTokens      int64                  `protobuf:"varint,4,opt,name=total_tokens,json=totalTokens,proto3" json:"total_tokens,omitempty"`
-	Complete         bool                   `protobuf:"varint,5,opt,name=complete,proto3" json:"complete,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *WorkflowStepUsage) Reset() {
-	*x = WorkflowStepUsage{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[54]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *WorkflowStepUsage) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*WorkflowStepUsage) ProtoMessage() {}
-
-func (x *WorkflowStepUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[54]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use WorkflowStepUsage.ProtoReflect.Descriptor instead.
-func (*WorkflowStepUsage) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{54}
-}
-
-func (x *WorkflowStepUsage) GetScope() string {
-	if x != nil {
-		return x.Scope
-	}
-	return ""
-}
-
-func (x *WorkflowStepUsage) GetPromptTokens() int64 {
-	if x != nil {
-		return x.PromptTokens
-	}
-	return 0
-}
-
-func (x *WorkflowStepUsage) GetCompletionTokens() int64 {
-	if x != nil {
-		return x.CompletionTokens
-	}
-	return 0
-}
-
-func (x *WorkflowStepUsage) GetTotalTokens() int64 {
-	if x != nil {
-		return x.TotalTokens
-	}
-	return 0
-}
-
-func (x *WorkflowStepUsage) GetComplete() bool {
-	if x != nil {
-		return x.Complete
-	}
-	return false
-}
-
-type ListAgentTasksRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
-	WorkflowId    int64                  `protobuf:"varint,4,opt,name=workflow_id,json=workflowId,proto3" json:"workflow_id,omitempty"`
-	Query         string                 `protobuf:"bytes,5,opt,name=query,proto3" json:"query,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListAgentTasksRequest) Reset() {
-	*x = ListAgentTasksRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[55]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListAgentTasksRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListAgentTasksRequest) ProtoMessage() {}
-
-func (x *ListAgentTasksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[55]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListAgentTasksRequest.ProtoReflect.Descriptor instead.
-func (*ListAgentTasksRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{55}
-}
-
-func (x *ListAgentTasksRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ListAgentTasksRequest) GetPage() *PageRequest {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-func (x *ListAgentTasksRequest) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *ListAgentTasksRequest) GetWorkflowId() int64 {
-	if x != nil {
-		return x.WorkflowId
-	}
-	return 0
-}
-
-func (x *ListAgentTasksRequest) GetQuery() string {
-	if x != nil {
-		return x.Query
-	}
-	return ""
-}
-
-type ListAgentTasksResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*AgentTaskInfo       `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListAgentTasksResponse) Reset() {
-	*x = ListAgentTasksResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[56]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListAgentTasksResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListAgentTasksResponse) ProtoMessage() {}
-
-func (x *ListAgentTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[56]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListAgentTasksResponse.ProtoReflect.Descriptor instead.
-func (*ListAgentTasksResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{56}
-}
-
-func (x *ListAgentTasksResponse) GetList() []*AgentTaskInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListAgentTasksResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type GetAgentTaskRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	TaskId        int64                  `protobuf:"varint,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	MetaOnly      bool                   `protobuf:"varint,3,opt,name=meta_only,json=metaOnly,proto3" json:"meta_only,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetAgentTaskRequest) Reset() {
-	*x = GetAgentTaskRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[57]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetAgentTaskRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetAgentTaskRequest) ProtoMessage() {}
-
-func (x *GetAgentTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[57]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetAgentTaskRequest.ProtoReflect.Descriptor instead.
-func (*GetAgentTaskRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{57}
-}
-
-func (x *GetAgentTaskRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *GetAgentTaskRequest) GetTaskId() int64 {
-	if x != nil {
-		return x.TaskId
-	}
-	return 0
-}
-
-func (x *GetAgentTaskRequest) GetMetaOnly() bool {
-	if x != nil {
-		return x.MetaOnly
-	}
-	return false
-}
-
-type GetAgentTaskResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Task          *AgentTaskInfo         `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetAgentTaskResponse) Reset() {
-	*x = GetAgentTaskResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[58]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetAgentTaskResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetAgentTaskResponse) ProtoMessage() {}
-
-func (x *GetAgentTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[58]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetAgentTaskResponse.ProtoReflect.Descriptor instead.
-func (*GetAgentTaskResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{58}
-}
-
-func (x *GetAgentTaskResponse) GetTask() *AgentTaskInfo {
-	if x != nil {
-		return x.Task
-	}
-	return nil
-}
-
-type ApproveTaskRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	TaskId        int64                  `protobuf:"varint,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	ExpectedStep  *int64                 `protobuf:"varint,3,opt,name=expected_step,json=expectedStep,proto3,oneof" json:"expected_step,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ApproveTaskRequest) Reset() {
-	*x = ApproveTaskRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[59]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ApproveTaskRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ApproveTaskRequest) ProtoMessage() {}
-
-func (x *ApproveTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[59]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ApproveTaskRequest.ProtoReflect.Descriptor instead.
-func (*ApproveTaskRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{59}
-}
-
-func (x *ApproveTaskRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ApproveTaskRequest) GetTaskId() int64 {
-	if x != nil {
-		return x.TaskId
-	}
-	return 0
-}
-
-func (x *ApproveTaskRequest) GetExpectedStep() int64 {
-	if x != nil && x.ExpectedStep != nil {
-		return *x.ExpectedStep
-	}
-	return 0
-}
-
-type RejectTaskRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	TaskId        int64                  `protobuf:"varint,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	Reason        string                 `protobuf:"bytes,3,opt,name=reason,proto3" json:"reason,omitempty"`
-	ExpectedStep  *int64                 `protobuf:"varint,4,opt,name=expected_step,json=expectedStep,proto3,oneof" json:"expected_step,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RejectTaskRequest) Reset() {
-	*x = RejectTaskRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[60]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RejectTaskRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RejectTaskRequest) ProtoMessage() {}
-
-func (x *RejectTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[60]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RejectTaskRequest.ProtoReflect.Descriptor instead.
-func (*RejectTaskRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{60}
-}
-
-func (x *RejectTaskRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *RejectTaskRequest) GetTaskId() int64 {
-	if x != nil {
-		return x.TaskId
-	}
-	return 0
-}
-
-func (x *RejectTaskRequest) GetReason() string {
-	if x != nil {
-		return x.Reason
-	}
-	return ""
-}
-
-func (x *RejectTaskRequest) GetExpectedStep() int64 {
-	if x != nil && x.ExpectedStep != nil {
-		return *x.ExpectedStep
-	}
-	return 0
-}
-
-type CancelTaskRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	TaskId        int64                  `protobuf:"varint,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CancelTaskRequest) Reset() {
-	*x = CancelTaskRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[61]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CancelTaskRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CancelTaskRequest) ProtoMessage() {}
-
-func (x *CancelTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[61]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CancelTaskRequest.ProtoReflect.Descriptor instead.
-func (*CancelTaskRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{61}
-}
-
-func (x *CancelTaskRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *CancelTaskRequest) GetTaskId() int64 {
-	if x != nil {
-		return x.TaskId
-	}
-	return 0
-}
-
-// ========== 知识库（Qdrant 向量检索；事实源 MySQL，Qdrant 仅索引可重建） ==========
-type KbInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	OwnerId       int64                  `protobuf:"varint,4,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
-	DocCount      int64                  `protobuf:"varint,5,opt,name=doc_count,json=docCount,proto3" json:"doc_count,omitempty"`
-	ChunkCount    int64                  `protobuf:"varint,6,opt,name=chunk_count,json=chunkCount,proto3" json:"chunk_count,omitempty"`
-	CreatedAt     int64                  `protobuf:"varint,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     int64                  `protobuf:"varint,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	ReadyCount    int64                  `protobuf:"varint,9,opt,name=ready_count,json=readyCount,proto3" json:"ready_count,omitempty"`
-	PendingCount  int64                  `protobuf:"varint,10,opt,name=pending_count,json=pendingCount,proto3" json:"pending_count,omitempty"`
-	FailedCount   int64                  `protobuf:"varint,11,opt,name=failed_count,json=failedCount,proto3" json:"failed_count,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KbInfo) Reset() {
-	*x = KbInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[62]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbInfo) ProtoMessage() {}
-
-func (x *KbInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[62]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbInfo.ProtoReflect.Descriptor instead.
-func (*KbInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{62}
-}
-
-func (x *KbInfo) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *KbInfo) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *KbInfo) GetDescription() string {
-	if x != nil {
-		return x.Description
-	}
-	return ""
-}
-
-func (x *KbInfo) GetOwnerId() int64 {
-	if x != nil {
-		return x.OwnerId
-	}
-	return 0
-}
-
-func (x *KbInfo) GetDocCount() int64 {
-	if x != nil {
-		return x.DocCount
-	}
-	return 0
-}
-
-func (x *KbInfo) GetChunkCount() int64 {
-	if x != nil {
-		return x.ChunkCount
-	}
-	return 0
-}
-
-func (x *KbInfo) GetCreatedAt() int64 {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return 0
-}
-
-func (x *KbInfo) GetUpdatedAt() int64 {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return 0
-}
-
-func (x *KbInfo) GetReadyCount() int64 {
-	if x != nil {
-		return x.ReadyCount
-	}
-	return 0
-}
-
-func (x *KbInfo) GetPendingCount() int64 {
-	if x != nil {
-		return x.PendingCount
-	}
-	return 0
-}
-
-func (x *KbInfo) GetFailedCount() int64 {
-	if x != nil {
-		return x.FailedCount
-	}
-	return 0
-}
-
-type KbDocInfo struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	KbId           int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	Title          string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	Status         string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
-	Error          string                 `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
-	ChunkCount     int64                  `protobuf:"varint,6,opt,name=chunk_count,json=chunkCount,proto3" json:"chunk_count,omitempty"`
-	EmbeddingModel string                 `protobuf:"bytes,7,opt,name=embedding_model,json=embeddingModel,proto3" json:"embedding_model,omitempty"`
-	CreatedAt      int64                  `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt      int64                  `protobuf:"varint,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Version        int64                  `protobuf:"varint,10,opt,name=version,proto3" json:"version,omitempty"`
-	Stage          string                 `protobuf:"bytes,11,opt,name=stage,proto3" json:"stage,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *KbDocInfo) Reset() {
-	*x = KbDocInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[63]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbDocInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbDocInfo) ProtoMessage() {}
-
-func (x *KbDocInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[63]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbDocInfo.ProtoReflect.Descriptor instead.
-func (*KbDocInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{63}
-}
-
-func (x *KbDocInfo) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *KbDocInfo) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *KbDocInfo) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *KbDocInfo) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *KbDocInfo) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *KbDocInfo) GetChunkCount() int64 {
-	if x != nil {
-		return x.ChunkCount
-	}
-	return 0
-}
-
-func (x *KbDocInfo) GetEmbeddingModel() string {
-	if x != nil {
-		return x.EmbeddingModel
-	}
-	return ""
-}
-
-func (x *KbDocInfo) GetCreatedAt() int64 {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return 0
-}
-
-func (x *KbDocInfo) GetUpdatedAt() int64 {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return 0
-}
-
-func (x *KbDocInfo) GetVersion() int64 {
-	if x != nil {
-		return x.Version
-	}
-	return 0
-}
-
-func (x *KbDocInfo) GetStage() string {
-	if x != nil {
-		return x.Stage
-	}
-	return ""
-}
-
-type CreateKbRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateKbRequest) Reset() {
-	*x = CreateKbRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[64]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateKbRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateKbRequest) ProtoMessage() {}
-
-func (x *CreateKbRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[64]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateKbRequest.ProtoReflect.Descriptor instead.
-func (*CreateKbRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{64}
-}
-
-func (x *CreateKbRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *CreateKbRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *CreateKbRequest) GetDescription() string {
-	if x != nil {
-		return x.Description
-	}
-	return ""
-}
-
-type CreateKbResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kb            *KbInfo                `protobuf:"bytes,1,opt,name=kb,proto3" json:"kb,omitempty"`
-	Capabilities  *Capabilities          `protobuf:"bytes,2,opt,name=capabilities,proto3" json:"capabilities,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateKbResponse) Reset() {
-	*x = CreateKbResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[65]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateKbResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateKbResponse) ProtoMessage() {}
-
-func (x *CreateKbResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[65]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateKbResponse.ProtoReflect.Descriptor instead.
-func (*CreateKbResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{65}
-}
-
-func (x *CreateKbResponse) GetKb() *KbInfo {
-	if x != nil {
-		return x.Kb
-	}
-	return nil
-}
-
-func (x *CreateKbResponse) GetCapabilities() *Capabilities {
-	if x != nil {
-		return x.Capabilities
-	}
-	return nil
-}
-
-type KbChoice struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KbChoice) Reset() {
-	*x = KbChoice{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[66]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbChoice) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbChoice) ProtoMessage() {}
-
-func (x *KbChoice) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[66]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbChoice.ProtoReflect.Descriptor instead.
-func (*KbChoice) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{66}
-}
-
-func (x *KbChoice) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *KbChoice) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-type ListKbsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
-	ChoicesOnly   bool                   `protobuf:"varint,4,opt,name=choices_only,json=choicesOnly,proto3" json:"choices_only,omitempty"`
-	Id            int64                  `protobuf:"varint,5,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbsRequest) Reset() {
-	*x = ListKbsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[67]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbsRequest) ProtoMessage() {}
-
-func (x *ListKbsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[67]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbsRequest.ProtoReflect.Descriptor instead.
-func (*ListKbsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{67}
-}
-
-func (x *ListKbsRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ListKbsRequest) GetPage() *PageRequest {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-func (x *ListKbsRequest) GetQuery() string {
-	if x != nil {
-		return x.Query
-	}
-	return ""
-}
-
-func (x *ListKbsRequest) GetChoicesOnly() bool {
-	if x != nil {
-		return x.ChoicesOnly
-	}
-	return false
-}
-
-func (x *ListKbsRequest) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-type ListKbsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*KbInfo              `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	Capabilities  *Capabilities          `protobuf:"bytes,3,opt,name=capabilities,proto3" json:"capabilities,omitempty"`
-	Choices       []*KbChoice            `protobuf:"bytes,4,rep,name=choices,proto3" json:"choices,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbsResponse) Reset() {
-	*x = ListKbsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[68]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbsResponse) ProtoMessage() {}
-
-func (x *ListKbsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[68]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbsResponse.ProtoReflect.Descriptor instead.
-func (*ListKbsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{68}
-}
-
-func (x *ListKbsResponse) GetList() []*KbInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListKbsResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-func (x *ListKbsResponse) GetCapabilities() *Capabilities {
-	if x != nil {
-		return x.Capabilities
-	}
-	return nil
-}
-
-func (x *ListKbsResponse) GetChoices() []*KbChoice {
-	if x != nil {
-		return x.Choices
-	}
-	return nil
-}
-
-type GetKbRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetKbRequest) Reset() {
-	*x = GetKbRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[69]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetKbRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetKbRequest) ProtoMessage() {}
-
-func (x *GetKbRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[69]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetKbRequest.ProtoReflect.Descriptor instead.
-func (*GetKbRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{69}
-}
-
-func (x *GetKbRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *GetKbRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-type GetKbResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kb            *KbInfo                `protobuf:"bytes,1,opt,name=kb,proto3" json:"kb,omitempty"`
-	Capabilities  *Capabilities          `protobuf:"bytes,2,opt,name=capabilities,proto3" json:"capabilities,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetKbResponse) Reset() {
-	*x = GetKbResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[70]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetKbResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetKbResponse) ProtoMessage() {}
-
-func (x *GetKbResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[70]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetKbResponse.ProtoReflect.Descriptor instead.
-func (*GetKbResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{70}
-}
-
-func (x *GetKbResponse) GetKb() *KbInfo {
-	if x != nil {
-		return x.Kb
-	}
-	return nil
-}
-
-func (x *GetKbResponse) GetCapabilities() *Capabilities {
-	if x != nil {
-		return x.Capabilities
-	}
-	return nil
-}
-
-type SearchKbRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SearchKbRequest) Reset() {
-	*x = SearchKbRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[71]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SearchKbRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SearchKbRequest) ProtoMessage() {}
-
-func (x *SearchKbRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[71]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SearchKbRequest.ProtoReflect.Descriptor instead.
-func (*SearchKbRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{71}
-}
-
-func (x *SearchKbRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *SearchKbRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *SearchKbRequest) GetQuery() string {
-	if x != nil {
-		return x.Query
-	}
-	return ""
-}
-
-type KbSearchHit struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ChunkId       int64                  `protobuf:"varint,1,opt,name=chunk_id,json=chunkId,proto3" json:"chunk_id,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	DocId         int64                  `protobuf:"varint,3,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
-	DocTitle      string                 `protobuf:"bytes,4,opt,name=doc_title,json=docTitle,proto3" json:"doc_title,omitempty"`
-	Snippet       string                 `protobuf:"bytes,5,opt,name=snippet,proto3" json:"snippet,omitempty"`
-	Score         float32                `protobuf:"fixed32,6,opt,name=score,proto3" json:"score,omitempty"`
-	DocVersion    int64                  `protobuf:"varint,7,opt,name=doc_version,json=docVersion,proto3" json:"doc_version,omitempty"` // 检索时的文档版本，历史记录可能为 0。
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KbSearchHit) Reset() {
-	*x = KbSearchHit{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[72]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbSearchHit) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbSearchHit) ProtoMessage() {}
-
-func (x *KbSearchHit) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[72]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbSearchHit.ProtoReflect.Descriptor instead.
-func (*KbSearchHit) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{72}
-}
-
-func (x *KbSearchHit) GetChunkId() int64 {
-	if x != nil {
-		return x.ChunkId
-	}
-	return 0
-}
-
-func (x *KbSearchHit) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *KbSearchHit) GetDocId() int64 {
-	if x != nil {
-		return x.DocId
-	}
-	return 0
-}
-
-func (x *KbSearchHit) GetDocTitle() string {
-	if x != nil {
-		return x.DocTitle
-	}
-	return ""
-}
-
-func (x *KbSearchHit) GetSnippet() string {
-	if x != nil {
-		return x.Snippet
-	}
-	return ""
-}
-
-func (x *KbSearchHit) GetScore() float32 {
-	if x != nil {
-		return x.Score
-	}
-	return 0
-}
-
-func (x *KbSearchHit) GetDocVersion() int64 {
-	if x != nil {
-		return x.DocVersion
-	}
-	return 0
-}
-
-type SearchKbResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*KbSearchHit         `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	ElapsedMs     int64                  `protobuf:"varint,2,opt,name=elapsed_ms,json=elapsedMs,proto3" json:"elapsed_ms,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SearchKbResponse) Reset() {
-	*x = SearchKbResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[73]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SearchKbResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SearchKbResponse) ProtoMessage() {}
-
-func (x *SearchKbResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[73]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SearchKbResponse.ProtoReflect.Descriptor instead.
-func (*SearchKbResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{73}
-}
-
-func (x *SearchKbResponse) GetList() []*KbSearchHit {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *SearchKbResponse) GetElapsedMs() int64 {
-	if x != nil {
-		return x.ElapsedMs
-	}
-	return 0
-}
-
-type UpdateKbRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	Name          *string                `protobuf:"bytes,3,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Description   *string                `protobuf:"bytes,4,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateKbRequest) Reset() {
-	*x = UpdateKbRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[74]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateKbRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateKbRequest) ProtoMessage() {}
-
-func (x *UpdateKbRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[74]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateKbRequest.ProtoReflect.Descriptor instead.
-func (*UpdateKbRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{74}
-}
-
-func (x *UpdateKbRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *UpdateKbRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *UpdateKbRequest) GetName() string {
-	if x != nil && x.Name != nil {
-		return *x.Name
-	}
-	return ""
-}
-
-func (x *UpdateKbRequest) GetDescription() string {
-	if x != nil && x.Description != nil {
-		return *x.Description
-	}
-	return ""
-}
-
-type DeleteKbRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeleteKbRequest) Reset() {
-	*x = DeleteKbRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[75]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteKbRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteKbRequest) ProtoMessage() {}
-
-func (x *DeleteKbRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[75]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteKbRequest.ProtoReflect.Descriptor instead.
-func (*DeleteKbRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{75}
-}
-
-func (x *DeleteKbRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *DeleteKbRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-// 创建文档原子保存接收凭证并后台摄取，pending不表示完成。
-type CreateKbDocRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	Content       string                 `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
-	RequestId     string                 `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	BatchId       string                 `protobuf:"bytes,6,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateKbDocRequest) Reset() {
-	*x = CreateKbDocRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[76]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateKbDocRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateKbDocRequest) ProtoMessage() {}
-
-func (x *CreateKbDocRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[76]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateKbDocRequest.ProtoReflect.Descriptor instead.
-func (*CreateKbDocRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{76}
-}
-
-func (x *CreateKbDocRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *CreateKbDocRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *CreateKbDocRequest) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *CreateKbDocRequest) GetContent() string {
-	if x != nil {
-		return x.Content
-	}
-	return ""
-}
-
-func (x *CreateKbDocRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-func (x *CreateKbDocRequest) GetBatchId() string {
-	if x != nil {
-		return x.BatchId
-	}
-	return ""
-}
-
-type CreateKbDocResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Doc           *KbDocInfo             `protobuf:"bytes,1,opt,name=doc,proto3" json:"doc,omitempty"`
-	JobId         int64                  `protobuf:"varint,2,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
-	BatchId       string                 `protobuf:"bytes,3,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateKbDocResponse) Reset() {
-	*x = CreateKbDocResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[77]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateKbDocResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateKbDocResponse) ProtoMessage() {}
-
-func (x *CreateKbDocResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[77]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateKbDocResponse.ProtoReflect.Descriptor instead.
-func (*CreateKbDocResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{77}
-}
-
-func (x *CreateKbDocResponse) GetDoc() *KbDocInfo {
-	if x != nil {
-		return x.Doc
-	}
-	return nil
-}
-
-func (x *CreateKbDocResponse) GetJobId() int64 {
-	if x != nil {
-		return x.JobId
-	}
-	return 0
-}
-
-func (x *CreateKbDocResponse) GetBatchId() string {
-	if x != nil {
-		return x.BatchId
-	}
-	return ""
-}
-
-type ListKbDocsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,3,opt,name=page,proto3" json:"page,omitempty"`
-	Query         string                 `protobuf:"bytes,4,opt,name=query,proto3" json:"query,omitempty"`
-	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
-	MetaOnly      bool                   `protobuf:"varint,6,opt,name=meta_only,json=metaOnly,proto3" json:"meta_only,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbDocsRequest) Reset() {
-	*x = ListKbDocsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[78]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbDocsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbDocsRequest) ProtoMessage() {}
-
-func (x *ListKbDocsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[78]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbDocsRequest.ProtoReflect.Descriptor instead.
-func (*ListKbDocsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{78}
-}
-
-func (x *ListKbDocsRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ListKbDocsRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *ListKbDocsRequest) GetPage() *PageRequest {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-func (x *ListKbDocsRequest) GetQuery() string {
-	if x != nil {
-		return x.Query
-	}
-	return ""
-}
-
-func (x *ListKbDocsRequest) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *ListKbDocsRequest) GetMetaOnly() bool {
-	if x != nil {
-		return x.MetaOnly
-	}
-	return false
-}
-
-type ListKbDocsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*KbDocInfo           `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	ReadyCount    int64                  `protobuf:"varint,3,opt,name=ready_count,json=readyCount,proto3" json:"ready_count,omitempty"`
-	PendingCount  int64                  `protobuf:"varint,4,opt,name=pending_count,json=pendingCount,proto3" json:"pending_count,omitempty"`
-	FailedCount   int64                  `protobuf:"varint,5,opt,name=failed_count,json=failedCount,proto3" json:"failed_count,omitempty"`
-	PageSignature string                 `protobuf:"bytes,6,opt,name=page_signature,json=pageSignature,proto3" json:"page_signature,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbDocsResponse) Reset() {
-	*x = ListKbDocsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[79]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbDocsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbDocsResponse) ProtoMessage() {}
-
-func (x *ListKbDocsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[79]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbDocsResponse.ProtoReflect.Descriptor instead.
-func (*ListKbDocsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{79}
-}
-
-func (x *ListKbDocsResponse) GetList() []*KbDocInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListKbDocsResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-func (x *ListKbDocsResponse) GetReadyCount() int64 {
-	if x != nil {
-		return x.ReadyCount
-	}
-	return 0
-}
-
-func (x *ListKbDocsResponse) GetPendingCount() int64 {
-	if x != nil {
-		return x.PendingCount
-	}
-	return 0
-}
-
-func (x *ListKbDocsResponse) GetFailedCount() int64 {
-	if x != nil {
-		return x.FailedCount
-	}
-	return 0
-}
-
-func (x *ListKbDocsResponse) GetPageSignature() string {
-	if x != nil {
-		return x.PageSignature
-	}
-	return ""
-}
-
-type GetKbDocRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	DocId         int64                  `protobuf:"varint,3,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
-	MetaOnly      bool                   `protobuf:"varint,4,opt,name=meta_only,json=metaOnly,proto3" json:"meta_only,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetKbDocRequest) Reset() {
-	*x = GetKbDocRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[80]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetKbDocRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetKbDocRequest) ProtoMessage() {}
-
-func (x *GetKbDocRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[80]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetKbDocRequest.ProtoReflect.Descriptor instead.
-func (*GetKbDocRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{80}
-}
-
-func (x *GetKbDocRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *GetKbDocRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *GetKbDocRequest) GetDocId() int64 {
-	if x != nil {
-		return x.DocId
-	}
-	return 0
-}
-
-func (x *GetKbDocRequest) GetMetaOnly() bool {
-	if x != nil {
-		return x.MetaOnly
-	}
-	return false
-}
-
-type GetKbDocResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Doc           *KbDocInfo             `protobuf:"bytes,1,opt,name=doc,proto3" json:"doc,omitempty"`
-	Content       string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetKbDocResponse) Reset() {
-	*x = GetKbDocResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[81]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetKbDocResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetKbDocResponse) ProtoMessage() {}
-
-func (x *GetKbDocResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[81]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetKbDocResponse.ProtoReflect.Descriptor instead.
-func (*GetKbDocResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{81}
-}
-
-func (x *GetKbDocResponse) GetDoc() *KbDocInfo {
-	if x != nil {
-		return x.Doc
-	}
-	return nil
-}
-
-func (x *GetKbDocResponse) GetContent() string {
-	if x != nil {
-		return x.Content
-	}
-	return ""
-}
-
-type UpdateKbDocRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Actor           *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId            int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	DocId           int64                  `protobuf:"varint,3,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
-	Title           string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
-	Content         string                 `protobuf:"bytes,5,opt,name=content,proto3" json:"content,omitempty"`
-	ExpectedVersion int64                  `protobuf:"varint,6,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
-	RequestId       string                 `protobuf:"bytes,7,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	BatchId         string                 `protobuf:"bytes,8,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *UpdateKbDocRequest) Reset() {
-	*x = UpdateKbDocRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[82]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateKbDocRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateKbDocRequest) ProtoMessage() {}
-
-func (x *UpdateKbDocRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[82]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateKbDocRequest.ProtoReflect.Descriptor instead.
-func (*UpdateKbDocRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{82}
-}
-
-func (x *UpdateKbDocRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *UpdateKbDocRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *UpdateKbDocRequest) GetDocId() int64 {
-	if x != nil {
-		return x.DocId
-	}
-	return 0
-}
-
-func (x *UpdateKbDocRequest) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *UpdateKbDocRequest) GetContent() string {
-	if x != nil {
-		return x.Content
-	}
-	return ""
-}
-
-func (x *UpdateKbDocRequest) GetExpectedVersion() int64 {
-	if x != nil {
-		return x.ExpectedVersion
-	}
-	return 0
-}
-
-func (x *UpdateKbDocRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-func (x *UpdateKbDocRequest) GetBatchId() string {
-	if x != nil {
-		return x.BatchId
-	}
-	return ""
-}
-
-type UpdateKbDocResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Doc           *KbDocInfo             `protobuf:"bytes,1,opt,name=doc,proto3" json:"doc,omitempty"`
-	JobId         int64                  `protobuf:"varint,2,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
-	BatchId       string                 `protobuf:"bytes,3,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UpdateKbDocResponse) Reset() {
-	*x = UpdateKbDocResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[83]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UpdateKbDocResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UpdateKbDocResponse) ProtoMessage() {}
-
-func (x *UpdateKbDocResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[83]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UpdateKbDocResponse.ProtoReflect.Descriptor instead.
-func (*UpdateKbDocResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{83}
-}
-
-func (x *UpdateKbDocResponse) GetDoc() *KbDocInfo {
-	if x != nil {
-		return x.Doc
-	}
-	return nil
-}
-
-func (x *UpdateKbDocResponse) GetJobId() int64 {
-	if x != nil {
-		return x.JobId
-	}
-	return 0
-}
-
-func (x *UpdateKbDocResponse) GetBatchId() string {
-	if x != nil {
-		return x.BatchId
-	}
-	return ""
-}
-
-type DeleteKbDocRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	DocId         int64                  `protobuf:"varint,3,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeleteKbDocRequest) Reset() {
-	*x = DeleteKbDocRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[84]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteKbDocRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteKbDocRequest) ProtoMessage() {}
-
-func (x *DeleteKbDocRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[84]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteKbDocRequest.ProtoReflect.Descriptor instead.
-func (*DeleteKbDocRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{84}
-}
-
-func (x *DeleteKbDocRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *DeleteKbDocRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *DeleteKbDocRequest) GetDocId() int64 {
-	if x != nil {
-		return x.DocId
-	}
-	return 0
-}
-
-type RetryKbDocRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	DocId         int64                  `protobuf:"varint,3,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
-	RequestId     string                 `protobuf:"bytes,4,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	BatchId       string                 `protobuf:"bytes,5,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RetryKbDocRequest) Reset() {
-	*x = RetryKbDocRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[85]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RetryKbDocRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RetryKbDocRequest) ProtoMessage() {}
-
-func (x *RetryKbDocRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[85]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RetryKbDocRequest.ProtoReflect.Descriptor instead.
-func (*RetryKbDocRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{85}
-}
-
-func (x *RetryKbDocRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *RetryKbDocRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *RetryKbDocRequest) GetDocId() int64 {
-	if x != nil {
-		return x.DocId
-	}
-	return 0
-}
-
-func (x *RetryKbDocRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-func (x *RetryKbDocRequest) GetBatchId() string {
-	if x != nil {
-		return x.BatchId
-	}
-	return ""
-}
-
-type RetryKbDocResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Doc           *KbDocInfo             `protobuf:"bytes,1,opt,name=doc,proto3" json:"doc,omitempty"`
-	JobId         int64                  `protobuf:"varint,2,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
-	BatchId       string                 `protobuf:"bytes,3,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RetryKbDocResponse) Reset() {
-	*x = RetryKbDocResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[86]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RetryKbDocResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RetryKbDocResponse) ProtoMessage() {}
-
-func (x *RetryKbDocResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[86]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RetryKbDocResponse.ProtoReflect.Descriptor instead.
-func (*RetryKbDocResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{86}
-}
-
-func (x *RetryKbDocResponse) GetDoc() *KbDocInfo {
-	if x != nil {
-		return x.Doc
-	}
-	return nil
-}
-
-func (x *RetryKbDocResponse) GetJobId() int64 {
-	if x != nil {
-		return x.JobId
-	}
-	return 0
-}
-
-func (x *RetryKbDocResponse) GetBatchId() string {
-	if x != nil {
-		return x.BatchId
-	}
-	return ""
-}
-
-type KbIngestBatchInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	Stopped       bool                   `protobuf:"varint,3,opt,name=stopped,proto3" json:"stopped,omitempty"`
-	Total         int64                  `protobuf:"varint,4,opt,name=total,proto3" json:"total,omitempty"`
-	Queued        int64                  `protobuf:"varint,5,opt,name=queued,proto3" json:"queued,omitempty"`
-	Running       int64                  `protobuf:"varint,6,opt,name=running,proto3" json:"running,omitempty"`
-	Succeeded     int64                  `protobuf:"varint,7,opt,name=succeeded,proto3" json:"succeeded,omitempty"`
-	Failed        int64                  `protobuf:"varint,8,opt,name=failed,proto3" json:"failed,omitempty"`
-	Cancelled     int64                  `protobuf:"varint,9,opt,name=cancelled,proto3" json:"cancelled,omitempty"`
-	Reused        int64                  `protobuf:"varint,10,opt,name=reused,proto3" json:"reused,omitempty"`
-	CreatedAt     int64                  `protobuf:"varint,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     int64                  `protobuf:"varint,12,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KbIngestBatchInfo) Reset() {
-	*x = KbIngestBatchInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[87]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbIngestBatchInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbIngestBatchInfo) ProtoMessage() {}
-
-func (x *KbIngestBatchInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[87]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbIngestBatchInfo.ProtoReflect.Descriptor instead.
-func (*KbIngestBatchInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{87}
-}
-
-func (x *KbIngestBatchInfo) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *KbIngestBatchInfo) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *KbIngestBatchInfo) GetStopped() bool {
-	if x != nil {
-		return x.Stopped
-	}
-	return false
-}
-
-func (x *KbIngestBatchInfo) GetTotal() int64 {
+func (x *CallsResponse) GetTotal() int64 {
 	if x != nil {
 		return x.Total
 	}
 	return 0
 }
 
-func (x *KbIngestBatchInfo) GetQueued() int64 {
-	if x != nil {
-		return x.Queued
-	}
-	return 0
-}
-
-func (x *KbIngestBatchInfo) GetRunning() int64 {
-	if x != nil {
-		return x.Running
-	}
-	return 0
-}
-
-func (x *KbIngestBatchInfo) GetSucceeded() int64 {
+func (x *CallsResponse) GetSucceeded() int64 {
 	if x != nil {
 		return x.Succeeded
 	}
 	return 0
 }
 
-func (x *KbIngestBatchInfo) GetFailed() int64 {
+func (x *CallsResponse) GetAvgLatencyMs() int64 {
 	if x != nil {
-		return x.Failed
+		return x.AvgLatencyMs
 	}
 	return 0
 }
 
-func (x *KbIngestBatchInfo) GetCancelled() int64 {
+func (x *CallsResponse) GetTokens() int64 {
 	if x != nil {
-		return x.Cancelled
+		return x.Tokens
 	}
 	return 0
 }
 
-func (x *KbIngestBatchInfo) GetReused() int64 {
+func (x *CallsResponse) GetUnknownTokens() int64 {
 	if x != nil {
-		return x.Reused
+		return x.UnknownTokens
 	}
 	return 0
 }
 
-func (x *KbIngestBatchInfo) GetCreatedAt() int64 {
+func (x *CallsResponse) GetApps() []*Option {
 	if x != nil {
-		return x.CreatedAt
-	}
-	return 0
-}
-
-func (x *KbIngestBatchInfo) GetUpdatedAt() int64 {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return 0
-}
-
-type KbIngestJobInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	RequestId     string                 `protobuf:"bytes,2,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	DocId         int64                  `protobuf:"varint,3,opt,name=doc_id,json=docId,proto3" json:"doc_id,omitempty"`
-	Operation     string                 `protobuf:"bytes,4,opt,name=operation,proto3" json:"operation,omitempty"`
-	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
-	Error         string                 `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
-	Doc           *KbDocInfo             `protobuf:"bytes,7,opt,name=doc,proto3" json:"doc,omitempty"`
-	CreatedAt     int64                  `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     int64                  `protobuf:"varint,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KbIngestJobInfo) Reset() {
-	*x = KbIngestJobInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[88]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbIngestJobInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbIngestJobInfo) ProtoMessage() {}
-
-func (x *KbIngestJobInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[88]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbIngestJobInfo.ProtoReflect.Descriptor instead.
-func (*KbIngestJobInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{88}
-}
-
-func (x *KbIngestJobInfo) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *KbIngestJobInfo) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-func (x *KbIngestJobInfo) GetDocId() int64 {
-	if x != nil {
-		return x.DocId
-	}
-	return 0
-}
-
-func (x *KbIngestJobInfo) GetOperation() string {
-	if x != nil {
-		return x.Operation
-	}
-	return ""
-}
-
-func (x *KbIngestJobInfo) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *KbIngestJobInfo) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *KbIngestJobInfo) GetDoc() *KbDocInfo {
-	if x != nil {
-		return x.Doc
+		return x.Apps
 	}
 	return nil
 }
 
-func (x *KbIngestJobInfo) GetCreatedAt() int64 {
+func (x *CallsResponse) GetDepartments() []*Option {
 	if x != nil {
-		return x.CreatedAt
-	}
-	return 0
-}
-
-func (x *KbIngestJobInfo) GetUpdatedAt() int64 {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return 0
-}
-
-type ListKbImportsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,3,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbImportsRequest) Reset() {
-	*x = ListKbImportsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[89]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbImportsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbImportsRequest) ProtoMessage() {}
-
-func (x *ListKbImportsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[89]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbImportsRequest.ProtoReflect.Descriptor instead.
-func (*ListKbImportsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{89}
-}
-
-func (x *ListKbImportsRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
+		return x.Departments
 	}
 	return nil
-}
-
-func (x *ListKbImportsRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *ListKbImportsRequest) GetPage() *PageRequest {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type ListKbImportsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*KbIngestBatchInfo   `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbImportsResponse) Reset() {
-	*x = ListKbImportsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[90]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbImportsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbImportsResponse) ProtoMessage() {}
-
-func (x *ListKbImportsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[90]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbImportsResponse.ProtoReflect.Descriptor instead.
-func (*ListKbImportsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{90}
-}
-
-func (x *ListKbImportsResponse) GetList() []*KbIngestBatchInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListKbImportsResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type GetKbImportRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	BatchId       string                 `protobuf:"bytes,3,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetKbImportRequest) Reset() {
-	*x = GetKbImportRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[91]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetKbImportRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetKbImportRequest) ProtoMessage() {}
-
-func (x *GetKbImportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[91]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetKbImportRequest.ProtoReflect.Descriptor instead.
-func (*GetKbImportRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{91}
-}
-
-func (x *GetKbImportRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *GetKbImportRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *GetKbImportRequest) GetBatchId() string {
-	if x != nil {
-		return x.BatchId
-	}
-	return ""
-}
-
-type GetKbImportResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Batch         *KbIngestBatchInfo     `protobuf:"bytes,1,opt,name=batch,proto3" json:"batch,omitempty"`
-	List          []*KbIngestJobInfo     `protobuf:"bytes,2,rep,name=list,proto3" json:"list,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetKbImportResponse) Reset() {
-	*x = GetKbImportResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[92]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetKbImportResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetKbImportResponse) ProtoMessage() {}
-
-func (x *GetKbImportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[92]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetKbImportResponse.ProtoReflect.Descriptor instead.
-func (*GetKbImportResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{92}
-}
-
-func (x *GetKbImportResponse) GetBatch() *KbIngestBatchInfo {
-	if x != nil {
-		return x.Batch
-	}
-	return nil
-}
-
-func (x *GetKbImportResponse) GetList() []*KbIngestJobInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-type StopKbImportRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	BatchId       string                 `protobuf:"bytes,3,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StopKbImportRequest) Reset() {
-	*x = StopKbImportRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[93]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StopKbImportRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StopKbImportRequest) ProtoMessage() {}
-
-func (x *StopKbImportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[93]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StopKbImportRequest.ProtoReflect.Descriptor instead.
-func (*StopKbImportRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{93}
-}
-
-func (x *StopKbImportRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *StopKbImportRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *StopKbImportRequest) GetBatchId() string {
-	if x != nil {
-		return x.BatchId
-	}
-	return ""
-}
-
-// 分析反馈的目标是实际步骤，step_index 从0开始；快照只由服务端产生。
-type KbFeedbackEvidence struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SourceIndex   int64                  `protobuf:"varint,1,opt,name=source_index,json=sourceIndex,proto3" json:"source_index,omitempty"`
-	Quote         string                 `protobuf:"bytes,2,opt,name=quote,proto3" json:"quote,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KbFeedbackEvidence) Reset() {
-	*x = KbFeedbackEvidence{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[94]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbFeedbackEvidence) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbFeedbackEvidence) ProtoMessage() {}
-
-func (x *KbFeedbackEvidence) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[94]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbFeedbackEvidence.ProtoReflect.Descriptor instead.
-func (*KbFeedbackEvidence) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{94}
-}
-
-func (x *KbFeedbackEvidence) GetSourceIndex() int64 {
-	if x != nil {
-		return x.SourceIndex
-	}
-	return 0
-}
-
-func (x *KbFeedbackEvidence) GetQuote() string {
-	if x != nil {
-		return x.Quote
-	}
-	return ""
-}
-
-type KbFeedbackReview struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Answerable     bool                   `protobuf:"varint,1,opt,name=answerable,proto3" json:"answerable,omitempty"`
-	ExpectedAnswer string                 `protobuf:"bytes,2,opt,name=expected_answer,json=expectedAnswer,proto3" json:"expected_answer,omitempty"`
-	RequiredFacts  []string               `protobuf:"bytes,3,rep,name=required_facts,json=requiredFacts,proto3" json:"required_facts,omitempty"`
-	Evidence       []*KbFeedbackEvidence  `protobuf:"bytes,4,rep,name=evidence,proto3" json:"evidence,omitempty"`
-	Reason         string                 `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *KbFeedbackReview) Reset() {
-	*x = KbFeedbackReview{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[95]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbFeedbackReview) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbFeedbackReview) ProtoMessage() {}
-
-func (x *KbFeedbackReview) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[95]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbFeedbackReview.ProtoReflect.Descriptor instead.
-func (*KbFeedbackReview) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{95}
-}
-
-func (x *KbFeedbackReview) GetAnswerable() bool {
-	if x != nil {
-		return x.Answerable
-	}
-	return false
-}
-
-func (x *KbFeedbackReview) GetExpectedAnswer() string {
-	if x != nil {
-		return x.ExpectedAnswer
-	}
-	return ""
-}
-
-func (x *KbFeedbackReview) GetRequiredFacts() []string {
-	if x != nil {
-		return x.RequiredFacts
-	}
-	return nil
-}
-
-func (x *KbFeedbackReview) GetEvidence() []*KbFeedbackEvidence {
-	if x != nil {
-		return x.Evidence
-	}
-	return nil
-}
-
-func (x *KbFeedbackReview) GetReason() string {
-	if x != nil {
-		return x.Reason
-	}
-	return ""
-}
-
-type KbFeedbackInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	TaskId        int64                  `protobuf:"varint,3,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	StepIndex     int64                  `protobuf:"varint,4,opt,name=step_index,json=stepIndex,proto3" json:"step_index,omitempty"`
-	Feedback      string                 `protobuf:"bytes,5,opt,name=feedback,proto3" json:"feedback,omitempty"`
-	Note          string                 `protobuf:"bytes,6,opt,name=note,proto3" json:"note,omitempty"`
-	Status        string                 `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`
-	Revision      int64                  `protobuf:"varint,8,opt,name=revision,proto3" json:"revision,omitempty"`
-	Question      string                 `protobuf:"bytes,9,opt,name=question,proto3" json:"question,omitempty"`
-	Answer        string                 `protobuf:"bytes,10,opt,name=answer,proto3" json:"answer,omitempty"`
-	Snapshot      string                 `protobuf:"bytes,11,opt,name=snapshot,proto3" json:"snapshot,omitempty"`
-	Review        *KbFeedbackReview      `protobuf:"bytes,12,opt,name=review,proto3" json:"review,omitempty"`
-	CreatedAt     int64                  `protobuf:"varint,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     int64                  `protobuf:"varint,14,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	ReviewedAt    int64                  `protobuf:"varint,15,opt,name=reviewed_at,json=reviewedAt,proto3" json:"reviewed_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KbFeedbackInfo) Reset() {
-	*x = KbFeedbackInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[96]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbFeedbackInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbFeedbackInfo) ProtoMessage() {}
-
-func (x *KbFeedbackInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[96]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbFeedbackInfo.ProtoReflect.Descriptor instead.
-func (*KbFeedbackInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{96}
-}
-
-func (x *KbFeedbackInfo) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *KbFeedbackInfo) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *KbFeedbackInfo) GetTaskId() int64 {
-	if x != nil {
-		return x.TaskId
-	}
-	return 0
-}
-
-func (x *KbFeedbackInfo) GetStepIndex() int64 {
-	if x != nil {
-		return x.StepIndex
-	}
-	return 0
-}
-
-func (x *KbFeedbackInfo) GetFeedback() string {
-	if x != nil {
-		return x.Feedback
-	}
-	return ""
-}
-
-func (x *KbFeedbackInfo) GetNote() string {
-	if x != nil {
-		return x.Note
-	}
-	return ""
-}
-
-func (x *KbFeedbackInfo) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *KbFeedbackInfo) GetRevision() int64 {
-	if x != nil {
-		return x.Revision
-	}
-	return 0
-}
-
-func (x *KbFeedbackInfo) GetQuestion() string {
-	if x != nil {
-		return x.Question
-	}
-	return ""
-}
-
-func (x *KbFeedbackInfo) GetAnswer() string {
-	if x != nil {
-		return x.Answer
-	}
-	return ""
-}
-
-func (x *KbFeedbackInfo) GetSnapshot() string {
-	if x != nil {
-		return x.Snapshot
-	}
-	return ""
-}
-
-func (x *KbFeedbackInfo) GetReview() *KbFeedbackReview {
-	if x != nil {
-		return x.Review
-	}
-	return nil
-}
-
-func (x *KbFeedbackInfo) GetCreatedAt() int64 {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return 0
-}
-
-func (x *KbFeedbackInfo) GetUpdatedAt() int64 {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return 0
-}
-
-func (x *KbFeedbackInfo) GetReviewedAt() int64 {
-	if x != nil {
-		return x.ReviewedAt
-	}
-	return 0
-}
-
-type SetTaskFeedbackRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Actor            *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	TaskId           int64                  `protobuf:"varint,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	StepIndex        int64                  `protobuf:"varint,3,opt,name=step_index,json=stepIndex,proto3" json:"step_index,omitempty"`
-	ExpectedRevision int64                  `protobuf:"varint,4,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
-	Feedback         string                 `protobuf:"bytes,5,opt,name=feedback,proto3" json:"feedback,omitempty"`
-	Note             string                 `protobuf:"bytes,6,opt,name=note,proto3" json:"note,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *SetTaskFeedbackRequest) Reset() {
-	*x = SetTaskFeedbackRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[97]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SetTaskFeedbackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SetTaskFeedbackRequest) ProtoMessage() {}
-
-func (x *SetTaskFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[97]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SetTaskFeedbackRequest.ProtoReflect.Descriptor instead.
-func (*SetTaskFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{97}
-}
-
-func (x *SetTaskFeedbackRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *SetTaskFeedbackRequest) GetTaskId() int64 {
-	if x != nil {
-		return x.TaskId
-	}
-	return 0
-}
-
-func (x *SetTaskFeedbackRequest) GetStepIndex() int64 {
-	if x != nil {
-		return x.StepIndex
-	}
-	return 0
-}
-
-func (x *SetTaskFeedbackRequest) GetExpectedRevision() int64 {
-	if x != nil {
-		return x.ExpectedRevision
-	}
-	return 0
-}
-
-func (x *SetTaskFeedbackRequest) GetFeedback() string {
-	if x != nil {
-		return x.Feedback
-	}
-	return ""
-}
-
-func (x *SetTaskFeedbackRequest) GetNote() string {
-	if x != nil {
-		return x.Note
-	}
-	return ""
-}
-
-type KbFeedbackResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Feedback      *KbFeedbackInfo        `protobuf:"bytes,1,opt,name=feedback,proto3" json:"feedback,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KbFeedbackResponse) Reset() {
-	*x = KbFeedbackResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[98]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbFeedbackResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbFeedbackResponse) ProtoMessage() {}
-
-func (x *KbFeedbackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[98]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbFeedbackResponse.ProtoReflect.Descriptor instead.
-func (*KbFeedbackResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{98}
-}
-
-func (x *KbFeedbackResponse) GetFeedback() *KbFeedbackInfo {
-	if x != nil {
-		return x.Feedback
-	}
-	return nil
-}
-
-type ListTaskFeedbackRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	TaskId        int64                  `protobuf:"varint,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListTaskFeedbackRequest) Reset() {
-	*x = ListTaskFeedbackRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[99]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListTaskFeedbackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListTaskFeedbackRequest) ProtoMessage() {}
-
-func (x *ListTaskFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[99]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListTaskFeedbackRequest.ProtoReflect.Descriptor instead.
-func (*ListTaskFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{99}
-}
-
-func (x *ListTaskFeedbackRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ListTaskFeedbackRequest) GetTaskId() int64 {
-	if x != nil {
-		return x.TaskId
-	}
-	return 0
-}
-
-type ListTaskFeedbackResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*KbFeedbackInfo      `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListTaskFeedbackResponse) Reset() {
-	*x = ListTaskFeedbackResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[100]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListTaskFeedbackResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListTaskFeedbackResponse) ProtoMessage() {}
-
-func (x *ListTaskFeedbackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[100]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListTaskFeedbackResponse.ProtoReflect.Descriptor instead.
-func (*ListTaskFeedbackResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{100}
-}
-
-func (x *ListTaskFeedbackResponse) GetList() []*KbFeedbackInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-type ListKbFeedbackRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,3,opt,name=page,proto3" json:"page,omitempty"`
-	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbFeedbackRequest) Reset() {
-	*x = ListKbFeedbackRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[101]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbFeedbackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbFeedbackRequest) ProtoMessage() {}
-
-func (x *ListKbFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[101]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbFeedbackRequest.ProtoReflect.Descriptor instead.
-func (*ListKbFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{101}
-}
-
-func (x *ListKbFeedbackRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ListKbFeedbackRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *ListKbFeedbackRequest) GetPage() *PageRequest {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-func (x *ListKbFeedbackRequest) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-type ListKbFeedbackResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*KbFeedbackInfo      `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbFeedbackResponse) Reset() {
-	*x = ListKbFeedbackResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[102]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbFeedbackResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbFeedbackResponse) ProtoMessage() {}
-
-func (x *ListKbFeedbackResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[102]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbFeedbackResponse.ProtoReflect.Descriptor instead.
-func (*ListKbFeedbackResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{102}
-}
-
-func (x *ListKbFeedbackResponse) GetList() []*KbFeedbackInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListKbFeedbackResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type GetKbFeedbackRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	FeedbackId    int64                  `protobuf:"varint,3,opt,name=feedback_id,json=feedbackId,proto3" json:"feedback_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetKbFeedbackRequest) Reset() {
-	*x = GetKbFeedbackRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[103]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetKbFeedbackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetKbFeedbackRequest) ProtoMessage() {}
-
-func (x *GetKbFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[103]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetKbFeedbackRequest.ProtoReflect.Descriptor instead.
-func (*GetKbFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{103}
-}
-
-func (x *GetKbFeedbackRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *GetKbFeedbackRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *GetKbFeedbackRequest) GetFeedbackId() int64 {
-	if x != nil {
-		return x.FeedbackId
-	}
-	return 0
-}
-
-type ReviewKbFeedbackRequest struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Actor            *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId             int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	FeedbackId       int64                  `protobuf:"varint,3,opt,name=feedback_id,json=feedbackId,proto3" json:"feedback_id,omitempty"`
-	ExpectedRevision int64                  `protobuf:"varint,4,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
-	Status           string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
-	Review           *KbFeedbackReview      `protobuf:"bytes,6,opt,name=review,proto3" json:"review,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *ReviewKbFeedbackRequest) Reset() {
-	*x = ReviewKbFeedbackRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[104]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ReviewKbFeedbackRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ReviewKbFeedbackRequest) ProtoMessage() {}
-
-func (x *ReviewKbFeedbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[104]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ReviewKbFeedbackRequest.ProtoReflect.Descriptor instead.
-func (*ReviewKbFeedbackRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{104}
-}
-
-func (x *ReviewKbFeedbackRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ReviewKbFeedbackRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *ReviewKbFeedbackRequest) GetFeedbackId() int64 {
-	if x != nil {
-		return x.FeedbackId
-	}
-	return 0
-}
-
-func (x *ReviewKbFeedbackRequest) GetExpectedRevision() int64 {
-	if x != nil {
-		return x.ExpectedRevision
-	}
-	return 0
-}
-
-func (x *ReviewKbFeedbackRequest) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *ReviewKbFeedbackRequest) GetReview() *KbFeedbackReview {
-	if x != nil {
-		return x.Review
-	}
-	return nil
-}
-
-type KbEvaluationDatasetInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Key           string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Sha256        string                 `protobuf:"bytes,3,opt,name=sha256,proto3" json:"sha256,omitempty"`
-	Dataset       string                 `protobuf:"bytes,4,opt,name=dataset,proto3" json:"dataset,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KbEvaluationDatasetInfo) Reset() {
-	*x = KbEvaluationDatasetInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[105]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbEvaluationDatasetInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbEvaluationDatasetInfo) ProtoMessage() {}
-
-func (x *KbEvaluationDatasetInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[105]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbEvaluationDatasetInfo.ProtoReflect.Descriptor instead.
-func (*KbEvaluationDatasetInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{105}
-}
-
-func (x *KbEvaluationDatasetInfo) GetKey() string {
-	if x != nil {
-		return x.Key
-	}
-	return ""
-}
-
-func (x *KbEvaluationDatasetInfo) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *KbEvaluationDatasetInfo) GetSha256() string {
-	if x != nil {
-		return x.Sha256
-	}
-	return ""
-}
-
-func (x *KbEvaluationDatasetInfo) GetDataset() string {
-	if x != nil {
-		return x.Dataset
-	}
-	return ""
-}
-
-type ListKbEvaluationDatasetsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	MetaOnly      bool                   `protobuf:"varint,3,opt,name=meta_only,json=metaOnly,proto3" json:"meta_only,omitempty"`
-	DatasetKey    string                 `protobuf:"bytes,4,opt,name=dataset_key,json=datasetKey,proto3" json:"dataset_key,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbEvaluationDatasetsRequest) Reset() {
-	*x = ListKbEvaluationDatasetsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[106]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbEvaluationDatasetsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbEvaluationDatasetsRequest) ProtoMessage() {}
-
-func (x *ListKbEvaluationDatasetsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[106]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbEvaluationDatasetsRequest.ProtoReflect.Descriptor instead.
-func (*ListKbEvaluationDatasetsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{106}
-}
-
-func (x *ListKbEvaluationDatasetsRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ListKbEvaluationDatasetsRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *ListKbEvaluationDatasetsRequest) GetMetaOnly() bool {
-	if x != nil {
-		return x.MetaOnly
-	}
-	return false
-}
-
-func (x *ListKbEvaluationDatasetsRequest) GetDatasetKey() string {
-	if x != nil {
-		return x.DatasetKey
-	}
-	return ""
-}
-
-type ListKbEvaluationDatasetsResponse struct {
-	state         protoimpl.MessageState     `protogen:"open.v1"`
-	List          []*KbEvaluationDatasetInfo `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbEvaluationDatasetsResponse) Reset() {
-	*x = ListKbEvaluationDatasetsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[107]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbEvaluationDatasetsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbEvaluationDatasetsResponse) ProtoMessage() {}
-
-func (x *ListKbEvaluationDatasetsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[107]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbEvaluationDatasetsResponse.ProtoReflect.Descriptor instead.
-func (*ListKbEvaluationDatasetsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{107}
-}
-
-func (x *ListKbEvaluationDatasetsResponse) GetList() []*KbEvaluationDatasetInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-type KbEvaluationInfo struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	Id                 int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	KbId               int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	RequestId          string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	DatasetKey         string                 `protobuf:"bytes,4,opt,name=dataset_key,json=datasetKey,proto3" json:"dataset_key,omitempty"`
-	DatasetSha256      string                 `protobuf:"bytes,5,opt,name=dataset_sha256,json=datasetSha256,proto3" json:"dataset_sha256,omitempty"`
-	GroupKey           string                 `protobuf:"bytes,6,opt,name=group_key,json=groupKey,proto3" json:"group_key,omitempty"`
-	Status             string                 `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`
-	CaseCount          int64                  `protobuf:"varint,8,opt,name=case_count,json=caseCount,proto3" json:"case_count,omitempty"`
-	CompletedCount     int64                  `protobuf:"varint,9,opt,name=completed_count,json=completedCount,proto3" json:"completed_count,omitempty"`
-	FailedCount        int64                  `protobuf:"varint,10,opt,name=failed_count,json=failedCount,proto3" json:"failed_count,omitempty"`
-	StopRequested      bool                   `protobuf:"varint,11,opt,name=stop_requested,json=stopRequested,proto3" json:"stop_requested,omitempty"`
-	CorpusVerified     bool                   `protobuf:"varint,12,opt,name=corpus_verified,json=corpusVerified,proto3" json:"corpus_verified,omitempty"`
-	Error              string                 `protobuf:"bytes,13,opt,name=error,proto3" json:"error,omitempty"`
-	Snapshot           string                 `protobuf:"bytes,14,opt,name=snapshot,proto3" json:"snapshot,omitempty"`
-	Bindings           string                 `protobuf:"bytes,15,opt,name=bindings,proto3" json:"bindings,omitempty"`
-	Context            string                 `protobuf:"bytes,16,opt,name=context,proto3" json:"context,omitempty"`
-	Observations       string                 `protobuf:"bytes,17,opt,name=observations,proto3" json:"observations,omitempty"`
-	CreatedAt          int64                  `protobuf:"varint,18,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt          int64                  `protobuf:"varint,19,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	StartedAt          int64                  `protobuf:"varint,20,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
-	CompletedAt        int64                  `protobuf:"varint,21,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
-	ObservationsSha256 string                 `protobuf:"bytes,22,opt,name=observations_sha256,json=observationsSha256,proto3" json:"observations_sha256,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
-}
-
-func (x *KbEvaluationInfo) Reset() {
-	*x = KbEvaluationInfo{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[108]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbEvaluationInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbEvaluationInfo) ProtoMessage() {}
-
-func (x *KbEvaluationInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[108]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbEvaluationInfo.ProtoReflect.Descriptor instead.
-func (*KbEvaluationInfo) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{108}
-}
-
-func (x *KbEvaluationInfo) GetId() int64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-func (x *KbEvaluationInfo) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *KbEvaluationInfo) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-func (x *KbEvaluationInfo) GetDatasetKey() string {
-	if x != nil {
-		return x.DatasetKey
-	}
-	return ""
-}
-
-func (x *KbEvaluationInfo) GetDatasetSha256() string {
-	if x != nil {
-		return x.DatasetSha256
-	}
-	return ""
-}
-
-func (x *KbEvaluationInfo) GetGroupKey() string {
-	if x != nil {
-		return x.GroupKey
-	}
-	return ""
-}
-
-func (x *KbEvaluationInfo) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *KbEvaluationInfo) GetCaseCount() int64 {
-	if x != nil {
-		return x.CaseCount
-	}
-	return 0
-}
-
-func (x *KbEvaluationInfo) GetCompletedCount() int64 {
-	if x != nil {
-		return x.CompletedCount
-	}
-	return 0
-}
-
-func (x *KbEvaluationInfo) GetFailedCount() int64 {
-	if x != nil {
-		return x.FailedCount
-	}
-	return 0
-}
-
-func (x *KbEvaluationInfo) GetStopRequested() bool {
-	if x != nil {
-		return x.StopRequested
-	}
-	return false
-}
-
-func (x *KbEvaluationInfo) GetCorpusVerified() bool {
-	if x != nil {
-		return x.CorpusVerified
-	}
-	return false
-}
-
-func (x *KbEvaluationInfo) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-func (x *KbEvaluationInfo) GetSnapshot() string {
-	if x != nil {
-		return x.Snapshot
-	}
-	return ""
-}
-
-func (x *KbEvaluationInfo) GetBindings() string {
-	if x != nil {
-		return x.Bindings
-	}
-	return ""
-}
-
-func (x *KbEvaluationInfo) GetContext() string {
-	if x != nil {
-		return x.Context
-	}
-	return ""
-}
-
-func (x *KbEvaluationInfo) GetObservations() string {
-	if x != nil {
-		return x.Observations
-	}
-	return ""
-}
-
-func (x *KbEvaluationInfo) GetCreatedAt() int64 {
-	if x != nil {
-		return x.CreatedAt
-	}
-	return 0
-}
-
-func (x *KbEvaluationInfo) GetUpdatedAt() int64 {
-	if x != nil {
-		return x.UpdatedAt
-	}
-	return 0
-}
-
-func (x *KbEvaluationInfo) GetStartedAt() int64 {
-	if x != nil {
-		return x.StartedAt
-	}
-	return 0
-}
-
-func (x *KbEvaluationInfo) GetCompletedAt() int64 {
-	if x != nil {
-		return x.CompletedAt
-	}
-	return 0
-}
-
-func (x *KbEvaluationInfo) GetObservationsSha256() string {
-	if x != nil {
-		return x.ObservationsSha256
-	}
-	return ""
-}
-
-type KbEvaluationResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Evaluation    *KbEvaluationInfo      `protobuf:"bytes,1,opt,name=evaluation,proto3" json:"evaluation,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *KbEvaluationResponse) Reset() {
-	*x = KbEvaluationResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[109]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *KbEvaluationResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*KbEvaluationResponse) ProtoMessage() {}
-
-func (x *KbEvaluationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[109]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use KbEvaluationResponse.ProtoReflect.Descriptor instead.
-func (*KbEvaluationResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{109}
-}
-
-func (x *KbEvaluationResponse) GetEvaluation() *KbEvaluationInfo {
-	if x != nil {
-		return x.Evaluation
-	}
-	return nil
-}
-
-type StartKbEvaluationRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Actor           *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId            int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	RequestId       string                 `protobuf:"bytes,3,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	DatasetKey      string                 `protobuf:"bytes,4,opt,name=dataset_key,json=datasetKey,proto3" json:"dataset_key,omitempty"`
-	DatasetSha256   string                 `protobuf:"bytes,5,opt,name=dataset_sha256,json=datasetSha256,proto3" json:"dataset_sha256,omitempty"`
-	GroupKey        string                 `protobuf:"bytes,6,opt,name=group_key,json=groupKey,proto3" json:"group_key,omitempty"`
-	CaseIds         []string               `protobuf:"bytes,7,rep,name=case_ids,json=caseIds,proto3" json:"case_ids,omitempty"`
-	DatasetSnapshot string                 `protobuf:"bytes,8,opt,name=dataset_snapshot,json=datasetSnapshot,proto3" json:"dataset_snapshot,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *StartKbEvaluationRequest) Reset() {
-	*x = StartKbEvaluationRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[110]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StartKbEvaluationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StartKbEvaluationRequest) ProtoMessage() {}
-
-func (x *StartKbEvaluationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[110]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StartKbEvaluationRequest.ProtoReflect.Descriptor instead.
-func (*StartKbEvaluationRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{110}
-}
-
-func (x *StartKbEvaluationRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *StartKbEvaluationRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *StartKbEvaluationRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-func (x *StartKbEvaluationRequest) GetDatasetKey() string {
-	if x != nil {
-		return x.DatasetKey
-	}
-	return ""
-}
-
-func (x *StartKbEvaluationRequest) GetDatasetSha256() string {
-	if x != nil {
-		return x.DatasetSha256
-	}
-	return ""
-}
-
-func (x *StartKbEvaluationRequest) GetGroupKey() string {
-	if x != nil {
-		return x.GroupKey
-	}
-	return ""
-}
-
-func (x *StartKbEvaluationRequest) GetCaseIds() []string {
-	if x != nil {
-		return x.CaseIds
-	}
-	return nil
-}
-
-func (x *StartKbEvaluationRequest) GetDatasetSnapshot() string {
-	if x != nil {
-		return x.DatasetSnapshot
-	}
-	return ""
-}
-
-type ListKbEvaluationsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	Page          *PageRequest           `protobuf:"bytes,3,opt,name=page,proto3" json:"page,omitempty"`
-	Status        string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
-	RequestId     string                 `protobuf:"bytes,5,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbEvaluationsRequest) Reset() {
-	*x = ListKbEvaluationsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[111]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbEvaluationsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbEvaluationsRequest) ProtoMessage() {}
-
-func (x *ListKbEvaluationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[111]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbEvaluationsRequest.ProtoReflect.Descriptor instead.
-func (*ListKbEvaluationsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{111}
-}
-
-func (x *ListKbEvaluationsRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *ListKbEvaluationsRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *ListKbEvaluationsRequest) GetPage() *PageRequest {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-func (x *ListKbEvaluationsRequest) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-func (x *ListKbEvaluationsRequest) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-type ListKbEvaluationsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*KbEvaluationInfo    `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListKbEvaluationsResponse) Reset() {
-	*x = ListKbEvaluationsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[112]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListKbEvaluationsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListKbEvaluationsResponse) ProtoMessage() {}
-
-func (x *ListKbEvaluationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[112]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListKbEvaluationsResponse.ProtoReflect.Descriptor instead.
-func (*ListKbEvaluationsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{112}
-}
-
-func (x *ListKbEvaluationsResponse) GetList() []*KbEvaluationInfo {
-	if x != nil {
-		return x.List
-	}
-	return nil
-}
-
-func (x *ListKbEvaluationsResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
-type GetKbEvaluationRequest struct {
-	state                   protoimpl.MessageState `protogen:"open.v1"`
-	Actor                   *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId                    int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	EvaluationId            int64                  `protobuf:"varint,3,opt,name=evaluation_id,json=evaluationId,proto3" json:"evaluation_id,omitempty"`
-	ProgressOnly            bool                   `protobuf:"varint,4,opt,name=progress_only,json=progressOnly,proto3" json:"progress_only,omitempty"`
-	KnownObservationsSha256 string                 `protobuf:"bytes,5,opt,name=known_observations_sha256,json=knownObservationsSha256,proto3" json:"known_observations_sha256,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
-}
-
-func (x *GetKbEvaluationRequest) Reset() {
-	*x = GetKbEvaluationRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[113]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetKbEvaluationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetKbEvaluationRequest) ProtoMessage() {}
-
-func (x *GetKbEvaluationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[113]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetKbEvaluationRequest.ProtoReflect.Descriptor instead.
-func (*GetKbEvaluationRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{113}
-}
-
-func (x *GetKbEvaluationRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *GetKbEvaluationRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *GetKbEvaluationRequest) GetEvaluationId() int64 {
-	if x != nil {
-		return x.EvaluationId
-	}
-	return 0
-}
-
-func (x *GetKbEvaluationRequest) GetProgressOnly() bool {
-	if x != nil {
-		return x.ProgressOnly
-	}
-	return false
-}
-
-func (x *GetKbEvaluationRequest) GetKnownObservationsSha256() string {
-	if x != nil {
-		return x.KnownObservationsSha256
-	}
-	return ""
-}
-
-type StopKbEvaluationRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	KbId          int64                  `protobuf:"varint,2,opt,name=kb_id,json=kbId,proto3" json:"kb_id,omitempty"`
-	EvaluationId  int64                  `protobuf:"varint,3,opt,name=evaluation_id,json=evaluationId,proto3" json:"evaluation_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StopKbEvaluationRequest) Reset() {
-	*x = StopKbEvaluationRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[114]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StopKbEvaluationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StopKbEvaluationRequest) ProtoMessage() {}
-
-func (x *StopKbEvaluationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[114]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StopKbEvaluationRequest.ProtoReflect.Descriptor instead.
-func (*StopKbEvaluationRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{114}
-}
-
-func (x *StopKbEvaluationRequest) GetActor() *Actor {
-	if x != nil {
-		return x.Actor
-	}
-	return nil
-}
-
-func (x *StopKbEvaluationRequest) GetKbId() int64 {
-	if x != nil {
-		return x.KbId
-	}
-	return 0
-}
-
-func (x *StopKbEvaluationRequest) GetEvaluationId() int64 {
-	if x != nil {
-		return x.EvaluationId
-	}
-	return 0
 }
 
 var File_application_ai_rpc_desc_ai_proto protoreflect.FileDescriptor
 
 const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\n" +
-	" application/ai/rpc/desc/ai.proto\x12\x04aipb\">\n" +
-	"\vPageRequest\x12\x12\n" +
-	"\x04page\x18\x01 \x01(\x03R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x02 \x01(\x03R\bpageSize\"$\n" +
-	"\fPageResponse\x12\x14\n" +
-	"\x05total\x18\x01 \x01(\x03R\x05total\"\x10\n" +
-	"\x0eNoDataResponse\"\x84\x01\n" +
+	" application/ai/rpc/desc/ai.proto\x12\x04aipb\"9\n" +
 	"\x05Actor\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1a\n" +
-	"\busername\x18\x02 \x01(\tR\busername\x12\x17\n" +
-	"\adept_id\x18\x03 \x01(\x03R\x06deptId\x12\x0e\n" +
-	"\x02ip\x18\x04 \x01(\tR\x02ip\x12\x1d\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x17\n" +
+	"\adept_id\x18\x03 \x01(\x03R\x06deptId\"\x0f\n" +
+	"\rEmptyResponse\",\n" +
+	"\x06Option\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"<\n" +
 	"\n" +
-	"user_agent\x18\x05 \x01(\tR\tuserAgent\"[\n" +
-	"\vUsagePeriod\x12\x19\n" +
-	"\bfrom_day\x18\x01 \x01(\tR\afromDay\x12\x15\n" +
-	"\x06to_day\x18\x02 \x01(\tR\x05toDay\x12\x1a\n" +
-	"\btimezone\x18\x03 \x01(\tR\btimezone\"\xac\x06\n" +
+	"Connection\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
+	"\bplatform\x18\x02 \x01(\tR\bplatform\"i\n" +
+	"\x0fOptionsResponse\x122\n" +
+	"\vconnections\x18\x01 \x03(\v2\x10.aipb.ConnectionR\vconnections\x12\"\n" +
+	"\x05roles\x18\x02 \x03(\v2\f.aipb.OptionR\x05roles\"\xf2\x01\n" +
+	"\x03App\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
+	"\bplatform\x18\x03 \x01(\tR\bplatform\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind\x12\x18\n" +
+	"\aversion\x18\x05 \x01(\x03R\aversion\x12'\n" +
+	"\x0fconnection_name\x18\x06 \x01(\tR\x0econnectionName\x12\x1f\n" +
+	"\vexternal_id\x18\a \x01(\tR\n" +
+	"externalId\x12\x18\n" +
+	"\aenabled\x18\b \x01(\bR\aenabled\x12\x19\n" +
+	"\brole_ids\x18\t \x03(\x03R\aroleIds\"\xb1\x01\n" +
+	"\vAppsRequest\x12!\n" +
+	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x12\n" +
+	"\x04page\x18\x02 \x01(\x03R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x03R\bpageSize\x12\x18\n" +
+	"\akeyword\x18\x04 \x01(\tR\akeyword\x12\x1a\n" +
+	"\bplatform\x18\x05 \x01(\tR\bplatform\x12\x18\n" +
+	"\aenabled\x18\x06 \x01(\tR\aenabled\"C\n" +
+	"\fAppsResponse\x12\x1d\n" +
+	"\x04list\x18\x01 \x03(\v2\t.aipb.AppR\x04list\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"\xe9\x01\n" +
+	"\x0eSaveAppRequest\x12!\n" +
+	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12'\n" +
+	"\x0fconnection_name\x18\x04 \x01(\tR\x0econnectionName\x12\x12\n" +
+	"\x04kind\x18\x05 \x01(\tR\x04kind\x12\x1f\n" +
+	"\vexternal_id\x18\x06 \x01(\tR\n" +
+	"externalId\x12\x18\n" +
+	"\aenabled\x18\a \x01(\bR\aenabled\x12\x18\n" +
+	"\aversion\x18\b \x01(\x03R\aversion\"!\n" +
+	"\x0fSaveAppResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"Y\n" +
 	"\n" +
-	"UsageGroup\x12\x16\n" +
-	"\x06source\x18\x01 \x01(\tR\x06source\x12\x1c\n" +
-	"\toperation\x18\x02 \x01(\tR\toperation\x12\x1a\n" +
-	"\bprovider\x18\x03 \x01(\tR\bprovider\x12\x14\n" +
-	"\x05model\x18\x04 \x01(\tR\x05model\x12-\n" +
-	"\x12confirmed_requests\x18\x05 \x01(\x03R\x11confirmedRequests\x12+\n" +
-	"\x11reserved_requests\x18\x06 \x01(\x03R\x10reservedRequests\x12*\n" +
-	"\x11not_sent_requests\x18\a \x01(\x03R\x0fnotSentRequests\x12-\n" +
-	"\x12uncertain_requests\x18\b \x01(\x03R\x11uncertainRequests\x12-\n" +
-	"\x12succeeded_requests\x18\t \x01(\x03R\x11succeededRequests\x12'\n" +
-	"\x0ffailed_requests\x18\n" +
-	" \x01(\x03R\x0efailedRequests\x12-\n" +
-	"\x12cancelled_requests\x18\v \x01(\x03R\x11cancelledRequests\x12+\n" +
-	"\x11complete_requests\x18\f \x01(\x03R\x10completeRequests\x12)\n" +
-	"\x10partial_requests\x18\r \x01(\x03R\x0fpartialRequests\x12)\n" +
-	"\x10unknown_requests\x18\x0e \x01(\x03R\x0funknownRequests\x12)\n" +
-	"\x10invalid_requests\x18\x0f \x01(\x03R\x0finvalidRequests\x12.\n" +
-	"\x13known_prompt_tokens\x18\x10 \x01(\x03R\x11knownPromptTokens\x126\n" +
-	"\x17known_completion_tokens\x18\x11 \x01(\x03R\x15knownCompletionTokens\x124\n" +
-	"\x16known_embedding_tokens\x18\x12 \x01(\x03R\x14knownEmbeddingTokens\x12,\n" +
-	"\x12known_total_tokens\x18\x13 \x01(\x03R\x10knownTotalTokens\"\xd1\x06\n" +
-	"\x10UsageSummaryInfo\x12)\n" +
-	"\x06period\x18\x01 \x01(\v2\x11.aipb.UsagePeriodR\x06period\x120\n" +
-	"\x14recording_started_at\x18\x02 \x01(\x03R\x12recordingStartedAt\x12-\n" +
-	"\x12confirmed_requests\x18\x03 \x01(\x03R\x11confirmedRequests\x12+\n" +
-	"\x11reserved_requests\x18\x04 \x01(\x03R\x10reservedRequests\x12*\n" +
-	"\x11not_sent_requests\x18\x05 \x01(\x03R\x0fnotSentRequests\x12-\n" +
-	"\x12uncertain_requests\x18\x06 \x01(\x03R\x11uncertainRequests\x12-\n" +
-	"\x12succeeded_requests\x18\a \x01(\x03R\x11succeededRequests\x12'\n" +
-	"\x0ffailed_requests\x18\b \x01(\x03R\x0efailedRequests\x12-\n" +
-	"\x12cancelled_requests\x18\t \x01(\x03R\x11cancelledRequests\x12+\n" +
-	"\x11complete_requests\x18\n" +
-	" \x01(\x03R\x10completeRequests\x12)\n" +
-	"\x10partial_requests\x18\v \x01(\x03R\x0fpartialRequests\x12)\n" +
-	"\x10unknown_requests\x18\f \x01(\x03R\x0funknownRequests\x12)\n" +
-	"\x10invalid_requests\x18\r \x01(\x03R\x0finvalidRequests\x12.\n" +
-	"\x13known_prompt_tokens\x18\x0e \x01(\x03R\x11knownPromptTokens\x126\n" +
-	"\x17known_completion_tokens\x18\x0f \x01(\x03R\x15knownCompletionTokens\x124\n" +
-	"\x16known_embedding_tokens\x18\x10 \x01(\x03R\x14knownEmbeddingTokens\x12,\n" +
-	"\x12known_total_tokens\x18\x11 \x01(\x03R\x10knownTotalTokens\x12(\n" +
-	"\x06groups\x18\x12 \x03(\v2\x10.aipb.UsageGroupR\x06groups\"\xc9\x02\n" +
-	"\x11UsageQueryRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x19\n" +
-	"\bfrom_day\x18\x03 \x01(\tR\afromDay\x12\x15\n" +
-	"\x06to_day\x18\x04 \x01(\tR\x05toDay\x12\x16\n" +
-	"\x06source\x18\x05 \x01(\tR\x06source\x12\x1c\n" +
-	"\toperation\x18\x06 \x01(\tR\toperation\x12\x1a\n" +
-	"\bprovider\x18\a \x01(\tR\bprovider\x12\x14\n" +
-	"\x05model\x18\b \x01(\tR\x05model\x12\x16\n" +
-	"\x06status\x18\t \x01(\tR\x06status\x12\x1f\n" +
-	"\vusage_state\x18\n" +
-	" \x01(\tR\n" +
-	"usageState\x12%\n" +
-	"\x04page\x18\v \x01(\v2\x11.aipb.PageRequestR\x04page\"H\n" +
-	"\x14UsageSummaryResponse\x120\n" +
-	"\asummary\x18\x01 \x01(\v2\x16.aipb.UsageSummaryInfoR\asummary\"\xfb\x06\n" +
-	"\rUsageCallInfo\x12\x0e\n" +
+	"AppRequest\x12!\n" +
+	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\"v\n" +
+	"\fGrantRequest\x12!\n" +
+	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\x12\x19\n" +
+	"\brole_ids\x18\x04 \x03(\x03R\aroleIds\"~\n" +
+	"\x0eThreadsRequest\x12!\n" +
+	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x12\n" +
+	"\x04page\x18\x02 \x01(\x03R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x03R\bpageSize\x12\x18\n" +
+	"\akeyword\x18\x04 \x01(\tR\akeyword\"s\n" +
+	"\rThreadRequest\x12!\n" +
+	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x03R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x03R\bpageSize\"\x85\x01\n" +
+	"\x06Thread\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x15\n" +
+	"\x06app_id\x18\x02 \x01(\x03R\x05appId\x12\x1f\n" +
+	"\vapp_version\x18\x03 \x01(\x03R\n" +
+	"appVersion\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\x05 \x01(\x03R\tupdatedAt\"I\n" +
+	"\x0fThreadsResponse\x12 \n" +
+	"\x04list\x18\x01 \x03(\v2\f.aipb.ThreadR\x04list\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"8\n" +
+	"\x06Source\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\tR\acontent\"\x90\x02\n" +
+	"\aMessage\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +
-	"attempt_id\x18\x02 \x01(\tR\tattemptId\x12\x19\n" +
-	"\bowner_id\x18\x03 \x01(\x03R\aownerId\x12\x16\n" +
-	"\x06source\x18\x04 \x01(\tR\x06source\x12\x1c\n" +
-	"\toperation\x18\x05 \x01(\tR\toperation\x12\x1d\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x1b\n" +
+	"\tthread_id\x18\x03 \x01(\x03R\bthreadId\x12\x1a\n" +
+	"\bquestion\x18\x04 \x01(\tR\bquestion\x12\x16\n" +
+	"\x06answer\x18\x05 \x01(\tR\x06answer\x12&\n" +
+	"\asources\x18\x06 \x03(\v2\f.aipb.SourceR\asources\x12\x16\n" +
+	"\x06status\x18\a \x01(\tR\x06status\x12\x1b\n" +
+	"\x06tokens\x18\b \x01(\x03H\x00R\x06tokens\x88\x01\x01\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x06 \x01(\tR\trequestId\x12\x1b\n" +
-	"\tsource_id\x18\a \x01(\x03R\bsourceId\x12\x1d\n" +
+	"created_at\x18\t \x01(\x03R\tcreatedAtB\t\n" +
+	"\a_tokens\"o\n" +
+	"\x0eThreadResponse\x12$\n" +
+	"\x06thread\x18\x01 \x01(\v2\f.aipb.ThreadR\x06thread\x12!\n" +
+	"\x04list\x18\x02 \x03(\v2\r.aipb.MessageR\x04list\x12\x14\n" +
+	"\x05total\x18\x03 \x01(\x03R\x05total\"Q\n" +
+	"\rLookupRequest\x12!\n" +
+	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x1d\n" +
 	"\n" +
-	"step_index\x18\b \x01(\x03R\tstepIndex\x12\x1f\n" +
-	"\vbatch_index\x18\t \x01(\x03R\n" +
-	"batchIndex\x12\x1a\n" +
-	"\bprovider\x18\n" +
-	" \x01(\tR\bprovider\x12\x14\n" +
-	"\x05model\x18\v \x01(\tR\x05model\x12\x1b\n" +
-	"\tquota_day\x18\f \x01(\tR\bquotaDay\x12#\n" +
-	"\rquota_charged\x18\r \x01(\bR\fquotaCharged\x12-\n" +
-	"\x12dispatch_confirmed\x18\x0e \x01(\bR\x11dispatchConfirmed\x12\x16\n" +
-	"\x06status\x18\x0f \x01(\tR\x06status\x12\x1f\n" +
-	"\vusage_state\x18\x10 \x01(\tR\n" +
-	"usageState\x12(\n" +
-	"\rprompt_tokens\x18\x11 \x01(\x03H\x00R\fpromptTokens\x88\x01\x01\x120\n" +
-	"\x11completion_tokens\x18\x12 \x01(\x03H\x01R\x10completionTokens\x88\x01\x01\x12&\n" +
-	"\ftotal_tokens\x18\x13 \x01(\x03H\x02R\vtotalTokens\x88\x01\x01\x12\x1f\n" +
-	"\vhttp_status\x18\x14 \x01(\x03R\n" +
-	"httpStatus\x12.\n" +
-	"\x13provider_request_id\x18\x15 \x01(\tR\x11providerRequestId\x12\x1d\n" +
-	"\n" +
-	"error_code\x18\x16 \x01(\tR\terrorCode\x12\x1d\n" +
-	"\n" +
-	"started_at\x18\x17 \x01(\x03R\tstartedAt\x12#\n" +
-	"\rdispatched_at\x18\x18 \x01(\x03R\fdispatchedAt\x12!\n" +
-	"\fcompleted_at\x18\x19 \x01(\x03R\vcompletedAtB\x10\n" +
-	"\x0e_prompt_tokensB\x14\n" +
-	"\x12_completion_tokensB\x0f\n" +
-	"\r_total_tokens\"i\n" +
-	"\x16ListUsageCallsResponse\x12'\n" +
-	"\x04list\x18\x01 \x03(\v2\x13.aipb.UsageCallInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\"\xce\x04\n" +
-	"\x0fUsagePolicyInfo\x12\x19\n" +
-	"\bowner_id\x18\x01 \x01(\x03R\aownerId\x12\x1b\n" +
-	"\tquota_day\x18\x02 \x01(\tR\bquotaDay\x12.\n" +
-	"\x13daily_request_limit\x18\x03 \x01(\x03R\x11dailyRequestLimit\x12#\n" +
-	"\rused_requests\x18\x04 \x01(\x03R\fusedRequests\x12-\n" +
-	"\x12remaining_requests\x18\x05 \x01(\x03R\x11remainingRequests\x12\x1c\n" +
-	"\tunlimited\x18\x06 \x01(\bR\tunlimited\x12\x1c\n" +
-	"\tinherited\x18\a \x01(\bR\tinherited\x12.\n" +
-	"\x13daily_token_warning\x18\b \x01(\x03R\x11dailyTokenWarning\x12!\n" +
-	"\fknown_tokens\x18\t \x01(\x03R\vknownTokens\x12'\n" +
-	"\x0fwarning_reached\x18\n" +
-	" \x01(\bR\x0ewarningReached\x12/\n" +
-	"\x13incomplete_requests\x18\v \x01(\x03R\x12incompleteRequests\x12\x18\n" +
-	"\aversion\x18\f \x01(\x03R\aversion\x126\n" +
-	"\x17global_concurrent_limit\x18\r \x01(\x03R\x15globalConcurrentLimit\x12!\n" +
-	"\factive_calls\x18\x0e \x01(\x03R\vactiveCalls\x12!\n" +
-	"\factive_known\x18\x0f \x01(\bR\vactiveKnown\"P\n" +
-	"\x12UsagePolicyRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\"D\n" +
-	"\x13UsagePolicyResponse\x12-\n" +
-	"\x06policy\x18\x01 \x01(\v2\x15.aipb.UsagePolicyInfoR\x06policy\"n\n" +
-	"\x19ListUsagePoliciesResponse\x12)\n" +
-	"\x04list\x18\x01 \x03(\v2\x15.aipb.UsagePolicyInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\"\xb4\x03\n" +
-	"\x15SetUsagePolicyRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x17\n" +
-	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12.\n" +
-	"\x10expected_version\x18\x03 \x01(\x03H\x00R\x0fexpectedVersion\x88\x01\x01\x123\n" +
-	"\x13daily_request_limit\x18\x04 \x01(\x03H\x01R\x11dailyRequestLimit\x88\x01\x01\x123\n" +
-	"\x13daily_token_warning\x18\x05 \x01(\x03H\x02R\x11dailyTokenWarning\x88\x01\x01\x12;\n" +
-	"\x17global_concurrent_limit\x18\x06 \x01(\x03H\x03R\x15globalConcurrentLimit\x88\x01\x01\x12'\n" +
-	"\x0finherit_default\x18\a \x01(\bR\x0einheritDefaultB\x13\n" +
-	"\x11_expected_versionB\x16\n" +
-	"\x14_daily_request_limitB\x16\n" +
-	"\x14_daily_token_warningB\x1a\n" +
-	"\x18_global_concurrent_limit\"\x85\x03\n" +
-	"\vChatMessage\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
-	"\x04role\x18\x02 \x01(\tR\x04role\x12\x18\n" +
-	"\acontent\x18\x03 \x01(\tR\acontent\x12\x1d\n" +
-	"\n" +
-	"tool_calls\x18\x04 \x01(\tR\ttoolCalls\x12\x16\n" +
-	"\x06tokens\x18\x05 \x01(\x03R\x06tokens\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\x06 \x01(\x03R\tcreatedAt\x12\x16\n" +
-	"\x06status\x18\a \x01(\tR\x06status\x12\x14\n" +
-	"\x05error\x18\b \x01(\tR\x05error\x12+\n" +
-	"\asources\x18\t \x03(\v2\x11.aipb.KbSearchHitR\asources\x12\x1a\n" +
-	"\bfeedback\x18\n" +
-	" \x01(\tR\bfeedback\x12#\n" +
-	"\rfeedback_note\x18\v \x01(\tR\ffeedbackNote\x12\x13\n" +
-	"\x05kb_id\x18\f \x01(\x03R\x04kbId\x12\x15\n" +
-	"\x06doc_id\x18\r \x01(\x03R\x05docId\x12\x1a\n" +
-	"\bgrounded\x18\x0e \x01(\bR\bgrounded\"\xcc\x01\n" +
-	"\x10ConversationInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\x12\x17\n" +
-	"\auser_id\x18\x03 \x01(\x03R\x06userId\x12#\n" +
-	"\rmessage_count\x18\x04 \x01(\x03R\fmessageCount\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\x05 \x01(\x03R\tcreatedAt\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\x06 \x01(\x03R\tupdatedAt\x12\x16\n" +
-	"\x06pinned\x18\a \x01(\bR\x06pinned\"T\n" +
-	"\x19CreateConversationRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\"X\n" +
-	"\x1aCreateConversationResponse\x12:\n" +
-	"\fconversation\x18\x01 \x01(\v2\x16.aipb.ConversationInfoR\fconversation\"z\n" +
-	"\x18ListConversationsRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12%\n" +
-	"\x04page\x18\x02 \x01(\v2\x11.aipb.PageRequestR\x04page\x12\x14\n" +
-	"\x05query\x18\x03 \x01(\tR\x05query\"\xb4\x01\n" +
-	"\x19UpdateConversationRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12'\n" +
-	"\x0fconversation_id\x18\x02 \x01(\x03R\x0econversationId\x12\x19\n" +
-	"\x05title\x18\x03 \x01(\tH\x00R\x05title\x88\x01\x01\x12\x1b\n" +
-	"\x06pinned\x18\x04 \x01(\bH\x01R\x06pinned\x88\x01\x01B\b\n" +
-	"\x06_titleB\t\n" +
-	"\a_pinned\"\xb6\x01\n" +
-	"\x19SetMessageFeedbackRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12'\n" +
-	"\x0fconversation_id\x18\x02 \x01(\x03R\x0econversationId\x12\x1d\n" +
-	"\n" +
-	"message_id\x18\x03 \x01(\x03R\tmessageId\x12\x1a\n" +
-	"\bfeedback\x18\x04 \x01(\tR\bfeedback\x12\x12\n" +
-	"\x04note\x18\x05 \x01(\tR\x04note\"o\n" +
-	"\x19ListConversationsResponse\x12*\n" +
-	"\x04list\x18\x01 \x03(\v2\x16.aipb.ConversationInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\"\x9e\x01\n" +
-	"\x16GetConversationRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12'\n" +
-	"\x0fconversation_id\x18\x02 \x01(\x03R\x0econversationId\x12\x1b\n" +
-	"\tbefore_id\x18\x03 \x01(\x03R\bbeforeId\x12\x1b\n" +
-	"\tpage_size\x18\x04 \x01(\x03R\bpageSize\"\xc5\x01\n" +
-	"\x17GetConversationResponse\x12:\n" +
-	"\fconversation\x18\x01 \x01(\v2\x16.aipb.ConversationInfoR\fconversation\x12-\n" +
-	"\bmessages\x18\x02 \x03(\v2\x11.aipb.ChatMessageR\bmessages\x12\x19\n" +
-	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12$\n" +
-	"\x0enext_before_id\x18\x04 \x01(\x03R\fnextBeforeId\"g\n" +
-	"\x19DeleteConversationRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12'\n" +
-	"\x0fconversation_id\x18\x02 \x01(\x03R\x0econversationId\"\xe1\x01\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\"\xac\x01\n" +
 	"\x12SendMessageRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12'\n" +
-	"\x0fconversation_id\x18\x02 \x01(\x03R\x0econversationId\x12\x18\n" +
-	"\acontent\x18\x03 \x01(\tR\acontent\x12\x1d\n" +
+	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\x12\x13\n" +
-	"\x05kb_id\x18\x05 \x01(\x03R\x04kbId\x12\x1a\n" +
-	"\bgrounded\x18\x06 \x01(\bR\bgrounded\x12\x15\n" +
-	"\x06doc_id\x18\a \x01(\x03R\x05docId\"\xe2\x01\n" +
-	"\x13SendMessageResponse\x124\n" +
-	"\fuser_message\x18\x01 \x01(\v2\x11.aipb.ChatMessageR\vuserMessage\x120\n" +
-	"\n" +
-	"ai_message\x18\x02 \x01(\v2\x11.aipb.ChatMessageR\taiMessage\x12'\n" +
-	"\x0fconversation_id\x18\x03 \x01(\x03R\x0econversationId\x12:\n" +
-	"\fconversation\x18\x04 \x01(\v2\x16.aipb.ConversationInfoR\fconversation\"\xe2\x02\n" +
+	"request_id\x18\x14 \x01(\tR\trequestId\x12\x15\n" +
+	"\x06app_id\x18\x15 \x01(\x03R\x05appId\x12\x1b\n" +
+	"\tthread_id\x18\x16 \x01(\x03R\bthreadId\x12\x1a\n" +
+	"\bquestion\x18\x17 \x01(\tR\bquestionJ\x04\b\x02\x10\x14\"\x9a\x01\n" +
 	"\vStreamChunk\x12\x12\n" +
-	"\x04type\x18\x01 \x01(\tR\x04type\x12\x18\n" +
-	"\acontent\x18\x02 \x01(\tR\acontent\x12'\n" +
-	"\x0fconversation_id\x18\x03 \x01(\x03R\x0econversationId\x12&\n" +
-	"\x0fuser_message_id\x18\x04 \x01(\x03R\ruserMessageId\x12\"\n" +
-	"\rai_message_id\x18\x05 \x01(\x03R\vaiMessageId\x12\x16\n" +
-	"\x06tokens\x18\x06 \x01(\x03R\x06tokens\x12%\n" +
-	"\x0eusage_complete\x18\a \x01(\bR\rusageComplete\x12\x1d\n" +
+	"\x04type\x18\x01 \x01(\tR\x04type\x12\x1d\n" +
 	"\n" +
-	"error_code\x18\b \x01(\x05R\terrorCode\x12\x1f\n" +
-	"\vtool_status\x18\t \x01(\tR\n" +
-	"toolStatus\x121\n" +
-	"\x06result\x18\n" +
-	" \x01(\v2\x19.aipb.SendMessageResponseR\x06result\"m\n" +
-	"\bToolInfo\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\x12+\n" +
-	"\x11parameters_schema\x18\x03 \x01(\tR\x10parametersSchema\"5\n" +
-	"\x10ListToolsRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\"\x99\x01\n" +
-	"\fCapabilities\x121\n" +
-	"\x14retrieval_configured\x18\x01 \x01(\bR\x13retrievalConfigured\x12/\n" +
-	"\x13analysis_configured\x18\x02 \x01(\bR\x12analysisConfigured\x12%\n" +
-	"\x0eingestion_mode\x18\x03 \x01(\tR\ringestionMode\"o\n" +
-	"\x11ListToolsResponse\x12\"\n" +
-	"\x04list\x18\x01 \x03(\v2\x0e.aipb.ToolInfoR\x04list\x126\n" +
-	"\fcapabilities\x18\x02 \x01(\v2\x12.aipb.CapabilitiesR\fcapabilities\"\xcf\x02\n" +
-	"\fWorkflowInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1e\n" +
-	"\n" +
-	"definition\x18\x03 \x01(\tR\n" +
-	"definition\x12)\n" +
-	"\x10interval_seconds\x18\x04 \x01(\x03R\x0fintervalSeconds\x12\x18\n" +
-	"\aenabled\x18\x05 \x01(\x03R\aenabled\x12\x1e\n" +
-	"\vnext_run_at\x18\x06 \x01(\x03R\tnextRunAt\x12\x1d\n" +
-	"\n" +
-	"created_by\x18\a \x01(\x03R\tcreatedBy\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\b \x01(\x03R\tcreatedAt\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\t \x01(\x03R\tupdatedAt\x12\x1d\n" +
-	"\n" +
-	"step_count\x18\n" +
-	" \x01(\x03R\tstepCount\x12\x1a\n" +
-	"\brevision\x18\v \x01(\x03R\brevision\"\x99\x01\n" +
-	"\x15CreateWorkflowRequest\x12!\n" +
+	"request_id\x18\x14 \x01(\tR\trequestId\x12\x1b\n" +
+	"\tthread_id\x18\x15 \x01(\x03R\bthreadId\x12\x12\n" +
+	"\x04text\x18\x16 \x01(\tR\x04text\x12'\n" +
+	"\amessage\x18\x17 \x01(\v2\r.aipb.MessageR\amessage\"\xd8\x01\n" +
+	"\fCallsRequest\x12!\n" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1e\n" +
-	"\n" +
-	"definition\x18\x03 \x01(\tR\n" +
-	"definition\x12)\n" +
-	"\x10interval_seconds\x18\x04 \x01(\x03R\x0fintervalSeconds\"H\n" +
-	"\x16CreateWorkflowResponse\x12.\n" +
-	"\bworkflow\x18\x01 \x01(\v2\x12.aipb.WorkflowInfoR\bworkflow\"v\n" +
-	"\x14ListWorkflowsRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12%\n" +
-	"\x04page\x18\x02 \x01(\v2\x11.aipb.PageRequestR\x04page\x12\x14\n" +
-	"\x05query\x18\x03 \x01(\tR\x05query\"g\n" +
-	"\x15ListWorkflowsResponse\x12&\n" +
-	"\x04list\x18\x01 \x03(\v2\x12.aipb.WorkflowInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\"X\n" +
-	"\x12GetWorkflowRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x1f\n" +
-	"\vworkflow_id\x18\x02 \x01(\x03R\n" +
-	"workflowId\"E\n" +
-	"\x13GetWorkflowResponse\x12.\n" +
-	"\bworkflow\x18\x01 \x01(\v2\x12.aipb.WorkflowInfoR\bworkflow\"\xce\x02\n" +
-	"\x15UpdateWorkflowRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x1f\n" +
-	"\vworkflow_id\x18\x02 \x01(\x03R\n" +
-	"workflowId\x12\x17\n" +
-	"\x04name\x18\x03 \x01(\tH\x00R\x04name\x88\x01\x01\x12#\n" +
-	"\n" +
-	"definition\x18\x04 \x01(\tH\x01R\n" +
-	"definition\x88\x01\x01\x12.\n" +
-	"\x10interval_seconds\x18\x05 \x01(\x03H\x02R\x0fintervalSeconds\x88\x01\x01\x12\x1d\n" +
-	"\aenabled\x18\x06 \x01(\x03H\x03R\aenabled\x88\x01\x01\x12+\n" +
-	"\x11expected_revision\x18\a \x01(\x03R\x10expectedRevisionB\a\n" +
-	"\x05_nameB\r\n" +
-	"\v_definitionB\x13\n" +
-	"\x11_interval_secondsB\n" +
-	"\n" +
-	"\b_enabled\"\x9a\x02\n" +
-	"\x14WorkflowRevisionInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1f\n" +
-	"\vworkflow_id\x18\x02 \x01(\x03R\n" +
-	"workflowId\x12\x1a\n" +
-	"\brevision\x18\x03 \x01(\x03R\brevision\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04name\x12\x1e\n" +
-	"\n" +
-	"definition\x18\x05 \x01(\tR\n" +
-	"definition\x12)\n" +
-	"\x10interval_seconds\x18\x06 \x01(\x03R\x0fintervalSeconds\x12\x18\n" +
-	"\aenabled\x18\a \x01(\x03R\aenabled\x12\x1d\n" +
-	"\n" +
-	"step_count\x18\b \x01(\x03R\tstepCount\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\t \x01(\x03R\tcreatedAt\"\x89\x01\n" +
-	"\x1cListWorkflowRevisionsRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x1f\n" +
-	"\vworkflow_id\x18\x02 \x01(\x03R\n" +
-	"workflowId\x12%\n" +
-	"\x04page\x18\x03 \x01(\v2\x11.aipb.PageRequestR\x04page\"w\n" +
-	"\x1dListWorkflowRevisionsResponse\x12.\n" +
-	"\x04list\x18\x01 \x03(\v2\x1a.aipb.WorkflowRevisionInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\"|\n" +
-	"\x1aGetWorkflowRevisionRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x1f\n" +
-	"\vworkflow_id\x18\x02 \x01(\x03R\n" +
-	"workflowId\x12\x1a\n" +
-	"\brevision\x18\x03 \x01(\x03R\brevision\"U\n" +
-	"\x1bGetWorkflowRevisionResponse\x126\n" +
-	"\brevision\x18\x01 \x01(\v2\x1a.aipb.WorkflowRevisionInfoR\brevision\"\xad\x01\n" +
-	"\x1eRestoreWorkflowRevisionRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x1f\n" +
-	"\vworkflow_id\x18\x02 \x01(\x03R\n" +
-	"workflowId\x12\x1a\n" +
-	"\brevision\x18\x03 \x01(\x03R\brevision\x12+\n" +
-	"\x11expected_revision\x18\x04 \x01(\x03R\x10expectedRevision\"[\n" +
-	"\x15DeleteWorkflowRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x1f\n" +
-	"\vworkflow_id\x18\x02 \x01(\x03R\n" +
-	"workflowId\"\x8d\x01\n" +
-	"\x12RunWorkflowRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x1f\n" +
-	"\vworkflow_id\x18\x02 \x01(\x03R\n" +
-	"workflowId\x12\x14\n" +
-	"\x05input\x18\x03 \x01(\tR\x05input\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\"F\n" +
-	"\x13RunWorkflowResponse\x12\x17\n" +
-	"\atask_id\x18\x01 \x01(\x03R\x06taskId\x12\x16\n" +
-	"\x06status\x18\x02 \x01(\tR\x06status\"\x9d\x01\n" +
-	"\x0fRunDraftRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1e\n" +
-	"\n" +
-	"definition\x18\x03 \x01(\tR\n" +
-	"definition\x12\x14\n" +
-	"\x05input\x18\x04 \x01(\tR\x05input\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x05 \x01(\tR\trequestId\"\xb1\x04\n" +
-	"\rAgentTaskInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1f\n" +
-	"\vworkflow_id\x18\x02 \x01(\x03R\n" +
-	"workflowId\x12'\n" +
-	"\x0fconversation_id\x18\x03 \x01(\x03R\x0econversationId\x12\x16\n" +
-	"\x06status\x18\x04 \x01(\tR\x06status\x12\x14\n" +
-	"\x05input\x18\x05 \x01(\tR\x05input\x12\x16\n" +
-	"\x06result\x18\x06 \x01(\tR\x06result\x12\x14\n" +
-	"\x05error\x18\a \x01(\tR\x05error\x12\x1f\n" +
-	"\vapproved_by\x18\b \x01(\x03R\n" +
-	"approvedBy\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\t \x01(\x03R\tcreatedAt\x12!\n" +
-	"\fcompleted_at\x18\n" +
-	" \x01(\x03R\vcompletedAt\x12\x1b\n" +
-	"\tnext_step\x18\v \x01(\x03R\bnextStep\x12,\n" +
-	"\x05steps\x18\f \x03(\v2\x16.aipb.WorkflowStepInfoR\x05steps\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\r \x01(\x03R\tupdatedAt\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x0e \x01(\tR\trequestId\x12\x14\n" +
-	"\x05title\x18\x0f \x01(\tR\x05title\x12#\n" +
-	"\rworkflow_name\x18\x10 \x01(\tR\fworkflowName\x12#\n" +
-	"\rinput_summary\x18\x11 \x01(\tR\finputSummary\x12\x1e\n" +
-	"\n" +
-	"definition\x18\x12 \x01(\tR\n" +
-	"definition\"\xad\x02\n" +
-	"\x10WorkflowStepInfo\x12\x14\n" +
-	"\x05index\x18\x01 \x01(\x03R\x05index\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
-	"\x04tool\x18\x04 \x01(\tR\x04tool\x12\x14\n" +
-	"\x05input\x18\x05 \x01(\tR\x05input\x12\x16\n" +
-	"\x06status\x18\x06 \x01(\tR\x06status\x12\x16\n" +
-	"\x06output\x18\a \x01(\tR\x06output\x12\x14\n" +
-	"\x05error\x18\b \x01(\tR\x05error\x12\x1d\n" +
-	"\n" +
-	"started_at\x18\t \x01(\x03R\tstartedAt\x12!\n" +
-	"\fcompleted_at\x18\n" +
-	" \x01(\x03R\vcompletedAt\x12-\n" +
-	"\x05usage\x18\v \x01(\v2\x17.aipb.WorkflowStepUsageR\x05usage\"\xba\x01\n" +
-	"\x11WorkflowStepUsage\x12\x14\n" +
-	"\x05scope\x18\x01 \x01(\tR\x05scope\x12#\n" +
-	"\rprompt_tokens\x18\x02 \x01(\x03R\fpromptTokens\x12+\n" +
-	"\x11completion_tokens\x18\x03 \x01(\x03R\x10completionTokens\x12!\n" +
-	"\ftotal_tokens\x18\x04 \x01(\x03R\vtotalTokens\x12\x1a\n" +
-	"\bcomplete\x18\x05 \x01(\bR\bcomplete\"\xb0\x01\n" +
-	"\x15ListAgentTasksRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12%\n" +
-	"\x04page\x18\x02 \x01(\v2\x11.aipb.PageRequestR\x04page\x12\x16\n" +
-	"\x06status\x18\x03 \x01(\tR\x06status\x12\x1f\n" +
-	"\vworkflow_id\x18\x04 \x01(\x03R\n" +
-	"workflowId\x12\x14\n" +
-	"\x05query\x18\x05 \x01(\tR\x05query\"i\n" +
-	"\x16ListAgentTasksResponse\x12'\n" +
-	"\x04list\x18\x01 \x03(\v2\x13.aipb.AgentTaskInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\"n\n" +
-	"\x13GetAgentTaskRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x17\n" +
-	"\atask_id\x18\x02 \x01(\x03R\x06taskId\x12\x1b\n" +
-	"\tmeta_only\x18\x03 \x01(\bR\bmetaOnly\"?\n" +
-	"\x14GetAgentTaskResponse\x12'\n" +
-	"\x04task\x18\x01 \x01(\v2\x13.aipb.AgentTaskInfoR\x04task\"\x8c\x01\n" +
-	"\x12ApproveTaskRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x17\n" +
-	"\atask_id\x18\x02 \x01(\x03R\x06taskId\x12(\n" +
-	"\rexpected_step\x18\x03 \x01(\x03H\x00R\fexpectedStep\x88\x01\x01B\x10\n" +
-	"\x0e_expected_step\"\xa3\x01\n" +
-	"\x11RejectTaskRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x17\n" +
-	"\atask_id\x18\x02 \x01(\x03R\x06taskId\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\x12(\n" +
-	"\rexpected_step\x18\x04 \x01(\x03H\x00R\fexpectedStep\x88\x01\x01B\x10\n" +
-	"\x0e_expected_step\"O\n" +
-	"\x11CancelTaskRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x17\n" +
-	"\atask_id\x18\x02 \x01(\x03R\x06taskId\"\xce\x02\n" +
-	"\x06KbInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
-	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x19\n" +
-	"\bowner_id\x18\x04 \x01(\x03R\aownerId\x12\x1b\n" +
-	"\tdoc_count\x18\x05 \x01(\x03R\bdocCount\x12\x1f\n" +
-	"\vchunk_count\x18\x06 \x01(\x03R\n" +
-	"chunkCount\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\a \x01(\x03R\tcreatedAt\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\b \x01(\x03R\tupdatedAt\x12\x1f\n" +
-	"\vready_count\x18\t \x01(\x03R\n" +
-	"readyCount\x12#\n" +
-	"\rpending_count\x18\n" +
-	" \x01(\x03R\fpendingCount\x12!\n" +
-	"\ffailed_count\x18\v \x01(\x03R\vfailedCount\"\xac\x02\n" +
-	"\tKbDocInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x14\n" +
-	"\x05title\x18\x03 \x01(\tR\x05title\x12\x16\n" +
-	"\x06status\x18\x04 \x01(\tR\x06status\x12\x14\n" +
-	"\x05error\x18\x05 \x01(\tR\x05error\x12\x1f\n" +
-	"\vchunk_count\x18\x06 \x01(\x03R\n" +
-	"chunkCount\x12'\n" +
-	"\x0fembedding_model\x18\a \x01(\tR\x0eembeddingModel\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\b \x01(\x03R\tcreatedAt\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\t \x01(\x03R\tupdatedAt\x12\x18\n" +
-	"\aversion\x18\n" +
-	" \x01(\x03R\aversion\x12\x14\n" +
-	"\x05stage\x18\v \x01(\tR\x05stage\"j\n" +
-	"\x0fCreateKbRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
-	"\vdescription\x18\x03 \x01(\tR\vdescription\"h\n" +
-	"\x10CreateKbResponse\x12\x1c\n" +
-	"\x02kb\x18\x01 \x01(\v2\f.aipb.KbInfoR\x02kb\x126\n" +
-	"\fcapabilities\x18\x02 \x01(\v2\x12.aipb.CapabilitiesR\fcapabilities\".\n" +
-	"\bKbChoice\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\xa3\x01\n" +
-	"\x0eListKbsRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12%\n" +
-	"\x04page\x18\x02 \x01(\v2\x11.aipb.PageRequestR\x04page\x12\x14\n" +
-	"\x05query\x18\x03 \x01(\tR\x05query\x12!\n" +
-	"\fchoices_only\x18\x04 \x01(\bR\vchoicesOnly\x12\x0e\n" +
-	"\x02id\x18\x05 \x01(\x03R\x02id\"\xbd\x01\n" +
-	"\x0fListKbsResponse\x12 \n" +
-	"\x04list\x18\x01 \x03(\v2\f.aipb.KbInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\x126\n" +
-	"\fcapabilities\x18\x03 \x01(\v2\x12.aipb.CapabilitiesR\fcapabilities\x12(\n" +
-	"\achoices\x18\x04 \x03(\v2\x0e.aipb.KbChoiceR\achoices\"F\n" +
-	"\fGetKbRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\"e\n" +
-	"\rGetKbResponse\x12\x1c\n" +
-	"\x02kb\x18\x01 \x01(\v2\f.aipb.KbInfoR\x02kb\x126\n" +
-	"\fcapabilities\x18\x02 \x01(\v2\x12.aipb.CapabilitiesR\fcapabilities\"_\n" +
-	"\x0fSearchKbRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x14\n" +
-	"\x05query\x18\x03 \x01(\tR\x05query\"\xc2\x01\n" +
-	"\vKbSearchHit\x12\x19\n" +
-	"\bchunk_id\x18\x01 \x01(\x03R\achunkId\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x15\n" +
-	"\x06doc_id\x18\x03 \x01(\x03R\x05docId\x12\x1b\n" +
-	"\tdoc_title\x18\x04 \x01(\tR\bdocTitle\x12\x18\n" +
-	"\asnippet\x18\x05 \x01(\tR\asnippet\x12\x14\n" +
-	"\x05score\x18\x06 \x01(\x02R\x05score\x12\x1f\n" +
-	"\vdoc_version\x18\a \x01(\x03R\n" +
-	"docVersion\"X\n" +
-	"\x10SearchKbResponse\x12%\n" +
-	"\x04list\x18\x01 \x03(\v2\x11.aipb.KbSearchHitR\x04list\x12\x1d\n" +
-	"\n" +
-	"elapsed_ms\x18\x02 \x01(\x03R\telapsedMs\"\xa2\x01\n" +
-	"\x0fUpdateKbRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x17\n" +
-	"\x04name\x18\x03 \x01(\tH\x00R\x04name\x88\x01\x01\x12%\n" +
-	"\vdescription\x18\x04 \x01(\tH\x01R\vdescription\x88\x01\x01B\a\n" +
-	"\x05_nameB\x0e\n" +
-	"\f_description\"I\n" +
-	"\x0fDeleteKbRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\"\xb6\x01\n" +
-	"\x12CreateKbDocRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x14\n" +
-	"\x05title\x18\x03 \x01(\tR\x05title\x12\x18\n" +
-	"\acontent\x18\x04 \x01(\tR\acontent\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x05 \x01(\tR\trequestId\x12\x19\n" +
-	"\bbatch_id\x18\x06 \x01(\tR\abatchId\"j\n" +
-	"\x13CreateKbDocResponse\x12!\n" +
-	"\x03doc\x18\x01 \x01(\v2\x0f.aipb.KbDocInfoR\x03doc\x12\x15\n" +
-	"\x06job_id\x18\x02 \x01(\x03R\x05jobId\x12\x19\n" +
-	"\bbatch_id\x18\x03 \x01(\tR\abatchId\"\xbd\x01\n" +
-	"\x11ListKbDocsRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12%\n" +
-	"\x04page\x18\x03 \x01(\v2\x11.aipb.PageRequestR\x04page\x12\x14\n" +
-	"\x05query\x18\x04 \x01(\tR\x05query\x12\x16\n" +
-	"\x06status\x18\x05 \x01(\tR\x06status\x12\x1b\n" +
-	"\tmeta_only\x18\x06 \x01(\bR\bmetaOnly\"\xf1\x01\n" +
-	"\x12ListKbDocsResponse\x12#\n" +
-	"\x04list\x18\x01 \x03(\v2\x0f.aipb.KbDocInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\x12\x1f\n" +
-	"\vready_count\x18\x03 \x01(\x03R\n" +
-	"readyCount\x12#\n" +
-	"\rpending_count\x18\x04 \x01(\x03R\fpendingCount\x12!\n" +
-	"\ffailed_count\x18\x05 \x01(\x03R\vfailedCount\x12%\n" +
-	"\x0epage_signature\x18\x06 \x01(\tR\rpageSignature\"}\n" +
-	"\x0fGetKbDocRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x15\n" +
-	"\x06doc_id\x18\x03 \x01(\x03R\x05docId\x12\x1b\n" +
-	"\tmeta_only\x18\x04 \x01(\bR\bmetaOnly\"O\n" +
-	"\x10GetKbDocResponse\x12!\n" +
-	"\x03doc\x18\x01 \x01(\v2\x0f.aipb.KbDocInfoR\x03doc\x12\x18\n" +
-	"\acontent\x18\x02 \x01(\tR\acontent\"\xf8\x01\n" +
-	"\x12UpdateKbDocRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x15\n" +
-	"\x06doc_id\x18\x03 \x01(\x03R\x05docId\x12\x14\n" +
-	"\x05title\x18\x04 \x01(\tR\x05title\x12\x18\n" +
-	"\acontent\x18\x05 \x01(\tR\acontent\x12)\n" +
-	"\x10expected_version\x18\x06 \x01(\x03R\x0fexpectedVersion\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\a \x01(\tR\trequestId\x12\x19\n" +
-	"\bbatch_id\x18\b \x01(\tR\abatchId\"j\n" +
-	"\x13UpdateKbDocResponse\x12!\n" +
-	"\x03doc\x18\x01 \x01(\v2\x0f.aipb.KbDocInfoR\x03doc\x12\x15\n" +
-	"\x06job_id\x18\x02 \x01(\x03R\x05jobId\x12\x19\n" +
-	"\bbatch_id\x18\x03 \x01(\tR\abatchId\"c\n" +
-	"\x12DeleteKbDocRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x15\n" +
-	"\x06doc_id\x18\x03 \x01(\x03R\x05docId\"\x9c\x01\n" +
-	"\x11RetryKbDocRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x15\n" +
-	"\x06doc_id\x18\x03 \x01(\x03R\x05docId\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x04 \x01(\tR\trequestId\x12\x19\n" +
-	"\bbatch_id\x18\x05 \x01(\tR\abatchId\"i\n" +
-	"\x12RetryKbDocResponse\x12!\n" +
-	"\x03doc\x18\x01 \x01(\v2\x0f.aipb.KbDocInfoR\x03doc\x12\x15\n" +
-	"\x06job_id\x18\x02 \x01(\x03R\x05jobId\x12\x19\n" +
-	"\bbatch_id\x18\x03 \x01(\tR\abatchId\"\xc4\x02\n" +
-	"\x11KbIngestBatchInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x18\n" +
-	"\astopped\x18\x03 \x01(\bR\astopped\x12\x14\n" +
-	"\x05total\x18\x04 \x01(\x03R\x05total\x12\x16\n" +
-	"\x06queued\x18\x05 \x01(\x03R\x06queued\x12\x18\n" +
-	"\arunning\x18\x06 \x01(\x03R\arunning\x12\x1c\n" +
-	"\tsucceeded\x18\a \x01(\x03R\tsucceeded\x12\x16\n" +
-	"\x06failed\x18\b \x01(\x03R\x06failed\x12\x1c\n" +
-	"\tcancelled\x18\t \x01(\x03R\tcancelled\x12\x16\n" +
-	"\x06reused\x18\n" +
-	" \x01(\x03R\x06reused\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\v \x01(\x03R\tcreatedAt\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\f \x01(\x03R\tupdatedAt\"\x84\x02\n" +
-	"\x0fKbIngestJobInfo\x12\x0e\n" +
+	"\x04page\x18\x02 \x01(\x03R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x03 \x01(\x03R\bpageSize\x12\x12\n" +
+	"\x04days\x18\x04 \x01(\x03R\x04days\x12\x18\n" +
+	"\akeyword\x18\x05 \x01(\tR\akeyword\x12\x15\n" +
+	"\x06app_id\x18\x06 \x01(\x03R\x05appId\x12\x17\n" +
+	"\adept_id\x18\a \x01(\x03R\x06deptId\x12\x16\n" +
+	"\x06status\x18\b \x01(\tR\x06status\"\xf6\x02\n" +
+	"\x04Call\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +
-	"request_id\x18\x02 \x01(\tR\trequestId\x12\x15\n" +
-	"\x06doc_id\x18\x03 \x01(\x03R\x05docId\x12\x1c\n" +
-	"\toperation\x18\x04 \x01(\tR\toperation\x12\x16\n" +
-	"\x06status\x18\x05 \x01(\tR\x06status\x12\x14\n" +
-	"\x05error\x18\x06 \x01(\tR\x05error\x12!\n" +
-	"\x03doc\x18\a \x01(\v2\x0f.aipb.KbDocInfoR\x03doc\x12\x1d\n" +
+	"request_id\x18\x02 \x01(\tR\trequestId\x12\x1b\n" +
+	"\tthread_id\x18\x03 \x01(\x03R\bthreadId\x12\x15\n" +
+	"\x06app_id\x18\x04 \x01(\x03R\x05appId\x12\x19\n" +
+	"\bapp_name\x18\x05 \x01(\tR\aappName\x12\x1a\n" +
+	"\bplatform\x18\x06 \x01(\tR\bplatform\x12\x1a\n" +
+	"\busername\x18\a \x01(\tR\busername\x12\x1b\n" +
+	"\tdept_name\x18\b \x01(\tR\bdeptName\x12\x16\n" +
+	"\x06status\x18\t \x01(\tR\x06status\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\b \x01(\x03R\tcreatedAt\x12\x1d\n" +
+	"latency_ms\x18\n" +
+	" \x01(\x03R\tlatencyMs\x12\x1b\n" +
+	"\x06tokens\x18\v \x01(\x03H\x00R\x06tokens\x88\x01\x01\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\t \x01(\x03R\tupdatedAt\"u\n" +
-	"\x14ListKbImportsRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12%\n" +
-	"\x04page\x18\x03 \x01(\v2\x11.aipb.PageRequestR\x04page\"l\n" +
-	"\x15ListKbImportsResponse\x12+\n" +
-	"\x04list\x18\x01 \x03(\v2\x17.aipb.KbIngestBatchInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\"g\n" +
-	"\x12GetKbImportRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x19\n" +
-	"\bbatch_id\x18\x03 \x01(\tR\abatchId\"o\n" +
-	"\x13GetKbImportResponse\x12-\n" +
-	"\x05batch\x18\x01 \x01(\v2\x17.aipb.KbIngestBatchInfoR\x05batch\x12)\n" +
-	"\x04list\x18\x02 \x03(\v2\x15.aipb.KbIngestJobInfoR\x04list\"h\n" +
-	"\x13StopKbImportRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x19\n" +
-	"\bbatch_id\x18\x03 \x01(\tR\abatchId\"M\n" +
-	"\x12KbFeedbackEvidence\x12!\n" +
-	"\fsource_index\x18\x01 \x01(\x03R\vsourceIndex\x12\x14\n" +
-	"\x05quote\x18\x02 \x01(\tR\x05quote\"\xd0\x01\n" +
-	"\x10KbFeedbackReview\x12\x1e\n" +
+	"error_code\x18\f \x01(\tR\terrorCode\x12\x1d\n" +
 	"\n" +
-	"answerable\x18\x01 \x01(\bR\n" +
-	"answerable\x12'\n" +
-	"\x0fexpected_answer\x18\x02 \x01(\tR\x0eexpectedAnswer\x12%\n" +
-	"\x0erequired_facts\x18\x03 \x03(\tR\rrequiredFacts\x124\n" +
-	"\bevidence\x18\x04 \x03(\v2\x18.aipb.KbFeedbackEvidenceR\bevidence\x12\x16\n" +
-	"\x06reason\x18\x05 \x01(\tR\x06reason\"\xb0\x03\n" +
-	"\x0eKbFeedbackInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x17\n" +
-	"\atask_id\x18\x03 \x01(\x03R\x06taskId\x12\x1d\n" +
+	"created_at\x18\r \x01(\x03R\tcreatedAtB\t\n" +
+	"\a_tokens\"\x9a\x02\n" +
+	"\rCallsResponse\x12\x1e\n" +
+	"\x04list\x18\x01 \x03(\v2\n" +
+	".aipb.CallR\x04list\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x1c\n" +
+	"\tsucceeded\x18\x03 \x01(\x03R\tsucceeded\x12$\n" +
+	"\x0eavg_latency_ms\x18\x04 \x01(\x03R\favgLatencyMs\x12\x16\n" +
+	"\x06tokens\x18\x05 \x01(\x03R\x06tokens\x12%\n" +
+	"\x0eunknown_tokens\x18\x06 \x01(\x03R\runknownTokens\x12 \n" +
+	"\x04apps\x18\a \x03(\v2\f.aipb.OptionR\x04apps\x12.\n" +
+	"\vdepartments\x18\b \x03(\v2\f.aipb.OptionR\vdepartments2\x96\x05\n" +
+	"\tAiService\x12/\n" +
+	"\fGetWorkspace\x12\v.aipb.Actor\x1a\x12.aipb.AppsResponse\x121\n" +
+	"\bListApps\x12\x11.aipb.AppsRequest\x1a\x12.aipb.AppsResponse\x120\n" +
 	"\n" +
-	"step_index\x18\x04 \x01(\x03R\tstepIndex\x12\x1a\n" +
-	"\bfeedback\x18\x05 \x01(\tR\bfeedback\x12\x12\n" +
-	"\x04note\x18\x06 \x01(\tR\x04note\x12\x16\n" +
-	"\x06status\x18\a \x01(\tR\x06status\x12\x1a\n" +
-	"\brevision\x18\b \x01(\x03R\brevision\x12\x1a\n" +
-	"\bquestion\x18\t \x01(\tR\bquestion\x12\x16\n" +
-	"\x06answer\x18\n" +
-	" \x01(\tR\x06answer\x12\x1a\n" +
-	"\bsnapshot\x18\v \x01(\tR\bsnapshot\x12.\n" +
-	"\x06review\x18\f \x01(\v2\x16.aipb.KbFeedbackReviewR\x06review\x12\x1d\n" +
+	"GetOptions\x12\v.aipb.Actor\x1a\x15.aipb.OptionsResponse\x126\n" +
+	"\aSaveApp\x12\x14.aipb.SaveAppRequest\x1a\x15.aipb.SaveAppResponse\x122\n" +
+	"\tDeleteApp\x12\x10.aipb.AppRequest\x1a\x13.aipb.EmptyResponse\x125\n" +
 	"\n" +
-	"created_at\x18\r \x01(\x03R\tcreatedAt\x12\x1d\n" +
+	"GrantRoles\x12\x12.aipb.GrantRequest\x1a\x13.aipb.EmptyResponse\x120\n" +
+	"\aTestApp\x12\x10.aipb.AppRequest\x1a\x13.aipb.EmptyResponse\x12:\n" +
+	"\vListThreads\x12\x14.aipb.ThreadsRequest\x1a\x15.aipb.ThreadsResponse\x126\n" +
+	"\tGetThread\x12\x13.aipb.ThreadRequest\x1a\x14.aipb.ThreadResponse\x120\n" +
 	"\n" +
-	"updated_at\x18\x0e \x01(\x03R\tupdatedAt\x12\x1f\n" +
-	"\vreviewed_at\x18\x0f \x01(\x03R\n" +
-	"reviewedAt\"\xd0\x01\n" +
-	"\x16SetTaskFeedbackRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x17\n" +
-	"\atask_id\x18\x02 \x01(\x03R\x06taskId\x12\x1d\n" +
-	"\n" +
-	"step_index\x18\x03 \x01(\x03R\tstepIndex\x12+\n" +
-	"\x11expected_revision\x18\x04 \x01(\x03R\x10expectedRevision\x12\x1a\n" +
-	"\bfeedback\x18\x05 \x01(\tR\bfeedback\x12\x12\n" +
-	"\x04note\x18\x06 \x01(\tR\x04note\"F\n" +
-	"\x12KbFeedbackResponse\x120\n" +
-	"\bfeedback\x18\x01 \x01(\v2\x14.aipb.KbFeedbackInfoR\bfeedback\"U\n" +
-	"\x17ListTaskFeedbackRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x17\n" +
-	"\atask_id\x18\x02 \x01(\x03R\x06taskId\"D\n" +
-	"\x18ListTaskFeedbackResponse\x12(\n" +
-	"\x04list\x18\x01 \x03(\v2\x14.aipb.KbFeedbackInfoR\x04list\"\x8e\x01\n" +
-	"\x15ListKbFeedbackRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12%\n" +
-	"\x04page\x18\x03 \x01(\v2\x11.aipb.PageRequestR\x04page\x12\x16\n" +
-	"\x06status\x18\x04 \x01(\tR\x06status\"j\n" +
-	"\x16ListKbFeedbackResponse\x12(\n" +
-	"\x04list\x18\x01 \x03(\v2\x14.aipb.KbFeedbackInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\"o\n" +
-	"\x14GetKbFeedbackRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x1f\n" +
-	"\vfeedback_id\x18\x03 \x01(\x03R\n" +
-	"feedbackId\"\xe7\x01\n" +
-	"\x17ReviewKbFeedbackRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x1f\n" +
-	"\vfeedback_id\x18\x03 \x01(\x03R\n" +
-	"feedbackId\x12+\n" +
-	"\x11expected_revision\x18\x04 \x01(\x03R\x10expectedRevision\x12\x16\n" +
-	"\x06status\x18\x05 \x01(\tR\x06status\x12.\n" +
-	"\x06review\x18\x06 \x01(\v2\x16.aipb.KbFeedbackReviewR\x06review\"q\n" +
-	"\x17KbEvaluationDatasetInfo\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
-	"\x06sha256\x18\x03 \x01(\tR\x06sha256\x12\x18\n" +
-	"\adataset\x18\x04 \x01(\tR\adataset\"\x97\x01\n" +
-	"\x1fListKbEvaluationDatasetsRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x1b\n" +
-	"\tmeta_only\x18\x03 \x01(\bR\bmetaOnly\x12\x1f\n" +
-	"\vdataset_key\x18\x04 \x01(\tR\n" +
-	"datasetKey\"U\n" +
-	" ListKbEvaluationDatasetsResponse\x121\n" +
-	"\x04list\x18\x01 \x03(\v2\x1d.aipb.KbEvaluationDatasetInfoR\x04list\"\xcb\x05\n" +
-	"\x10KbEvaluationInfo\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\x12\x1f\n" +
-	"\vdataset_key\x18\x04 \x01(\tR\n" +
-	"datasetKey\x12%\n" +
-	"\x0edataset_sha256\x18\x05 \x01(\tR\rdatasetSha256\x12\x1b\n" +
-	"\tgroup_key\x18\x06 \x01(\tR\bgroupKey\x12\x16\n" +
-	"\x06status\x18\a \x01(\tR\x06status\x12\x1d\n" +
-	"\n" +
-	"case_count\x18\b \x01(\x03R\tcaseCount\x12'\n" +
-	"\x0fcompleted_count\x18\t \x01(\x03R\x0ecompletedCount\x12!\n" +
-	"\ffailed_count\x18\n" +
-	" \x01(\x03R\vfailedCount\x12%\n" +
-	"\x0estop_requested\x18\v \x01(\bR\rstopRequested\x12'\n" +
-	"\x0fcorpus_verified\x18\f \x01(\bR\x0ecorpusVerified\x12\x14\n" +
-	"\x05error\x18\r \x01(\tR\x05error\x12\x1a\n" +
-	"\bsnapshot\x18\x0e \x01(\tR\bsnapshot\x12\x1a\n" +
-	"\bbindings\x18\x0f \x01(\tR\bbindings\x12\x18\n" +
-	"\acontext\x18\x10 \x01(\tR\acontext\x12\"\n" +
-	"\fobservations\x18\x11 \x01(\tR\fobservations\x12\x1d\n" +
-	"\n" +
-	"created_at\x18\x12 \x01(\x03R\tcreatedAt\x12\x1d\n" +
-	"\n" +
-	"updated_at\x18\x13 \x01(\x03R\tupdatedAt\x12\x1d\n" +
-	"\n" +
-	"started_at\x18\x14 \x01(\x03R\tstartedAt\x12!\n" +
-	"\fcompleted_at\x18\x15 \x01(\x03R\vcompletedAt\x12/\n" +
-	"\x13observations_sha256\x18\x16 \x01(\tR\x12observationsSha256\"N\n" +
-	"\x14KbEvaluationResponse\x126\n" +
-	"\n" +
-	"evaluation\x18\x01 \x01(\v2\x16.aipb.KbEvaluationInfoR\n" +
-	"evaluation\"\x9c\x02\n" +
-	"\x18StartKbEvaluationRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x03 \x01(\tR\trequestId\x12\x1f\n" +
-	"\vdataset_key\x18\x04 \x01(\tR\n" +
-	"datasetKey\x12%\n" +
-	"\x0edataset_sha256\x18\x05 \x01(\tR\rdatasetSha256\x12\x1b\n" +
-	"\tgroup_key\x18\x06 \x01(\tR\bgroupKey\x12\x19\n" +
-	"\bcase_ids\x18\a \x03(\tR\acaseIds\x12)\n" +
-	"\x10dataset_snapshot\x18\b \x01(\tR\x0fdatasetSnapshot\"\xb0\x01\n" +
-	"\x18ListKbEvaluationsRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12%\n" +
-	"\x04page\x18\x03 \x01(\v2\x11.aipb.PageRequestR\x04page\x12\x16\n" +
-	"\x06status\x18\x04 \x01(\tR\x06status\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x05 \x01(\tR\trequestId\"o\n" +
-	"\x19ListKbEvaluationsResponse\x12*\n" +
-	"\x04list\x18\x01 \x03(\v2\x16.aipb.KbEvaluationInfoR\x04list\x12&\n" +
-	"\x04page\x18\x02 \x01(\v2\x12.aipb.PageResponseR\x04page\"\xd6\x01\n" +
-	"\x16GetKbEvaluationRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12#\n" +
-	"\revaluation_id\x18\x03 \x01(\x03R\fevaluationId\x12#\n" +
-	"\rprogress_only\x18\x04 \x01(\bR\fprogressOnly\x12:\n" +
-	"\x19known_observations_sha256\x18\x05 \x01(\tR\x17knownObservationsSha256\"v\n" +
-	"\x17StopKbEvaluationRequest\x12!\n" +
-	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x13\n" +
-	"\x05kb_id\x18\x02 \x01(\x03R\x04kbId\x12#\n" +
-	"\revaluation_id\x18\x03 \x01(\x03R\fevaluationId2\xbf\x1f\n" +
-	"\tAiService\x12F\n" +
-	"\x0fGetUsageSummary\x12\x17.aipb.UsageQueryRequest\x1a\x1a.aipb.UsageSummaryResponse\x12G\n" +
-	"\x0eListUsageCalls\x12\x17.aipb.UsageQueryRequest\x1a\x1c.aipb.ListUsageCallsResponse\x12E\n" +
-	"\x0eGetUsagePolicy\x12\x18.aipb.UsagePolicyRequest\x1a\x19.aipb.UsagePolicyResponse\x12K\n" +
-	"\x14AdminGetUsageSummary\x12\x17.aipb.UsageQueryRequest\x1a\x1a.aipb.UsageSummaryResponse\x12L\n" +
-	"\x13AdminListUsageCalls\x12\x17.aipb.UsageQueryRequest\x1a\x1c.aipb.ListUsageCallsResponse\x12R\n" +
-	"\x16AdminListUsagePolicies\x12\x17.aipb.UsageQueryRequest\x1a\x1f.aipb.ListUsagePoliciesResponse\x12M\n" +
-	"\x13AdminSetUsagePolicy\x12\x1b.aipb.SetUsagePolicyRequest\x1a\x19.aipb.UsagePolicyResponse\x12i\n" +
-	"\x18ListKbEvaluationDatasets\x12%.aipb.ListKbEvaluationDatasetsRequest\x1a&.aipb.ListKbEvaluationDatasetsResponse\x12O\n" +
-	"\x11StartKbEvaluation\x12\x1e.aipb.StartKbEvaluationRequest\x1a\x1a.aipb.KbEvaluationResponse\x12T\n" +
-	"\x11ListKbEvaluations\x12\x1e.aipb.ListKbEvaluationsRequest\x1a\x1f.aipb.ListKbEvaluationsResponse\x12K\n" +
-	"\x0fGetKbEvaluation\x12\x1c.aipb.GetKbEvaluationRequest\x1a\x1a.aipb.KbEvaluationResponse\x12M\n" +
-	"\x10StopKbEvaluation\x12\x1d.aipb.StopKbEvaluationRequest\x1a\x1a.aipb.KbEvaluationResponse\x12I\n" +
-	"\x0fSetTaskFeedback\x12\x1c.aipb.SetTaskFeedbackRequest\x1a\x18.aipb.KbFeedbackResponse\x12Q\n" +
-	"\x10ListTaskFeedback\x12\x1d.aipb.ListTaskFeedbackRequest\x1a\x1e.aipb.ListTaskFeedbackResponse\x12K\n" +
-	"\x0eListKbFeedback\x12\x1b.aipb.ListKbFeedbackRequest\x1a\x1c.aipb.ListKbFeedbackResponse\x12E\n" +
-	"\rGetKbFeedback\x12\x1a.aipb.GetKbFeedbackRequest\x1a\x18.aipb.KbFeedbackResponse\x12K\n" +
-	"\x10ReviewKbFeedback\x12\x1d.aipb.ReviewKbFeedbackRequest\x1a\x18.aipb.KbFeedbackResponse\x12W\n" +
-	"\x12CreateConversation\x12\x1f.aipb.CreateConversationRequest\x1a .aipb.CreateConversationResponse\x12T\n" +
-	"\x11ListConversations\x12\x1e.aipb.ListConversationsRequest\x1a\x1f.aipb.ListConversationsResponse\x12N\n" +
-	"\x0fGetConversation\x12\x1c.aipb.GetConversationRequest\x1a\x1d.aipb.GetConversationResponse\x12K\n" +
-	"\x12DeleteConversation\x12\x1f.aipb.DeleteConversationRequest\x1a\x14.aipb.NoDataResponse\x12W\n" +
-	"\x12UpdateConversation\x12\x1f.aipb.UpdateConversationRequest\x1a .aipb.CreateConversationResponse\x12K\n" +
-	"\x12SetMessageFeedback\x12\x1f.aipb.SetMessageFeedbackRequest\x1a\x14.aipb.NoDataResponse\x12B\n" +
-	"\x11SendMessageStream\x12\x18.aipb.SendMessageRequest\x1a\x11.aipb.StreamChunk0\x01\x12<\n" +
-	"\tListTools\x12\x16.aipb.ListToolsRequest\x1a\x17.aipb.ListToolsResponse\x12K\n" +
-	"\x0eCreateWorkflow\x12\x1b.aipb.CreateWorkflowRequest\x1a\x1c.aipb.CreateWorkflowResponse\x12H\n" +
-	"\rListWorkflows\x12\x1a.aipb.ListWorkflowsRequest\x1a\x1b.aipb.ListWorkflowsResponse\x12B\n" +
-	"\vGetWorkflow\x12\x18.aipb.GetWorkflowRequest\x1a\x19.aipb.GetWorkflowResponse\x12H\n" +
-	"\x0eUpdateWorkflow\x12\x1b.aipb.UpdateWorkflowRequest\x1a\x19.aipb.GetWorkflowResponse\x12`\n" +
-	"\x15ListWorkflowRevisions\x12\".aipb.ListWorkflowRevisionsRequest\x1a#.aipb.ListWorkflowRevisionsResponse\x12Z\n" +
-	"\x13GetWorkflowRevision\x12 .aipb.GetWorkflowRevisionRequest\x1a!.aipb.GetWorkflowRevisionResponse\x12Z\n" +
-	"\x17RestoreWorkflowRevision\x12$.aipb.RestoreWorkflowRevisionRequest\x1a\x19.aipb.GetWorkflowResponse\x12C\n" +
-	"\x0eDeleteWorkflow\x12\x1b.aipb.DeleteWorkflowRequest\x1a\x14.aipb.NoDataResponse\x12B\n" +
-	"\vRunWorkflow\x12\x18.aipb.RunWorkflowRequest\x1a\x19.aipb.RunWorkflowResponse\x12<\n" +
-	"\bRunDraft\x12\x15.aipb.RunDraftRequest\x1a\x19.aipb.RunWorkflowResponse\x129\n" +
-	"\bCreateKb\x12\x15.aipb.CreateKbRequest\x1a\x16.aipb.CreateKbResponse\x126\n" +
-	"\aListKbs\x12\x14.aipb.ListKbsRequest\x1a\x15.aipb.ListKbsResponse\x120\n" +
-	"\x05GetKb\x12\x12.aipb.GetKbRequest\x1a\x13.aipb.GetKbResponse\x129\n" +
-	"\bSearchKb\x12\x15.aipb.SearchKbRequest\x1a\x16.aipb.SearchKbResponse\x127\n" +
-	"\bUpdateKb\x12\x15.aipb.UpdateKbRequest\x1a\x14.aipb.NoDataResponse\x127\n" +
-	"\bDeleteKb\x12\x15.aipb.DeleteKbRequest\x1a\x14.aipb.NoDataResponse\x12B\n" +
-	"\vCreateKbDoc\x12\x18.aipb.CreateKbDocRequest\x1a\x19.aipb.CreateKbDocResponse\x12?\n" +
-	"\n" +
-	"ListKbDocs\x12\x17.aipb.ListKbDocsRequest\x1a\x18.aipb.ListKbDocsResponse\x129\n" +
-	"\bGetKbDoc\x12\x15.aipb.GetKbDocRequest\x1a\x16.aipb.GetKbDocResponse\x12B\n" +
-	"\vUpdateKbDoc\x12\x18.aipb.UpdateKbDocRequest\x1a\x19.aipb.UpdateKbDocResponse\x12=\n" +
-	"\vDeleteKbDoc\x12\x18.aipb.DeleteKbDocRequest\x1a\x14.aipb.NoDataResponse\x12?\n" +
-	"\n" +
-	"RetryKbDoc\x12\x17.aipb.RetryKbDocRequest\x1a\x18.aipb.RetryKbDocResponse\x12H\n" +
-	"\rListKbImports\x12\x1a.aipb.ListKbImportsRequest\x1a\x1b.aipb.ListKbImportsResponse\x12B\n" +
-	"\vGetKbImport\x12\x18.aipb.GetKbImportRequest\x1a\x19.aipb.GetKbImportResponse\x12D\n" +
-	"\fStopKbImport\x12\x19.aipb.StopKbImportRequest\x1a\x19.aipb.GetKbImportResponse\x12K\n" +
-	"\x0eListAgentTasks\x12\x1b.aipb.ListAgentTasksRequest\x1a\x1c.aipb.ListAgentTasksResponse\x12E\n" +
-	"\fGetAgentTask\x12\x19.aipb.GetAgentTaskRequest\x1a\x1a.aipb.GetAgentTaskResponse\x12=\n" +
-	"\vApproveTask\x12\x18.aipb.ApproveTaskRequest\x1a\x14.aipb.NoDataResponse\x12;\n" +
-	"\n" +
-	"RejectTask\x12\x17.aipb.RejectTaskRequest\x1a\x14.aipb.NoDataResponse\x12;\n" +
-	"\n" +
-	"CancelTask\x12\x17.aipb.CancelTaskRequest\x1a\x14.aipb.NoDataResponseB\bZ\x06./aipbb\x06proto3"
+	"GetRequest\x12\x13.aipb.LookupRequest\x1a\r.aipb.Message\x12B\n" +
+	"\x11SendMessageStream\x12\x18.aipb.SendMessageRequest\x1a\x11.aipb.StreamChunk0\x01\x124\n" +
+	"\tListCalls\x12\x12.aipb.CallsRequest\x1a\x13.aipb.CallsResponseB\bZ\x06./aipbb\x06proto3"
 
 var (
 	file_application_ai_rpc_desc_ai_proto_rawDescOnce sync.Once
@@ -9505,364 +1998,84 @@ func file_application_ai_rpc_desc_ai_proto_rawDescGZIP() []byte {
 	return file_application_ai_rpc_desc_ai_proto_rawDescData
 }
 
-var file_application_ai_rpc_desc_ai_proto_msgTypes = make([]protoimpl.MessageInfo, 115)
+var file_application_ai_rpc_desc_ai_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_application_ai_rpc_desc_ai_proto_goTypes = []any{
-	(*PageRequest)(nil),                      // 0: aipb.PageRequest
-	(*PageResponse)(nil),                     // 1: aipb.PageResponse
-	(*NoDataResponse)(nil),                   // 2: aipb.NoDataResponse
-	(*Actor)(nil),                            // 3: aipb.Actor
-	(*UsagePeriod)(nil),                      // 4: aipb.UsagePeriod
-	(*UsageGroup)(nil),                       // 5: aipb.UsageGroup
-	(*UsageSummaryInfo)(nil),                 // 6: aipb.UsageSummaryInfo
-	(*UsageQueryRequest)(nil),                // 7: aipb.UsageQueryRequest
-	(*UsageSummaryResponse)(nil),             // 8: aipb.UsageSummaryResponse
-	(*UsageCallInfo)(nil),                    // 9: aipb.UsageCallInfo
-	(*ListUsageCallsResponse)(nil),           // 10: aipb.ListUsageCallsResponse
-	(*UsagePolicyInfo)(nil),                  // 11: aipb.UsagePolicyInfo
-	(*UsagePolicyRequest)(nil),               // 12: aipb.UsagePolicyRequest
-	(*UsagePolicyResponse)(nil),              // 13: aipb.UsagePolicyResponse
-	(*ListUsagePoliciesResponse)(nil),        // 14: aipb.ListUsagePoliciesResponse
-	(*SetUsagePolicyRequest)(nil),            // 15: aipb.SetUsagePolicyRequest
-	(*ChatMessage)(nil),                      // 16: aipb.ChatMessage
-	(*ConversationInfo)(nil),                 // 17: aipb.ConversationInfo
-	(*CreateConversationRequest)(nil),        // 18: aipb.CreateConversationRequest
-	(*CreateConversationResponse)(nil),       // 19: aipb.CreateConversationResponse
-	(*ListConversationsRequest)(nil),         // 20: aipb.ListConversationsRequest
-	(*UpdateConversationRequest)(nil),        // 21: aipb.UpdateConversationRequest
-	(*SetMessageFeedbackRequest)(nil),        // 22: aipb.SetMessageFeedbackRequest
-	(*ListConversationsResponse)(nil),        // 23: aipb.ListConversationsResponse
-	(*GetConversationRequest)(nil),           // 24: aipb.GetConversationRequest
-	(*GetConversationResponse)(nil),          // 25: aipb.GetConversationResponse
-	(*DeleteConversationRequest)(nil),        // 26: aipb.DeleteConversationRequest
-	(*SendMessageRequest)(nil),               // 27: aipb.SendMessageRequest
-	(*SendMessageResponse)(nil),              // 28: aipb.SendMessageResponse
-	(*StreamChunk)(nil),                      // 29: aipb.StreamChunk
-	(*ToolInfo)(nil),                         // 30: aipb.ToolInfo
-	(*ListToolsRequest)(nil),                 // 31: aipb.ListToolsRequest
-	(*Capabilities)(nil),                     // 32: aipb.Capabilities
-	(*ListToolsResponse)(nil),                // 33: aipb.ListToolsResponse
-	(*WorkflowInfo)(nil),                     // 34: aipb.WorkflowInfo
-	(*CreateWorkflowRequest)(nil),            // 35: aipb.CreateWorkflowRequest
-	(*CreateWorkflowResponse)(nil),           // 36: aipb.CreateWorkflowResponse
-	(*ListWorkflowsRequest)(nil),             // 37: aipb.ListWorkflowsRequest
-	(*ListWorkflowsResponse)(nil),            // 38: aipb.ListWorkflowsResponse
-	(*GetWorkflowRequest)(nil),               // 39: aipb.GetWorkflowRequest
-	(*GetWorkflowResponse)(nil),              // 40: aipb.GetWorkflowResponse
-	(*UpdateWorkflowRequest)(nil),            // 41: aipb.UpdateWorkflowRequest
-	(*WorkflowRevisionInfo)(nil),             // 42: aipb.WorkflowRevisionInfo
-	(*ListWorkflowRevisionsRequest)(nil),     // 43: aipb.ListWorkflowRevisionsRequest
-	(*ListWorkflowRevisionsResponse)(nil),    // 44: aipb.ListWorkflowRevisionsResponse
-	(*GetWorkflowRevisionRequest)(nil),       // 45: aipb.GetWorkflowRevisionRequest
-	(*GetWorkflowRevisionResponse)(nil),      // 46: aipb.GetWorkflowRevisionResponse
-	(*RestoreWorkflowRevisionRequest)(nil),   // 47: aipb.RestoreWorkflowRevisionRequest
-	(*DeleteWorkflowRequest)(nil),            // 48: aipb.DeleteWorkflowRequest
-	(*RunWorkflowRequest)(nil),               // 49: aipb.RunWorkflowRequest
-	(*RunWorkflowResponse)(nil),              // 50: aipb.RunWorkflowResponse
-	(*RunDraftRequest)(nil),                  // 51: aipb.RunDraftRequest
-	(*AgentTaskInfo)(nil),                    // 52: aipb.AgentTaskInfo
-	(*WorkflowStepInfo)(nil),                 // 53: aipb.WorkflowStepInfo
-	(*WorkflowStepUsage)(nil),                // 54: aipb.WorkflowStepUsage
-	(*ListAgentTasksRequest)(nil),            // 55: aipb.ListAgentTasksRequest
-	(*ListAgentTasksResponse)(nil),           // 56: aipb.ListAgentTasksResponse
-	(*GetAgentTaskRequest)(nil),              // 57: aipb.GetAgentTaskRequest
-	(*GetAgentTaskResponse)(nil),             // 58: aipb.GetAgentTaskResponse
-	(*ApproveTaskRequest)(nil),               // 59: aipb.ApproveTaskRequest
-	(*RejectTaskRequest)(nil),                // 60: aipb.RejectTaskRequest
-	(*CancelTaskRequest)(nil),                // 61: aipb.CancelTaskRequest
-	(*KbInfo)(nil),                           // 62: aipb.KbInfo
-	(*KbDocInfo)(nil),                        // 63: aipb.KbDocInfo
-	(*CreateKbRequest)(nil),                  // 64: aipb.CreateKbRequest
-	(*CreateKbResponse)(nil),                 // 65: aipb.CreateKbResponse
-	(*KbChoice)(nil),                         // 66: aipb.KbChoice
-	(*ListKbsRequest)(nil),                   // 67: aipb.ListKbsRequest
-	(*ListKbsResponse)(nil),                  // 68: aipb.ListKbsResponse
-	(*GetKbRequest)(nil),                     // 69: aipb.GetKbRequest
-	(*GetKbResponse)(nil),                    // 70: aipb.GetKbResponse
-	(*SearchKbRequest)(nil),                  // 71: aipb.SearchKbRequest
-	(*KbSearchHit)(nil),                      // 72: aipb.KbSearchHit
-	(*SearchKbResponse)(nil),                 // 73: aipb.SearchKbResponse
-	(*UpdateKbRequest)(nil),                  // 74: aipb.UpdateKbRequest
-	(*DeleteKbRequest)(nil),                  // 75: aipb.DeleteKbRequest
-	(*CreateKbDocRequest)(nil),               // 76: aipb.CreateKbDocRequest
-	(*CreateKbDocResponse)(nil),              // 77: aipb.CreateKbDocResponse
-	(*ListKbDocsRequest)(nil),                // 78: aipb.ListKbDocsRequest
-	(*ListKbDocsResponse)(nil),               // 79: aipb.ListKbDocsResponse
-	(*GetKbDocRequest)(nil),                  // 80: aipb.GetKbDocRequest
-	(*GetKbDocResponse)(nil),                 // 81: aipb.GetKbDocResponse
-	(*UpdateKbDocRequest)(nil),               // 82: aipb.UpdateKbDocRequest
-	(*UpdateKbDocResponse)(nil),              // 83: aipb.UpdateKbDocResponse
-	(*DeleteKbDocRequest)(nil),               // 84: aipb.DeleteKbDocRequest
-	(*RetryKbDocRequest)(nil),                // 85: aipb.RetryKbDocRequest
-	(*RetryKbDocResponse)(nil),               // 86: aipb.RetryKbDocResponse
-	(*KbIngestBatchInfo)(nil),                // 87: aipb.KbIngestBatchInfo
-	(*KbIngestJobInfo)(nil),                  // 88: aipb.KbIngestJobInfo
-	(*ListKbImportsRequest)(nil),             // 89: aipb.ListKbImportsRequest
-	(*ListKbImportsResponse)(nil),            // 90: aipb.ListKbImportsResponse
-	(*GetKbImportRequest)(nil),               // 91: aipb.GetKbImportRequest
-	(*GetKbImportResponse)(nil),              // 92: aipb.GetKbImportResponse
-	(*StopKbImportRequest)(nil),              // 93: aipb.StopKbImportRequest
-	(*KbFeedbackEvidence)(nil),               // 94: aipb.KbFeedbackEvidence
-	(*KbFeedbackReview)(nil),                 // 95: aipb.KbFeedbackReview
-	(*KbFeedbackInfo)(nil),                   // 96: aipb.KbFeedbackInfo
-	(*SetTaskFeedbackRequest)(nil),           // 97: aipb.SetTaskFeedbackRequest
-	(*KbFeedbackResponse)(nil),               // 98: aipb.KbFeedbackResponse
-	(*ListTaskFeedbackRequest)(nil),          // 99: aipb.ListTaskFeedbackRequest
-	(*ListTaskFeedbackResponse)(nil),         // 100: aipb.ListTaskFeedbackResponse
-	(*ListKbFeedbackRequest)(nil),            // 101: aipb.ListKbFeedbackRequest
-	(*ListKbFeedbackResponse)(nil),           // 102: aipb.ListKbFeedbackResponse
-	(*GetKbFeedbackRequest)(nil),             // 103: aipb.GetKbFeedbackRequest
-	(*ReviewKbFeedbackRequest)(nil),          // 104: aipb.ReviewKbFeedbackRequest
-	(*KbEvaluationDatasetInfo)(nil),          // 105: aipb.KbEvaluationDatasetInfo
-	(*ListKbEvaluationDatasetsRequest)(nil),  // 106: aipb.ListKbEvaluationDatasetsRequest
-	(*ListKbEvaluationDatasetsResponse)(nil), // 107: aipb.ListKbEvaluationDatasetsResponse
-	(*KbEvaluationInfo)(nil),                 // 108: aipb.KbEvaluationInfo
-	(*KbEvaluationResponse)(nil),             // 109: aipb.KbEvaluationResponse
-	(*StartKbEvaluationRequest)(nil),         // 110: aipb.StartKbEvaluationRequest
-	(*ListKbEvaluationsRequest)(nil),         // 111: aipb.ListKbEvaluationsRequest
-	(*ListKbEvaluationsResponse)(nil),        // 112: aipb.ListKbEvaluationsResponse
-	(*GetKbEvaluationRequest)(nil),           // 113: aipb.GetKbEvaluationRequest
-	(*StopKbEvaluationRequest)(nil),          // 114: aipb.StopKbEvaluationRequest
+	(*Actor)(nil),              // 0: aipb.Actor
+	(*EmptyResponse)(nil),      // 1: aipb.EmptyResponse
+	(*Option)(nil),             // 2: aipb.Option
+	(*Connection)(nil),         // 3: aipb.Connection
+	(*OptionsResponse)(nil),    // 4: aipb.OptionsResponse
+	(*App)(nil),                // 5: aipb.App
+	(*AppsRequest)(nil),        // 6: aipb.AppsRequest
+	(*AppsResponse)(nil),       // 7: aipb.AppsResponse
+	(*SaveAppRequest)(nil),     // 8: aipb.SaveAppRequest
+	(*SaveAppResponse)(nil),    // 9: aipb.SaveAppResponse
+	(*AppRequest)(nil),         // 10: aipb.AppRequest
+	(*GrantRequest)(nil),       // 11: aipb.GrantRequest
+	(*ThreadsRequest)(nil),     // 12: aipb.ThreadsRequest
+	(*ThreadRequest)(nil),      // 13: aipb.ThreadRequest
+	(*Thread)(nil),             // 14: aipb.Thread
+	(*ThreadsResponse)(nil),    // 15: aipb.ThreadsResponse
+	(*Source)(nil),             // 16: aipb.Source
+	(*Message)(nil),            // 17: aipb.Message
+	(*ThreadResponse)(nil),     // 18: aipb.ThreadResponse
+	(*LookupRequest)(nil),      // 19: aipb.LookupRequest
+	(*SendMessageRequest)(nil), // 20: aipb.SendMessageRequest
+	(*StreamChunk)(nil),        // 21: aipb.StreamChunk
+	(*CallsRequest)(nil),       // 22: aipb.CallsRequest
+	(*Call)(nil),               // 23: aipb.Call
+	(*CallsResponse)(nil),      // 24: aipb.CallsResponse
 }
 var file_application_ai_rpc_desc_ai_proto_depIdxs = []int32{
-	4,   // 0: aipb.UsageSummaryInfo.period:type_name -> aipb.UsagePeriod
-	5,   // 1: aipb.UsageSummaryInfo.groups:type_name -> aipb.UsageGroup
-	3,   // 2: aipb.UsageQueryRequest.actor:type_name -> aipb.Actor
-	0,   // 3: aipb.UsageQueryRequest.page:type_name -> aipb.PageRequest
-	6,   // 4: aipb.UsageSummaryResponse.summary:type_name -> aipb.UsageSummaryInfo
-	9,   // 5: aipb.ListUsageCallsResponse.list:type_name -> aipb.UsageCallInfo
-	1,   // 6: aipb.ListUsageCallsResponse.page:type_name -> aipb.PageResponse
-	3,   // 7: aipb.UsagePolicyRequest.actor:type_name -> aipb.Actor
-	11,  // 8: aipb.UsagePolicyResponse.policy:type_name -> aipb.UsagePolicyInfo
-	11,  // 9: aipb.ListUsagePoliciesResponse.list:type_name -> aipb.UsagePolicyInfo
-	1,   // 10: aipb.ListUsagePoliciesResponse.page:type_name -> aipb.PageResponse
-	3,   // 11: aipb.SetUsagePolicyRequest.actor:type_name -> aipb.Actor
-	72,  // 12: aipb.ChatMessage.sources:type_name -> aipb.KbSearchHit
-	3,   // 13: aipb.CreateConversationRequest.actor:type_name -> aipb.Actor
-	17,  // 14: aipb.CreateConversationResponse.conversation:type_name -> aipb.ConversationInfo
-	3,   // 15: aipb.ListConversationsRequest.actor:type_name -> aipb.Actor
-	0,   // 16: aipb.ListConversationsRequest.page:type_name -> aipb.PageRequest
-	3,   // 17: aipb.UpdateConversationRequest.actor:type_name -> aipb.Actor
-	3,   // 18: aipb.SetMessageFeedbackRequest.actor:type_name -> aipb.Actor
-	17,  // 19: aipb.ListConversationsResponse.list:type_name -> aipb.ConversationInfo
-	1,   // 20: aipb.ListConversationsResponse.page:type_name -> aipb.PageResponse
-	3,   // 21: aipb.GetConversationRequest.actor:type_name -> aipb.Actor
-	17,  // 22: aipb.GetConversationResponse.conversation:type_name -> aipb.ConversationInfo
-	16,  // 23: aipb.GetConversationResponse.messages:type_name -> aipb.ChatMessage
-	3,   // 24: aipb.DeleteConversationRequest.actor:type_name -> aipb.Actor
-	3,   // 25: aipb.SendMessageRequest.actor:type_name -> aipb.Actor
-	16,  // 26: aipb.SendMessageResponse.user_message:type_name -> aipb.ChatMessage
-	16,  // 27: aipb.SendMessageResponse.ai_message:type_name -> aipb.ChatMessage
-	17,  // 28: aipb.SendMessageResponse.conversation:type_name -> aipb.ConversationInfo
-	28,  // 29: aipb.StreamChunk.result:type_name -> aipb.SendMessageResponse
-	3,   // 30: aipb.ListToolsRequest.actor:type_name -> aipb.Actor
-	30,  // 31: aipb.ListToolsResponse.list:type_name -> aipb.ToolInfo
-	32,  // 32: aipb.ListToolsResponse.capabilities:type_name -> aipb.Capabilities
-	3,   // 33: aipb.CreateWorkflowRequest.actor:type_name -> aipb.Actor
-	34,  // 34: aipb.CreateWorkflowResponse.workflow:type_name -> aipb.WorkflowInfo
-	3,   // 35: aipb.ListWorkflowsRequest.actor:type_name -> aipb.Actor
-	0,   // 36: aipb.ListWorkflowsRequest.page:type_name -> aipb.PageRequest
-	34,  // 37: aipb.ListWorkflowsResponse.list:type_name -> aipb.WorkflowInfo
-	1,   // 38: aipb.ListWorkflowsResponse.page:type_name -> aipb.PageResponse
-	3,   // 39: aipb.GetWorkflowRequest.actor:type_name -> aipb.Actor
-	34,  // 40: aipb.GetWorkflowResponse.workflow:type_name -> aipb.WorkflowInfo
-	3,   // 41: aipb.UpdateWorkflowRequest.actor:type_name -> aipb.Actor
-	3,   // 42: aipb.ListWorkflowRevisionsRequest.actor:type_name -> aipb.Actor
-	0,   // 43: aipb.ListWorkflowRevisionsRequest.page:type_name -> aipb.PageRequest
-	42,  // 44: aipb.ListWorkflowRevisionsResponse.list:type_name -> aipb.WorkflowRevisionInfo
-	1,   // 45: aipb.ListWorkflowRevisionsResponse.page:type_name -> aipb.PageResponse
-	3,   // 46: aipb.GetWorkflowRevisionRequest.actor:type_name -> aipb.Actor
-	42,  // 47: aipb.GetWorkflowRevisionResponse.revision:type_name -> aipb.WorkflowRevisionInfo
-	3,   // 48: aipb.RestoreWorkflowRevisionRequest.actor:type_name -> aipb.Actor
-	3,   // 49: aipb.DeleteWorkflowRequest.actor:type_name -> aipb.Actor
-	3,   // 50: aipb.RunWorkflowRequest.actor:type_name -> aipb.Actor
-	3,   // 51: aipb.RunDraftRequest.actor:type_name -> aipb.Actor
-	53,  // 52: aipb.AgentTaskInfo.steps:type_name -> aipb.WorkflowStepInfo
-	54,  // 53: aipb.WorkflowStepInfo.usage:type_name -> aipb.WorkflowStepUsage
-	3,   // 54: aipb.ListAgentTasksRequest.actor:type_name -> aipb.Actor
-	0,   // 55: aipb.ListAgentTasksRequest.page:type_name -> aipb.PageRequest
-	52,  // 56: aipb.ListAgentTasksResponse.list:type_name -> aipb.AgentTaskInfo
-	1,   // 57: aipb.ListAgentTasksResponse.page:type_name -> aipb.PageResponse
-	3,   // 58: aipb.GetAgentTaskRequest.actor:type_name -> aipb.Actor
-	52,  // 59: aipb.GetAgentTaskResponse.task:type_name -> aipb.AgentTaskInfo
-	3,   // 60: aipb.ApproveTaskRequest.actor:type_name -> aipb.Actor
-	3,   // 61: aipb.RejectTaskRequest.actor:type_name -> aipb.Actor
-	3,   // 62: aipb.CancelTaskRequest.actor:type_name -> aipb.Actor
-	3,   // 63: aipb.CreateKbRequest.actor:type_name -> aipb.Actor
-	62,  // 64: aipb.CreateKbResponse.kb:type_name -> aipb.KbInfo
-	32,  // 65: aipb.CreateKbResponse.capabilities:type_name -> aipb.Capabilities
-	3,   // 66: aipb.ListKbsRequest.actor:type_name -> aipb.Actor
-	0,   // 67: aipb.ListKbsRequest.page:type_name -> aipb.PageRequest
-	62,  // 68: aipb.ListKbsResponse.list:type_name -> aipb.KbInfo
-	1,   // 69: aipb.ListKbsResponse.page:type_name -> aipb.PageResponse
-	32,  // 70: aipb.ListKbsResponse.capabilities:type_name -> aipb.Capabilities
-	66,  // 71: aipb.ListKbsResponse.choices:type_name -> aipb.KbChoice
-	3,   // 72: aipb.GetKbRequest.actor:type_name -> aipb.Actor
-	62,  // 73: aipb.GetKbResponse.kb:type_name -> aipb.KbInfo
-	32,  // 74: aipb.GetKbResponse.capabilities:type_name -> aipb.Capabilities
-	3,   // 75: aipb.SearchKbRequest.actor:type_name -> aipb.Actor
-	72,  // 76: aipb.SearchKbResponse.list:type_name -> aipb.KbSearchHit
-	3,   // 77: aipb.UpdateKbRequest.actor:type_name -> aipb.Actor
-	3,   // 78: aipb.DeleteKbRequest.actor:type_name -> aipb.Actor
-	3,   // 79: aipb.CreateKbDocRequest.actor:type_name -> aipb.Actor
-	63,  // 80: aipb.CreateKbDocResponse.doc:type_name -> aipb.KbDocInfo
-	3,   // 81: aipb.ListKbDocsRequest.actor:type_name -> aipb.Actor
-	0,   // 82: aipb.ListKbDocsRequest.page:type_name -> aipb.PageRequest
-	63,  // 83: aipb.ListKbDocsResponse.list:type_name -> aipb.KbDocInfo
-	1,   // 84: aipb.ListKbDocsResponse.page:type_name -> aipb.PageResponse
-	3,   // 85: aipb.GetKbDocRequest.actor:type_name -> aipb.Actor
-	63,  // 86: aipb.GetKbDocResponse.doc:type_name -> aipb.KbDocInfo
-	3,   // 87: aipb.UpdateKbDocRequest.actor:type_name -> aipb.Actor
-	63,  // 88: aipb.UpdateKbDocResponse.doc:type_name -> aipb.KbDocInfo
-	3,   // 89: aipb.DeleteKbDocRequest.actor:type_name -> aipb.Actor
-	3,   // 90: aipb.RetryKbDocRequest.actor:type_name -> aipb.Actor
-	63,  // 91: aipb.RetryKbDocResponse.doc:type_name -> aipb.KbDocInfo
-	63,  // 92: aipb.KbIngestJobInfo.doc:type_name -> aipb.KbDocInfo
-	3,   // 93: aipb.ListKbImportsRequest.actor:type_name -> aipb.Actor
-	0,   // 94: aipb.ListKbImportsRequest.page:type_name -> aipb.PageRequest
-	87,  // 95: aipb.ListKbImportsResponse.list:type_name -> aipb.KbIngestBatchInfo
-	1,   // 96: aipb.ListKbImportsResponse.page:type_name -> aipb.PageResponse
-	3,   // 97: aipb.GetKbImportRequest.actor:type_name -> aipb.Actor
-	87,  // 98: aipb.GetKbImportResponse.batch:type_name -> aipb.KbIngestBatchInfo
-	88,  // 99: aipb.GetKbImportResponse.list:type_name -> aipb.KbIngestJobInfo
-	3,   // 100: aipb.StopKbImportRequest.actor:type_name -> aipb.Actor
-	94,  // 101: aipb.KbFeedbackReview.evidence:type_name -> aipb.KbFeedbackEvidence
-	95,  // 102: aipb.KbFeedbackInfo.review:type_name -> aipb.KbFeedbackReview
-	3,   // 103: aipb.SetTaskFeedbackRequest.actor:type_name -> aipb.Actor
-	96,  // 104: aipb.KbFeedbackResponse.feedback:type_name -> aipb.KbFeedbackInfo
-	3,   // 105: aipb.ListTaskFeedbackRequest.actor:type_name -> aipb.Actor
-	96,  // 106: aipb.ListTaskFeedbackResponse.list:type_name -> aipb.KbFeedbackInfo
-	3,   // 107: aipb.ListKbFeedbackRequest.actor:type_name -> aipb.Actor
-	0,   // 108: aipb.ListKbFeedbackRequest.page:type_name -> aipb.PageRequest
-	96,  // 109: aipb.ListKbFeedbackResponse.list:type_name -> aipb.KbFeedbackInfo
-	1,   // 110: aipb.ListKbFeedbackResponse.page:type_name -> aipb.PageResponse
-	3,   // 111: aipb.GetKbFeedbackRequest.actor:type_name -> aipb.Actor
-	3,   // 112: aipb.ReviewKbFeedbackRequest.actor:type_name -> aipb.Actor
-	95,  // 113: aipb.ReviewKbFeedbackRequest.review:type_name -> aipb.KbFeedbackReview
-	3,   // 114: aipb.ListKbEvaluationDatasetsRequest.actor:type_name -> aipb.Actor
-	105, // 115: aipb.ListKbEvaluationDatasetsResponse.list:type_name -> aipb.KbEvaluationDatasetInfo
-	108, // 116: aipb.KbEvaluationResponse.evaluation:type_name -> aipb.KbEvaluationInfo
-	3,   // 117: aipb.StartKbEvaluationRequest.actor:type_name -> aipb.Actor
-	3,   // 118: aipb.ListKbEvaluationsRequest.actor:type_name -> aipb.Actor
-	0,   // 119: aipb.ListKbEvaluationsRequest.page:type_name -> aipb.PageRequest
-	108, // 120: aipb.ListKbEvaluationsResponse.list:type_name -> aipb.KbEvaluationInfo
-	1,   // 121: aipb.ListKbEvaluationsResponse.page:type_name -> aipb.PageResponse
-	3,   // 122: aipb.GetKbEvaluationRequest.actor:type_name -> aipb.Actor
-	3,   // 123: aipb.StopKbEvaluationRequest.actor:type_name -> aipb.Actor
-	7,   // 124: aipb.AiService.GetUsageSummary:input_type -> aipb.UsageQueryRequest
-	7,   // 125: aipb.AiService.ListUsageCalls:input_type -> aipb.UsageQueryRequest
-	12,  // 126: aipb.AiService.GetUsagePolicy:input_type -> aipb.UsagePolicyRequest
-	7,   // 127: aipb.AiService.AdminGetUsageSummary:input_type -> aipb.UsageQueryRequest
-	7,   // 128: aipb.AiService.AdminListUsageCalls:input_type -> aipb.UsageQueryRequest
-	7,   // 129: aipb.AiService.AdminListUsagePolicies:input_type -> aipb.UsageQueryRequest
-	15,  // 130: aipb.AiService.AdminSetUsagePolicy:input_type -> aipb.SetUsagePolicyRequest
-	106, // 131: aipb.AiService.ListKbEvaluationDatasets:input_type -> aipb.ListKbEvaluationDatasetsRequest
-	110, // 132: aipb.AiService.StartKbEvaluation:input_type -> aipb.StartKbEvaluationRequest
-	111, // 133: aipb.AiService.ListKbEvaluations:input_type -> aipb.ListKbEvaluationsRequest
-	113, // 134: aipb.AiService.GetKbEvaluation:input_type -> aipb.GetKbEvaluationRequest
-	114, // 135: aipb.AiService.StopKbEvaluation:input_type -> aipb.StopKbEvaluationRequest
-	97,  // 136: aipb.AiService.SetTaskFeedback:input_type -> aipb.SetTaskFeedbackRequest
-	99,  // 137: aipb.AiService.ListTaskFeedback:input_type -> aipb.ListTaskFeedbackRequest
-	101, // 138: aipb.AiService.ListKbFeedback:input_type -> aipb.ListKbFeedbackRequest
-	103, // 139: aipb.AiService.GetKbFeedback:input_type -> aipb.GetKbFeedbackRequest
-	104, // 140: aipb.AiService.ReviewKbFeedback:input_type -> aipb.ReviewKbFeedbackRequest
-	18,  // 141: aipb.AiService.CreateConversation:input_type -> aipb.CreateConversationRequest
-	20,  // 142: aipb.AiService.ListConversations:input_type -> aipb.ListConversationsRequest
-	24,  // 143: aipb.AiService.GetConversation:input_type -> aipb.GetConversationRequest
-	26,  // 144: aipb.AiService.DeleteConversation:input_type -> aipb.DeleteConversationRequest
-	21,  // 145: aipb.AiService.UpdateConversation:input_type -> aipb.UpdateConversationRequest
-	22,  // 146: aipb.AiService.SetMessageFeedback:input_type -> aipb.SetMessageFeedbackRequest
-	27,  // 147: aipb.AiService.SendMessageStream:input_type -> aipb.SendMessageRequest
-	31,  // 148: aipb.AiService.ListTools:input_type -> aipb.ListToolsRequest
-	35,  // 149: aipb.AiService.CreateWorkflow:input_type -> aipb.CreateWorkflowRequest
-	37,  // 150: aipb.AiService.ListWorkflows:input_type -> aipb.ListWorkflowsRequest
-	39,  // 151: aipb.AiService.GetWorkflow:input_type -> aipb.GetWorkflowRequest
-	41,  // 152: aipb.AiService.UpdateWorkflow:input_type -> aipb.UpdateWorkflowRequest
-	43,  // 153: aipb.AiService.ListWorkflowRevisions:input_type -> aipb.ListWorkflowRevisionsRequest
-	45,  // 154: aipb.AiService.GetWorkflowRevision:input_type -> aipb.GetWorkflowRevisionRequest
-	47,  // 155: aipb.AiService.RestoreWorkflowRevision:input_type -> aipb.RestoreWorkflowRevisionRequest
-	48,  // 156: aipb.AiService.DeleteWorkflow:input_type -> aipb.DeleteWorkflowRequest
-	49,  // 157: aipb.AiService.RunWorkflow:input_type -> aipb.RunWorkflowRequest
-	51,  // 158: aipb.AiService.RunDraft:input_type -> aipb.RunDraftRequest
-	64,  // 159: aipb.AiService.CreateKb:input_type -> aipb.CreateKbRequest
-	67,  // 160: aipb.AiService.ListKbs:input_type -> aipb.ListKbsRequest
-	69,  // 161: aipb.AiService.GetKb:input_type -> aipb.GetKbRequest
-	71,  // 162: aipb.AiService.SearchKb:input_type -> aipb.SearchKbRequest
-	74,  // 163: aipb.AiService.UpdateKb:input_type -> aipb.UpdateKbRequest
-	75,  // 164: aipb.AiService.DeleteKb:input_type -> aipb.DeleteKbRequest
-	76,  // 165: aipb.AiService.CreateKbDoc:input_type -> aipb.CreateKbDocRequest
-	78,  // 166: aipb.AiService.ListKbDocs:input_type -> aipb.ListKbDocsRequest
-	80,  // 167: aipb.AiService.GetKbDoc:input_type -> aipb.GetKbDocRequest
-	82,  // 168: aipb.AiService.UpdateKbDoc:input_type -> aipb.UpdateKbDocRequest
-	84,  // 169: aipb.AiService.DeleteKbDoc:input_type -> aipb.DeleteKbDocRequest
-	85,  // 170: aipb.AiService.RetryKbDoc:input_type -> aipb.RetryKbDocRequest
-	89,  // 171: aipb.AiService.ListKbImports:input_type -> aipb.ListKbImportsRequest
-	91,  // 172: aipb.AiService.GetKbImport:input_type -> aipb.GetKbImportRequest
-	93,  // 173: aipb.AiService.StopKbImport:input_type -> aipb.StopKbImportRequest
-	55,  // 174: aipb.AiService.ListAgentTasks:input_type -> aipb.ListAgentTasksRequest
-	57,  // 175: aipb.AiService.GetAgentTask:input_type -> aipb.GetAgentTaskRequest
-	59,  // 176: aipb.AiService.ApproveTask:input_type -> aipb.ApproveTaskRequest
-	60,  // 177: aipb.AiService.RejectTask:input_type -> aipb.RejectTaskRequest
-	61,  // 178: aipb.AiService.CancelTask:input_type -> aipb.CancelTaskRequest
-	8,   // 179: aipb.AiService.GetUsageSummary:output_type -> aipb.UsageSummaryResponse
-	10,  // 180: aipb.AiService.ListUsageCalls:output_type -> aipb.ListUsageCallsResponse
-	13,  // 181: aipb.AiService.GetUsagePolicy:output_type -> aipb.UsagePolicyResponse
-	8,   // 182: aipb.AiService.AdminGetUsageSummary:output_type -> aipb.UsageSummaryResponse
-	10,  // 183: aipb.AiService.AdminListUsageCalls:output_type -> aipb.ListUsageCallsResponse
-	14,  // 184: aipb.AiService.AdminListUsagePolicies:output_type -> aipb.ListUsagePoliciesResponse
-	13,  // 185: aipb.AiService.AdminSetUsagePolicy:output_type -> aipb.UsagePolicyResponse
-	107, // 186: aipb.AiService.ListKbEvaluationDatasets:output_type -> aipb.ListKbEvaluationDatasetsResponse
-	109, // 187: aipb.AiService.StartKbEvaluation:output_type -> aipb.KbEvaluationResponse
-	112, // 188: aipb.AiService.ListKbEvaluations:output_type -> aipb.ListKbEvaluationsResponse
-	109, // 189: aipb.AiService.GetKbEvaluation:output_type -> aipb.KbEvaluationResponse
-	109, // 190: aipb.AiService.StopKbEvaluation:output_type -> aipb.KbEvaluationResponse
-	98,  // 191: aipb.AiService.SetTaskFeedback:output_type -> aipb.KbFeedbackResponse
-	100, // 192: aipb.AiService.ListTaskFeedback:output_type -> aipb.ListTaskFeedbackResponse
-	102, // 193: aipb.AiService.ListKbFeedback:output_type -> aipb.ListKbFeedbackResponse
-	98,  // 194: aipb.AiService.GetKbFeedback:output_type -> aipb.KbFeedbackResponse
-	98,  // 195: aipb.AiService.ReviewKbFeedback:output_type -> aipb.KbFeedbackResponse
-	19,  // 196: aipb.AiService.CreateConversation:output_type -> aipb.CreateConversationResponse
-	23,  // 197: aipb.AiService.ListConversations:output_type -> aipb.ListConversationsResponse
-	25,  // 198: aipb.AiService.GetConversation:output_type -> aipb.GetConversationResponse
-	2,   // 199: aipb.AiService.DeleteConversation:output_type -> aipb.NoDataResponse
-	19,  // 200: aipb.AiService.UpdateConversation:output_type -> aipb.CreateConversationResponse
-	2,   // 201: aipb.AiService.SetMessageFeedback:output_type -> aipb.NoDataResponse
-	29,  // 202: aipb.AiService.SendMessageStream:output_type -> aipb.StreamChunk
-	33,  // 203: aipb.AiService.ListTools:output_type -> aipb.ListToolsResponse
-	36,  // 204: aipb.AiService.CreateWorkflow:output_type -> aipb.CreateWorkflowResponse
-	38,  // 205: aipb.AiService.ListWorkflows:output_type -> aipb.ListWorkflowsResponse
-	40,  // 206: aipb.AiService.GetWorkflow:output_type -> aipb.GetWorkflowResponse
-	40,  // 207: aipb.AiService.UpdateWorkflow:output_type -> aipb.GetWorkflowResponse
-	44,  // 208: aipb.AiService.ListWorkflowRevisions:output_type -> aipb.ListWorkflowRevisionsResponse
-	46,  // 209: aipb.AiService.GetWorkflowRevision:output_type -> aipb.GetWorkflowRevisionResponse
-	40,  // 210: aipb.AiService.RestoreWorkflowRevision:output_type -> aipb.GetWorkflowResponse
-	2,   // 211: aipb.AiService.DeleteWorkflow:output_type -> aipb.NoDataResponse
-	50,  // 212: aipb.AiService.RunWorkflow:output_type -> aipb.RunWorkflowResponse
-	50,  // 213: aipb.AiService.RunDraft:output_type -> aipb.RunWorkflowResponse
-	65,  // 214: aipb.AiService.CreateKb:output_type -> aipb.CreateKbResponse
-	68,  // 215: aipb.AiService.ListKbs:output_type -> aipb.ListKbsResponse
-	70,  // 216: aipb.AiService.GetKb:output_type -> aipb.GetKbResponse
-	73,  // 217: aipb.AiService.SearchKb:output_type -> aipb.SearchKbResponse
-	2,   // 218: aipb.AiService.UpdateKb:output_type -> aipb.NoDataResponse
-	2,   // 219: aipb.AiService.DeleteKb:output_type -> aipb.NoDataResponse
-	77,  // 220: aipb.AiService.CreateKbDoc:output_type -> aipb.CreateKbDocResponse
-	79,  // 221: aipb.AiService.ListKbDocs:output_type -> aipb.ListKbDocsResponse
-	81,  // 222: aipb.AiService.GetKbDoc:output_type -> aipb.GetKbDocResponse
-	83,  // 223: aipb.AiService.UpdateKbDoc:output_type -> aipb.UpdateKbDocResponse
-	2,   // 224: aipb.AiService.DeleteKbDoc:output_type -> aipb.NoDataResponse
-	86,  // 225: aipb.AiService.RetryKbDoc:output_type -> aipb.RetryKbDocResponse
-	90,  // 226: aipb.AiService.ListKbImports:output_type -> aipb.ListKbImportsResponse
-	92,  // 227: aipb.AiService.GetKbImport:output_type -> aipb.GetKbImportResponse
-	92,  // 228: aipb.AiService.StopKbImport:output_type -> aipb.GetKbImportResponse
-	56,  // 229: aipb.AiService.ListAgentTasks:output_type -> aipb.ListAgentTasksResponse
-	58,  // 230: aipb.AiService.GetAgentTask:output_type -> aipb.GetAgentTaskResponse
-	2,   // 231: aipb.AiService.ApproveTask:output_type -> aipb.NoDataResponse
-	2,   // 232: aipb.AiService.RejectTask:output_type -> aipb.NoDataResponse
-	2,   // 233: aipb.AiService.CancelTask:output_type -> aipb.NoDataResponse
-	179, // [179:234] is the sub-list for method output_type
-	124, // [124:179] is the sub-list for method input_type
-	124, // [124:124] is the sub-list for extension type_name
-	124, // [124:124] is the sub-list for extension extendee
-	0,   // [0:124] is the sub-list for field type_name
+	3,  // 0: aipb.OptionsResponse.connections:type_name -> aipb.Connection
+	2,  // 1: aipb.OptionsResponse.roles:type_name -> aipb.Option
+	0,  // 2: aipb.AppsRequest.actor:type_name -> aipb.Actor
+	5,  // 3: aipb.AppsResponse.list:type_name -> aipb.App
+	0,  // 4: aipb.SaveAppRequest.actor:type_name -> aipb.Actor
+	0,  // 5: aipb.AppRequest.actor:type_name -> aipb.Actor
+	0,  // 6: aipb.GrantRequest.actor:type_name -> aipb.Actor
+	0,  // 7: aipb.ThreadsRequest.actor:type_name -> aipb.Actor
+	0,  // 8: aipb.ThreadRequest.actor:type_name -> aipb.Actor
+	14, // 9: aipb.ThreadsResponse.list:type_name -> aipb.Thread
+	16, // 10: aipb.Message.sources:type_name -> aipb.Source
+	14, // 11: aipb.ThreadResponse.thread:type_name -> aipb.Thread
+	17, // 12: aipb.ThreadResponse.list:type_name -> aipb.Message
+	0,  // 13: aipb.LookupRequest.actor:type_name -> aipb.Actor
+	0,  // 14: aipb.SendMessageRequest.actor:type_name -> aipb.Actor
+	17, // 15: aipb.StreamChunk.message:type_name -> aipb.Message
+	0,  // 16: aipb.CallsRequest.actor:type_name -> aipb.Actor
+	23, // 17: aipb.CallsResponse.list:type_name -> aipb.Call
+	2,  // 18: aipb.CallsResponse.apps:type_name -> aipb.Option
+	2,  // 19: aipb.CallsResponse.departments:type_name -> aipb.Option
+	0,  // 20: aipb.AiService.GetWorkspace:input_type -> aipb.Actor
+	6,  // 21: aipb.AiService.ListApps:input_type -> aipb.AppsRequest
+	0,  // 22: aipb.AiService.GetOptions:input_type -> aipb.Actor
+	8,  // 23: aipb.AiService.SaveApp:input_type -> aipb.SaveAppRequest
+	10, // 24: aipb.AiService.DeleteApp:input_type -> aipb.AppRequest
+	11, // 25: aipb.AiService.GrantRoles:input_type -> aipb.GrantRequest
+	10, // 26: aipb.AiService.TestApp:input_type -> aipb.AppRequest
+	12, // 27: aipb.AiService.ListThreads:input_type -> aipb.ThreadsRequest
+	13, // 28: aipb.AiService.GetThread:input_type -> aipb.ThreadRequest
+	19, // 29: aipb.AiService.GetRequest:input_type -> aipb.LookupRequest
+	20, // 30: aipb.AiService.SendMessageStream:input_type -> aipb.SendMessageRequest
+	22, // 31: aipb.AiService.ListCalls:input_type -> aipb.CallsRequest
+	7,  // 32: aipb.AiService.GetWorkspace:output_type -> aipb.AppsResponse
+	7,  // 33: aipb.AiService.ListApps:output_type -> aipb.AppsResponse
+	4,  // 34: aipb.AiService.GetOptions:output_type -> aipb.OptionsResponse
+	9,  // 35: aipb.AiService.SaveApp:output_type -> aipb.SaveAppResponse
+	1,  // 36: aipb.AiService.DeleteApp:output_type -> aipb.EmptyResponse
+	1,  // 37: aipb.AiService.GrantRoles:output_type -> aipb.EmptyResponse
+	1,  // 38: aipb.AiService.TestApp:output_type -> aipb.EmptyResponse
+	15, // 39: aipb.AiService.ListThreads:output_type -> aipb.ThreadsResponse
+	18, // 40: aipb.AiService.GetThread:output_type -> aipb.ThreadResponse
+	17, // 41: aipb.AiService.GetRequest:output_type -> aipb.Message
+	21, // 42: aipb.AiService.SendMessageStream:output_type -> aipb.StreamChunk
+	24, // 43: aipb.AiService.ListCalls:output_type -> aipb.CallsResponse
+	32, // [32:44] is the sub-list for method output_type
+	20, // [20:32] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_application_ai_rpc_desc_ai_proto_init() }
@@ -9870,20 +2083,15 @@ func file_application_ai_rpc_desc_ai_proto_init() {
 	if File_application_ai_rpc_desc_ai_proto != nil {
 		return
 	}
-	file_application_ai_rpc_desc_ai_proto_msgTypes[9].OneofWrappers = []any{}
-	file_application_ai_rpc_desc_ai_proto_msgTypes[15].OneofWrappers = []any{}
-	file_application_ai_rpc_desc_ai_proto_msgTypes[21].OneofWrappers = []any{}
-	file_application_ai_rpc_desc_ai_proto_msgTypes[41].OneofWrappers = []any{}
-	file_application_ai_rpc_desc_ai_proto_msgTypes[59].OneofWrappers = []any{}
-	file_application_ai_rpc_desc_ai_proto_msgTypes[60].OneofWrappers = []any{}
-	file_application_ai_rpc_desc_ai_proto_msgTypes[74].OneofWrappers = []any{}
+	file_application_ai_rpc_desc_ai_proto_msgTypes[17].OneofWrappers = []any{}
+	file_application_ai_rpc_desc_ai_proto_msgTypes[23].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_application_ai_rpc_desc_ai_proto_rawDesc), len(file_application_ai_rpc_desc_ai_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   115,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

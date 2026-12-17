@@ -53,8 +53,7 @@ export default function BasicLayout() {
   const menuPath = pageMenuPath(location.pathname) ?? location.pathname;
   const title = hiddenPageForPath(location.pathname)?.title ?? pageLinks.find(page => page.path === location.pathname)?.title ?? '管理工作台';
   const accessiblePaths = getAccessiblePagePaths(navigationData?.list ?? []);
-  const remoteItems = toMenuItems(navigationData?.list ?? [],
-    !!codes?.includes('sys:ai:workflow:list') && codes.includes('sys:ai:tool:list'));
+  const remoteItems = toMenuItems(navigationData?.list ?? []);
   const menuItems = [{ key: '/dashboard', label: '工作台', icon: <DashboardOutlined /> }, ...remoteItems.filter(item => item?.key !== '/dashboard')];
   const pageContent = departments.isError
     ? <QueryState error={departments.error} onRetry={() => departments.refetch()} />

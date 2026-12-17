@@ -1,12 +1,11 @@
 ﻿#requires -Version 5.1
 <#
-本地真实 HTTP 回归：角色/菜单/字典部分更新，以及仅使用 text_stats 的两审批点工作流。
+本地真实 HTTP 回归覆盖角色、菜单和字典的部分更新。
 凭据和已正常取得的一次性验证码仅从参数或 MUTATION_E2E_* 环境变量传入；
 BASE_URL 不包含 /v1。验证码开启时，每次运行前须重新正常取得 CAPTCHA_ID/CAPTCHA。
 CLEANUP_MANIFEST 必须是本仓库内被 git 忽略且尚不存在的文件路径。
 脚本不输出凭据、验证码、token、个人字段或响应正文，不读取数据库/Redis。
 只撤销自己本次登录的会话；finally 按精确 ID 通过 API 软删自己创建的对象。
-任务无 HTTP 删除入口，任务 ID 留在清理清单，供调用方按本轮 ID 最终清理。
 #>
 [CmdletBinding()]
 param(
@@ -32,7 +31,7 @@ $script:Prefix = 'normfix_' + [DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff') +
 $script:Created = @{}
 $script:Deleted = @{}
 $script:Attempted = @{}
-foreach ($kind in @('roles', 'menus', 'dicts', 'workflows', 'tasks')) {
+foreach ($kind in @('roles', 'menus', 'dicts')) {
     $script:Created[$kind] = New-Object System.Collections.ArrayList
     $script:Deleted[$kind] = New-Object System.Collections.ArrayList
     $script:Attempted[$kind] = $false
@@ -41,7 +40,6 @@ $script:Names = @{
     role_code = $script:Prefix + '_role'
     menu_name = $script:Prefix + '_menu'
     dict_code = $script:Prefix + '_dict'
-    workflow_name = $script:Prefix + '_workflow'
 }
 $testExitCode = 0
 $login = $loginBody = $options = $null
@@ -71,7 +69,7 @@ function Save-Manifest {
         ids = [ordered]@{}
         api_soft_deleted_ids = [ordered]@{}
     }
-    foreach ($kind in @('roles', 'menus', 'dicts', 'workflows', 'tasks')) {
+    foreach ($kind in @('roles', 'menus', 'dicts')) {
         $manifest.ids[$kind] = @($script:Created[$kind].ToArray())
         $manifest.api_soft_deleted_ids[$kind] = @($script:Deleted[$kind].ToArray())
     }
@@ -149,26 +147,6 @@ function Find-CreatedIds([string]$Kind) {
             $response = Invoke-TestApi '按唯一编码定位本轮字典' 'GET' ('/v1/sys/dict/list?page=1&page_size=100&code=' + $code)
             $matches = @($response.result.list | Where-Object { $_.code -ceq $script:Names.dict_code })
         }
-        'workflows' {
-            # 创建响应若丢失，分页读取本人才可恢复本轮唯一名称对应的 ID。
-            $matches = @()
-            for ($page = 1; $page -le 100; $page++) {
-                $response = Invoke-TestApi '恢复本轮工作流 ID' 'GET' ('/v1/sys/ai/workflows?page=' + $page + '&page_size=100')
-                $rows = @($response.result.list)
-                $matches += @($rows | Where-Object { $_.name -ceq $script:Names.workflow_name })
-                if ($rows.Count -eq 0 -or $page * 100 -ge [long]$response.result.total) { break }
-                if ($page -eq 100) { Stop-Test '工作流恢复分页超过上限，需根据清单人工核对' }
-            }
-        }
-        'tasks' {
-            $matches = @()
-            foreach ($workflowId in $script:Created.workflows.ToArray()) {
-                $response = Invoke-TestApi '恢复本轮工作流任务 ID' 'GET' ('/v1/sys/ai/tasks?page=1&page_size=100&workflow_id=' + $workflowId)
-                $rows = @($response.result.list)
-                Assert-Test ([long]$response.result.total -le 100) '本轮工作流任务数异常，不能遗漏清理 ID'
-                $matches += @($rows | Where-Object { [long]$_.workflow_id -eq $workflowId })
-            }
-        }
         default { Stop-Test '未知测试对象类型' }
     }
     foreach ($row in $matches) { Register-Created $Kind ([long]$row.id) }
@@ -188,11 +166,6 @@ function Get-TestMenu([long]$Id) {
 function Get-TestDict {
     $response = Invoke-TestApi '读取本轮字典详情' 'GET' ('/v1/sys/dict/code/' + [Uri]::EscapeDataString($script:Names.dict_code))
     return $response.result.dict
-}
-
-function Get-TestTask([long]$Id) {
-    $response = Invoke-TestApi '读取本轮任务断点' 'GET' ('/v1/sys/ai/tasks/' + $Id)
-    return $response.result.task
 }
 
 try {
@@ -314,42 +287,6 @@ try {
     $null = Invoke-TestApi '字典空数组清空 items' 'PUT' ('/v1/sys/dict/' + $dictId) @{ items = @() }
     $dict = Get-TestDict
     Assert-Test (@($dict.items).Count -eq 0 -and $dict.description -ceq 'updated' -and $dict.status -eq 1) '字典空数组未清空或覆盖省略字段'
-
-    # 两步均为本地纯文本工具，不调用模型、邮件或其他外部有副作用能力。
-    $definition = @{ steps = @(
-        @{ name = 'first_local_check'; tool = 'text_stats'; input = @{ text = 'local first' }; approval = $true },
-        @{ name = 'second_local_check'; tool = 'text_stats'; input = @{ text = 'local second' }; approval = $true }
-    ) } | ConvertTo-Json -Depth 8 -Compress
-    $script:Attempted.workflows = $true
-    Save-Manifest
-    $workflowResponse = Invoke-TestApi '创建两审批点本地工作流' 'POST' '/v1/sys/ai/workflows' @{ name = $script:Names.workflow_name; definition = $definition }
-    $workflowId = [long]$workflowResponse.result.workflow.id
-    Register-Created 'workflows' $workflowId
-    $script:Attempted.tasks = $true
-    Save-Manifest
-    $run = Invoke-TestApi '运行本地工具工作流' 'POST' ('/v1/sys/ai/workflows/' + $workflowId + '/run') @{ input = '{}' }
-    $taskId = [long]$run.result.task_id
-    Register-Created 'tasks' $taskId
-    Assert-Test ($run.result.status -ceq 'pending_approval') '首审批点未暂停'
-    $task = Get-TestTask $taskId
-    Assert-Test ($task.status -ceq 'pending_approval' -and (Read-Field $task 'next_step') -eq 0 -and $task.result -ceq '') '任务首审批点 next_step 不是 0 或提前执行工具'
-    $null = Invoke-TestApi '批准缺 expected_step 拒绝' 'POST' ('/v1/sys/ai/tasks/' + $taskId + '/approve') @{} -ExpectedCode 400
-    $null = Invoke-TestApi '拒绝缺 expected_step 拒绝' 'POST' ('/v1/sys/ai/tasks/' + $taskId + '/reject') @{ reason = 'missing expected step' } -ExpectedCode 400
-    $task = Get-TestTask $taskId
-    Assert-Test ($task.status -ceq 'pending_approval' -and $task.next_step -eq 0 -and $task.result -ceq '') '缺断点请求推进了任务'
-    $null = Invoke-TestApi '显式 0 批准首审批点' 'POST' ('/v1/sys/ai/tasks/' + $taskId + '/approve') @{ expected_step = 0 }
-    $task = Get-TestTask $taskId
-    Assert-Test ($task.status -ceq 'pending_approval' -and $task.next_step -eq 1) '首批准后未暂停第二审批点'
-    $firstResult = [string]$task.result
-    Assert-Test ([regex]::Matches($firstResult, 'first_local_check:').Count -eq 1 -and [regex]::Matches($firstResult, 'second_local_check:').Count -eq 0) '首工具未执行一次或第二工具提前执行'
-    $null = Invoke-TestApi '迟到首断点批准拒绝' 'POST' ('/v1/sys/ai/tasks/' + $taskId + '/approve') @{ expected_step = 0 } -ExpectedCode 400
-    $null = Invoke-TestApi '迟到首断点拒绝不得终结任务' 'POST' ('/v1/sys/ai/tasks/' + $taskId + '/reject') @{ expected_step = 0; reason = 'stale first step' } -ExpectedCode 400
-    $task = Get-TestTask $taskId
-    Assert-Test ($task.status -ceq 'pending_approval' -and $task.next_step -eq 1 -and $task.result -ceq $firstResult) '迟到请求改变了第二审批点或重复执行工具'
-    $null = Invoke-TestApi '批准第二审批点' 'POST' ('/v1/sys/ai/tasks/' + $taskId + '/approve') @{ expected_step = 1 }
-    $task = Get-TestTask $taskId
-    Assert-Test ($task.status -ceq 'succeeded' -and $task.next_step -eq 2 -and $task.error -ceq '') '第二批准后任务未成功完成'
-    Assert-Test ([regex]::Matches([string]$task.result, 'first_local_check:').Count -eq 1 -and [regex]::Matches([string]$task.result, 'second_local_check:').Count -eq 1) '本地两个工具没有分别只执行一次'
 }
 catch {
     $testExitCode = 1
@@ -357,8 +294,8 @@ catch {
 }
 finally {
     if ($script:ActiveAccess) {
-        # 请求已提交但响应丢失时，按本轮唯一名称/工作流 ID 尝试补登记，绝不选择其他对象。
-        foreach ($kind in @('roles', 'menus', 'dicts', 'workflows', 'tasks')) {
+        # 响应丢失时仅按本轮唯一名称补登记。
+        foreach ($kind in @('roles', 'menus', 'dicts')) {
             if ($script:Attempted[$kind] -and $script:Created[$kind].Count -eq 0) {
                 try { $null = Find-CreatedIds $kind }
                 catch {
@@ -367,8 +304,8 @@ finally {
                 }
             }
         }
-        foreach ($kind in @('roles', 'dicts', 'menus', 'workflows')) {
-            $route = @{ roles = '/v1/sys/role/'; dicts = '/v1/sys/dict/'; menus = '/v1/sys/menu/'; workflows = '/v1/sys/ai/workflows/' }[$kind]
+        foreach ($kind in @('roles', 'dicts', 'menus')) {
+            $route = @{ roles = '/v1/sys/role/'; dicts = '/v1/sys/dict/'; menus = '/v1/sys/menu/' }[$kind]
             foreach ($id in $script:Created[$kind].ToArray()) {
                 if ($script:Deleted[$kind].Contains($id)) { continue }
                 try {
@@ -393,8 +330,8 @@ finally {
 }
 
 $safeIds = [ordered]@{}
-foreach ($kind in @('roles', 'menus', 'dicts', 'workflows', 'tasks')) { $safeIds[$kind] = @($script:Created[$kind].ToArray()) }
+foreach ($kind in @('roles', 'menus', 'dicts')) { $safeIds[$kind] = @($script:Created[$kind].ToArray()) }
 Write-Host ('本轮创建 IDs：' + ($safeIds | ConvertTo-Json -Compress))
 Write-Host ('checkcount=' + $script:CheckCount)
-if ($testExitCode -eq 0) { Write-Host '变更 HTTP 验证通过；API 可清理对象已按本轮 ID 软删除，任务 ID 已写清单。' }
+if ($testExitCode -eq 0) { Write-Host '变更 HTTP 验证通过，已按本轮 ID 软删除测试对象。' }
 exit $testExitCode

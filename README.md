@@ -28,15 +28,15 @@ docker compose up -d --build --wait
 | --- | --- |
 | 启用[文件管理与头像](ai_document/dev-guide.md#基础后台演示) | 在仓库根目录运行 `docker compose -f compose.yaml -f compose.files.yaml up -d --build --wait` |
 | 免编译部署 | 若 [Releases](https://github.com/yh-zero/go-zero-admin/releases) 提供[部署包](ai_document/dev-guide.md#发布免编译部署包)，核对 `.sha256` 后解压。含 `images.tar` 的包需先执行 `docker load -i images.tar`。启动命令为 `docker compose up -d --wait` |
-| 体验 App、多租户、AI 问答与审批工作流 | 启动[完整平台开发栈](ai_document/dev-guide.md#完整平台开发栈) |
+| 体验 App、多租户、Dify 与 RAGFlow | 启动[完整平台开发栈](ai_document/dev-guide.md#完整平台开发栈) |
 
 ### 已有数据库升级
 
 空卷首次启动自动建库。已有库请先备份，再按[迁移指南](ai_document/dev-guide.md#数据库版本化迁移)升级。**不要重新导入初始化 SQL。** 缺少 `schema_migrations` 的旧库须先核对基线。
 
-### 从资料到有来源的回答
+### 接入已有 AI 应用
 
-在完整平台[配置聊天和 Embedding 模型](ai_document/dev-guide.md#ai-与邮件)，确认 Qdrant 已启动。在「AI 功能 → 知识库」新建知识库并导入[演示资料](ai_document/ai-rag/README.md)。状态变为「可使用」后即可提问，点击引用可查看原文。模型调用和向量化可能产生费用。
+在完整平台[配置 Dify 或 RAGFlow 连接](ai_document/dev-guide.md#ai-与邮件)，进入「AI 应用 → 应用管理」添加并测试应用，分配角色后即可在工作台提问、查看引用。模型调用可能产生费用。
 
 ## 开发与贡献
 

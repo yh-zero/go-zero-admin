@@ -18,7 +18,6 @@
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
-    "@ant-design/pro-components": "^2.8.10",
     "@rive-app/canvas": "2.48.0",
     "@rive-app/react-canvas": "4.38.0",
     "@tanstack/react-query": "^5.105.0",

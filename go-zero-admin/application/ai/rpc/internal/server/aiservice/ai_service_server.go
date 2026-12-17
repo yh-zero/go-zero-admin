@@ -23,119 +23,54 @@ func NewAiServiceServer(svcCtx *svc.ServiceContext) *AiServiceServer {
 	}
 }
 
-func (s *AiServiceServer) GetUsageSummary(ctx context.Context, in *aipb.UsageQueryRequest) (*aipb.UsageSummaryResponse, error) {
-	l := aiservicelogic.NewGetUsageSummaryLogic(ctx, s.svcCtx)
-	return l.GetUsageSummary(in)
+func (s *AiServiceServer) GetWorkspace(ctx context.Context, in *aipb.Actor) (*aipb.AppsResponse, error) {
+	l := aiservicelogic.NewGetWorkspaceLogic(ctx, s.svcCtx)
+	return l.GetWorkspace(in)
 }
 
-func (s *AiServiceServer) ListUsageCalls(ctx context.Context, in *aipb.UsageQueryRequest) (*aipb.ListUsageCallsResponse, error) {
-	l := aiservicelogic.NewListUsageCallsLogic(ctx, s.svcCtx)
-	return l.ListUsageCalls(in)
+func (s *AiServiceServer) ListApps(ctx context.Context, in *aipb.AppsRequest) (*aipb.AppsResponse, error) {
+	l := aiservicelogic.NewListAppsLogic(ctx, s.svcCtx)
+	return l.ListApps(in)
 }
 
-func (s *AiServiceServer) GetUsagePolicy(ctx context.Context, in *aipb.UsagePolicyRequest) (*aipb.UsagePolicyResponse, error) {
-	l := aiservicelogic.NewGetUsagePolicyLogic(ctx, s.svcCtx)
-	return l.GetUsagePolicy(in)
+func (s *AiServiceServer) GetOptions(ctx context.Context, in *aipb.Actor) (*aipb.OptionsResponse, error) {
+	l := aiservicelogic.NewGetOptionsLogic(ctx, s.svcCtx)
+	return l.GetOptions(in)
 }
 
-func (s *AiServiceServer) AdminGetUsageSummary(ctx context.Context, in *aipb.UsageQueryRequest) (*aipb.UsageSummaryResponse, error) {
-	l := aiservicelogic.NewAdminGetUsageSummaryLogic(ctx, s.svcCtx)
-	return l.AdminGetUsageSummary(in)
+func (s *AiServiceServer) SaveApp(ctx context.Context, in *aipb.SaveAppRequest) (*aipb.SaveAppResponse, error) {
+	l := aiservicelogic.NewSaveAppLogic(ctx, s.svcCtx)
+	return l.SaveApp(in)
 }
 
-func (s *AiServiceServer) AdminListUsageCalls(ctx context.Context, in *aipb.UsageQueryRequest) (*aipb.ListUsageCallsResponse, error) {
-	l := aiservicelogic.NewAdminListUsageCallsLogic(ctx, s.svcCtx)
-	return l.AdminListUsageCalls(in)
+func (s *AiServiceServer) DeleteApp(ctx context.Context, in *aipb.AppRequest) (*aipb.EmptyResponse, error) {
+	l := aiservicelogic.NewDeleteAppLogic(ctx, s.svcCtx)
+	return l.DeleteApp(in)
 }
 
-func (s *AiServiceServer) AdminListUsagePolicies(ctx context.Context, in *aipb.UsageQueryRequest) (*aipb.ListUsagePoliciesResponse, error) {
-	l := aiservicelogic.NewAdminListUsagePoliciesLogic(ctx, s.svcCtx)
-	return l.AdminListUsagePolicies(in)
+func (s *AiServiceServer) GrantRoles(ctx context.Context, in *aipb.GrantRequest) (*aipb.EmptyResponse, error) {
+	l := aiservicelogic.NewGrantRolesLogic(ctx, s.svcCtx)
+	return l.GrantRoles(in)
 }
 
-func (s *AiServiceServer) AdminSetUsagePolicy(ctx context.Context, in *aipb.SetUsagePolicyRequest) (*aipb.UsagePolicyResponse, error) {
-	l := aiservicelogic.NewAdminSetUsagePolicyLogic(ctx, s.svcCtx)
-	return l.AdminSetUsagePolicy(in)
+func (s *AiServiceServer) TestApp(ctx context.Context, in *aipb.AppRequest) (*aipb.EmptyResponse, error) {
+	l := aiservicelogic.NewTestAppLogic(ctx, s.svcCtx)
+	return l.TestApp(in)
 }
 
-func (s *AiServiceServer) ListKbEvaluationDatasets(ctx context.Context, in *aipb.ListKbEvaluationDatasetsRequest) (*aipb.ListKbEvaluationDatasetsResponse, error) {
-	l := aiservicelogic.NewListKbEvaluationDatasetsLogic(ctx, s.svcCtx)
-	return l.ListKbEvaluationDatasets(in)
+func (s *AiServiceServer) ListThreads(ctx context.Context, in *aipb.ThreadsRequest) (*aipb.ThreadsResponse, error) {
+	l := aiservicelogic.NewListThreadsLogic(ctx, s.svcCtx)
+	return l.ListThreads(in)
 }
 
-func (s *AiServiceServer) StartKbEvaluation(ctx context.Context, in *aipb.StartKbEvaluationRequest) (*aipb.KbEvaluationResponse, error) {
-	l := aiservicelogic.NewStartKbEvaluationLogic(ctx, s.svcCtx)
-	return l.StartKbEvaluation(in)
+func (s *AiServiceServer) GetThread(ctx context.Context, in *aipb.ThreadRequest) (*aipb.ThreadResponse, error) {
+	l := aiservicelogic.NewGetThreadLogic(ctx, s.svcCtx)
+	return l.GetThread(in)
 }
 
-func (s *AiServiceServer) ListKbEvaluations(ctx context.Context, in *aipb.ListKbEvaluationsRequest) (*aipb.ListKbEvaluationsResponse, error) {
-	l := aiservicelogic.NewListKbEvaluationsLogic(ctx, s.svcCtx)
-	return l.ListKbEvaluations(in)
-}
-
-func (s *AiServiceServer) GetKbEvaluation(ctx context.Context, in *aipb.GetKbEvaluationRequest) (*aipb.KbEvaluationResponse, error) {
-	l := aiservicelogic.NewGetKbEvaluationLogic(ctx, s.svcCtx)
-	return l.GetKbEvaluation(in)
-}
-
-func (s *AiServiceServer) StopKbEvaluation(ctx context.Context, in *aipb.StopKbEvaluationRequest) (*aipb.KbEvaluationResponse, error) {
-	l := aiservicelogic.NewStopKbEvaluationLogic(ctx, s.svcCtx)
-	return l.StopKbEvaluation(in)
-}
-
-func (s *AiServiceServer) SetTaskFeedback(ctx context.Context, in *aipb.SetTaskFeedbackRequest) (*aipb.KbFeedbackResponse, error) {
-	l := aiservicelogic.NewSetTaskFeedbackLogic(ctx, s.svcCtx)
-	return l.SetTaskFeedback(in)
-}
-
-func (s *AiServiceServer) ListTaskFeedback(ctx context.Context, in *aipb.ListTaskFeedbackRequest) (*aipb.ListTaskFeedbackResponse, error) {
-	l := aiservicelogic.NewListTaskFeedbackLogic(ctx, s.svcCtx)
-	return l.ListTaskFeedback(in)
-}
-
-func (s *AiServiceServer) ListKbFeedback(ctx context.Context, in *aipb.ListKbFeedbackRequest) (*aipb.ListKbFeedbackResponse, error) {
-	l := aiservicelogic.NewListKbFeedbackLogic(ctx, s.svcCtx)
-	return l.ListKbFeedback(in)
-}
-
-func (s *AiServiceServer) GetKbFeedback(ctx context.Context, in *aipb.GetKbFeedbackRequest) (*aipb.KbFeedbackResponse, error) {
-	l := aiservicelogic.NewGetKbFeedbackLogic(ctx, s.svcCtx)
-	return l.GetKbFeedback(in)
-}
-
-func (s *AiServiceServer) ReviewKbFeedback(ctx context.Context, in *aipb.ReviewKbFeedbackRequest) (*aipb.KbFeedbackResponse, error) {
-	l := aiservicelogic.NewReviewKbFeedbackLogic(ctx, s.svcCtx)
-	return l.ReviewKbFeedback(in)
-}
-
-func (s *AiServiceServer) CreateConversation(ctx context.Context, in *aipb.CreateConversationRequest) (*aipb.CreateConversationResponse, error) {
-	l := aiservicelogic.NewCreateConversationLogic(ctx, s.svcCtx)
-	return l.CreateConversation(in)
-}
-
-func (s *AiServiceServer) ListConversations(ctx context.Context, in *aipb.ListConversationsRequest) (*aipb.ListConversationsResponse, error) {
-	l := aiservicelogic.NewListConversationsLogic(ctx, s.svcCtx)
-	return l.ListConversations(in)
-}
-
-func (s *AiServiceServer) GetConversation(ctx context.Context, in *aipb.GetConversationRequest) (*aipb.GetConversationResponse, error) {
-	l := aiservicelogic.NewGetConversationLogic(ctx, s.svcCtx)
-	return l.GetConversation(in)
-}
-
-func (s *AiServiceServer) DeleteConversation(ctx context.Context, in *aipb.DeleteConversationRequest) (*aipb.NoDataResponse, error) {
-	l := aiservicelogic.NewDeleteConversationLogic(ctx, s.svcCtx)
-	return l.DeleteConversation(in)
-}
-
-func (s *AiServiceServer) UpdateConversation(ctx context.Context, in *aipb.UpdateConversationRequest) (*aipb.CreateConversationResponse, error) {
-	l := aiservicelogic.NewUpdateConversationLogic(ctx, s.svcCtx)
-	return l.UpdateConversation(in)
-}
-
-func (s *AiServiceServer) SetMessageFeedback(ctx context.Context, in *aipb.SetMessageFeedbackRequest) (*aipb.NoDataResponse, error) {
-	l := aiservicelogic.NewSetMessageFeedbackLogic(ctx, s.svcCtx)
-	return l.SetMessageFeedback(in)
+func (s *AiServiceServer) GetRequest(ctx context.Context, in *aipb.LookupRequest) (*aipb.Message, error) {
+	l := aiservicelogic.NewGetRequestLogic(ctx, s.svcCtx)
+	return l.GetRequest(in)
 }
 
 func (s *AiServiceServer) SendMessageStream(in *aipb.SendMessageRequest, stream aipb.AiService_SendMessageStreamServer) error {
@@ -143,157 +78,7 @@ func (s *AiServiceServer) SendMessageStream(in *aipb.SendMessageRequest, stream 
 	return l.SendMessageStream(in, stream)
 }
 
-func (s *AiServiceServer) ListTools(ctx context.Context, in *aipb.ListToolsRequest) (*aipb.ListToolsResponse, error) {
-	l := aiservicelogic.NewListToolsLogic(ctx, s.svcCtx)
-	return l.ListTools(in)
-}
-
-func (s *AiServiceServer) CreateWorkflow(ctx context.Context, in *aipb.CreateWorkflowRequest) (*aipb.CreateWorkflowResponse, error) {
-	l := aiservicelogic.NewCreateWorkflowLogic(ctx, s.svcCtx)
-	return l.CreateWorkflow(in)
-}
-
-func (s *AiServiceServer) ListWorkflows(ctx context.Context, in *aipb.ListWorkflowsRequest) (*aipb.ListWorkflowsResponse, error) {
-	l := aiservicelogic.NewListWorkflowsLogic(ctx, s.svcCtx)
-	return l.ListWorkflows(in)
-}
-
-func (s *AiServiceServer) GetWorkflow(ctx context.Context, in *aipb.GetWorkflowRequest) (*aipb.GetWorkflowResponse, error) {
-	l := aiservicelogic.NewGetWorkflowLogic(ctx, s.svcCtx)
-	return l.GetWorkflow(in)
-}
-
-func (s *AiServiceServer) UpdateWorkflow(ctx context.Context, in *aipb.UpdateWorkflowRequest) (*aipb.GetWorkflowResponse, error) {
-	l := aiservicelogic.NewUpdateWorkflowLogic(ctx, s.svcCtx)
-	return l.UpdateWorkflow(in)
-}
-
-func (s *AiServiceServer) ListWorkflowRevisions(ctx context.Context, in *aipb.ListWorkflowRevisionsRequest) (*aipb.ListWorkflowRevisionsResponse, error) {
-	l := aiservicelogic.NewListWorkflowRevisionsLogic(ctx, s.svcCtx)
-	return l.ListWorkflowRevisions(in)
-}
-
-func (s *AiServiceServer) GetWorkflowRevision(ctx context.Context, in *aipb.GetWorkflowRevisionRequest) (*aipb.GetWorkflowRevisionResponse, error) {
-	l := aiservicelogic.NewGetWorkflowRevisionLogic(ctx, s.svcCtx)
-	return l.GetWorkflowRevision(in)
-}
-
-func (s *AiServiceServer) RestoreWorkflowRevision(ctx context.Context, in *aipb.RestoreWorkflowRevisionRequest) (*aipb.GetWorkflowResponse, error) {
-	l := aiservicelogic.NewRestoreWorkflowRevisionLogic(ctx, s.svcCtx)
-	return l.RestoreWorkflowRevision(in)
-}
-
-func (s *AiServiceServer) DeleteWorkflow(ctx context.Context, in *aipb.DeleteWorkflowRequest) (*aipb.NoDataResponse, error) {
-	l := aiservicelogic.NewDeleteWorkflowLogic(ctx, s.svcCtx)
-	return l.DeleteWorkflow(in)
-}
-
-func (s *AiServiceServer) RunWorkflow(ctx context.Context, in *aipb.RunWorkflowRequest) (*aipb.RunWorkflowResponse, error) {
-	l := aiservicelogic.NewRunWorkflowLogic(ctx, s.svcCtx)
-	return l.RunWorkflow(in)
-}
-
-func (s *AiServiceServer) RunDraft(ctx context.Context, in *aipb.RunDraftRequest) (*aipb.RunWorkflowResponse, error) {
-	l := aiservicelogic.NewRunDraftLogic(ctx, s.svcCtx)
-	return l.RunDraft(in)
-}
-
-func (s *AiServiceServer) CreateKb(ctx context.Context, in *aipb.CreateKbRequest) (*aipb.CreateKbResponse, error) {
-	l := aiservicelogic.NewCreateKbLogic(ctx, s.svcCtx)
-	return l.CreateKb(in)
-}
-
-func (s *AiServiceServer) ListKbs(ctx context.Context, in *aipb.ListKbsRequest) (*aipb.ListKbsResponse, error) {
-	l := aiservicelogic.NewListKbsLogic(ctx, s.svcCtx)
-	return l.ListKbs(in)
-}
-
-func (s *AiServiceServer) GetKb(ctx context.Context, in *aipb.GetKbRequest) (*aipb.GetKbResponse, error) {
-	l := aiservicelogic.NewGetKbLogic(ctx, s.svcCtx)
-	return l.GetKb(in)
-}
-
-func (s *AiServiceServer) SearchKb(ctx context.Context, in *aipb.SearchKbRequest) (*aipb.SearchKbResponse, error) {
-	l := aiservicelogic.NewSearchKbLogic(ctx, s.svcCtx)
-	return l.SearchKb(in)
-}
-
-func (s *AiServiceServer) UpdateKb(ctx context.Context, in *aipb.UpdateKbRequest) (*aipb.NoDataResponse, error) {
-	l := aiservicelogic.NewUpdateKbLogic(ctx, s.svcCtx)
-	return l.UpdateKb(in)
-}
-
-func (s *AiServiceServer) DeleteKb(ctx context.Context, in *aipb.DeleteKbRequest) (*aipb.NoDataResponse, error) {
-	l := aiservicelogic.NewDeleteKbLogic(ctx, s.svcCtx)
-	return l.DeleteKb(in)
-}
-
-func (s *AiServiceServer) CreateKbDoc(ctx context.Context, in *aipb.CreateKbDocRequest) (*aipb.CreateKbDocResponse, error) {
-	l := aiservicelogic.NewCreateKbDocLogic(ctx, s.svcCtx)
-	return l.CreateKbDoc(in)
-}
-
-func (s *AiServiceServer) ListKbDocs(ctx context.Context, in *aipb.ListKbDocsRequest) (*aipb.ListKbDocsResponse, error) {
-	l := aiservicelogic.NewListKbDocsLogic(ctx, s.svcCtx)
-	return l.ListKbDocs(in)
-}
-
-func (s *AiServiceServer) GetKbDoc(ctx context.Context, in *aipb.GetKbDocRequest) (*aipb.GetKbDocResponse, error) {
-	l := aiservicelogic.NewGetKbDocLogic(ctx, s.svcCtx)
-	return l.GetKbDoc(in)
-}
-
-func (s *AiServiceServer) UpdateKbDoc(ctx context.Context, in *aipb.UpdateKbDocRequest) (*aipb.UpdateKbDocResponse, error) {
-	l := aiservicelogic.NewUpdateKbDocLogic(ctx, s.svcCtx)
-	return l.UpdateKbDoc(in)
-}
-
-func (s *AiServiceServer) DeleteKbDoc(ctx context.Context, in *aipb.DeleteKbDocRequest) (*aipb.NoDataResponse, error) {
-	l := aiservicelogic.NewDeleteKbDocLogic(ctx, s.svcCtx)
-	return l.DeleteKbDoc(in)
-}
-
-func (s *AiServiceServer) RetryKbDoc(ctx context.Context, in *aipb.RetryKbDocRequest) (*aipb.RetryKbDocResponse, error) {
-	l := aiservicelogic.NewRetryKbDocLogic(ctx, s.svcCtx)
-	return l.RetryKbDoc(in)
-}
-
-func (s *AiServiceServer) ListKbImports(ctx context.Context, in *aipb.ListKbImportsRequest) (*aipb.ListKbImportsResponse, error) {
-	l := aiservicelogic.NewListKbImportsLogic(ctx, s.svcCtx)
-	return l.ListKbImports(in)
-}
-
-func (s *AiServiceServer) GetKbImport(ctx context.Context, in *aipb.GetKbImportRequest) (*aipb.GetKbImportResponse, error) {
-	l := aiservicelogic.NewGetKbImportLogic(ctx, s.svcCtx)
-	return l.GetKbImport(in)
-}
-
-func (s *AiServiceServer) StopKbImport(ctx context.Context, in *aipb.StopKbImportRequest) (*aipb.GetKbImportResponse, error) {
-	l := aiservicelogic.NewStopKbImportLogic(ctx, s.svcCtx)
-	return l.StopKbImport(in)
-}
-
-func (s *AiServiceServer) ListAgentTasks(ctx context.Context, in *aipb.ListAgentTasksRequest) (*aipb.ListAgentTasksResponse, error) {
-	l := aiservicelogic.NewListAgentTasksLogic(ctx, s.svcCtx)
-	return l.ListAgentTasks(in)
-}
-
-func (s *AiServiceServer) GetAgentTask(ctx context.Context, in *aipb.GetAgentTaskRequest) (*aipb.GetAgentTaskResponse, error) {
-	l := aiservicelogic.NewGetAgentTaskLogic(ctx, s.svcCtx)
-	return l.GetAgentTask(in)
-}
-
-func (s *AiServiceServer) ApproveTask(ctx context.Context, in *aipb.ApproveTaskRequest) (*aipb.NoDataResponse, error) {
-	l := aiservicelogic.NewApproveTaskLogic(ctx, s.svcCtx)
-	return l.ApproveTask(in)
-}
-
-func (s *AiServiceServer) RejectTask(ctx context.Context, in *aipb.RejectTaskRequest) (*aipb.NoDataResponse, error) {
-	l := aiservicelogic.NewRejectTaskLogic(ctx, s.svcCtx)
-	return l.RejectTask(in)
-}
-
-func (s *AiServiceServer) CancelTask(ctx context.Context, in *aipb.CancelTaskRequest) (*aipb.NoDataResponse, error) {
-	l := aiservicelogic.NewCancelTaskLogic(ctx, s.svcCtx)
-	return l.CancelTask(in)
+func (s *AiServiceServer) ListCalls(ctx context.Context, in *aipb.CallsRequest) (*aipb.CallsResponse, error) {
+	l := aiservicelogic.NewListCallsLogic(ctx, s.svcCtx)
+	return l.ListCalls(in)
 }

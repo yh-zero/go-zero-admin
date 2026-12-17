@@ -11,7 +11,12 @@
 
 ### AI 与邮件
 
-- 聊天默认使用 `AI_DEEPSEEK_KEY`，知识库 Embedding 使用独立的 `AI_QWEN_KEY`。SMTP 使用 `.env.local` 中的账号、授权码和发件地址，默认 `smtp.163.com:465` 隐式 TLS。修改后重新创建对应服务。
+- 完整平台通过 ai-rpc 调用已有 Dify 或 RAGFlow。先在 [环境文件](../go-zero-admin/.env.local.example) 配置服务端可访问的地址与密钥。Dify 填 `AI_DIFY_URL`、`AI_DIFY_KEY`，RAGFlow 填 `AI_RAGFLOW_URL`、`AI_RAGFLOW_KEY`。仅填域名时分别补上 `/v1`、`/api/v1`，带路径时填完整 API 前缀。生产使用 HTTPS。两项都留空则跳过该连接，未接入时工作台显示空状态。
+- 本机独立部署可参考 [Dify Compose](https://github.com/langgenius/dify/blob/1.21.0/docker/README.md) 和 [RAGFlow Compose](https://github.com/infiniflow/ragflow/tree/v1.1.0/docker)。各自使用独立卷，管理端只绑定回环地址。容器内的 `127.0.0.1` 指向容器自身，可用独立 Docker 网络连接 ai-rpc 与对应服务入口。重建时先启动上游，再带原有本地覆盖文件重建 ai-rpc。保留私有配置、应用密钥和数据卷。
+- [容器配置](../go-zero-admin/docker/etc/ai-rpc.yaml)与[宿主配置](../go-zero-admin/application/ai/rpc/etc/ai.yaml)中的 `Connections` 支持多组不同名称和环境变量。一个 Dify 应用对应一把应用密钥，工作流使用字符串输入 `query`。RAGFlow 对话填助手 ID，检索填数据集 ID，1.x 默认使用新接口，0.x 需显式设 `Legacy: true`。连接名称只用于同一上游，轮换密钥可保留名称，切换应用或知识库请新设连接名并在后台重新授权。已有租户使用独立配置，不共享平台密钥。
+- 修改环境后重新创建 ai-rpc。超级管理员在「AI 应用 → 应用管理」新增、测试连接、启用并授权。测试只读取元信息。普通角色还需要工作台菜单及使用权限。配置和授权在本平台全局生效，非超管获得应用管理列表权限后仅能查看。应用版本改变后旧会话只读，变更连接、类型或外部 ID 会清空原授权。调用记录不含问答正文，未知用量单独统计。[接口契约](api-contract.md#ai-应用)
+- 真实验收可在 Dify 同一会话追问虚构代号，在 RAGFlow 上传含另一代号的测试文档，核对检索、问答引用和调用记录。若向量化提示域名解析到非公网地址，检查容器 DNS 和本机代理的 Fake IP 设置，让模型域名解析到真实公网地址，保留地址安全检查和证书校验。
+- SMTP 使用 `.env.local` 中的账号、授权码和发件地址，默认 `smtp.163.com:465` 隐式 TLS。修改后重新创建 app-rpc。
 - 模型和真实邮件可能产生费用或外部副作用，必须按任务授权执行；未配置时使用降级或返回不可用，不伪造成功。
 
 ### 数据初始化
@@ -227,20 +232,12 @@ docker run --rm --entrypoint promtool -v "${dir}:/work:ro" -w /work prom/prometh
 按[验证阶段](../AGENTS.md#9-任务完成定义)选择[后端验收](../go-zero-admin/AGENTS.md#6-验证)和[前端回归](../go-zero-admin-react/README.md#参与开发)，提交前执行[对应端自检](../AGENTS.md#6-提交与交付规范)。
 
 - 在仓库根目录运行 `node .github/scripts/test-migrations.mjs`，追加 `--check-models` 同时核对全部生成模型。脚本通过 Docker 启动临时 MySQL 和 Redis，默认使用随机本机端口，导入完整初始化 SQL，按包串行测试后清理。空包、跳过或失败均报错。新增依赖相同环境的包需加入[脚本清单](../.github/scripts/test-migrations.mjs)。
-- 追加 `--with-ai` 会启动独立 Qdrant 并运行使用本地桩的 AI 回归。用量测试限定 MySQL、Redis 分别监听本机 13317、16417，冲突时终止。Qdrant 使用随机端口。
+- 追加 `--with-ai` 在同一套隔离 MySQL 上运行 AI 应用授权、会话和调用记录测试。测试上游为本地 HTTP 桩。
 - 给[浏览器验收](module-example.md#真实浏览器验收)命令追加 `--measure`，对比前先拉取 MySQL 和 Redis 镜像。空卷启动计时排除构建，包含缺失镜像拉取、数据库初始化和健康探测。两条测量日志附带 JSON，记录就绪、空闲、登录预热和请求期间的 `docker stats` 内存快照（MiB）。默认空闲 10 秒，设置 `GOZERO_MEASURE_IDLE_SECONDS=1800` 可观察半小时。登录前会用本地验证码覆盖重建 admin-rpc。在相同机器、交换空间和负载下比较，单次采样不能代表峰值。
 - 测量脚本对个人资料、菜单、未读数、用户列表各预热一次，再并行请求 50 轮，每轮间隔 100 ms，逐接口计算 P95。镜像按 `docker image inspect .Size` 统计字节数，完整有序文件层相同的镜像只取较大值。该值受 Docker 存储后端影响，不能直接当作实际占用磁盘或网络传输量。
 - 测量时还会在临时文件版通过 multipart 并发上传两个 10 MiB 私有文件，通过 JSON 上传一个 10 MiB 私有文件，核对大小和 SHA-256，并验证 multipart 超限 1 字节时的错误原因。文件版和迁移工具的体积不计入基础版。
 - 并发回退使用同一临时 MySQL 的两个连接，基础后台仍只需一个 MySQL 实例。
-- AI 测试的 `GOZERO_AI_TEST_DSN` 和 `GOZERO_AI_TEST_REDIS` 只指向隔离实例，分别记录真实服务、浏览器桩及付费调用的覆盖范围。
-
-### 用量治理与持久结构维护
-
-升级工作流或用量结构时，对照初始化 SQL 核对版本、账本、策略和授权，先在隔离库验证。历史未记账区间在结果中注明，配额与冲突以[共享契约](api-contract.md#用量与额度)为准。
-
-### Qdrant 启动恢复与孤儿索引对账
-
-摄取返回 503 或检索异常时，先核对 `Qdrant.Address`、集合、Embedding 配置和实际地址。配置有效时 ai-rpc 会退避重探测。自动对账必须先取得完整 ID 快照，失败或超限时不删除；集合丢失、模型或维度变更需评估影响范围后按授权重建。[实现与限制](../go-zero-admin/application/ai/rpc/internal/svc/kb_index_reconcile.go)
+- `GOZERO_AI_TEST_DSN` 只指向隔离实例。调用状态不确定时，用原请求号查询结果，勿自动重放。
 
 ## 4. 常见故障排查
 

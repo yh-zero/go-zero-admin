@@ -261,7 +261,7 @@ func renderTenantEnv(s *svc.ServiceContext, t *model.TenantRegistry, storage obj
 	file["Storage"] = storage
 	ai := rpc("ai-rpc", 6004)
 	ai["Timeout"] = 120000
-	ai["AI"] = map[string]any{"Enabled": false}
+	delete(ai, "CacheRedis")
 	api := map[string]any{"Name": "admin-api", "Host": "0.0.0.0", "Port": 7001,
 		"AdminRpc":       map[string]any{"Endpoints": []string{t.Slug + "-admin-rpc:6001"}},
 		"FileRpc":        map[string]any{"Endpoints": []string{t.Slug + "-file-rpc:6003"}, "Timeout": 40000},

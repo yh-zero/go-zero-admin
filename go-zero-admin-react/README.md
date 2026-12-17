@@ -34,6 +34,7 @@ pnpm dev
 | 改动 | 定向回归 |
 |---|---|
 | 请求与共用会话 | `node --test scripts/request.test.mjs scripts/aiClient.test.mjs` |
+| AI 应用 | `node --test scripts/aiClient.test.mjs scripts/chatScroll.test.mjs scripts/safeMarkdown.test.mjs` 和 [工作台、应用授权与调用记录](scripts/aiApps.browser.js) |
 | 部门写入与缓存 | `node --test scripts/deptInvalidation.test.mjs` 和 [部门交互](scripts/deptWrites.browser.js) |
 | 开发代理与路由登记 | `node --test scripts/devProxy.test.mjs scripts/pageRegistry.test.mjs` |
 | 菜单、字典、通知与导出 | `node --test scripts/resourceEditPatch.test.mjs scripts/resourceInvalidation.test.mjs` 和 [编辑冲突与导出权限](scripts/resourceEditing.browser.js)、[菜单与导出](scripts/menuAndExportAccess.browser.js) |

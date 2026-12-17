@@ -1,0 +1,109 @@
+import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { fetchAiRequest } from '../../api/ai';
+import { checkAiMessage, sendAiMessageStream } from '../../api/aiStream';
+import type { AiMessage, AiSendMessageReq } from '../../api/types';
+import { syncAuthFromStorage, useAuthStore } from '../../stores/auth';
+import { captureQueryIdentity, invalidateData, isCurrentIdentity } from '../../utils/queryInvalidation';
+import { queryKeys } from '../../utils/queryKeys';
+import { ApiError } from '../../utils/response';
+
+interface Pending { request: AiSendMessageReq; threadId?: number; answer: string; notice?: string; missing?: boolean }
+interface SendOptions { onChangeBusy: (busy: boolean) => void; onSaved: (message: AiMessage) => void; onRejected: (question: string, text?: string) => void }
+
+export function useAiSend({ onSaved, onRejected, onChangeBusy }: SendOptions) {
+  const client = useQueryClient();
+  const [pending, setPending] = useState<Pending>();
+  const active = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    active.current?.abort();
+    active.current = null;
+  }, []);
+  function current(identity: ReturnType<typeof captureQueryIdentity>, controller: AbortController) {
+    const auth = useAuthStore.getState();
+    return active.current === controller && isCurrentIdentity(identity)
+      && auth.permissionsReady && auth.permCodes.includes('ai:chat:use');
+  }
+  const operation = useMutation({
+    // 不把离线时的提交排队到网络恢复后再发送。
+    networkMode: 'always',
+    gcTime: 0,
+    mutationFn: async ({ attempt, lookup, identity, controller }: {
+      attempt: Pending; lookup: boolean; identity: ReturnType<typeof captureQueryIdentity>; controller: AbortController;
+    }) => {
+      if (!current(identity, controller)) return;
+      const { request } = attempt;
+      let saved: AiMessage | undefined;
+      if (!lookup) {
+        let frame = 0;
+        let dispatched = false;
+        try {
+          saved = await sendAiMessageStream(request, {
+            onDispatch: () => { dispatched = true; },
+            onMeta: meta => { attempt.threadId = meta.thread_id; },
+            onDelta: text => {
+              attempt.answer += text;
+              if (!frame) frame = requestAnimationFrame(() => {
+                frame = 0;
+                if (current(identity, controller)) setPending({ ...attempt });
+              });
+            },
+          }, controller.signal);
+        } catch (error) {
+          if (!current(identity, controller)) return;
+          if (!dispatched || (!attempt.threadId && error instanceof ApiError && [400, 401, 402, 403, 404, 409, 429].includes(error.code))) {
+            setPending(undefined);
+            onRejected(request.question, error instanceof ApiError ? error.message : '请求未发送，已恢复输入');
+            return;
+          }
+        } finally {
+          cancelAnimationFrame(frame);
+        }
+      }
+      syncAuthFromStorage(true);
+      if (!current(identity, controller)) return;
+      // 中断后只重查原请求，切换会话、部门或卸载页面时绝不借新身份查询。
+      if (!saved) {
+        setPending({ ...attempt, notice: '正在核对本次结果…' });
+        try {
+          const result = await fetchAiRequest(request.request_id);
+          saved = checkAiMessage(result.message, request, attempt.threadId);
+        } catch (error) {
+          const missing = error instanceof ApiError && error.code === 404;
+          if (current(identity, controller)) setPending({ ...attempt, missing, notice: missing
+            ? '暂未查到请求，建议先重查。取回后再次发送可能重复执行。'
+            : '结果尚未确认，已保留问题。请重新查询，避免重复发送。' });
+          return;
+        }
+      }
+      if (!current(identity, controller)) return;
+      if (saved.status === 'running') {
+        setPending({ ...attempt, threadId: saved.thread_id, notice: '请求仍在处理中，请稍后重查。' });
+        return;
+      }
+      setPending(undefined);
+      onSaved(saved);
+      await invalidateData(client, [queryKeys.aiThreads, queryKeys.aiMessages, queryKeys.aiCalls], { identity });
+    },
+    onSettled: () => { active.current = null; onChangeBusy(false); },
+  });
+  function run(attempt: Pending, lookup = false) {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    onChangeBusy(true);
+    setPending({ ...attempt });
+    operation.mutate({ attempt, lookup, controller, identity: captureQueryIdentity() });
+  }
+  return {
+    pending, busy: operation.isPending,
+    send: (request: AiSendMessageReq) => run({ request, answer: '' }),
+    cancel: () => active.current?.abort(),
+    recheck: () => { if (pending) run({ ...pending, missing: false }, true); },
+    recover: () => {
+      if (!pending?.missing || active.current) return;
+      setPending(undefined);
+      onRejected(pending.request.question);
+    },
+  };
+}

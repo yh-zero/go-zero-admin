@@ -149,12 +149,16 @@ type roleGrant struct {
 	Domain string `db:"domain"`
 }
 
+func roleDelegationAdmin(ctx context.Context, session sqlx.Session, actor UserActor) (bool, error) {
+	if actor.UserId <= 0 || actor.DeptId < 0 {
+		return false, ErrDataScopeDenied
+	}
+	return isSuperAdmin(ctx, session, actor.UserId)
+}
+
 // 在角色写事务的同一策略版本内核验。成员域和策略域各自限制实际授权，ALL 只描述数据行范围。
 func checkRoleScopeDelegation(ctx context.Context, session sqlx.Session, role *SysRole, actor UserActor) error {
-	if actor.UserId <= 0 || actor.DeptId < 0 {
-		return ErrDataScopeDenied
-	}
-	admin, err := isSuperAdmin(ctx, session, actor.UserId)
+	admin, err := roleDelegationAdmin(ctx, session, actor)
 	if err != nil || admin {
 		return err
 	}

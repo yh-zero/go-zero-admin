@@ -1,0 +1,168 @@
+package upstream
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+)
+
+// RAGFlow 即使 HTTP 成功也可能携带业务错误，缺失 code 不能算成功。
+type ragResponse struct {
+	Code *int
+	Data json.RawMessage
+}
+
+func (r ragResponse) decode(dest any) error {
+	if r.Code == nil || *r.Code != 0 || string(r.Data) == "null" || (dest != nil && json.Unmarshal(r.Data, dest) != nil) {
+		return ErrUpstream
+	}
+	return nil
+}
+
+func (c *Client) testRagFlow(ctx context.Context, app App) error {
+	resource := "/chats"
+	if app.Kind == "retrieval" {
+		resource = "/datasets"
+	}
+	var response ragResponse
+	if err := c.json(ctx, resource+"?page_size=1&id="+app.ExternalId, nil, &response); err != nil {
+		return err
+	}
+	type item struct{ Id string }
+	var items []item
+	// 新版助手列表使用 data.chats；旧版及数据集列表使用 data 数组。
+	if app.Kind == "chat" && len(response.Data) > 0 && response.Data[0] == '{' {
+		var list struct{ Chats []item }
+		if err := response.decode(&list); err != nil {
+			return err
+		}
+		items = list.Chats
+	} else if err := response.decode(&items); err != nil {
+		return err
+	}
+	if len(items) != 1 || items[0].Id != app.ExternalId {
+		return ErrUpstream
+	}
+	return nil
+}
+
+type ragChunk struct {
+	DocumentName    string `json:"document_name"`
+	DocumentKeyword string `json:"document_keyword"`
+	Content         string
+}
+
+func (chunk ragChunk) source(result *Result) {
+	name := chunk.DocumentName
+	if name == "" {
+		name = chunk.DocumentKeyword
+	}
+	result.source(name, chunk.Content)
+}
+
+func (c *Client) retrieve(ctx context.Context, app App, query string, result *Result, emit func(string) error) error {
+	payload := map[string]any{"question": query, "dataset_ids": []string{app.ExternalId}, "page_size": 5}
+	var response ragResponse
+	if err := c.json(ctx, "/retrieval", payload, &response); err != nil {
+		return err
+	}
+	var data struct{ Chunks []ragChunk }
+	if response.decode(&data) != nil || data.Chunks == nil {
+		return ErrUpstream
+	}
+	for _, chunk := range data.Chunks {
+		chunk.source(result)
+	}
+	if len(result.Sources) == 0 {
+		return emit("未检索到相关资料。")
+	}
+	var parts []string
+	for _, src := range result.Sources {
+		parts = append(parts, src.Title+"\n"+src.Content)
+	}
+	return emit(strings.Join(parts, "\n\n"))
+}
+
+func (c *Client) ragChat(ctx context.Context, app App, in Input, result *Result, answer *answerBuffer) error {
+	path := "/chat/completions"
+	payload := map[string]any{"question": in.Query, "stream": true}
+	if c.cfg.Legacy {
+		// 0.x 未传会话时上游仅返回开场白，先创建会话，避免丢失首个问题。
+		base := "/chats/" + app.ExternalId
+		if result.SessionId == "" {
+			var response ragResponse
+			if err := c.json(ctx, base+"/sessions", map[string]string{"user_id": in.User}, &response); err != nil {
+				return err
+			}
+			var session struct{ Id string }
+			if response.decode(&session) != nil || session.Id == "" || result.session(session.Id) != nil {
+				return ErrUpstream
+			}
+		}
+		path = base + "/completions"
+	} else {
+		payload["chat_id"] = app.ExternalId
+	}
+	if result.SessionId != "" {
+		payload["session_id"] = result.SessionId
+	}
+
+	var thinking bool
+	return c.stream(ctx, path, payload, func(data []byte) (bool, error) {
+		var response ragResponse
+		if json.Unmarshal(data, &response) != nil {
+			return false, ErrUpstream
+		}
+		if string(response.Data) == "true" {
+			return !thinking, response.decode(nil)
+		}
+		var chunk struct {
+			Answer    string
+			SessionId string `json:"session_id"`
+			ChatId    string `json:"chat_id"`
+			Final     *bool
+			Start     bool `json:"start_to_think"`
+			End       bool `json:"end_to_think"`
+			Reference struct{ Chunks []ragChunk }
+			Usage     struct {
+				TotalTokens *int64 `json:"total_tokens"`
+			}
+		}
+		if response.decode(&chunk) != nil || (chunk.ChatId != "" && chunk.ChatId != app.ExternalId) ||
+			result.session(chunk.SessionId) != nil {
+			return false, ErrUpstream
+		}
+		result.usage(chunk.Usage.TotalTokens)
+		for _, src := range chunk.Reference.Chunks {
+			src.source(result)
+		}
+		// 1.1 的模型异常也可能封装在 code=0 的普通回答帧中，后面还会跟成功结束帧。
+		if strings.Contains(chunk.Answer, "**ERROR**") {
+			return false, ErrUpstream
+		}
+		if chunk.Start {
+			thinking = true
+			return false, nil
+		}
+		if chunk.End {
+			// 思考结束标记与首段正文可能在同一帧。
+			thinking = false
+			chunk.Answer = strings.TrimPrefix(chunk.Answer, "</think>")
+		}
+		if thinking || chunk.Answer == "" {
+			return false, nil
+		}
+		// 0.23 发送累计文本。0.24 和 1.x 仅在非空 final 帧提供完整终稿。
+		if (c.cfg.Legacy && chunk.Final == nil) || (chunk.Final != nil && *chunk.Final) {
+			if strings.HasPrefix(chunk.Answer, "<think>") {
+				_, after, closed := strings.Cut(chunk.Answer, "</think>")
+				if !closed {
+					return false, nil
+				}
+				chunk.Answer = after
+			}
+			return false, answer.replace(chunk.Answer)
+		}
+		return false, answer.append(chunk.Answer)
+	})
+}

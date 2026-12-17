@@ -36,8 +36,6 @@ type (
 		ListRoleCodesByUser(ctx context.Context, userId, deptId int64) ([]string, error)
 		// SoftDeleteSubtree 事务软删菜单子树（按 parent_id 递归），连带删 sys_role_menu 关联并清 id 缓存；返回删除行数
 		SoftDeleteSubtree(ctx context.Context, rootId uint64) (int64, error)
-		// CollectSubtreeIds 收集子树全部 id（含 root，带防环 visited 集合）；root 不存在或已删时返回 sqlx.ErrNotFound
-		CollectSubtreeIds(ctx context.Context, rootId uint64) ([]int64, error)
 	}
 
 	customSysMenuModel struct {
@@ -347,44 +345,6 @@ WHERE r.code IN (`+inPlaceholders(len(roleCodes))+`) AND m.deleted_at IS NULL AN
   OR (m.type=3 AND m.perm_code IN ('sys:user:add','sys:user:edit','sys:user:delete','sys:user:reset-password')))
 ORDER BY role_code,m.type,m.path,m.perm_code`, args...)
 	return rows, err
-}
-
-func (m *customSysMenuModel) CollectSubtreeIds(ctx context.Context, rootId uint64) ([]int64, error) {
-	// 先确认目标存在且未删除
-	root, err := m.FindOne(ctx, rootId)
-	if err != nil {
-		return nil, err
-	}
-	if root.DeletedAt.Valid {
-		return nil, sqlx.ErrNotFound
-	}
-	// 按 parent_id 逐层展开（不用 path 前缀，避免 /system 误伤 /system2）；
-	// visited 防环：parent_id 被改成环时不会死循环
-	visited := map[int64]struct{}{int64(rootId): {}}
-	ids := []int64{int64(rootId)}
-	frontier := []int64{int64(rootId)}
-	for len(frontier) > 0 {
-		args := make([]any, 0, len(frontier))
-		for _, id := range frontier {
-			args = append(args, id)
-		}
-		var children []int64
-		if err := m.QueryRowsNoCacheCtx(ctx, &children,
-			"SELECT id FROM sys_menu WHERE parent_id IN ("+inPlaceholders(len(frontier))+") AND deleted_at IS NULL", args...); err != nil {
-			return nil, err
-		}
-		next := make([]int64, 0, len(children))
-		for _, id := range children {
-			if _, seen := visited[id]; seen {
-				continue
-			}
-			visited[id] = struct{}{}
-			next = append(next, id)
-		}
-		ids = append(ids, next...)
-		frontier = next
-	}
-	return ids, nil
 }
 
 func (m *customSysMenuModel) SoftDeleteSubtree(ctx context.Context, rootId uint64) (int64, error) {

@@ -16,15 +16,6 @@ type CustomClaims struct {
 	jwt.RegisteredClaims
 }
 
-// GenerateAccessToken 生成后台访问令牌
-func GenerateAccessToken(secret string, userID int64, username string, deptID int64, expireSeconds int64) (string, error) {
-	accessId, err := RandomToken()
-	if err != nil {
-		return "", err
-	}
-	return GenerateSessionAccessToken(secret, &Session{UserId: userID, Username: username, DeptId: deptID, AccessId: accessId}, expireSeconds)
-}
-
 func GenerateSessionAccessToken(secret string, session *Session, expireSeconds int64) (string, error) {
 	claims := CustomClaims{
 		UserID:    session.UserId,
@@ -72,15 +63,6 @@ type AppClaims struct {
 	Vip       bool   `json:"vip"` // 有效会员快照（登录/刷新时计算）
 	VipPlan   string `json:"plan,omitempty"`
 	jwt.RegisteredClaims
-}
-
-// GenerateAppToken 生成 App 访问令牌（带权限快照）
-func GenerateAppToken(secret string, userID int64, status string, vip bool, vipPlan string, expireSeconds int64) (string, error) {
-	accessId, err := RandomToken()
-	if err != nil {
-		return "", err
-	}
-	return GenerateAppSessionToken(secret, &Session{UserId: userID, AccessId: accessId}, status, vip, vipPlan, expireSeconds)
 }
 
 func GenerateAppSessionToken(secret string, session *Session, status string, vip bool, vipPlan string, expireSeconds int64) (string, error) {

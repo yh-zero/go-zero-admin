@@ -2,20 +2,20 @@ import { ApiError } from '../utils/response';
 import { prepareStreamHeaders } from '../utils/request';
 import { requiredWritePermission } from '../utils/permissions';
 import { useAuthStore } from '../stores/auth';
-import type { AiChatMessage, AiConversationInfo, AiSendMessageReq, AiSendMessageResult, AiStreamDone, AiStreamMeta } from './types';
+import type { AiMessage, AiSendMessageReq, AiStreamMeta } from './types';
 
 export interface AiStreamHandlers {
+  onDispatch?: () => void;
   onMeta?: (meta: AiStreamMeta) => void;
   onDelta?: (content: string) => void;
-  onTool?: (name: string, status: 'start' | 'done') => void;
-  onDone?: (done: AiStreamDone) => void;
 }
 
 const streamUrl = '/sys/ai/messages/stream';
 const protocolError = () => new ApiError(500, '流式响应不完整或标识不一致，请重查本次结果');
 
-// 所有发送与结果重查都走同一SSE入口；只有完整终帧可作为已保存结果。
-export async function sendAiMessageStream(data: AiSendMessageReq, handlers: AiStreamHandlers, signal?: AbortSignal): Promise<AiSendMessageResult> {
+// 流式增量只用于显示，完整终帧或按原请求号查询才能确认最终结果。
+export async function sendAiMessageStream(data: AiSendMessageReq, handlers: AiStreamHandlers, signal?: AbortSignal): Promise<AiMessage> {
+  signal?.throwIfAborted();
   const initial = useAuthStore.getState();
   const required = requiredWritePermission('POST', streamUrl);
   if (required && (!initial.permissionsReady || !initial.permCodes.includes(required))) {
@@ -46,6 +46,7 @@ export async function sendAiMessageStream(data: AiSendMessageReq, handlers: AiSt
     const base = import.meta.env.VITE_API_BASE_URL || '/v1';
     let response: Response;
     try {
+      handlers.onDispatch?.();
       response = await fetch(base + streamUrl, { method: 'POST', headers, body: JSON.stringify(data), signal: combined });
     } catch (error) {
       if (combined.aborted) throw combined.reason;
@@ -70,24 +71,22 @@ export async function sendAiMessageStream(data: AiSendMessageReq, handlers: AiSt
         separator = /\r?\n\r?\n/.exec(buffer);
         if (!frame) continue;
         ensureCurrent();
-        if (frame.event === 'error') throw toApiError(frame.data);
         const payload = readObject(frame.data);
+        if (frame.event === 'error') {
+          throw new ApiError(500, typeof payload.message === 'string' ? payload.message : '应用调用失败');
+        }
         if (frame.event === 'meta') {
-          const next = readMeta(payload);
-          if ((data.conversation_id !== 0 && next.conversation_id !== data.conversation_id)
-            || (meta && (meta.conversation_id !== next.conversation_id || meta.user_message_id !== next.user_message_id || meta.ai_message_id !== next.ai_message_id))) throw protocolError();
-          meta = next;
+          if (meta || payload.request_id !== data.request_id || !positiveInteger(payload.thread_id)
+            || (data.thread_id && payload.thread_id !== data.thread_id)) throw protocolError();
+          meta = { thread_id: payload.thread_id, request_id: data.request_id };
           handlers.onMeta?.(meta);
         } else if (frame.event === 'delta') {
-          if (!meta || typeof payload.content !== 'string') throw protocolError();
-          handlers.onDelta?.(payload.content);
-        } else if (frame.event === 'tool') {
-          if (!meta || typeof payload.name !== 'string' || (payload.status !== 'start' && payload.status !== 'done')) throw protocolError();
-          handlers.onTool?.(payload.name, payload.status);
+          if (!meta || typeof payload.text !== 'string') throw protocolError();
+          handlers.onDelta?.(payload.text);
         } else if (frame.event === 'done') {
-          if (!meta || !nonNegativeInteger(payload.tokens) || typeof payload.usage_complete !== 'boolean') throw protocolError();
-          const result = readResult(payload.result, meta, data);
-          handlers.onDone?.({ tokens: payload.tokens, usage_complete: payload.usage_complete, result });
+          if (!meta) throw protocolError();
+          const result = checkAiMessage(payload.message, data, meta.thread_id);
+          if (result.status !== 'succeeded') throw protocolError();
           return result;
         }
       }
@@ -121,44 +120,18 @@ function readObject(raw: string): Record<string, unknown> {
 }
 const positiveInteger = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) > 0;
 const nonNegativeInteger = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
-function readMeta(payload: Record<string, unknown>): AiStreamMeta {
-  if (!positiveInteger(payload.conversation_id) || !positiveInteger(payload.user_message_id)
-    || !positiveInteger(payload.ai_message_id) || payload.user_message_id >= payload.ai_message_id) throw protocolError();
-  return { conversation_id: payload.conversation_id, user_message_id: payload.user_message_id, ai_message_id: payload.ai_message_id };
-}
-function validMessage(value: unknown, id: number, role: string): value is AiChatMessage {
-  if (!value || typeof value !== 'object') return false;
-  const message = value as AiChatMessage;
-  return message.id === id && message.role === role && message.status === 'succeeded' && message.error === ''
-    && typeof message.content === 'string' && typeof message.tool_calls === 'string'
-    && nonNegativeInteger(message.tokens) && nonNegativeInteger(message.created_at)
-    && (message.kb_id === undefined || nonNegativeInteger(message.kb_id)) && (message.doc_id === undefined || nonNegativeInteger(message.doc_id))
-    && (message.sources === undefined || Array.isArray(message.sources) && message.sources.length <= 20 && message.sources.every(hit => hit && typeof hit === 'object'
-      && positiveInteger(hit.chunk_id) && positiveInteger(hit.kb_id) && positiveInteger(hit.doc_id) && (hit.doc_version === undefined || nonNegativeInteger(hit.doc_version))
-      && typeof hit.doc_title === 'string' && typeof hit.snippet === 'string' && typeof hit.score === 'number' && Number.isFinite(hit.score)))
-    && (message.feedback === undefined || ['', 'helpful', 'irrelevant_source', 'missing_knowledge'].includes(message.feedback))
-    && (message.feedback_note === undefined || typeof message.feedback_note === 'string');
-}
-function validConversation(value: unknown, id: number): value is AiConversationInfo {
-  if (!value || typeof value !== 'object') return false;
-  const conversation = value as AiConversationInfo;
-  return conversation.id === id && typeof conversation.title === 'string' && positiveInteger(conversation.user_id)
-    && nonNegativeInteger(conversation.message_count) && nonNegativeInteger(conversation.created_at) && nonNegativeInteger(conversation.updated_at);
-}
-function readResult(value: unknown, meta: AiStreamMeta, request: AiSendMessageReq): AiSendMessageResult {
-  if (!value || typeof value !== 'object') throw protocolError();
-  const result = value as AiSendMessageResult;
-  if (result.conversation_id !== meta.conversation_id || !validMessage(result.user_message, meta.user_message_id, 'user')
-    || !validMessage(result.ai_message, meta.ai_message_id, 'assistant') || result.user_message.content !== request.content
-    || (result.conversation !== null && !validConversation(result.conversation, result.conversation_id))) throw protocolError();
-  if (request.doc_id && [result.user_message, result.ai_message].some(message =>
-    message.doc_id !== request.doc_id || message.kb_id !== request.kb_id || message.sources?.some(hit => hit.doc_id !== request.doc_id || hit.kb_id !== request.kb_id))) throw protocolError();
-  return result;
-}
-function toApiError(raw: string): ApiError {
-  const payload = readObject(raw);
-  return new ApiError(typeof payload.code === 'number' ? payload.code : 500,
-    typeof payload.msg === 'string' && payload.msg ? payload.msg : 'AI 调用失败');
+
+export function checkAiMessage(value: unknown, request: AiSendMessageReq, threadId = request.thread_id): AiMessage {
+  const msg = value as AiMessage;
+  if (!msg || !positiveInteger(msg.id) || !positiveInteger(msg.thread_id)
+    || (threadId && msg.thread_id !== threadId) || msg.request_id !== request.request_id
+    || msg.question !== request.question || typeof msg.answer !== 'string'
+    || (msg.status === 'succeeded' && !msg.answer.length)
+    || !['running', 'succeeded', 'failed', 'timeout', 'cancelled', 'unknown'].includes(msg.status)
+    || !(msg.tokens === null || nonNegativeInteger(msg.tokens)) || !nonNegativeInteger(msg.created_at)
+    || !Array.isArray(msg.sources) || msg.sources.some(item =>
+      !item || typeof item.title !== 'string' || typeof item.content !== 'string')) throw protocolError();
+  return msg;
 }
 async function readEnvelopeError(response: Response): Promise<ApiError> {
   try {

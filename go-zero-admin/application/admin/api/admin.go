@@ -56,9 +56,7 @@ func main() {
 	})
 	httpx.SetOkHandler(xerr.Success)
 
-	server := rest.MustNewServer(c.RestConf, rest.WithUnauthorizedCallback(func(w http.ResponseWriter, r *http.Request, err error) {
-		httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(xerr.TOKEN_EXPIRE_ERROR))
-	}))
+	server := rest.MustNewServer(c.RestConf, rest.WithUnauthorizedCallback(xerr.Unauthorized))
 	defer server.Stop()
 
 	ctx := svc.NewServiceContext(c)

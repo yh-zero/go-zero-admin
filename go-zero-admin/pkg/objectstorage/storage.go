@@ -2,7 +2,6 @@
 package objectstorage
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -128,10 +127,6 @@ func (c *Client) bucket(visibility string) (string, error) {
 	}
 }
 
-func (c *Client) Put(ctx context.Context, key, mime string, data []byte, visibility string) error {
-	return c.PutReader(ctx, key, mime, bytes.NewReader(data), int64(len(data)), visibility)
-}
-
 // PutReader 以已知长度流式写入对象，调用方负责提供可重复读取的数据源。
 func (c *Client) PutReader(ctx context.Context, key, mime string, body io.Reader, size int64, visibility string) error {
 	if size < 0 {
@@ -148,14 +143,6 @@ func (c *Client) PutReader(ctx context.Context, key, mime string, body io.Reader
 		ContentLength: aws.Int64(size), ContentType: aws.String(mime),
 	})
 	return storageError(ctx, "upload", err)
-}
-
-func (c *Client) Delete(ctx context.Context, key, visibility string) error {
-	bucket, err := c.bucket(visibility)
-	if err != nil {
-		return err
-	}
-	return c.DeleteFromBucket(ctx, bucket, key)
 }
 
 // DeleteFromBucket 使用文件记录中保存的桶，配置换桶后仍能清理原对象。

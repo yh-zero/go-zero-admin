@@ -34,7 +34,7 @@ func (l *GetMyPermCodesLogic) GetMyPermCodes(req *types.GetMyPermCodesReq) (resp
 	}
 	codes := make([]string, 0, len(rpcResp.Codes))
 	for _, code := range rpcResp.Codes {
-		if l.svcCtx.FileRpc == nil && filePermission(code) {
+		if unavailablePermission(l.svcCtx, code) {
 			continue
 		}
 		codes = append(codes, code)
@@ -42,6 +42,7 @@ func (l *GetMyPermCodesLogic) GetMyPermCodes(req *types.GetMyPermCodesReq) (resp
 	return &types.GetMyPermCodesResp{Codes: codes}, nil
 }
 
-func filePermission(code string) bool {
-	return strings.HasPrefix(code, "sys:file:") || code == "sys:app:user:avatar"
+func unavailablePermission(s *svc.ServiceContext, code string) bool {
+	return (s.FileRpc == nil && (strings.HasPrefix(code, "sys:file:") || code == "sys:app:user:avatar")) ||
+		(s.AiRpc == nil && strings.HasPrefix(code, "ai:"))
 }

@@ -1,206 +1,222 @@
-import { useEffect, useRef, useState } from 'react';
-import { Button, Card, Dropdown, Empty, Form, Input, Modal, Pagination, Popconfirm, Result, Skeleton, Space } from 'antd';
-import { DeleteOutlined, MoreOutlined, PlusOutlined, PushpinFilled, ReloadOutlined } from '@ant-design/icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocation } from 'react-router-dom';
-import { deleteAiConversation, updateAiConversation } from '../../api/ai';
-import type { AiConversationInfo, AiSendMessageResult, AiUpdateConversationReq } from '../../api/types';
+import { useRef, useState } from 'react';
+import { Alert, App, Button, Drawer, Dropdown, Empty, Grid, Input, Space, Tag, Tooltip } from 'antd';
+import {
+  ArrowDownOutlined, ArrowUpOutlined, DownOutlined, FullscreenExitOutlined, FullscreenOutlined,
+  MenuOutlined, MessageOutlined, PaperClipOutlined, PlusOutlined, ReloadOutlined, StopOutlined,
+} from '@ant-design/icons';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { fetchAiThread, fetchAiThreads, fetchAiWorkspace } from '../../api/ai';
+import type { AiApp, AiMessage, AiThread, PageResult } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
-import { useAuthStore } from '../../stores/auth';
-import { formatTime } from '../../utils/format';
-import { aiChatKeys, conversationListOptions } from './chatQueries';
-import type { AiChatScope } from './chatQueries';
-import { Conversation } from './Conversation';
-import { NewConversationComposer } from './NewConversationComposer';
-import { automaticKnowledge, readChatKnowledge, writeChatKnowledge } from './chatKnowledge';
-import type { ChatKnowledgeSelection, StoredChatKnowledge } from './chatKnowledge';
-import type { ChatScrollPosition } from './useChatScroll';
+import { queryKeys } from '../../utils/queryKeys';
+import { AiAccess, AppIcon } from './AiShared';
+import { kinds, platforms } from './aiLabels';
+import { useAiSend } from './useAiSend';
+import { useChatScroll } from './useChatScroll';
+import { Turn } from './Turn';
 import styles from './chat.module.css';
 
+function nextPage<T>(last: PageResult<T>, pages: PageResult<T>[]) {
+  return last.list.length && pages.reduce((sum, page) => sum + page.list.length, 0) < last.total ? pages.length + 1 : undefined;
+}
+
 export default function AIChat() {
-  const auth = useAuthStore();
-  const { key, state } = useLocation();
-  const scope: AiChatScope = [auth.sessionId, auth.sessionVersion, auth.departmentVersion];
-  const selected = state?.knowledge;
-  const initialKbId = selected?.scope === JSON.stringify(scope) && Number.isSafeInteger(selected.id) && selected.id > 0 ? selected.id as number : 0;
-  const initialDocId = initialKbId && Number.isSafeInteger(selected.doc_id) && selected.doc_id > 0 ? selected.doc_id as number : undefined;
-  return <AIChatAccess scope={scope} entryKey={initialKbId ? key : undefined} initialKbId={initialKbId} initialDocId={initialDocId} permissionsReady={auth.permissionsReady} permCodes={auth.permCodes} />;
+  return <AiAccess code="ai:chat:use"><Workspace /></AiAccess>;
 }
 
-interface AccessProps { scope: AiChatScope; initialKbId?: number; initialDocId?: number; entryKey?: string; permissionsReady: boolean; permCodes: readonly string[] }
-
-export function AIChatAccess({ scope, initialKbId = 0, initialDocId, entryKey, permissionsReady, permCodes }: AccessProps) {
-  if (!permissionsReady) return <div className={styles.workspace} role="status" aria-label="AI 对话加载中"><Skeleton active /></div>;
-  if (!permCodes.includes('sys:ai:conversation:list')) return <Result status="403" title="无权查看 AI 对话" subTitle="请联系管理员授予查看会话权限。" />;
-  // 身份或部门切换时一并销毁选择、草稿与本次提交引用，避免旧会话回调影响新身份。
-  return <AIChatSession key={JSON.stringify([scope, entryKey])} scope={scope} initialKbId={initialKbId} initialDocId={initialDocId} entryKey={entryKey} />;
+interface SidebarProps {
+  apps: AiApp[]; current: AiApp; threadId?: number; busy: boolean;
+  onSelect: (appId: number, thread?: AiThread) => void;
 }
 
-function AIChatSession({ scope, initialKbId, initialDocId, entryKey }: { scope: AiChatScope; initialKbId: number; initialDocId?: number; entryKey?: string }) {
-  const auth = useAuthStore();
-  const canRead = auth.permissionsReady && auth.permCodes.includes('sys:ai:conversation:list');
-  const canCreate = auth.permissionsReady && auth.permCodes.includes('sys:ai:conversation:create');
-  const canDelete = auth.permissionsReady && auth.permCodes.includes('sys:ai:conversation:delete');
-  const canSend = auth.permissionsReady && auth.permCodes.includes('sys:ai:message:send');
-  const queryClient = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const [renaming, setRenaming] = useState<AiConversationInfo | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [readLatestOnOpen, setReadLatestOnOpen] = useState(false);
-  const sessionId = scope[0], departmentId = auth.selectedDeptId;
-  const [initialDraft] = useState(() => {
-    const stored = readChatKnowledge(sessionId, departmentId, 0);
-    return initialKbId && (!stored || stored.entryKey !== entryKey) ? { kb_id: initialKbId, doc_id: initialDocId, grounded: true, entryKey } : stored ?? automaticKnowledge;
+function Sidebar({ apps, current, threadId, busy, onSelect }: SidebarProps) {
+  const [keyword, setKeyword] = useState('');
+  const history = useInfiniteQuery({
+    queryKey: [queryKeys.aiThreads, keyword], initialPageParam: 1, staleTime: 0, gcTime: 0,
+    queryFn: ({ pageParam, signal }) => fetchAiThreads(keyword, pageParam, signal),
+    getNextPageParam: nextPage<AiThread>,
   });
-  const [knowledge, setSelection] = useState<StoredChatKnowledge | undefined>(initialDraft);
-  const [knowledgeRevision, setKnowledgeRevision] = useState(0);
-  const assignedConversation = useRef<number | null>(null);
-  const draftEntryKey = entryKey ?? ('entryKey' in initialDraft ? initialDraft.entryKey : undefined);
-  useEffect(() => {
-    if (initialKbId) writeChatKnowledge(sessionId, departmentId, 0, initialDraft, draftEntryKey);
-  }, [sessionId, departmentId, initialKbId, initialDraft, draftEntryKey]);
-  function setKnowledge(value?: ChatKnowledgeSelection) {
-    if (!isCurrent()) return;
-    setKnowledgeRevision(revision => revision + 1);
-    writeChatKnowledge(sessionId, departmentId, selectedId ?? 0, value, selectedId === null ? draftEntryKey : undefined);
-    if (selectedId === null && assignedConversation.current !== null) {
-      writeChatKnowledge(sessionId, departmentId, assignedConversation.current, value);
+  return <aside className={styles.sidebar}>
+    <Button type="primary" icon={<PlusOutlined />} size="large" block disabled={busy}
+      onClick={() => onSelect(current.id)}>新建对话</Button>
+    <Input.Search allowClear maxLength={120} placeholder="搜索会话" onSearch={value => setKeyword(value.trim())} />
+    <h2>我的应用</h2>
+    <div className={styles.apps}>{apps.map(app =>
+      <button key={app.id} type="button" disabled={busy} title={app.name} aria-current={app.id === current.id}
+        onClick={() => onSelect(app.id)}><AppIcon app={app} /><span>{app.name}</span></button>)}</div>
+    <h2>最近会话</h2>
+    <div className={styles.history}>
+      <QueryState isPending={history.isPending} error={history.error} onRetry={() => history.refetch()} />
+      {history.isSuccess && history.data.pages[0]?.total === 0 && <small>{keyword ? '未找到匹配的会话' : '暂无会话'}</small>}
+      {history.isSuccess && history.data.pages.flatMap(page => page.list).map(thread =>
+        <button key={thread.id} type="button" aria-current={threadId === thread.id} title={thread.title} disabled={busy}
+          onClick={() => onSelect(thread.app_id, thread)}><MessageOutlined /><span>{thread.title}</span></button>)}
+      {history.hasNextPage && <Button type="link" loading={history.isFetchingNextPage}
+        onClick={() => void history.fetchNextPage()}>更多会话</Button>}
+    </div>
+  </aside>;
+}
+
+function Workspace() {
+  const mobile = Grid.useBreakpoint().lg === false;
+  const [open, setOpen] = useState(false);
+  const [wide, setWide] = useState(false);
+  const [selection, setSelection] = useState<{ appId?: number; threadId?: number; revision: number }>({ revision: 0 });
+  const [busy, setBusy] = useState(false);
+  // 只在当前工作台保留未发送的输入。身份切换时 AiAccess 会卸载整个工作台。
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const workspace = useQuery({ queryKey: [queryKeys.aiWorkspace], queryFn: fetchAiWorkspace, staleTime: 0, gcTime: 0 });
+  if (!workspace.isSuccess) return <QueryState isPending={workspace.isPending} error={workspace.error} onRetry={() => workspace.refetch()} />;
+  const apps = workspace.data.list;
+  const current = selection.appId ? apps.find(a => a.id === selection.appId) : apps[0];
+  if (!current) return <div className={styles.empty}>
+    <Empty description={apps.length ? '当前应用已不可用' : '暂无可用应用，请联系管理员配置连接并为角色授权。'}>
+      <Button icon={<ReloadOutlined />} loading={workspace.isFetching} onClick={() => {
+        setSelection({ revision: selection.revision + 1 });
+        void workspace.refetch();
+      }}>刷新应用</Button>
+    </Empty>
+  </div>;
+  const draftKey = [current.id, current.version, selection.threadId ?? 0].join(':');
+  const select = (appId: number, thread?: AiThread) => {
+    if (busy) return;
+    setOpen(false);
+    if (appId !== current.id || thread?.id !== selection.threadId) {
+      setSelection({ appId, threadId: thread?.id, revision: selection.revision + 1 });
     }
-    setSelection(readChatKnowledge(sessionId, departmentId, selectedId ?? 0));
-  }
-  function selectConversation(id: number | null, reopen = false) {
-    assignedConversation.current = null;
-    if (reopen && id !== null && id === selectedId) void queryClient.invalidateQueries({ queryKey: aiChatKeys.latest(scope, id), exact: true });
-    setReadLatestOnOpen(reopen);
-    setSelection(readChatKnowledge(sessionId, departmentId, id ?? 0) ?? (id === null ? automaticKnowledge : undefined));
-    setSelectedId(id);
-  }
-  function rememberAssignedConversation(id: number) {
-    if (!isCurrent()) return;
-    assignedConversation.current = id;
-    // 重查仍发送原请求，已分配会话接续的则是编辑器当前选择。
-    writeChatKnowledge(sessionId, departmentId, id, knowledge ?? automaticKnowledge);
-  }
-  const [composerVersion, setComposerVersion] = useState(0);
-  const [writing, setWriting] = useState(false);
-  const busy = useRef(false);
-  // 显式导航更换容器；自动创建完成时复用，避免旧面板清理覆盖新面板的位置。
-  const [scrollPosition, setScrollPosition] = useState<{ current: ChatScrollPosition | null }>(() => ({ current: null }));
-  const [removedIds, setRemovedIds] = useState(() => new Set<number>());
-  const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-
-  function isCurrent() {
-    const current = useAuthStore.getState();
-    return mounted.current && current.sessionId === scope[0] && current.sessionVersion === scope[1]
-      && current.departmentVersion === scope[2] && current.permissionsReady
-      && current.permCodes.includes('sys:ai:conversation:list');
-  }
-  function beginWrite(permission: string) {
-    if (busy.current || !isCurrent() || !useAuthStore.getState().permCodes.includes(permission)) return false;
-    busy.current = true;
-    setWriting(true);
-    return true;
-  }
-  function finishWrite() { busy.current = false; if (isCurrent()) setWriting(false); }
-  const conversations = useQuery({ ...conversationListOptions(scope, page, search), enabled: canRead });
-  const remove = useMutation({ mutationFn: deleteAiConversation, retry: false });
-  const update = useMutation({ mutationFn: ({ id, data }: { id: number; data: AiUpdateConversationReq }) => updateAiConversation(id, data), retry: false });
-
-  async function organize(id: number, data: AiUpdateConversationReq) {
-    if (!beginWrite('sys:ai:conversation:create')) return;
-    try {
-      await update.mutateAsync({ id, data });
-      if (!isCurrent()) return;
-      setRenaming(null);
-      await Promise.all([refreshLists(), queryClient.invalidateQueries({ queryKey: aiChatKeys.messages(scope, id), exact: true })]);
-    } catch { /* 表单与原列表保留，允许用户修正或重试。 */ }
-    finally { finishWrite(); }
-  }
-
-  async function refreshLists() { await queryClient.invalidateQueries({ queryKey: aiChatKeys.lists(scope) }); }
-  function onSendCompleted(result: AiSendMessageResult) {
-    if (!isCurrent()) return;
-    if (selectedId === null) {
-      writeChatKnowledge(sessionId, departmentId, 0, automaticKnowledge, draftEntryKey);
-    }
-    if (!result.conversation) {
-      writeChatKnowledge(sessionId, departmentId, result.conversation_id);
-      setRemovedIds(current => new Set(current).add(result.conversation_id));
-      setScrollPosition({ current: null });
-      selectConversation(null);
-      return;
-    }
-    selectConversation(result.conversation_id);
-    setPage(1);
-  }
-  async function deleteConversation(id: number) {
-    if (removedIds.has(id) || !beginWrite('sys:ai:conversation:delete')) return;
-    try {
-      await remove.mutateAsync(id);
-      if (!isCurrent()) return;
-      writeChatKnowledge(sessionId, departmentId, id);
-      setRemovedIds(current => new Set(current).add(id));
-      if (selectedId === id) { setScrollPosition({ current: null }); selectConversation(null); }
-      const queryKey = aiChatKeys.messages(scope, id);
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.removeQueries({ queryKey });
-      if ((conversations.data?.list.length ?? 0) <= 1 && page > 1) setPage(page - 1);
-      await refreshLists();
-    } catch { /* 不移除失败的会话；统一层显示失败原因。 */ }
-    finally { finishWrite(); }
-  }
-
-  return <div className={styles.workspace}>
-      <Card className={styles.sidebar} title="我的会话" extra={<Space size={4}>
-      <Button size="small" icon={<ReloadOutlined />} aria-label="刷新会话" title="刷新会话" disabled={writing} onClick={() => {
-        void refreshLists();
-        if (selectedId !== null) void queryClient.invalidateQueries({ queryKey: aiChatKeys.latest(scope, selectedId), exact: true });
-      }} />
-      {canCreate && <Button size="small" type="primary" icon={<PlusOutlined />} disabled={writing} onClick={() => { setScrollPosition({ current: null }); writeChatKnowledge(sessionId, departmentId, 0, automaticKnowledge, draftEntryKey); selectConversation(null); setComposerVersion(version => version + 1); }}>新建会话</Button>}
-    </Space>}>
-        <Input.Search className={styles.conversationSearch} placeholder="搜索会话标题或正文" aria-label="搜索会话" maxLength={128} allowClear disabled={writing} onSearch={value => { setPage(1); setSearch(value.trim()); }} />
-        <div className={styles.list}>
-          <QueryState isPending={conversations.isPending} error={conversations.error} onRetry={() => conversations.refetch()} />
-          {!conversations.isPending && !conversations.error && !conversations.data?.list.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无会话" />}
-          {(conversations.data?.list ?? []).filter(row => !removedIds.has(row.id)).map(row => <div key={row.id}
-            className={`${styles.conversationItem} ${selectedId === row.id ? styles.selected : ''}`}>
-            <Button type="text" className={styles.selectConversation} disabled={writing} aria-pressed={selectedId === row.id}
-              onClick={() => { if (!busy.current && !removedIds.has(row.id)) { if (selectedId !== row.id) setScrollPosition({ current: null }); selectConversation(row.id, true); } }}>
-              <span className={styles.title} title={row.title}>{row.pinned && <PushpinFilled />} {row.title || '未命名会话'}</span>
-              <span className={styles.small}>{row.message_count} 条消息 · {formatTime(row.updated_at)}</span>
-            </Button>
-            {canCreate && <Dropdown menu={{ items: [{ key: 'rename', label: '重命名' }, { key: 'pin', label: row.pinned ? '取消置顶' : '置顶' }], onClick: ({ key }) => { if (writing) return; if (key === 'rename') setRenaming(row); else void organize(row.id, { pinned: !row.pinned }); } }}><Button type="text" icon={<MoreOutlined />} disabled={writing} aria-label={`整理会话 ${row.title || row.id}`} /></Dropdown>}
-            {canDelete && <Popconfirm title="删除此会话？" description="会话与消息删除后无法继续使用。" disabled={writing}
-              onConfirm={() => deleteConversation(row.id)} okButtonProps={{ danger: true }}>
-              <Button type="text" danger icon={<DeleteOutlined />} disabled={writing} aria-label={`删除会话 ${row.title || row.id}`} />
-            </Popconfirm>}
-          </div>)}
-        </div>
-        <Pagination simple current={page} pageSize={20} total={conversations.data?.total ?? 0} disabled={writing}
-          onChange={next => { if (!busy.current) setPage(next); }} showSizeChanger={false} />
-      </Card>
-      {renaming && <RenameConversationDialog conversation={renaming} writing={writing} saving={update.isPending} onCancel={() => setRenaming(null)} onSave={values => organize(renaming.id, values)} />}
-      {selectedId === null ? <NewConversationComposer key={composerVersion}
-          scope={scope} canSend={canSend} writing={writing} scrollPosition={scrollPosition}
-          knowledge={knowledge} knowledgeRevision={knowledgeRevision} onKnowledgeChange={setKnowledge}
-          isCurrent={isCurrent} beginWrite={beginWrite} finishWrite={finishWrite}
-          onConversationAssigned={rememberAssignedConversation} onCompleted={onSendCompleted} />
-        : <Conversation key={selectedId} id={selectedId} scope={scope} canRead={canRead} canSend={canSend} writing={writing} scrollPosition={scrollPosition} readLatestOnOpen={readLatestOnOpen}
-          knowledge={knowledge} knowledgeRevision={knowledgeRevision} onKnowledgeChange={setKnowledge}
-          isCurrent={() => isCurrent() && !removedIds.has(selectedId)} beginWrite={beginWrite} finishWrite={finishWrite}
-          onCompleted={onSendCompleted} />}
+  };
+  const sidebar = <Sidebar apps={apps} current={current} threadId={selection.threadId} busy={busy} onSelect={select} />;
+  return <div className={styles.panel + (wide ? ' ' + styles.wide : '')}
+    onKeyDown={event => { if (event.key === 'Escape') setWide(false); }}>
+    {mobile ? <Drawer title="我的对话" size={300} placement="left" open={open} onClose={() => setOpen(false)}>{sidebar}</Drawer> : sidebar}
+    <div className={styles.chat}>
+      <header className={styles.header}>
+        {mobile && <Button type="text" icon={<MenuOutlined />} aria-label="我的对话" onClick={() => setOpen(true)} />}
+        <AppIcon app={current} />
+        <Dropdown trigger={['click']} disabled={busy} menu={{
+          items: apps.map(a => ({ key: String(a.id), label: a.name, icon: <AppIcon app={a} /> })),
+          onClick: ({ key }) => select(Number(key)),
+        }}>
+          <button type="button" disabled={busy} className={styles.switcher}><strong>{current.name}</strong><DownOutlined /></button>
+        </Dropdown>
+        <Tag bordered={false}>{platforms[current.platform]}</Tag>
+        <Space size={2}>
+          <Tooltip title="刷新应用"><Button type="text" aria-label="刷新应用" disabled={busy} loading={workspace.isFetching}
+            onClick={() => void workspace.refetch()} icon={<ReloadOutlined />} /></Tooltip>
+          <Button type="text" aria-label={wide ? '退出全屏' : '全屏'} onClick={() => setWide(!wide)}
+            icon={wide ? <FullscreenExitOutlined /> : <FullscreenOutlined />} />
+        </Space>
+      </header>
+      <ChatPanel key={current.id + ':' + selection.revision} app={current} threadId={selection.threadId}
+        draft={drafts[draftKey] ?? ''} setDraft={value => setDrafts(prev => {
+          const next = { ...prev };
+          if (value) next[draftKey] = value;
+          else delete next[draftKey];
+          return next;
+        })}
+        onChangeBusy={setBusy} onNew={() => select(current.id)}
+        onThread={threadId => setSelection(prev => ({ ...prev, appId: current.id, threadId }))} />
+    </div>
   </div>;
 }
 
-function RenameConversationDialog({ conversation, writing, saving, onCancel, onSave }: {
-  conversation: AiConversationInfo; writing: boolean; saving: boolean; onCancel: () => void; onSave: (values: { title: string }) => Promise<void>;
-}) {
-  const [form] = Form.useForm<{ title: string }>();
-  return <Modal open title="重命名会话" confirmLoading={saving} closable={!writing} mask={{ closable: !writing }} onCancel={() => { if (!writing) onCancel(); }} onOk={() => form.submit()}>
-    <Form form={form} initialValues={{ title: conversation.title }} onFinish={onSave}>
-      <Form.Item name="title" label="名称" rules={[{ required: true, whitespace: true }, { validator: (_, value: string) => Array.from(value ?? '').length <= 128 ? Promise.resolve() : Promise.reject(new Error('名称最多 128 个字符')) }]}><Input autoFocus /></Form.Item>
-    </Form>
-  </Modal>;
+interface ChatPanelProps {
+  app: AiApp; threadId?: number;
+  draft: string; setDraft: (value: string) => void;
+  onThread: (id: number) => void; onNew: () => void; onChangeBusy: (busy: boolean) => void;
+}
+
+function ChatPanel({ app, threadId, draft, setDraft, onThread, onNew, onChangeBusy }: ChatPanelProps) {
+  const [last, setLast] = useState<AiMessage>();
+  const [reading, setReading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const { message } = App.useApp();
+  const send = useAiSend({
+    onSaved: entry => { setLast(entry); onThread(entry.thread_id); },
+    onRejected: (question, error) => { setDraft(question); if (error) message.error(error); },
+    onChangeBusy,
+  });
+  const history = useInfiniteQuery({
+    queryKey: [queryKeys.aiMessages, threadId], enabled: !!threadId, initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => fetchAiThread(threadId!, pageParam, signal),
+    staleTime: 0, gcTime: 0, getNextPageParam: nextPage<AiMessage>,
+  });
+  const thread = history.data?.pages[0]?.thread;
+  const entries = history.isSuccess ? history.data.pages.toReversed().flatMap(page => page.list) : [];
+  if (last && !history.isError && !entries.some(entry => entry.id === last.id)) entries.push(last);
+  const { viewportProps, contentRef, showLatest, scrollToLatest, prepareForHistory, finishHistory } = useChatScroll({ sending: send.busy, firstMessageId: entries[0]?.id });
+  const readOnly = thread && (thread.app_version !== app.version || thread.app_id !== app.id || thread.id !== threadId);
+  const disabled = !!send.pending || send.busy || reading || (!!threadId && (!history.isSuccess || history.isFetching));
+  const latest = entries.at(-1);
+  const blocked = latest?.status === 'running';
+  function submit() {
+    const question = draft.trim();
+    if (disabled || blocked || readOnly || !question) return;
+    if (Array.from(question).length > 16000) { message.warning('问题最多 16000 字'); return; }
+    send.send({ app_id: app.id, thread_id: threadId, question, request_id: crypto.randomUUID() });
+    setDraft('');
+  }
+  async function attach(file: File) {
+    if (disabled) return;
+    if (!/\.(txt|md)$/i.test(file.name) || file.size > 64000) { message.warning('请选择 64 KB 以内的 TXT 或 Markdown 文本'); return; }
+    setReading(true);
+    onChangeBusy(true);
+    try {
+      const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+      const next = [draft, content].filter(Boolean).join('\n\n');
+      if (Array.from(next).length > 16000) message.warning('问题与附件合计不能超过 16000 字');
+      else setDraft(next);
+    } catch { message.warning('无法读取文件，请使用 UTF-8 文本'); }
+    finally { setReading(false); onChangeBusy(false); }
+  }
+  return <>
+    <div className={styles.viewport} {...viewportProps} tabIndex={0} aria-label="对话内容">
+      <div ref={contentRef} className={styles.entries}>
+        {threadId && <QueryState isPending={history.isPending && !last} error={history.error} onRetry={() => history.refetch()} />}
+        {history.hasNextPage && <Button type="link" loading={history.isFetchingNextPage} disabled={send.busy} onClick={async () => {
+          prepareForHistory();
+          try { await history.fetchNextPage(); } finally { finishHistory(); }
+        }}>查看更早的消息</Button>}
+        {!threadId && !send.pending && <div className={styles.welcome}>
+          <AppIcon app={app} /><h2>{app.name}</h2>
+          <span>{app.kind === 'retrieval' ? '输入关键词，检索已授权的资料' : app.kind === 'workflow' ? '输入任务内容，运行工作流' : '今天想了解什么？'}</span>
+        </div>}
+        {entries.map(entry => <Turn key={entry.id} app={app} question={entry.question} answer={entry.answer} entry={entry} />)}
+        {send.pending && <Turn app={app} question={send.pending.request.question} answer={send.pending.answer} />}
+      </div>
+    </div>
+    {showLatest && <Button className={styles.latest} onClick={scrollToLatest} icon={<ArrowDownOutlined />}>回到最新</Button>}
+    <footer className={styles.footer}>
+      {send.pending?.notice && <Alert type="warning" title={send.pending.notice} action={<Space wrap>
+        <Button size="small" loading={send.busy} onClick={send.recheck}>重查结果</Button>
+        {send.pending.missing && <Button size="small" disabled={send.busy} onClick={send.recover}>取回问题</Button>}
+      </Space>} />}
+      {readOnly ? <Alert type="info" title="应用已更新，此会话仅供查看。"
+        action={<Button type="primary" onClick={onNew}>新建对话</Button>} />
+        : blocked ? <Alert type="info" title="上一条请求仍在处理中。"
+          action={<Button loading={history.isFetching} onClick={() => void history.refetch()}>刷新结果</Button>} />
+        : <div className={styles.composer}>
+          <Input.TextArea variant="borderless" placeholder={'输入问题，向' + app.name + '提问…'} value={draft} disabled={disabled}
+            onChange={event => setDraft(event.target.value)} autoSize={{ minRows: 2, maxRows: 7 }}
+            onPressEnter={event => {
+              if (!event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); }
+            }} />
+          <div>
+            <input hidden ref={fileInput} type="file" accept=".txt,.md" onChange={event => {
+              const file = event.target.files?.[0];
+              if (file) void attach(file);
+              event.target.value = '';
+            }} />
+            <Tooltip title="将 TXT 或 Markdown 文本插入问题，确认后再发送">
+              <Button type="text" aria-label="插入文本附件" icon={<PaperClipOutlined />} disabled={disabled} onClick={() => fileInput.current?.click()} />
+            </Tooltip>
+            <small>{app.kind !== 'chat' && kinds[app.kind] + ' · '}Enter 发送</small>
+            {send.busy && send.pending && !send.pending.notice
+              ? <Button type="primary" aria-label="停止生成" icon={<StopOutlined />} onClick={send.cancel} />
+              : <Button type="primary" aria-label="发送" icon={<ArrowUpOutlined />} disabled={disabled || !draft.trim()} onClick={submit} />}
+          </div>
+        </div>}
+      <small>内容由 AI 生成，请核实重要信息</small>
+    </footer>
+  </>;
 }

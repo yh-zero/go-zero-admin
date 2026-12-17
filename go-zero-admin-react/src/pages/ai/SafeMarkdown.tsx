@@ -16,7 +16,7 @@ interface Citations { count: number; open: (index: number) => void }
 // 只创建 React 元素；原始 HTML、图片和非 HTTP 链接始终作为文字保留。
 function inline(text: string, citations?: Citations, insideStrong = false): ReactNode[] {
   const parts: ReactNode[] = [];
-  // 先消费转义标点为文字；先整体反转义会把分析问项重新激活成链接、代码等语法。
+  // 直接按文字消费转义标点，避免将转义后的链接或代码重新激活。
   const tokens = /\\[!-/:-@[-`{-~]|`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]{1,300}\]\([^\s)\n]{1,2000}\)|\[([1-9]\d*)\](?!\()/g;
   let previous = 0;
   for (const match of text.matchAll(tokens)) {
@@ -92,8 +92,11 @@ export function SafeMarkdown({ content, citations }: { content: string; citation
       continue;
     }
     const heading = /^(#{1,4})\s+(.+)$/.exec(line);
+    const step = /^\s*(\d{1,2})[.、)]\s+(.+)$/.exec(line);
     if (heading) {
       blocks.push(<div role="heading" aria-level={heading[1]!.length + 1} className={styles.heading} key={key}>{renderInline(heading[2]!)}</div>);
+    } else if (step) {
+      blocks.push(<div key={key} className={styles.step}><span>{step[1]}</span><span>{renderInline(step[2]!)}</span></div>);
     } else if (/^\s*[-*]\s+/.test(line)) {
       blocks.push(<div className={styles.listLine} key={key}><span aria-hidden="true">•</span><span>{renderInline(line.replace(/^\s*[-*]\s+/, ''))}</span></div>);
     } else if (/^>\s?/.test(line)) {

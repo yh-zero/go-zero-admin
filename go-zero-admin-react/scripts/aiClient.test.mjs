@@ -1,8 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
+import { requiredWritePermission } from '../src/utils/permissions.ts';
 const storage = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }; };
 const frame = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+
+test('AI 写入按操作分别预检，带版本的删除请求仍校验权限', () => {
+  for (const [method, path, permission] of [
+    ['POST', '/apps', 'ai:app:save'], ['PUT', '/apps/9', 'ai:app:save'],
+    ['DELETE', '/apps/9?version=7', 'ai:app:delete'], ['POST', '/apps/9/test', 'ai:app:test'],
+    ['PUT', '/apps/9/roles', 'ai:app:grant'], ['POST', '/messages/stream', 'ai:chat:use'],
+  ]) assert.equal(requiredWritePermission(method, '/sys/ai' + path), permission);
+});
 
 test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持默认超时', async () => {
   const originalWindow = globalThis.window;
@@ -10,13 +19,13 @@ test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持
   const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   globalThis.window = { localStorage: storage(), sessionStorage: storage(), addEventListener() {} };
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { locks: { request: async (_name, action) => action() } } });
-  const server = await createServer({ configFile: false, envFile: false, logLevel: 'error', server: { middlewareMode: true, watch: null, ws: false } });
+  const server = await createServer({ configFile: false, envFile: false, logLevel: 'error', optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, watch: null, ws: false } });
   try {
     const { request, apiPost } = await server.ssrLoadModule('/src/utils/request.ts');
     const { useAuthStore } = await server.ssrLoadModule('/src/stores/auth.ts');
     const { sendAiMessageStream } = await server.ssrLoadModule('/src/api/aiStream.ts');
     useAuthStore.getState().setSession({ access_token: 'test-access', refresh_token: 'test-refresh', expires_at: Date.now() / 1000 + 3600, refresh_expires_at: Date.now() / 1000 + 7200, session_id: 'test-session' });
-    useAuthStore.getState().setPermCodes(['sys:ai:message:send']);
+    useAuthStore.getState().setPermCodes(['ai:chat:use']);
     let captured;
     let refreshes = 0;
     request.defaults.adapter = async config => {
@@ -26,30 +35,95 @@ test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持
       if (config.url === '/sys/auth/refresh') refreshes += 1;
       return { data: { code: 200, result }, status: 200, statusText: 'OK', headers: {}, config };
     };
-    const input = { request_id: '00000000-0000-4000-8000-000000000001', conversation_id: 0, content: 'local request' };
+    const input = { request_id: '00000000-0000-4000-8000-000000000001', app_id: 3, question: 'local request' };
     const attempts = [];
     globalThis.fetch = async (url, options) => {
       attempts.push({ url, ...options });
-      return new Response(frame('error', { code: 401, msg: 'local expiration' }), { headers: { 'Content-Type': 'text/event-stream' } });
+      return new Response(frame('error', { message: '应用服务暂时不可用' }), { headers: { 'Content-Type': 'text/event-stream' } });
     };
-    await assert.rejects(sendAiMessageStream(input, {}), error => error.code === 401);
-    assert.equal(attempts.length, 1, '开流后业务401不自动重放模型请求');
+    await assert.rejects(sendAiMessageStream(input, {}), { code: 500, message: '应用服务暂时不可用' });
+    assert.equal(attempts.length, 1, '开流后错误不自动重放模型请求');
     assert.equal(refreshes, 0);
     assert.equal(attempts[0].headers.Authorization, 'Bearer test-access');
     assert.equal(attempts[0].headers.Accept, 'text/event-stream');
     assert.ok(attempts[0].signal instanceof AbortSignal);
     assert.deepEqual(JSON.parse(attempts[0].body), input);
     useAuthStore.setState({ expiresAt: Date.now() / 1000 - 1 });
-    await assert.rejects(sendAiMessageStream(input, {}), error => error.code === 401);
+    await assert.rejects(sendAiMessageStream(input, {}), { code: 500, message: '应用服务暂时不可用' });
     assert.equal(refreshes, 1, '过期会话开流前沿用统一刷新');
     assert.equal(attempts[1].headers.Authorization, 'Bearer test-access-new');
     assert.deepEqual(JSON.parse(attempts[1].body), input);
     const abort = new AbortController();
     abort.abort();
     await assert.rejects(sendAiMessageStream(input, {}, abort.signal), error => error.name === 'AbortError');
+    const beforeDispatch = new AbortController();
+    const preparing = sendAiMessageStream(input, { onDispatch: () => assert.fail('准备阶段取消不应发出请求') }, beforeDispatch.signal);
+    beforeDispatch.abort();
+    await assert.rejects(preparing, { name: 'AbortError' });
     assert.equal(attempts.length, 2, '取消后不发起请求');
     await apiPost('/sys/ordinary', { value: 1 });
     assert.equal(captured.timeout, 30_000);
+    const { queryClient } = await server.ssrLoadModule('/src/utils/queryClient.ts');
+    const { queryKeys } = await server.ssrLoadModule('/src/utils/queryKeys.ts');
+    const testConnection = () => apiPost('/sys/ai/apps/15/test');
+    useAuthStore.getState().setPermCodes(['ai:app:test']);
+    await assert.rejects(testConnection(), { code: 403 });
+    queryClient.setQueryData([queryKeys.profile], { is_super_admin: false });
+    await assert.rejects(testConnection(), { code: 403 });
+    queryClient.setQueryData([queryKeys.profile], { is_super_admin: true });
+    useAuthStore.getState().setPermCodes(['ai:app:list']);
+    await assert.rejects(testConnection(), { code: 403 });
+    assert.equal(captured.url, '/sys/ordinary', '无权的请求不可发送到服务端');
+    useAuthStore.getState().setPermCodes(['ai:app:test']);
+    await testConnection();
+    assert.equal(captured.url, '/sys/ai/apps/15/test');
+    queryClient.clear();
+    const message = { id: 81, request_id: input.request_id, thread_id: 9, question: input.question,
+      answer: '回答', status: 'succeeded', tokens: null, created_at: 100, sources: [{ title: '资料', content: '摘录' }] };
+    const meta = frame('meta', { request_id: input.request_id, thread_id: 9 });
+    const delta = frame('delta', { text: '回答' });
+    const done = frame('done', { message });
+    const events = { headers: { 'Content-Type': 'text/event-stream' } };
+    useAuthStore.getState().setDepartment(23);
+    useAuthStore.getState().setPermCodes(['ai:chat:use']);
+    let deltas = '';
+    globalThis.fetch = async (_url, options) => {
+      assert.equal(options.headers['X-Dept-Id'], '23');
+      const bytes = new TextEncoder().encode(': ping\n\n' + (meta + delta + done).replaceAll('\n', '\r\n'));
+      return new Response(new ReadableStream({ start(stream) {
+        for (const byte of bytes) stream.enqueue(new Uint8Array([byte]));
+      } }), events);
+    };
+    assert.deepEqual(await sendAiMessageStream(input, { onDelta: text => { deltas += text; } }), message);
+    assert.equal(deltas, '回答');
+    const corrected = { ...message, answer: '补全引用后的回答 [1]' };
+    globalThis.fetch = async () => new Response(meta + delta + frame('done', { message: corrected }), events);
+    assert.deepEqual(await sendAiMessageStream(input, {}), corrected, '以持久化后的终帧为准');
+    for (const invalid of [meta + delta, delta + done, meta + meta + done,
+      frame('meta', { request_id: 'other', thread_id: 9 }) + done,
+      meta + frame('done', { message: { ...message, request_id: 'other' } }),
+      meta + frame('done', { message: { ...message, thread_id: 7 } }),
+      meta + frame('done', { message: { ...message, answer: '' } }),
+      meta + frame('done', { message: { ...message, status: 'running' } }),
+      meta + frame('done', { message: { ...message, status: 'failed' } }),
+      meta + frame('done', { message: { ...message, tokens: -1 } }),
+      meta + frame('done', { message: { ...message, sources: [{}] } }),
+    ]) {
+      globalThis.fetch = async () => new Response(invalid, events);
+      await assert.rejects(sendAiMessageStream(input, {}), { code: 500 });
+    }
+    globalThis.fetch = async () => new Response(JSON.stringify({ code: 403, msg: '授权已撤回' }));
+    await assert.rejects(sendAiMessageStream(input, {}), { code: 403, message: '授权已撤回' });
+    let cancelled = 0;
+    globalThis.fetch = async () => new Response(new ReadableStream({
+      start(stream) { stream.enqueue(new TextEncoder().encode(meta + delta + done)); },
+      cancel() { cancelled++; },
+    }), events);
+    const next = new AbortController();
+    await assert.rejects(sendAiMessageStream(input, { onDelta: () => next.abort() }, next.signal), { name: 'AbortError' });
+    await assert.rejects(sendAiMessageStream(input, { onDelta: () => useAuthStore.getState().setDepartment(99) }), { name: 'AbortError' });
+    assert.equal(cancelled, 2);
+    await assert.rejects(sendAiMessageStream(input, {}), { code: 403 });
   } finally {
     await server.close();
     globalThis.window = originalWindow;

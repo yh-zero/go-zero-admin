@@ -8,6 +8,8 @@ dist/
 *.exe
 go-zero-admin/docker/.build/
 go-zero-admin/docker/tenant-stack/state/
+/go-zero-admin/docker/tenant-stack/.env.*
+/go-zero-admin/docker/nginx/conf.d/gozero-t-*.conf
 /bin/
 /tmp/
 .tmp_*/

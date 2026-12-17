@@ -3,796 +3,189 @@
 
 package types
 
-type AiApproveTaskReq struct {
-	Id           int64  `path:"id" validate:"min=1"`
-	ExpectedStep *int64 `json:"expected_step" validate:"required,min=0"`
+type AiApp struct {
+	Id       int64  `json:"id"`
+	Name     string `json:"name"`
+	Platform string `json:"platform"`
+	Kind     string `json:"kind"`
+	Version  int64  `json:"version"`
 }
 
-type AiCapabilities struct {
-	RetrievalConfigured bool   `json:"retrieval_configured"`
-	AnalysisConfigured  bool   `json:"analysis_configured"`
-	IngestionMode       string `json:"ingestion_mode"`
+type AiAppConfig struct {
+	AiApp
+	ConnectionName string  `json:"connection_name"`
+	ExternalId     string  `json:"external_id"`
+	Enabled        bool    `json:"enabled"`
+	RoleIds        []int64 `json:"role_ids"`
 }
 
-type AiChatMessage struct {
-	Id           int64            `json:"id"`
-	KbId         int64            `json:"kb_id,optional,omitempty"`
-	DocId        int64            `json:"doc_id,optional,omitempty"`
-	Grounded     bool             `json:"grounded,optional,omitempty"`
-	Role         string           `json:"role"`
-	Content      string           `json:"content"`
-	ToolCalls    string           `json:"tool_calls"`
-	Tokens       int64            `json:"tokens"`
-	CreatedAt    int64            `json:"created_at"`
-	Status       string           `json:"status"`
-	Error        string           `json:"error"`
-	Sources      []*AiKbSearchHit `json:"sources"`
-	Feedback     string           `json:"feedback"`
-	FeedbackNote string           `json:"feedback_note"`
+type AiAppsReq struct {
+	Page     int64  `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
+	PageSize int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	Keyword  string `form:"keyword,optional" validate:"omitempty,max=80"`
+	Platform string `form:"platform,optional" validate:"omitempty,oneof=dify ragflow"`
+	Enabled  string `form:"enabled,optional" validate:"omitempty,oneof=true false"`
 }
 
-type AiConversationInfo struct {
-	Id           int64  `json:"id"`
-	Title        string `json:"title"`
-	UserId       int64  `json:"user_id"`
-	MessageCount int64  `json:"message_count"`
-	CreatedAt    int64  `json:"created_at"`
-	UpdatedAt    int64  `json:"updated_at"`
-	Pinned       bool   `json:"pinned"`
+type AiAppsResp struct {
+	List  []AiAppConfig `json:"list"`
+	Total int64         `json:"total"`
 }
 
-type AiConversationResp struct {
-	Conversation *AiConversationInfo `json:"conversation"`
+type AiCall struct {
+	Id        int64  `json:"id"`
+	RequestId string `json:"request_id"`
+	ThreadId  int64  `json:"thread_id"`
+	AppId     int64  `json:"app_id"`
+	AppName   string `json:"app_name"`
+	Platform  string `json:"platform"`
+	Username  string `json:"username"`
+	DeptName  string `json:"dept_name"`
+	Status    string `json:"status"`
+	LatencyMs int64  `json:"latency_ms"`
+	Tokens    *int64 `json:"tokens"`
+	ErrorCode string `json:"error_code"`
+	CreatedAt int64  `json:"created_at"`
 }
 
-type AiCreateConversationReq struct {
-	Title string `json:"title,optional" validate:"omitempty,max=128"`
+type AiCallsReq struct {
+	Page     int64  `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
+	PageSize int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	Days     int64  `form:"days,default=1" validate:"oneof=1 7 30"`
+	Keyword  string `form:"keyword,optional" validate:"omitempty,max=64"`
+	AppId    int64  `form:"app_id,optional" validate:"omitempty,min=1"`
+	DeptId   int64  `form:"dept_id,optional" validate:"omitempty,min=1"`
+	Status   string `form:"status,optional" validate:"omitempty,oneof=running succeeded failed timeout cancelled unknown"`
 }
 
-type AiCreateKbDocReq struct {
-	Id        int64  `path:"id" validate:"min=1"`
-	Title     string `json:"title" validate:"required,max=128"`
-	Content   string `json:"content" validate:"required,maxbytes=65536"`
-	RequestId string `json:"request_id" validate:"required,uuid"`
-	BatchId   string `json:"batch_id,optional" validate:"omitempty,uuid"`
+type AiCallsResp struct {
+	List        []AiCall   `json:"list"`
+	Total       int64      `json:"total"`
+	Summary     AiSummary  `json:"summary"`
+	Apps        []AiOption `json:"apps"`
+	Departments []AiOption `json:"departments"`
 }
 
-type AiCreateKbReq struct {
-	Name        string `json:"name" validate:"required,max=128"`
-	Description string `json:"description,optional" validate:"omitempty,max=512"`
+type AiConnection struct {
+	Name     string `json:"name"`
+	Platform string `json:"platform"`
 }
 
-type AiCreateWorkflowReq struct {
-	Name            string `json:"name" validate:"max=128"`
-	Definition      string `json:"definition" validate:"max=65536"`
-	IntervalSeconds int64  `json:"interval_seconds,optional" validate:"omitempty,min=0"`
+type AiDeleteAppReq struct {
+	Id      int64 `path:"id" validate:"min=1"`
+	Version int64 `form:"version" validate:"min=1"`
 }
 
-type AiGetConversationReq struct {
-	Id       int64 `path:"id" validate:"min=1"`
-	BeforeId int64 `form:"before_id,optional" validate:"omitempty,min=0"`
-	PageSize int64 `form:"page_size,optional" validate:"omitempty,min=0,max=20"`
-}
-
-type AiGetConversationResp struct {
-	Conversation *AiConversationInfo `json:"conversation"`
-	Messages     []*AiChatMessage    `json:"messages"`
-	HasMore      bool                `json:"has_more"`
-	NextBeforeId int64               `json:"next_before_id"`
-}
-
-type AiGetKbDocReq struct {
-	Id       int64 `path:"id" validate:"min=1"`
-	DocId    int64 `path:"doc_id" validate:"min=1"`
-	MetaOnly bool  `form:"meta_only,optional"`
-}
-
-type AiGetKbEvaluationReq struct {
-	Id                      int64  `path:"id" validate:"min=1"`
-	EvaluationId            int64  `path:"evaluation_id" validate:"min=1"`
-	ProgressOnly            bool   `form:"progress_only,optional"`
-	KnownObservationsSha256 string `form:"known_observations_sha256,optional" validate:"omitempty,len=64,hexadecimal"`
-}
-
-type AiGetTaskReq struct {
-	Id       int64 `path:"id" validate:"min=1"`
-	MetaOnly bool  `form:"meta_only,optional"`
+type AiGrantReq struct {
+	Id      int64   `path:"id" validate:"min=1"`
+	Version int64   `json:"version" validate:"min=1"`
+	RoleIds []int64 `json:"role_ids" validate:"required,max=500,unique,dive,min=1"`
 }
 
 type AiIdReq struct {
 	Id int64 `path:"id" validate:"min=1"`
 }
 
-type AiKbChoice struct {
+type AiMessage struct {
+	Id        int64      `json:"id"`
+	RequestId string     `json:"request_id"`
+	ThreadId  int64      `json:"thread_id"`
+	Question  string     `json:"question"`
+	Answer    string     `json:"answer"`
+	Sources   []AiSource `json:"sources"`
+	Status    string     `json:"status"`
+	Tokens    *int64     `json:"tokens"`
+	CreatedAt int64      `json:"created_at"`
+}
+
+type AiMessageResp struct {
+	Message AiMessage `json:"message"`
+}
+
+type AiOption struct {
 	Id   int64  `json:"id"`
 	Name string `json:"name"`
 }
 
-type AiKbDatasetListReq struct {
-	Id         int64  `path:"id" validate:"min=1"`
-	MetaOnly   bool   `form:"meta_only,optional"`
-	DatasetKey string `form:"dataset_key,optional" validate:"omitempty,max=64"`
+type AiOptionsResp struct {
+	Connections []AiConnection `json:"connections"`
+	Roles       []AiOption     `json:"roles"`
 }
 
-type AiKbDocDetailResp struct {
-	Doc     *AiKbDocInfo `json:"doc"`
-	Content string       `json:"content"`
+type AiRequestReq struct {
+	RequestId string `path:"request_id" validate:"required,uuid"`
 }
 
-type AiKbDocInfo struct {
-	Id             int64  `json:"id"`
-	KbId           int64  `json:"kb_id"`
-	Title          string `json:"title"`
-	Status         string `json:"status"`
-	Error          string `json:"error"`
-	ChunkCount     int64  `json:"chunk_count"`
-	EmbeddingModel string `json:"embedding_model"`
-	CreatedAt      int64  `json:"created_at"`
-	UpdatedAt      int64  `json:"updated_at"`
-	Version        int64  `json:"version"`
-	Stage          string `json:"stage"`
+type AiSaveAppReq struct {
+	Name           string `json:"name" validate:"required,max=80"`
+	ConnectionName string `json:"connection_name" validate:"required,max=64"`
+	Kind           string `json:"kind" validate:"required,oneof=chat workflow retrieval"`
+	ExternalId     string `json:"external_id,optional" validate:"omitempty,max=128"`
+	Enabled        bool   `json:"enabled"`
+	Version        int64  `json:"version,optional" validate:"omitempty,min=1"`
 }
 
-type AiKbDocListReq struct {
-	Id       int64  `path:"id" validate:"min=1"`
-	MetaOnly bool   `form:"meta_only,optional"`
-	Page     int64  `form:"page,optional" validate:"omitempty,min=1"`
-	PageSize int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-	Query    string `form:"query,optional" validate:"omitempty,max=128"`
-	Status   string `form:"status,optional" validate:"omitempty,oneof=pending ready failed"`
-}
-
-type AiKbDocReq struct {
-	Id    int64 `path:"id" validate:"min=1"`
-	DocId int64 `path:"doc_id" validate:"min=1"`
-}
-
-type AiKbDocResp struct {
-	Doc     *AiKbDocInfo `json:"doc"`
-	JobId   int64        `json:"job_id"`
-	BatchId string       `json:"batch_id"`
-}
-
-type AiKbEvaluationDatasetInfo struct {
-	Key     string `json:"key"`
-	Name    string `json:"name"`
-	Sha256  string `json:"sha256"`
-	Dataset string `json:"dataset"`
-}
-
-type AiKbEvaluationDatasetsResp struct {
-	List []*AiKbEvaluationDatasetInfo `json:"list"`
-}
-
-type AiKbEvaluationInfo struct {
-	Id                 int64  `json:"id"`
-	KbId               int64  `json:"kb_id"`
-	RequestId          string `json:"request_id"`
-	DatasetKey         string `json:"dataset_key"`
-	DatasetSha256      string `json:"dataset_sha256"`
-	GroupKey           string `json:"group_key"`
-	Status             string `json:"status"`
-	CaseCount          int64  `json:"case_count"`
-	CompletedCount     int64  `json:"completed_count"`
-	FailedCount        int64  `json:"failed_count"`
-	StopRequested      bool   `json:"stop_requested"`
-	CorpusVerified     bool   `json:"corpus_verified"`
-	Error              string `json:"error"`
-	Snapshot           string `json:"snapshot"`
-	Bindings           string `json:"bindings"`
-	Context            string `json:"context"`
-	Observations       string `json:"observations"`
-	ObservationsSha256 string `json:"observations_sha256,optional"`
-	CreatedAt          int64  `json:"created_at"`
-	UpdatedAt          int64  `json:"updated_at"`
-	StartedAt          int64  `json:"started_at"`
-	CompletedAt        int64  `json:"completed_at"`
-}
-
-type AiKbEvaluationReq struct {
-	Id           int64 `path:"id" validate:"min=1"`
-	EvaluationId int64 `path:"evaluation_id" validate:"min=1"`
-}
-
-type AiKbEvaluationResp struct {
-	Evaluation *AiKbEvaluationInfo `json:"evaluation"`
-}
-
-type AiKbFeedbackEvidence struct {
-	SourceIndex int64  `json:"source_index" validate:"min=1,max=8"`
-	Quote       string `json:"quote" validate:"required,maxbytes=500"`
-}
-
-type AiKbFeedbackInfo struct {
-	Id         int64               `json:"id"`
-	KbId       int64               `json:"kb_id"`
-	TaskId     int64               `json:"task_id"`
-	StepIndex  int64               `json:"step_index"`
-	Feedback   string              `json:"feedback"`
-	Note       string              `json:"note"`
-	Status     string              `json:"status"`
-	Revision   int64               `json:"revision"`
-	Question   string              `json:"question"`
-	Answer     string              `json:"answer"`
-	Snapshot   string              `json:"snapshot"`
-	Review     *AiKbFeedbackReview `json:"review"`
-	CreatedAt  int64               `json:"created_at"`
-	UpdatedAt  int64               `json:"updated_at"`
-	ReviewedAt int64               `json:"reviewed_at"`
-}
-
-type AiKbFeedbackListReq struct {
-	Id       int64  `path:"id" validate:"min=1"`
-	Page     int64  `form:"page,optional" validate:"omitempty,min=1"`
-	PageSize int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-	Status   string `form:"status,optional" validate:"omitempty,oneof=pending accepted dismissed all"`
-}
-
-type AiKbFeedbackListResp struct {
-	List  []*AiKbFeedbackInfo `json:"list"`
-	Total int64               `json:"total"`
-}
-
-type AiKbFeedbackReq struct {
-	Id         int64 `path:"id" validate:"min=1"`
-	FeedbackId int64 `path:"feedback_id" validate:"min=1"`
-}
-
-type AiKbFeedbackResp struct {
-	Feedback *AiKbFeedbackInfo `json:"feedback"`
-}
-
-type AiKbFeedbackReview struct {
-	Answerable     bool                    `json:"answerable"`
-	ExpectedAnswer string                  `json:"expected_answer" validate:"omitempty,maxbytes=4000"`
-	RequiredFacts  []string                `json:"required_facts" validate:"max=10,dive,required,maxbytes=200"`
-	Evidence       []*AiKbFeedbackEvidence `json:"evidence" validate:"max=5,dive,required"`
-	Reason         string                  `json:"reason" validate:"required,maxbytes=1000"`
-}
-
-type AiKbImportListReq struct {
-	Id       int64 `path:"id" validate:"min=1"`
-	Page     int64 `form:"page,optional" validate:"omitempty,min=1"`
-	PageSize int64 `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-}
-
-type AiKbImportReq struct {
-	Id      int64  `path:"id" validate:"min=1"`
-	BatchId string `path:"batch_id" validate:"required,uuid"`
-}
-
-type AiKbImportResp struct {
-	Batch *AiKbIngestBatchInfo `json:"batch"`
-	List  []*AiKbIngestJobInfo `json:"list"`
-}
-
-type AiKbInfo struct {
-	Id           int64  `json:"id"`
-	Name         string `json:"name"`
-	Description  string `json:"description"`
-	OwnerId      int64  `json:"owner_id"`
-	DocCount     int64  `json:"doc_count"`
-	ChunkCount   int64  `json:"chunk_count"`
-	CreatedAt    int64  `json:"created_at"`
-	UpdatedAt    int64  `json:"updated_at"`
-	ReadyCount   int64  `json:"ready_count"`
-	PendingCount int64  `json:"pending_count"`
-	FailedCount  int64  `json:"failed_count"`
-}
-
-type AiKbIngestBatchInfo struct {
-	Id        string `json:"id"`
-	KbId      int64  `json:"kb_id"`
-	Stopped   bool   `json:"stopped"`
-	Total     int64  `json:"total"`
-	Queued    int64  `json:"queued"`
-	Running   int64  `json:"running"`
-	Succeeded int64  `json:"succeeded"`
-	Failed    int64  `json:"failed"`
-	Cancelled int64  `json:"cancelled"`
-	Reused    int64  `json:"reused"`
-	CreatedAt int64  `json:"created_at"`
-	UpdatedAt int64  `json:"updated_at"`
-}
-
-type AiKbIngestJobInfo struct {
-	Id        int64        `json:"id"`
-	RequestId string       `json:"request_id"`
-	DocId     int64        `json:"doc_id"`
-	Operation string       `json:"operation"`
-	Status    string       `json:"status"`
-	Error     string       `json:"error"`
-	Doc       *AiKbDocInfo `json:"doc"`
-	CreatedAt int64        `json:"created_at"`
-	UpdatedAt int64        `json:"updated_at"`
-}
-
-type AiKbResp struct {
-	Kb           *AiKbInfo       `json:"kb"`
-	Capabilities *AiCapabilities `json:"capabilities"`
-}
-
-type AiKbSearchHit struct {
-	ChunkId    int64   `json:"chunk_id"`
-	KbId       int64   `json:"kb_id"`
-	DocId      int64   `json:"doc_id"`
-	DocTitle   string  `json:"doc_title"`
-	DocVersion int64   `json:"doc_version,optional,omitempty"`
-	Snippet    string  `json:"snippet"`
-	Score      float32 `json:"score"`
-}
-
-type AiListConversationsReq struct {
-	Page     int64  `form:"page,optional" validate:"omitempty,min=1"`
-	PageSize int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-	Query    string `form:"query,optional" validate:"omitempty,max=128"`
-}
-
-type AiListConversationsResp struct {
-	List  []*AiConversationInfo `json:"list"`
-	Total int64                 `json:"total"`
-}
-
-type AiListKbDocsResp struct {
-	PageSignature string         `json:"page_signature"`
-	List          []*AiKbDocInfo `json:"list"`
-	Total         int64          `json:"total"`
-	ReadyCount    int64          `json:"ready_count"`
-	PendingCount  int64          `json:"pending_count"`
-	FailedCount   int64          `json:"failed_count"`
-}
-
-type AiListKbEvaluationsReq struct {
-	Id        int64  `path:"id" validate:"min=1"`
-	Page      int64  `form:"page,optional" validate:"omitempty,min=1"`
-	PageSize  int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-	Status    string `form:"status,optional" validate:"omitempty,oneof=pending running succeeded failed cancelled unknown all"`
-	RequestId string `form:"request_id,optional" validate:"omitempty,uuid"`
-}
-
-type AiListKbEvaluationsResp struct {
-	List  []*AiKbEvaluationInfo `json:"list"`
-	Total int64                 `json:"total"`
-}
-
-type AiListKbImportsResp struct {
-	List  []*AiKbIngestBatchInfo `json:"list"`
-	Total int64                  `json:"total"`
-}
-
-type AiListKbsReq struct {
-	ChoicesOnly bool   `form:"choices_only,optional"`
-	Id          int64  `form:"id,optional" validate:"omitempty,min=1"`
-	Page        int64  `form:"page,optional" validate:"omitempty,min=1"`
-	PageSize    int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-	Query       string `form:"query,optional" validate:"omitempty,max=128"`
-}
-
-type AiListKbsResp struct {
-	Choices      []AiKbChoice    `json:"choices,optional"`
-	List         []*AiKbInfo     `json:"list"`
-	Total        int64           `json:"total"`
-	Capabilities *AiCapabilities `json:"capabilities"`
-}
-
-type AiListTasksReq struct {
-	Page       int64  `form:"page,optional" validate:"omitempty,min=1"`
-	PageSize   int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-	Status     string `form:"status,optional" validate:"omitempty,oneof=pending running pending_approval succeeded failed rejected cancelled"`
-	WorkflowId int64  `form:"workflow_id,optional" validate:"omitempty,min=1"`
-	Query      string `form:"query,optional" validate:"omitempty,max=128"`
-}
-
-type AiListTasksResp struct {
-	List  []*AiTaskInfo `json:"list"`
-	Total int64         `json:"total"`
-}
-
-type AiListToolsReq struct {
-}
-
-type AiListToolsResp struct {
-	List         []*AiToolInfo   `json:"list"`
-	Capabilities *AiCapabilities `json:"capabilities"`
-}
-
-type AiListWorkflowRevisionsReq struct {
-	Id       int64 `path:"id" validate:"min=1"`
-	Page     int64 `form:"page,optional" validate:"omitempty,min=1"`
-	PageSize int64 `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-}
-
-type AiListWorkflowRevisionsResp struct {
-	List  []*AiWorkflowRevisionInfo `json:"list"`
-	Total int64                     `json:"total"`
-}
-
-type AiListWorkflowsReq struct {
-	Page     int64  `form:"page,optional" validate:"omitempty,min=1"`
-	PageSize int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-	Query    string `form:"query,optional" validate:"omitempty,max=128"`
-}
-
-type AiListWorkflowsResp struct {
-	List  []*AiWorkflowInfo `json:"list"`
-	Total int64             `json:"total"`
-}
-
-type AiMessageFeedbackReq struct {
-	Id        int64  `path:"id" validate:"min=1"`
-	MessageId int64  `path:"message_id" validate:"min=1"`
-	Feedback  string `json:"feedback" validate:"omitempty,oneof=helpful irrelevant_source missing_knowledge"`
-	Note      string `json:"note,optional" validate:"omitempty,maxbytes=1000"`
-}
-
-type AiPageReq struct {
-	Page     int64 `form:"page,optional" validate:"omitempty,min=1"`
-	PageSize int64 `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-}
-
-type AiRejectTaskReq struct {
-	Id           int64  `path:"id" validate:"min=1"`
-	ExpectedStep *int64 `json:"expected_step" validate:"required,min=0"`
-	Reason       string `json:"reason" validate:"max=512"`
-}
-
-type AiRestoreWorkflowRevisionReq struct {
-	Id               int64 `path:"id" validate:"min=1"`
-	Revision         int64 `path:"revision" validate:"min=1"`
-	ExpectedRevision int64 `json:"expected_revision" validate:"min=1"`
-}
-
-type AiRetryKbDocReq struct {
-	Id        int64  `path:"id" validate:"min=1"`
-	DocId     int64  `path:"doc_id" validate:"min=1"`
-	RequestId string `json:"request_id" validate:"required,uuid"`
-	BatchId   string `json:"batch_id,optional" validate:"omitempty,uuid"`
-}
-
-type AiReviewKbFeedbackReq struct {
-	Id               int64               `path:"id" validate:"min=1"`
-	FeedbackId       int64               `path:"feedback_id" validate:"min=1"`
-	ExpectedRevision int64               `json:"expected_revision" validate:"min=1"`
-	Status           string              `json:"status" validate:"required,oneof=accepted dismissed"`
-	Review           *AiKbFeedbackReview `json:"review" validate:"required"`
-}
-
-type AiRunDraftReq struct {
-	Name       string `json:"name" validate:"required,max=128"`
-	Definition string `json:"definition" validate:"required,maxbytes=65536"`
-	Input      string `json:"input,optional" validate:"omitempty,maxbytes=16000"`
-	RequestId  string `json:"request_id" validate:"required,uuid"`
-}
-
-type AiRunWorkflowReq struct {
-	Id        int64  `path:"id" validate:"min=1"`
-	Input     string `json:"input,optional" validate:"omitempty,max=16000"`
-	RequestId string `json:"request_id" validate:"required,uuid"`
-}
-
-type AiRunWorkflowResp struct {
-	TaskId int64  `json:"task_id"`
-	Status string `json:"status"`
-}
-
-type AiSearchKbReq struct {
-	Id    int64  `path:"id" validate:"min=1"`
-	Query string `json:"query" validate:"required,maxbytes=2000"`
-}
-
-type AiSearchKbResp struct {
-	List      []*AiKbSearchHit `json:"list"`
-	ElapsedMs int64            `json:"elapsed_ms"`
+type AiSaveAppResp struct {
+	Id int64 `json:"id"`
 }
 
 type AiSendMessageReq struct {
-	RequestId      string `json:"request_id" validate:"required,uuid"`
-	ConversationId int64  `json:"conversation_id" validate:"min=0"`
-	Content        string `json:"content" validate:"max=16000"`
-	KbId           int64  `json:"kb_id,optional" validate:"min=0"`
-	Grounded       bool   `json:"grounded,optional"`
-	DocId          int64  `json:"doc_id,optional" validate:"min=0"`
+	RequestId string `json:"request_id" validate:"required,uuid"`
+	AppId     int64  `json:"app_id" validate:"min=1"`
+	ThreadId  int64  `json:"thread_id,optional" validate:"omitempty,min=1"`
+	Question  string `json:"question" validate:"required,max=16000"`
 }
 
-type AiSendMessageResp struct {
-	ConversationId int64               `json:"conversation_id"`
-	Conversation   *AiConversationInfo `json:"conversation"`
-	UserMessage    *AiChatMessage      `json:"user_message"`
-	AiMessage      *AiChatMessage      `json:"ai_message"`
+type AiSource struct {
+	Title   string `json:"title"`
+	Content string `json:"content"`
 }
 
-type AiSetUsagePolicyReq struct {
-	UserId                int64  `path:"user_id" validate:"min=0"`
-	ExpectedVersion       *int64 `json:"expected_version" validate:"required,min=0"`
-	DailyRequestLimit     *int64 `json:"daily_request_limit,optional" validate:"omitempty,min=0,max=1000000"`
-	DailyTokenWarning     *int64 `json:"daily_token_warning,optional" validate:"omitempty,min=0,max=9007199254740991"`
-	GlobalConcurrentLimit *int64 `json:"global_concurrent_limit,optional" validate:"omitempty,min=1,max=64"`
-	InheritDefault        bool   `json:"inherit_default,optional"`
+type AiSummary struct {
+	Succeeded     int64 `json:"succeeded"`
+	AvgLatencyMs  int64 `json:"avg_latency_ms"`
+	Tokens        int64 `json:"tokens"`
+	UnknownTokens int64 `json:"unknown_tokens"`
 }
 
-type AiStartKbEvaluationReq struct {
-	Id              int64    `path:"id" validate:"min=1"`
-	RequestId       string   `json:"request_id" validate:"required,uuid"`
-	DatasetKey      string   `json:"dataset_key" validate:"required,max=64"`
-	DatasetSha256   string   `json:"dataset_sha256" validate:"required,len=64,hexadecimal"`
-	GroupKey        string   `json:"group_key" validate:"required,max=64"`
-	CaseIds         []string `json:"case_ids" validate:"required,min=1,max=30,unique,dive,required,max=128"`
-	DatasetSnapshot string   `json:"dataset_snapshot,optional" validate:"omitempty,max=262144"`
+type AiThread struct {
+	Id         int64  `json:"id"`
+	AppId      int64  `json:"app_id"`
+	AppVersion int64  `json:"app_version"`
+	Title      string `json:"title"`
+	UpdatedAt  int64  `json:"updated_at"`
 }
 
-type AiTaskFeedbackListResp struct {
-	List []*AiKbFeedbackInfo `json:"list"`
-}
-
-type AiTaskFeedbackReq struct {
-	Id               int64  `path:"id" validate:"min=1"`
-	StepIndex        int64  `json:"step_index" validate:"min=0,max=31"`
-	ExpectedRevision int64  `json:"expected_revision" validate:"min=0"`
-	Feedback         string `json:"feedback" validate:"required,oneof=helpful incorrect_answer missing_knowledge irrelevant_source"`
-	Note             string `json:"note,optional" validate:"omitempty,maxbytes=1000"`
-}
-
-type AiTaskInfo struct {
-	Id             int64                 `json:"id"`
-	WorkflowId     int64                 `json:"workflow_id"`
-	ConversationId int64                 `json:"conversation_id"`
-	Status         string                `json:"status"`
-	Input          string                `json:"input"`
-	Result         string                `json:"result"`
-	Error          string                `json:"error"`
-	ApprovedBy     int64                 `json:"approved_by"`
-	CreatedAt      int64                 `json:"created_at"`
-	CompletedAt    int64                 `json:"completed_at"`
-	NextStep       int64                 `json:"next_step"`
-	Steps          []*AiWorkflowStepInfo `json:"steps"`
-	UpdatedAt      int64                 `json:"updated_at"`
-	RequestId      string                `json:"request_id"`
-	Title          string                `json:"title"`
-	WorkflowName   string                `json:"workflow_name"`
-	InputSummary   string                `json:"input_summary"`
-	Definition     string                `json:"definition"`
-}
-
-type AiTaskResp struct {
-	Task *AiTaskInfo `json:"task"`
-}
-
-type AiToolInfo struct {
-	Name             string `json:"name"`
-	Description      string `json:"description"`
-	ParametersSchema string `json:"parameters_schema"`
-}
-
-type AiUpdateConversationReq struct {
-	Id     int64   `path:"id" validate:"min=1"`
-	Title  *string `json:"title,optional" validate:"omitempty,max=128"`
-	Pinned *bool   `json:"pinned,optional"`
-}
-
-type AiUpdateKbDocReq struct {
-	Id              int64  `path:"id" validate:"min=1"`
-	DocId           int64  `path:"doc_id" validate:"min=1"`
-	Title           string `json:"title" validate:"required,max=128"`
-	Content         string `json:"content" validate:"required,maxbytes=65536"`
-	ExpectedVersion int64  `json:"expected_version" validate:"min=1"`
-	RequestId       string `json:"request_id" validate:"required,uuid"`
-	BatchId         string `json:"batch_id,optional" validate:"omitempty,uuid"`
-}
-
-type AiUpdateKbReq struct {
-	Id          int64   `path:"id" validate:"min=1"`
-	Name        *string `json:"name,optional" validate:"omitempty,max=128"`
-	Description *string `json:"description,optional" validate:"omitempty,max=512"`
-}
-
-type AiUpdateWorkflowReq struct {
-	Id               int64   `path:"id" validate:"min=1"`
-	ExpectedRevision int64   `json:"expected_revision" validate:"min=1"`
-	Name             *string `json:"name,optional" validate:"omitempty,max=128"`
-	Definition       *string `json:"definition,optional" validate:"omitempty,max=65536"`
-	IntervalSeconds  *int64  `json:"interval_seconds,optional" validate:"omitempty,min=0"`
-	Enabled          *int64  `json:"enabled,optional" validate:"omitempty,oneof=0 1"`
-}
-
-type AiUsageAdminQueryReq struct {
-	FromDay    string `form:"from_day,optional" validate:"omitempty,datetime=2006-01-02"`
-	ToDay      string `form:"to_day,optional" validate:"omitempty,datetime=2006-01-02"`
-	Source     string `form:"source,optional" validate:"omitempty,oneof=chat analysis kb_search kb_ingest evaluation"`
-	Operation  string `form:"operation,optional" validate:"omitempty,oneof=chat embedding"`
-	Provider   string `form:"provider,optional" validate:"omitempty,max=32"`
-	Model      string `form:"model,optional" validate:"omitempty,max=128"`
-	Status     string `form:"status,optional" validate:"omitempty,oneof=reserved running succeeded failed cancelled unknown not_sent"`
-	UsageState string `form:"usage_state,optional" validate:"omitempty,oneof=unknown partial complete invalid"`
-	Page       int64  `form:"page,default=1" validate:"min=1"`
-	PageSize   int64  `form:"page_size,default=20" validate:"min=1,max=100"`
-	UserId     int64  `form:"user_id,optional" validate:"omitempty,min=0"`
-}
-
-type AiUsageCallInfo struct {
-	Id                int64  `json:"id"`
-	AttemptId         string `json:"attempt_id"`
-	OwnerId           int64  `json:"owner_id"`
-	Source            string `json:"source"`
-	Operation         string `json:"operation"`
-	RequestId         string `json:"request_id"`
-	SourceId          int64  `json:"source_id"`
-	StepIndex         int64  `json:"step_index"`
-	BatchIndex        int64  `json:"batch_index"`
-	Provider          string `json:"provider"`
-	Model             string `json:"model"`
-	QuotaDay          string `json:"quota_day"`
-	QuotaCharged      bool   `json:"quota_charged"`
-	DispatchConfirmed bool   `json:"dispatch_confirmed"`
-	Status            string `json:"status"`
-	UsageState        string `json:"usage_state"`
-	PromptTokens      *int64 `json:"prompt_tokens,optional"`
-	CompletionTokens  *int64 `json:"completion_tokens,optional"`
-	TotalTokens       *int64 `json:"total_tokens,optional"`
-	HttpStatus        int64  `json:"http_status"`
-	ProviderRequestId string `json:"provider_request_id"`
-	ErrorCode         string `json:"error_code"`
-	StartedAt         int64  `json:"started_at"`
-	DispatchedAt      int64  `json:"dispatched_at"`
-	CompletedAt       int64  `json:"completed_at"`
-}
-
-type AiUsageCallsResp struct {
-	List  []*AiUsageCallInfo `json:"list"`
-	Total int64              `json:"total"`
-}
-
-type AiUsageGroup struct {
-	Source                string `json:"source"`
-	Operation             string `json:"operation"`
-	Provider              string `json:"provider"`
-	Model                 string `json:"model"`
-	ConfirmedRequests     int64  `json:"confirmed_requests"`
-	ReservedRequests      int64  `json:"reserved_requests"`
-	NotSentRequests       int64  `json:"not_sent_requests"`
-	UncertainRequests     int64  `json:"uncertain_requests"`
-	SucceededRequests     int64  `json:"succeeded_requests"`
-	FailedRequests        int64  `json:"failed_requests"`
-	CancelledRequests     int64  `json:"cancelled_requests"`
-	CompleteRequests      int64  `json:"complete_requests"`
-	PartialRequests       int64  `json:"partial_requests"`
-	UnknownRequests       int64  `json:"unknown_requests"`
-	InvalidRequests       int64  `json:"invalid_requests"`
-	KnownPromptTokens     int64  `json:"known_prompt_tokens"`
-	KnownCompletionTokens int64  `json:"known_completion_tokens"`
-	KnownEmbeddingTokens  int64  `json:"known_embedding_tokens"`
-	KnownTotalTokens      int64  `json:"known_total_tokens"`
-}
-
-type AiUsagePeriod struct {
-	FromDay  string `json:"from_day"`
-	ToDay    string `json:"to_day"`
-	Timezone string `json:"timezone"`
-}
-
-type AiUsagePoliciesResp struct {
-	List  []*AiUsagePolicyInfo `json:"list"`
-	Total int64                `json:"total"`
-}
-
-type AiUsagePolicyInfo struct {
-	OwnerId               int64  `json:"owner_id"`
-	QuotaDay              string `json:"quota_day"`
-	DailyRequestLimit     int64  `json:"daily_request_limit"`
-	UsedRequests          int64  `json:"used_requests"`
-	RemainingRequests     int64  `json:"remaining_requests"`
-	Unlimited             bool   `json:"unlimited"`
-	Inherited             bool   `json:"inherited"`
-	DailyTokenWarning     int64  `json:"daily_token_warning"`
-	KnownTokens           int64  `json:"known_tokens"`
-	WarningReached        bool   `json:"warning_reached"`
-	IncompleteRequests    int64  `json:"incomplete_requests"`
-	Version               int64  `json:"version"`
-	GlobalConcurrentLimit int64  `json:"global_concurrent_limit"`
-	ActiveCalls           int64  `json:"active_calls"`
-	ActiveKnown           bool   `json:"active_known"`
-}
-
-type AiUsagePolicyResp struct {
-	Policy *AiUsagePolicyInfo `json:"policy"`
-}
-
-type AiUsageQueryReq struct {
-	FromDay    string `form:"from_day,optional" validate:"omitempty,datetime=2006-01-02"`
-	ToDay      string `form:"to_day,optional" validate:"omitempty,datetime=2006-01-02"`
-	Source     string `form:"source,optional" validate:"omitempty,oneof=chat analysis kb_search kb_ingest evaluation"`
-	Operation  string `form:"operation,optional" validate:"omitempty,oneof=chat embedding"`
-	Provider   string `form:"provider,optional" validate:"omitempty,max=32"`
-	Model      string `form:"model,optional" validate:"omitempty,max=128"`
-	Status     string `form:"status,optional" validate:"omitempty,oneof=reserved running succeeded failed cancelled unknown not_sent"`
-	UsageState string `form:"usage_state,optional" validate:"omitempty,oneof=unknown partial complete invalid"`
-	Page       int64  `form:"page,default=1" validate:"min=1"`
-	PageSize   int64  `form:"page_size,default=20" validate:"min=1,max=100"`
-}
-
-type AiUsageSummaryInfo struct {
-	Period                *AiUsagePeriod  `json:"period"`
-	RecordingStartedAt    int64           `json:"recording_started_at"`
-	ConfirmedRequests     int64           `json:"confirmed_requests"`
-	ReservedRequests      int64           `json:"reserved_requests"`
-	NotSentRequests       int64           `json:"not_sent_requests"`
-	UncertainRequests     int64           `json:"uncertain_requests"`
-	SucceededRequests     int64           `json:"succeeded_requests"`
-	FailedRequests        int64           `json:"failed_requests"`
-	CancelledRequests     int64           `json:"cancelled_requests"`
-	CompleteRequests      int64           `json:"complete_requests"`
-	PartialRequests       int64           `json:"partial_requests"`
-	UnknownRequests       int64           `json:"unknown_requests"`
-	InvalidRequests       int64           `json:"invalid_requests"`
-	KnownPromptTokens     int64           `json:"known_prompt_tokens"`
-	KnownCompletionTokens int64           `json:"known_completion_tokens"`
-	KnownEmbeddingTokens  int64           `json:"known_embedding_tokens"`
-	KnownTotalTokens      int64           `json:"known_total_tokens"`
-	Groups                []*AiUsageGroup `json:"groups"`
-}
-
-type AiUsageSummaryResp struct {
-	Summary *AiUsageSummaryInfo `json:"summary"`
-}
-
-type AiWorkflowInfo struct {
-	Id              int64  `json:"id"`
-	Name            string `json:"name"`
-	Definition      string `json:"definition"`
-	IntervalSeconds int64  `json:"interval_seconds"`
-	Enabled         int64  `json:"enabled"`
-	NextRunAt       int64  `json:"next_run_at"`
-	CreatedBy       int64  `json:"created_by"`
-	CreatedAt       int64  `json:"created_at"`
-	UpdatedAt       int64  `json:"updated_at"`
-	StepCount       int64  `json:"step_count"`
-	Revision        int64  `json:"revision"`
-}
-
-type AiWorkflowResp struct {
-	Workflow *AiWorkflowInfo `json:"workflow"`
-}
-
-type AiWorkflowRevisionInfo struct {
-	Id              int64  `json:"id"`
-	WorkflowId      int64  `json:"workflow_id"`
-	Revision        int64  `json:"revision"`
-	Name            string `json:"name"`
-	Definition      string `json:"definition"`
-	IntervalSeconds int64  `json:"interval_seconds"`
-	Enabled         int64  `json:"enabled"`
-	StepCount       int64  `json:"step_count"`
-	CreatedAt       int64  `json:"created_at"`
-}
-
-type AiWorkflowRevisionReq struct {
+type AiThreadReq struct {
 	Id       int64 `path:"id" validate:"min=1"`
-	Revision int64 `path:"revision" validate:"min=1"`
+	Page     int64 `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
+	PageSize int64 `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
 }
 
-type AiWorkflowRevisionResp struct {
-	Revision *AiWorkflowRevisionInfo `json:"revision"`
+type AiThreadResp struct {
+	Thread AiThread    `json:"thread"`
+	List   []AiMessage `json:"list"`
+	Total  int64       `json:"total"`
 }
 
-type AiWorkflowStepInfo struct {
-	Index       int64                `json:"index"`
-	Id          string               `json:"id"`
-	Name        string               `json:"name"`
-	Tool        string               `json:"tool"`
-	Input       string               `json:"input"`
-	Status      string               `json:"status"`
-	Output      string               `json:"output"`
-	Error       string               `json:"error"`
-	StartedAt   int64                `json:"started_at"`
-	CompletedAt int64                `json:"completed_at"`
-	Usage       *AiWorkflowStepUsage `json:"usage,optional"`
+type AiThreadsReq struct {
+	Page     int64  `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
+	PageSize int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	Keyword  string `form:"keyword,optional" validate:"omitempty,max=120"`
 }
 
-type AiWorkflowStepUsage struct {
-	Scope            string `json:"scope"`
-	PromptTokens     int64  `json:"prompt_tokens"`
-	CompletionTokens int64  `json:"completion_tokens"`
-	TotalTokens      int64  `json:"total_tokens"`
-	Complete         bool   `json:"complete"`
+type AiThreadsResp struct {
+	List  []AiThread `json:"list"`
+	Total int64      `json:"total"`
+}
+
+type AiUpdateAppReq struct {
+	Id int64 `path:"id" validate:"min=1"`
+	AiSaveAppReq
+}
+
+type AiWorkspaceResp struct {
+	List []AiApp `json:"list"`
 }
 
 type ApiInfo struct {

@@ -144,7 +144,7 @@ jobs:
       - name: 验证设备示例注册、重复发布保护、镜像摘要和资源测量
         run: node --test examples/device/create.test.mjs .github/scripts/quickstart-release.test.mjs .github/scripts/quickstart-measure.test.mjs
 
-      - name: 在隔离 MySQL、Redis 和 Qdrant 中验证生成模型、迁移及业务行为
+      - name: 在隔离 MySQL 和 Redis 中验证生成模型、迁移及 AI 等业务行为
         run: |
           go install github.com/zeromicro/go-zero/tools/goctl@v1.10.2
           node .github/scripts/test-migrations.mjs --check-models --with-ai

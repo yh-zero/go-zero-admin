@@ -11,29 +11,14 @@ DevServer:
 Mysql:
   DataSource: root:123456@tcp(mysql:3306)/gozero_admin?parseTime=true&charset=utf8mb4&loc=Asia%2FShanghai
 
-CacheRedis:
-  - Host: redis:6379
-    Type: node
-
-# 知识库向量索引；Address 去空白后非空即启用，未配置则知识库检索降级
-Qdrant:
-  Address: qdrant:6334
-  APIKey: ${QDRANT_API_KEY}
-
-AI:
-  Enabled: false                 # 兼容旧开关；实际按密钥是否配置自动启停
-  Provider: deepseek             # deepseek / qwen
-  Model: deepseek-chat
-  BaseURL: https://api.deepseek.com/v1
-  TimeoutSeconds: 60
-  # Embedding（知识库向量化）：固定走 EmbeddingProvider（当前仅 qwen），密钥取 QwenKey；未配置则知识库摄取/检索降级
-  EmbeddingProvider: qwen
-  EmbeddingModel: text-embedding-v4
-  EmbeddingDimensions: 1024
-  EmbeddingBaseURL: https://dashscope.aliyuncs.com/compatible-mode/v1
-
-  # 密钥二选一：
-  #   1) 直接填真实值，立即生效（注意别提交到公开仓库）
-  #   2) 保持 ${...} 占位符，从环境变量读取；docker compose 会读仓库根 .env.local，宿主 go run 请在启动前 setx/export 同名变量
-  DeepSeekKey: ${AI_DEEPSEEK_KEY}
-  QwenKey: ${AI_QWEN_KEY}
+# 未配置地址和密钥的连接不加载。可按应用复制配置，名称在本服务中唯一。
+Connections:
+  - Name: dify
+    Platform: dify
+    BaseUrl: "${AI_DIFY_URL}"
+    ApiKey: "${AI_DIFY_KEY}"
+  - Name: ragflow
+    Platform: ragflow
+    BaseUrl: "${AI_RAGFLOW_URL}"
+    ApiKey: "${AI_RAGFLOW_KEY}"
+    Legacy: false

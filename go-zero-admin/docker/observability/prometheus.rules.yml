@@ -37,14 +37,26 @@ groups:
           summary: "{{ $labels.instance }} HTTP P95 超过 3 秒"
           description: "排除 AI、租户、App、文件上传、SSE 流式与下载等长超时路径；普通路径阈值 3000 ms。"
 
+      # go-zero 的 HTTP 有限桶最大为 1000 ms，且 RPC 只采集一元请求。用已完成的流式 HTTP 请求计算平均耗时。
+      - alert: AiStreamLatencyHigh
+        expr: |
+          sum by (instance) (rate(http_server_requests_duration_ms_sum{path="/v1/sys/ai/messages/stream"}[5m]))
+          > 30000 * sum by (instance) (rate(http_server_requests_duration_ms_count{path="/v1/sys/ai/messages/stream"}[5m]))
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} AI 流式请求平均耗时超过 30 秒"
+          description: "统计最近 5 分钟已完成的 AI 流式请求。"
+
       - alert: HttpP95LatencyHighLongTimeout
-        expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path=~"/v1/sys/ai/.*|/v1/sys/tenant/.*"}[5m]))) > 30000
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path=~"/v1/sys/tenant/.*"}[5m]))) > 30000
         for: 5m
         labels:
           severity: warning
         annotations:
           summary: "{{ $labels.instance }} 长超时 HTTP 路由 P95 超过 30 秒"
-          description: "AI 与租户路由超时为 120 秒，阈值 30000 ms。"
+          description: "租户路由超时为 120 秒，阈值 30000 ms。"
 
       - alert: HttpP95LatencyHighFileUpload
         expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path="/v1/sys/file/upload"}[5m]))) > 15000
@@ -65,13 +77,13 @@ groups:
           description: "App 路由超时为 20 秒，阈值 5000 ms。"
 
       - alert: RpcP95LatencyHigh
-        expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"admin-rpc.*"}[5m]))) > 1000
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"(admin-rpc|ai-rpc).*"}[5m]))) > 1000
         for: 5m
         labels:
           severity: warning
         annotations:
           summary: "{{ $labels.instance }} RPC P95 超过 1 秒"
-          description: "admin-rpc 默认超时 2 秒，阈值 1000 ms。"
+          description: "admin-rpc 和 ai-rpc 一元请求的 P95 阈值为 1000 ms。"
 
       - alert: RpcP95LatencyHighMediumTimeout
         expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"(app-rpc|file-rpc).*"}[5m]))) > 5000
@@ -83,13 +95,13 @@ groups:
           description: "app-rpc 超时 12 秒、file-rpc 超时 35 秒，统一阈值 5000 ms。"
 
       - alert: RpcP95LatencyHighLongTimeout
-        expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"(ai-rpc|tenant-rpc).*"}[5m]))) > 30000
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"tenant-rpc.*"}[5m]))) > 30000
         for: 5m
         labels:
           severity: warning
         annotations:
           summary: "{{ $labels.instance }} RPC P95 超过 30 秒"
-          description: "ai-rpc 与 tenant-rpc 的超时为 120 秒，阈值单独放宽。"
+          description: "tenant-rpc 的超时为 120 秒，阈值单独放宽。"
 
       - alert: RpcTransportErrorHigh
         expr: sum by (instance) (rate(rpc_server_requests_code_total{code=~"4|8|13|14"}[5m])) / clamp_min(sum by (instance) (rate(rpc_server_requests_code_total[5m])), 0.0001) > 0.05

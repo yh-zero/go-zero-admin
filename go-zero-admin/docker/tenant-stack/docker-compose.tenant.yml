@@ -77,7 +77,6 @@ services:
     command: ['umask 077; printf "%s" "$${CONFIG_B64}" | base64 -d > /tmp/service.yaml; exec /app/ai-rpc -f /tmp/service.yaml']
     depends_on:
       mysql: {condition: service_healthy}
-      redis: {condition: service_healthy}
 
   mysql:
     image: mysql:9.7

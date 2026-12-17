@@ -9,9 +9,7 @@ const name = `gozero-migrations-${randomUUID()}`;
 const label = `gozero.migrations=${name}`;
 const initSQL = fileURLToPath(new URL('../../go-zero-admin/data/db/init/mysql-all.sql', import.meta.url));
 const password = randomBytes(32).toString('hex');
-// 部分 AI 用例会拒绝非专用地址。端口已占用时直接失败，不能复用已有服务。
 const extended = process.argv.includes('--with-ai');
-const ports = extended ? { 3306: 13317, 6379: 16417 } : {};
 const controller = new AbortController();
 const { signal } = controller;
 for (const event of ['SIGINT', 'SIGTERM']) {
@@ -26,9 +24,9 @@ async function docker(args, options = {}) {
 async function startContainer(image, port, args, env) {
   stage = `启动隔离 ${image}`;
   const id = await docker(['run', '--rm', '-d', '--name', `${name}-${port}`, '--label', label,
-    '-p', `127.0.0.1:${ports[port] ?? ''}:${port}`, ...args, image], { env, timeout: 300_000 });
+    '-p', `127.0.0.1::${port}`, ...args, image], { env, timeout: 300_000 });
   const address = await docker(['port', id, `${port}/tcp`]);
-  if (!/^127\.0\.0\.1:\d+$/.test(address) || (ports[port] && address !== `127.0.0.1:${ports[port]}`)) throw new Error('临时端口异常');
+  if (!/^127\.0\.0\.1:\d+$/.test(address)) throw new Error('临时端口异常');
   return { id, address };
 }
 
@@ -87,8 +85,6 @@ async function run() {
     '--tmpfs', '/var/lib/mysql:rw,size=1g', '-e', 'MYSQL_ROOT_PASSWORD',
   ], { ...process.env, MYSQL_ROOT_PASSWORD: password });
   const redis = await startContainer('redis:8', 6379, ['--tmpfs', '/data:rw,size=64m']);
-  const vector = extended && await startContainer('qdrant/qdrant:v1.20.0', 6334,
-    ['--tmpfs', '/qdrant/storage:rw,size=256m', '-e', 'QDRANT__TELEMETRY_DISABLED=true']);
   stage = '等待 MySQL 9.7 和 Redis 8 就绪';
   await waitForDatabases(mysql, redis);
   const dsn = `root:${password}@tcp(${mysql.address})/`;
@@ -116,10 +112,7 @@ async function run() {
     GOZERO_ADMIN_TEST_DSN: testDSN, GOZERO_ADMIN_TEST_REDIS: redis.address,
     GOZERO_TENANT_TEST_DSN: testDSN, GOZERO_TENANT_TEST_REDIS: redis.address,
     GOZERO_APP_TEST_DSN: testDSN, GOZERO_APP_TEST_REDIS: redis.address, FILE_CLEANUP_TEST_MYSQL_DSN: testDSN };
-  if (extended) {
-    Object.assign(env, { GOZERO_AI_TEST_DSN: testDSN, GOZERO_AI_TEST_REDIS: redis.address, GOZERO_QDRANT_TEST_ADDR: vector.address });
-    console.log(`${name} Qdrant ${vector.address}`);
-  }
+  if (extended) env.GOZERO_AI_TEST_DSN = testDSN;
   // 共用一套临时库，逐包串行运行全部测试，避免新增回归因漏登记测试名而跳过。
   for (const pkg of [
     './pkg/cmd/migrate',
@@ -133,8 +126,7 @@ async function run() {
     './application/app/rpc/internal/model',
     './application/file/rpc/internal/model',
     './application/tenant/rpc/internal/logic/tenantservice',
-    ...(extended ? ['./pkg/vectordb', './application/ai/rpc/internal/model', './application/ai/rpc/internal/svc',
-      './application/ai/rpc/internal/logic/aiservice'] : []),
+    ...(extended ? ['./application/ai/rpc/internal/logic/aiservice'] : []),
   ]) {
     await testDatabase(pkg, env);
   }

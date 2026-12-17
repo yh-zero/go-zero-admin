@@ -113,8 +113,6 @@ a { text-decoration: none; }
 .dict-item-row { display: grid; grid-template-columns: 1fr 1fr 90px 36px; align-items: start; gap: 12px; padding: 16px 14px 0; margin-bottom: 14px; background: #f7f9fc; border: 1px solid var(--app-border); border-radius: 9px; }
 .dict-item-row > .ant-btn { margin-top: 30px; }
 .dict-item-row .ant-input-number { width: 100%; }
-.permission-tree { max-height: 430px; overflow: auto; padding: 16px; border: 1px solid var(--app-border); border-radius: 8px; background: #f9fbfe; }
-.permission-tree .ant-tree { background: transparent; }
 .navigation-drawer .ant-drawer-header, .navigation-drawer .ant-drawer-body { background: #101c32; color: #fff; }
 .navigation-drawer .ant-drawer-header { border-color: #ffffff0e; }
 .navigation-drawer .ant-drawer-title, .navigation-drawer .ant-drawer-close { color: #b9c6dc; }

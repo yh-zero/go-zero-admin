@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"flag"
 	"fmt"
 	"go-zero-admin/pkg/logsafe"
@@ -29,7 +28,7 @@ func main() {
 	if err := logsafe.Setup(c.Log, c.Name); err != nil {
 		panic(err)
 	}
-	// 对话内容、工具参数和个人字段不进入默认 RPC/SQL 内容日志。
+	// 对话内容与账户信息不进入默认 RPC/SQL 内容日志。
 	sqlx.DisableLog()
 	services := aipb.File_application_ai_rpc_desc_ai_proto.Services()
 	for i := 0; i < services.Len(); i++ {
@@ -41,16 +40,6 @@ func main() {
 		}
 	}
 	ctx := svc.NewServiceContext(c)
-	if ctx.VectorStore != nil {
-		defer ctx.VectorStore.Close()
-	}
-	stopKbWorkers := ctx.StartKbIngestWorkers(context.Background())
-	defer stopKbWorkers()
-	stopKbReconciler := ctx.StartKbIndexReconciler(context.Background())
-	defer stopKbReconciler()
-	stopWorkflows := ctx.StartWorkflowRecovery(context.Background())
-	defer stopWorkflows()
-
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		aipb.RegisterAiServiceServer(grpcServer, aiserviceServer.NewAiServiceServer(ctx))
 

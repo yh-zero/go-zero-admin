@@ -2,6 +2,12 @@
 // 避免两边拼写不一致导致缓存失效静默失效。
 export const queryKeys = {
   adminNotifications: 'admin-notifications',
+  aiApps: 'ai-apps',
+  aiOptions: 'ai-options',
+  aiCalls: 'ai-calls',
+  aiWorkspace: 'ai-workspace',
+  aiThreads: 'ai-threads',
+  aiMessages: 'ai-messages',
   apiResources: 'api-resources',
   appFeedback: 'app-feedback',
   appMembershipPlans: 'app-membership-plans',
@@ -40,5 +46,3 @@ export const queryKeys = {
 } as const;
 
 export const legacyPermCodesKey = [queryKeys.myMenus, 'legacy-perm-codes'] as const;
-
-export type QueryKeyName = keyof typeof queryKeys;

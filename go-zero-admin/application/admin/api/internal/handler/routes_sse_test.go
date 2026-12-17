@@ -16,6 +16,7 @@ import (
 	"github.com/zeromicro/go-zero/rest"
 	resthandler "github.com/zeromicro/go-zero/rest/handler"
 	"github.com/zeromicro/go-zero/rest/httpx"
+	"github.com/zeromicro/go-zero/rest/pathvar"
 	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/rpc/adminpb"
@@ -29,7 +30,8 @@ import (
 )
 
 const aiStreamPath = "/v1/sys/ai/messages/stream"
-const aiStreamRequest = `{"request_id":"2a80bedc-1e29-4f39-a420-986ec11fd35b","conversation_id":9,"content":"问题"}`
+const aiStreamRequestId = "2a80bedc-1e29-4f39-a420-986ec11fd35b"
+const aiStreamRequest = `{"request_id":"` + aiStreamRequestId + `","app_id":3,"thread_id":9,"question":"问题"}`
 
 func TestRegisteredAIRoutesSSEIsolation(t *testing.T) {
 	installRouteResponseHandlers(t)
@@ -74,7 +76,7 @@ func TestRegisteredAIStreamPreOpenErrorsRemainJSON(t *testing.T) {
 		wantCalls int
 	}{
 		{name: "解析失败", body: "{", wantCode: xerr.REQUEST_PARAM_ERROR},
-		{name: "校验失败", body: `{"request_id":"invalid","conversation_id":9,"content":"问题"}`, wantCode: xerr.REQUEST_PARAM_ERROR},
+		{name: "校验失败", body: `{"request_id":"invalid","app_id":3,"question":"问题"}`, wantCode: xerr.REQUEST_PARAM_ERROR},
 		{name: "建立RPC失败", body: aiStreamRequest, wantCode: xerr.SERVICE_UNAVAILABLE, wantCalls: 1},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -100,9 +102,28 @@ func TestRegisteredAIStreamPreOpenErrorsRemainJSON(t *testing.T) {
 	}
 }
 
+func TestAIStreamRejectionBeforeReservation(t *testing.T) {
+	installRouteResponseHandlers(t)
+	for _, code := range []uint32{xerr.PERMISSION_DENIED, xerr.NOT_FOUND, 409} {
+		client := &routeAIClient{send: func(ctx context.Context, _ *aipb.SendMessageRequest) (aipb.AiService_SendMessageStreamClient, error) {
+			// 服务端流建立成功后，鉴权和认领失败由首次 Recv 返回。
+			return &routeAIStream{ctx: ctx, recv: func() (*aipb.StreamChunk, error) {
+				return nil, xerr.NewErrCodeMsg(code, "本次请求未被受理").GRPCStatus().Err()
+			}}, nil
+		}}
+		route := registeredAIRoute(t, client, http.MethodPost, aiStreamPath)
+		recorder := httptest.NewRecorder()
+		route.Handler(recorder, withRouteIdentity(streamRequest(context.Background())))
+		assertJSONEnvelope(t, recorder, code)
+		if recorder.Flushed {
+			t.Fatal("登记前拒绝不能提前开流")
+		}
+	}
+}
+
 func TestRegisteredAIJSONSuccessRemainsJSON(t *testing.T) {
 	installRouteResponseHandlers(t)
-	route := registeredAIRoute(t, &routeAIClient{}, http.MethodGet, "/v1/sys/ai/tools")
+	route := registeredAIRoute(t, &routeAIClient{}, http.MethodGet, "/v1/sys/ai/workspace")
 	request := withRouteIdentity(httptest.NewRequest(http.MethodGet, route.Path, nil))
 	request.Header.Set("Accept", "text/event-stream")
 	recorder := &deadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
@@ -111,8 +132,40 @@ func TestRegisteredAIJSONSuccessRemainsJSON(t *testing.T) {
 	if len(recorder.deadlines) != 0 || recorder.Flushed || recorder.Header().Get("Cache-Control") == "no-cache" {
 		t.Fatal("普通 AI JSON 接口不应带有 SSE 写入期限、Flush 或缓存设置")
 	}
-	if !strings.Contains(recorder.Body.String(), `"name":"local_tool"`) {
+	if !strings.Contains(recorder.Body.String(), `"name":"local_app"`) {
 		t.Fatalf("普通 AI 返回内容丢失：%s", recorder.Body.String())
+	}
+}
+
+func TestRegisteredAIGrantRequiresExplicitRoleArray(t *testing.T) {
+	installRouteResponseHandlers(t)
+	for _, test := range []struct {
+		name, body string
+		code       uint32
+	}{
+		{"显式清空", `{"version":3,"role_ids":[]}`, xerr.SUCCESS},
+		{"省略", `{"version":3}`, xerr.REQUEST_PARAM_ERROR},
+		{"空值", `{"version":3,"role_ids":null}`, xerr.REQUEST_PARAM_ERROR},
+		{"重复", `{"version":3,"role_ids":[1,1]}`, xerr.REQUEST_PARAM_ERROR},
+		{"非法编号", `{"version":3,"role_ids":[0]}`, xerr.REQUEST_PARAM_ERROR},
+		{"缺版本", `{"role_ids":[]}`, xerr.REQUEST_PARAM_ERROR},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			client := &routeAIClient{}
+			route := registeredAIRoute(t, client, http.MethodPut, "/v1/sys/ai/apps/:id/roles")
+			req := httptest.NewRequest(http.MethodPut, "/v1/sys/ai/apps/8/roles", strings.NewReader(test.body))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			route.Handler(rec, withRouteIdentity(pathvar.WithVars(req, map[string]string{"id": "8"})))
+			assertJSONEnvelope(t, rec, test.code)
+			if test.code == xerr.SUCCESS {
+				if client.grant == nil || client.grant.Id != 8 || client.grant.Version != 3 || client.grant.RoleIds == nil || len(client.grant.RoleIds) != 0 {
+					t.Fatal("清空授权未保留应用、版本或空数组")
+				}
+			} else if client.grant != nil {
+				t.Fatal("非法参数不应修改授权")
+			}
+		})
 	}
 }
 
@@ -122,22 +175,28 @@ func TestRegisteredAIStreamHTTPEventsAndFlush(t *testing.T) {
 	defer close(release)
 	requests := make(chan *aipb.SendMessageRequest, 1)
 	client := &routeAIClient{send: func(ctx context.Context, request *aipb.SendMessageRequest) (aipb.AiService_SendMessageStreamClient, error) {
+		if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > 120*time.Second {
+			t.Error("服务端流缺少请求时限")
+		}
 		requests <- request
 		next := 0
 		return &routeAIStream{ctx: ctx, recv: func() (*aipb.StreamChunk, error) {
 			next++
 			switch next {
 			case 1:
-				return &aipb.StreamChunk{Type: "meta", ConversationId: 9, UserMessageId: 1, AiMessageId: 2}, nil
+				return &aipb.StreamChunk{Type: "meta", RequestId: request.RequestId, ThreadId: 9}, nil
 			case 2:
 				select {
 				case <-release:
-					return &aipb.StreamChunk{Type: "delta", Content: "结果"}, nil
+					return &aipb.StreamChunk{Type: "delta", Text: "结果"}, nil
 				case <-ctx.Done():
 					return nil, ctx.Err()
 				}
 			case 3:
-				return &aipb.StreamChunk{Type: "done", Tokens: 12, UsageComplete: true, Result: &aipb.SendMessageResponse{ConversationId: 9, AiMessage: &aipb.ChatMessage{Id: 2, Content: "结果", Status: "succeeded"}}}, nil
+				tokens := int64(12)
+				return &aipb.StreamChunk{Type: "done", Message: &aipb.Message{
+					RequestId: request.RequestId, ThreadId: 9, Id: 2, Question: "问题", Answer: "结果", Status: "succeeded", Tokens: &tokens,
+				}}, nil
 			default:
 				return nil, io.EOF
 			}
@@ -154,34 +213,40 @@ func TestRegisteredAIStreamHTTPEventsAndFlush(t *testing.T) {
 	}
 	reader := bufio.NewReader(response.Body)
 	meta := readRouteSSEEvent(t, reader, "meta")
-	if meta["conversation_id"] != float64(9) || meta["ai_message_id"] != float64(2) {
+	if meta["thread_id"] != float64(9) || meta["request_id"] != aiStreamRequestId {
 		t.Fatalf("meta 内容错误：%v", meta)
 	}
 	// 后续 RPC 帧仍在等待时，客户端已收到 meta，证明审计包装未吞掉 Flush。
 	release <- struct{}{}
-	if delta := readRouteSSEEvent(t, reader, "delta"); delta["content"] != "结果" {
+	if delta := readRouteSSEEvent(t, reader, "delta"); delta["text"] != "结果" {
 		t.Fatalf("delta 内容错误：%v", delta)
 	}
 	done := readRouteSSEEvent(t, reader, "done")
-	result, _ := done["result"].(map[string]any)
-	message, _ := result["ai_message"].(map[string]any)
-	if done["tokens"] != float64(12) || done["usage_complete"] != true || message["status"] != "succeeded" {
+	message, _ := done["message"].(map[string]any)
+	if message["tokens"] != float64(12) || message["request_id"] != aiStreamRequestId || message["status"] != "succeeded" {
 		t.Fatalf("done 未保留用量和权威消息结果：%v", done)
 	}
 	if tail, err := io.ReadAll(reader); err != nil || len(tail) != 0 {
 		t.Fatalf("done 后应关闭流，额外内容=%q，错误=%v", tail, err)
 	}
 	request := <-requests
-	if request.Actor == nil || request.Actor.UserId != 7 || request.ConversationId != 9 || request.Content != "问题" || request.RequestId != "2a80bedc-1e29-4f39-a420-986ec11fd35b" {
-		t.Fatalf("API 未透传身份与发送参数：%v", request)
+	if request.Actor == nil || request.Actor.UserId != 7 || request.Actor.DeptId != 3 || request.AppId != 3 || request.ThreadId != 9 || request.Question != "问题" || request.RequestId != aiStreamRequestId {
+		t.Fatal("API 未透传身份与发送参数")
 	}
-	waitRouteSignal(t, audits, "审计完成")
+	if result := waitRouteSignal(t, audits, "审计完成"); result != 1 {
+		t.Fatal("成功送达终帧应记为成功")
+	}
 }
 
 func TestRegisteredAIStreamHTTPRPCInterruption(t *testing.T) {
 	installRouteResponseHandlers(t)
 	client := &routeAIClient{send: func(ctx context.Context, _ *aipb.SendMessageRequest) (aipb.AiService_SendMessageStreamClient, error) {
+		first := true
 		return &routeAIStream{ctx: ctx, recv: func() (*aipb.StreamChunk, error) {
+			if first {
+				first = false
+				return &aipb.StreamChunk{Type: "meta", RequestId: aiStreamRequestId, ThreadId: 9}, nil
+			}
 			return nil, status.Error(codes.Unavailable, "private upstream detail")
 		}}, nil
 	}}
@@ -189,15 +254,18 @@ func TestRegisteredAIStreamHTTPRPCInterruption(t *testing.T) {
 	response := doAIStreamRequest(t, server, context.Background())
 	defer response.Body.Close()
 	reader := bufio.NewReader(response.Body)
+	readRouteSSEEvent(t, reader, "meta")
 	event := readRouteSSEEvent(t, reader, "error")
-	message, _ := event["msg"].(string)
-	if event["code"] != float64(500) || message == "" || strings.Contains(message, "private upstream detail") {
+	message, _ := event["message"].(string)
+	if len(event) != 1 || message == "" || strings.Contains(message, "private upstream detail") {
 		t.Fatalf("RPC 中断必须返回通用 SSE 错误：%v", event)
 	}
 	if tail, err := io.ReadAll(reader); err != nil || len(tail) != 0 {
 		t.Fatalf("error 后应关闭流，额外内容=%q，错误=%v", tail, err)
 	}
-	waitRouteSignal(t, audits, "审计完成")
+	if result := waitRouteSignal(t, audits, "审计完成"); result != 2 {
+		t.Fatal("流中断不应按 HTTP 200 记为成功")
+	}
 }
 
 func TestRegisteredAIStreamHTTPCancellationReachesRPC(t *testing.T) {
@@ -209,7 +277,7 @@ func TestRegisteredAIStreamHTTPCancellationReachesRPC(t *testing.T) {
 		return &routeAIStream{ctx: ctx, recv: func() (*aipb.StreamChunk, error) {
 			if first {
 				first = false
-				return &aipb.StreamChunk{Type: "meta", ConversationId: 9}, nil
+				return &aipb.StreamChunk{Type: "meta", RequestId: aiStreamRequestId, ThreadId: 9}, nil
 			}
 			close(recvStarted)
 			<-ctx.Done()
@@ -226,7 +294,9 @@ func TestRegisteredAIStreamHTTPCancellationReachesRPC(t *testing.T) {
 	waitRouteSignal(t, recvStarted, "RPC Recv 启动")
 	cancel()
 	waitRouteSignal(t, recvCanceled, "请求取消传到 RPC Recv")
-	waitRouteSignal(t, audits, "取消后 handler 与审计退出")
+	if result := waitRouteSignal(t, audits, "取消后 handler 与审计退出"); result != 2 {
+		t.Fatal("取消的流不应记为成功")
+	}
 }
 
 type deadlineRecorder struct {
@@ -303,15 +373,21 @@ func assertJSONEnvelope(t *testing.T, recorder *httptest.ResponseRecorder, wantC
 
 type routeAIClient struct {
 	aiservice.AiService
-	send func(context.Context, *aipb.SendMessageRequest) (aipb.AiService_SendMessageStreamClient, error)
+	send  func(context.Context, *aipb.SendMessageRequest) (aipb.AiService_SendMessageStreamClient, error)
+	grant *aipb.GrantRequest
+}
+
+func (c *routeAIClient) GrantRoles(_ context.Context, req *aipb.GrantRequest, _ ...grpc.CallOption) (*aipb.EmptyResponse, error) {
+	c.grant = req
+	return &aipb.EmptyResponse{}, nil
 }
 
 func (c *routeAIClient) SendMessageStream(ctx context.Context, request *aipb.SendMessageRequest, _ ...grpc.CallOption) (aipb.AiService_SendMessageStreamClient, error) {
 	return c.send(ctx, request)
 }
 
-func (c *routeAIClient) ListTools(context.Context, *aipb.ListToolsRequest, ...grpc.CallOption) (*aipb.ListToolsResponse, error) {
-	return &aipb.ListToolsResponse{List: []*aipb.ToolInfo{{Name: "local_tool"}}}, nil
+func (c *routeAIClient) GetWorkspace(context.Context, *aipb.Actor, ...grpc.CallOption) (*aipb.AppsResponse, error) {
+	return &aipb.AppsResponse{List: []*aipb.App{{Id: 3, Name: "local_app", Kind: "chat", Platform: "dify"}}}, nil
 }
 
 type routeAIStream struct {
@@ -325,21 +401,22 @@ func (s *routeAIStream) Recv() (*aipb.StreamChunk, error) { return s.recv() }
 
 type routeAuditClient struct {
 	auditservice.AuditService
-	completed chan struct{}
+	completed chan int32
 }
 
-func (c *routeAuditClient) CreateAuditLog(context.Context, *adminpb.CreateAuditLogRequest, ...grpc.CallOption) (*adminpb.NoDataResponse, error) {
-	c.completed <- struct{}{}
+func (c *routeAuditClient) CreateAuditLog(_ context.Context, req *adminpb.CreateAuditLogRequest, _ ...grpc.CallOption) (*adminpb.NoDataResponse, error) {
+	c.completed <- req.Result
 	return &adminpb.NoDataResponse{}, nil
 }
 
-func newAIStreamHTTPServer(t *testing.T, client aiservice.AiService) (*httptest.Server, <-chan struct{}) {
+func newAIStreamHTTPServer(t *testing.T, client aiservice.AiService) (*httptest.Server, <-chan int32) {
 	t.Helper()
 	route := registeredAIRoute(t, client, http.MethodPost, aiStreamPath)
-	audits := make(chan struct{}, 1)
+	audits := make(chan int32, 1)
 	identity := func(w http.ResponseWriter, request *http.Request) {
 		request = withRouteIdentity(request)
-		middleware.MarkAuditIdentity(request.Context(), 7, "sse_test", 0)
+		request = request.WithContext(context.WithValue(request.Context(), middleware.CtxKeyDeptId, int64(3)))
+		middleware.MarkAuditIdentity(request.Context(), 7, "sse_test", 3)
 		route.Handler(w, request)
 	}
 	queue := middleware.NewAuditQueue(&routeAuditClient{completed: audits})
@@ -400,13 +477,14 @@ func readRouteSSEEvent(t *testing.T, reader *bufio.Reader, wantEvent string) map
 	return payload
 }
 
-func waitRouteSignal(t *testing.T, signal <-chan struct{}, name string) {
+func waitRouteSignal[T any](t *testing.T, signal <-chan T, name string) (result T) {
 	t.Helper()
 	select {
-	case <-signal:
+	case result = <-signal:
 	case <-time.After(3 * time.Second):
 		t.Fatalf("等待%s超时", name)
 	}
+	return result
 }
 
 func installRouteResponseHandlers(t *testing.T) {

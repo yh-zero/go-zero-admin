@@ -254,11 +254,29 @@ func (m *customSysRoleModel) UpdatePartial(ctx context.Context, roleId uint64, p
 		if err != nil {
 			return err
 		}
-		if err := checkRoleScopeDelegation(ctx, s, role, patch.Actor); err != nil {
+		// 策略版本锁内复用同一次身份检查，仍分别核对变更前后的委派范围。
+		admin, err := roleDelegationAdmin(ctx, s, patch.Actor)
+		if err != nil {
 			return err
 		}
+		if !admin {
+			if err := checkNonAdminRoleDelegation(ctx, s, role, patch.Actor); err != nil {
+				return err
+			}
+		}
+		previousStatus := role.Status
 		if err = applyRolePatch(role, patch); err != nil {
 			return err
+		}
+		// 工作台权限可能由另一角色提供。重新启用会恢复全局应用授权，即使本角色没有菜单。
+		if !admin && previousStatus != 1 && role.Status == 1 {
+			var granted bool
+			if err := s.QueryRowCtx(ctx, &granted, "SELECT EXISTS(SELECT 1 FROM ai_app_role WHERE role_id=?)", roleId); err != nil {
+				return err
+			}
+			if granted {
+				return ErrDataScopeDenied
+			}
 		}
 		if _, err = s.ExecCtx(ctx, "UPDATE sys_role SET name=?,description=?,data_scope=?,read_data_scope=?,write_data_scope=?,export_data_scope=?,sort=?,status=? WHERE id=? AND deleted_at IS NULL", role.Name, role.Description, role.DataScope, role.ReadDataScope, role.WriteDataScope, role.ExportDataScope, role.Sort, role.Status, roleId); err != nil {
 			return err
@@ -271,7 +289,10 @@ func (m *customSysRoleModel) UpdatePartial(ctx context.Context, roleId uint64, p
 				return err
 			}
 		}
-		return checkRoleScopeDelegation(ctx, s, role, patch.Actor)
+		if admin {
+			return nil
+		}
+		return checkNonAdminRoleDelegation(ctx, s, role, patch.Actor)
 	}))
 	if err != nil {
 		return err

@@ -10,11 +10,14 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	zerohandler "github.com/zeromicro/go-zero/rest/handler"
 	"github.com/zeromicro/go-zero/rest/httpx"
+	"github.com/zeromicro/go-zero/zrpc"
 	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
+	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/ai/rpc/aipb"
 	"go-zero-admin/application/ai/rpc/client/aiservice"
 	"go-zero-admin/pkg/xerr"
@@ -23,20 +26,20 @@ import (
 
 func TestWriteSSEEventFlushesImmediately(t *testing.T) {
 	recorder := httptest.NewRecorder()
-	if err := writeSSEEvent(recorder, "delta", map[string]any{"content": "内容\n\"引用\""}); err != nil {
+	if err := writeSSEEvent(recorder, "delta", map[string]any{"text": "内容\n\"引用\""}); err != nil {
 		t.Fatal(err)
 	}
 	if !recorder.Flushed {
 		t.Fatal("事件写入后必须立即 Flush")
 	}
-	if want := "event: delta\ndata: {\"content\":\"内容\\n\\\"引用\\\"\"}\n\n"; recorder.Body.String() != want {
+	if want := "event: delta\ndata: {\"text\":\"内容\\n\\\"引用\\\"\"}\n\n"; recorder.Body.String() != want {
 		t.Fatalf("事件编码 = %q，预期 %q", recorder.Body.String(), want)
 	}
 }
 
 func TestWriteSSEEventEncodingFailureDoesNotWrite(t *testing.T) {
 	recorder := httptest.NewRecorder()
-	err := writeSSEEvent(recorder, "delta", map[string]any{"content": make(chan string)})
+	err := writeSSEEvent(recorder, "delta", map[string]any{"text": make(chan string)})
 	var unsupported *json.UnsupportedTypeError
 	if !errors.As(err, &unsupported) {
 		t.Fatalf("编码错误 = %v，预期不支持的 JSON 类型", err)
@@ -74,10 +77,10 @@ func TestWriteSSEEventReturnsFlushError(t *testing.T) {
 	flushErr := errors.New("Flush 失败")
 	recorder := httptest.NewRecorder()
 	writer := &sseFlushErrorWriter{ResponseWriter: recorder, err: flushErr}
-	if err := writeSSEEvent(writer, "delta", map[string]any{"content": "内容"}); !errors.Is(err, flushErr) {
+	if err := writeSSEEvent(writer, "delta", map[string]any{"text": "内容"}); !errors.Is(err, flushErr) {
 		t.Fatalf("事件错误 = %v，预期 %v", err, flushErr)
 	}
-	if want := "event: delta\ndata: {\"content\":\"内容\"}\n\n"; recorder.Body.String() != want {
+	if want := "event: delta\ndata: {\"text\":\"内容\"}\n\n"; recorder.Body.String() != want {
 		t.Fatalf("Flush 前事件内容 = %q，预期 %q", recorder.Body.String(), want)
 	}
 }
@@ -90,7 +93,7 @@ func TestWriteSSEEventReturnsFlushErrorThroughTrace(t *testing.T) {
 	var written int
 	handler := zerohandler.TraceHandler("sse-test", "/stream")(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		countingWriter := &sseCountingWriter{ResponseWriter: w}
-		eventErr = writeSSEEvent(countingWriter, "delta", map[string]any{"content": "内容"})
+		eventErr = writeSSEEvent(countingWriter, "delta", map[string]any{"text": "内容"})
 		written = countingWriter.written
 	}))
 	handler.ServeHTTP(writer, httptest.NewRequest(http.MethodPost, "/stream", nil))
@@ -103,14 +106,17 @@ func TestWriteSSEEventReturnsFlushErrorThroughTrace(t *testing.T) {
 }
 
 func TestSendMessageStreamStopsOnInitialFlushErrorThroughTrace(t *testing.T) {
-	stream := &sseTestStream{}
+	stream := &sseTestStream{first: &aipb.StreamChunk{Type: "meta", RequestId: "00000000-0000-4000-8000-000000000001", ThreadId: 1}}
 	client := &sseTestAIClient{stream: stream}
 	svcCtx := &svc.ServiceContext{AiRpc: client, Validator: svc.NewValidator()}
 	writer := &sseFlushErrorWriter{ResponseWriter: httptest.NewRecorder(), err: errors.New("开流 Flush 失败")}
 	handler := zerohandler.TraceHandler("sse-test", "/stream")(SendMessageStreamHandler(svcCtx))
 	handler.ServeHTTP(writer, newSSETestRequest(sseTestRequestBody))
-	if stream.recvCalls.Load() != 0 {
-		t.Fatal("初次 Flush 失败后必须立即退出，不能启动 RPC 接收")
+	if stream.recvCalls.Load() != 1 {
+		t.Fatal("首帧 Flush 失败后必须立即退出，不能继续接收 RPC 帧")
+	}
+	if client.ctx == nil || !errors.Is(client.ctx.Err(), context.Canceled) {
+		t.Fatal("初次 Flush 失败后必须取消已建立的 RPC")
 	}
 }
 
@@ -138,7 +144,9 @@ func TestSendMessageStreamPreOpenErrorsRemainJSON(t *testing.T) {
 		code uint32
 	}{
 		{name: "parse", body: "{", code: xerr.REQUEST_PARAM_ERROR},
-		{name: "validation", body: `{"request_id":"invalid","conversation_id":0,"content":"问题"}`, code: xerr.REQUEST_PARAM_ERROR},
+		{name: "validation", body: `{"request_id":"invalid","app_id":1,"question":"问题"}`, code: xerr.REQUEST_PARAM_ERROR},
+		{name: "blank", body: `{"request_id":"00000000-0000-4000-8000-000000000001","app_id":1,"question":"  "}`, code: xerr.REQUEST_PARAM_ERROR},
+		{name: "nul", body: `{"request_id":"00000000-0000-4000-8000-000000000001","app_id":1,"question":"a\u0000b"}`, code: xerr.REQUEST_PARAM_ERROR},
 		{name: "rpc", body: sseTestRequestBody, err: xerr.NewErrCode(xerr.SERVICE_UNAVAILABLE), code: xerr.SERVICE_UNAVAILABLE},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -177,28 +185,49 @@ func TestWriteSSEFrameFlushesThroughWrappedWriter(t *testing.T) {
 func TestWriteStreamChunkMapsEvents(t *testing.T) {
 	for _, test := range []struct {
 		name     string
+		before   int64
 		chunk    *aipb.StreamChunk
 		terminal bool
 		frame    string
 	}{
-		{name: "meta", chunk: &aipb.StreamChunk{Type: "meta", ConversationId: 1, UserMessageId: 2, AiMessageId: 3}, frame: "event: meta\ndata: {\"ai_message_id\":3,\"conversation_id\":1,\"user_message_id\":2}\n\n"},
-		{name: "delta", chunk: &aipb.StreamChunk{Type: "delta", Content: "内容"}, frame: "event: delta\ndata: {\"content\":\"内容\"}\n\n"},
-		{name: "tool", chunk: &aipb.StreamChunk{Type: "tool", Content: "查询", ToolStatus: "done"}, frame: "event: tool\ndata: {\"name\":\"查询\",\"status\":\"done\"}\n\n"},
-		{name: "done_without_result", chunk: &aipb.StreamChunk{Type: "done"}, terminal: true, frame: "event: done\ndata: {\"result\":null,\"tokens\":0,\"usage_complete\":false}\n\n"},
-		{name: "error", chunk: &aipb.StreamChunk{Type: "error", ErrorCode: 503, Content: "暂不可用"}, terminal: true, frame: "event: error\ndata: {\"code\":503,\"msg\":\"暂不可用\"}\n\n"},
-		{name: "unknown", chunk: &aipb.StreamChunk{Type: "unknown"}},
+		{"meta", 0, &aipb.StreamChunk{Type: "meta", RequestId: "id", ThreadId: 9}, false, "event: meta\ndata: {\"request_id\":\"id\",\"thread_id\":9}\n\n"},
+		{"delta", 9, &aipb.StreamChunk{Type: "delta", Text: "内容"}, false, "event: delta\ndata: {\"text\":\"内容\"}\n\n"},
+		{"error", 9, &aipb.StreamChunk{Type: "error", Text: "暂不可用"}, true, "event: error\ndata: {\"message\":\"暂不可用\"}\n\n"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			recorder := httptest.NewRecorder()
-			terminal, err := writeStreamChunk(recorder, test.chunk)
-			if err != nil || terminal != test.terminal {
-				t.Fatalf("终帧 = %v，错误 = %v；预期终帧 %v", terminal, err, test.terminal)
+			state := streamState{req: &types.AiSendMessageReq{RequestId: "id"}, threadId: test.before}
+			terminal, err := state.writeChunk(recorder, test.chunk)
+			if err != nil || terminal != test.terminal || !recorder.Flushed || recorder.Body.String() != test.frame {
+				t.Fatalf("事件帧 = %q，预期 %q，错误 %v", recorder.Body.String(), test.frame, err)
 			}
-			if recorder.Body.String() != test.frame {
-				t.Fatalf("事件帧 = %q，预期 %q", recorder.Body.String(), test.frame)
-			}
-			if recorder.Flushed != (test.frame != "") {
-				t.Fatal("仅已写入的事件应立即 Flush")
+		})
+	}
+}
+
+func TestStreamRejectsMissingOrInconsistentFrames(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		before int64
+		chunk  *aipb.StreamChunk
+	}{
+		{"无终帧", 9, nil},
+		{"未知事件", 9, &aipb.StreamChunk{Type: "unknown"}},
+		{"增量缺少会话", 0, &aipb.StreamChunk{Type: "delta", Text: "private"}},
+		{"会话标识重复", 9, &aipb.StreamChunk{Type: "meta", RequestId: "id", ThreadId: 9}},
+		{"请求错配", 0, &aipb.StreamChunk{Type: "meta", RequestId: "wrong", ThreadId: 9}},
+		{"会话错配", 0, &aipb.StreamChunk{Type: "meta", RequestId: "id", ThreadId: 8}},
+		{"结果为空", 9, &aipb.StreamChunk{Type: "done"}},
+		{"成功但答案为空", 9, &aipb.StreamChunk{Type: "done", Message: &aipb.Message{Id: 1, RequestId: "id", ThreadId: 9, Status: "succeeded"}}},
+		{"结果错配", 9, &aipb.StreamChunk{Type: "done", Message: &aipb.Message{Id: 1, RequestId: "wrong", ThreadId: 9, Status: "succeeded", Answer: "private"}}},
+		{"结果未确认", 9, &aipb.StreamChunk{Type: "done", Message: &aipb.Message{Id: 1, RequestId: "id", ThreadId: 9, Status: "unknown", Answer: "private"}}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			recorder := httptest.NewRecorder()
+			state := streamState{req: &types.AiSendMessageReq{RequestId: "id", ThreadId: 9}, threadId: test.before}
+			terminal, err := state.writeChunk(recorder, test.chunk)
+			if err != nil || !terminal || !recorder.Flushed || !strings.HasPrefix(recorder.Body.String(), "event: error\n") || strings.Contains(recorder.Body.String(), "private") {
+				t.Fatal("异常事件必须中止，仅发出安全错误")
 			}
 		})
 	}
@@ -206,10 +235,15 @@ func TestWriteStreamChunkMapsEvents(t *testing.T) {
 
 func TestWriteStreamChunkPropagatesWriteError(t *testing.T) {
 	writeErr := errors.New("写入失败")
-	for _, event := range []string{"meta", "delta", "tool", "done", "error"} {
+	for _, event := range []string{"meta", "delta", "done", "error"} {
 		t.Run(event, func(t *testing.T) {
 			writer := &sseWriteFailureWriter{ResponseWriter: httptest.NewRecorder(), err: writeErr}
-			terminal, err := writeStreamChunk(writer, &aipb.StreamChunk{Type: event})
+			state := streamState{req: &types.AiSendMessageReq{RequestId: "id"}, threadId: 9}
+			if event == "meta" {
+				state.threadId = 0
+			}
+			chunk := &aipb.StreamChunk{Type: event, Text: "内容", RequestId: "id", ThreadId: 9, Message: &aipb.Message{Id: 1, RequestId: "id", ThreadId: 9, Status: "succeeded", Answer: "结果"}}
+			terminal, err := state.writeChunk(writer, chunk)
 			if !errors.Is(err, writeErr) || terminal != (event == "done" || event == "error") {
 				t.Fatalf("终帧 = %v，错误 = %v；事件必须传递写入错误", terminal, err)
 			}
@@ -217,65 +251,26 @@ func TestWriteStreamChunkPropagatesWriteError(t *testing.T) {
 	}
 }
 
-func TestAIStreamDoneContainsCommittedMessages(t *testing.T) {
-	result := &aipb.SendMessageResponse{ConversationId: 9, Conversation: &aipb.ConversationInfo{Id: 9, Title: "本地会话", MessageCount: 2}, UserMessage: &aipb.ChatMessage{Id: 1, Role: "user", Content: "问题", Status: "succeeded"}, AiMessage: &aipb.ChatMessage{Id: 2, Role: "assistant", Content: "结果", ToolCalls: "[]", Status: "succeeded"}}
+func TestAIStreamDoneContainsCommittedMessage(t *testing.T) {
+	result := &aipb.Message{Id: 1, RequestId: "id", ThreadId: 9, Status: "succeeded", Question: "问题", Answer: "结果", CreatedAt: 123,
+		Sources: []*aipb.Source{{Title: "文档", Content: "实际条款"}}}
 	recorder := httptest.NewRecorder()
-	result.UserMessage.KbId, result.UserMessage.DocId = 4, 7
-	result.AiMessage.KbId, result.AiMessage.DocId = 4, 7
-	result.AiMessage.Sources = []*aipb.KbSearchHit{{KbId: 4, DocId: 7, DocVersion: 3, Snippet: "实际条款"}}
-	terminal, err := writeStreamChunk(recorder, &aipb.StreamChunk{Type: "done", Tokens: 12, UsageComplete: true, Result: result})
+	state := streamState{req: &types.AiSendMessageReq{RequestId: "id", Question: "问题"}, threadId: 9}
+	terminal, err := state.writeChunk(recorder, &aipb.StreamChunk{Type: "done", Message: result})
 	if err != nil || !terminal || !recorder.Flushed {
 		t.Fatalf("done 必须 Flush 并结束流：终帧 = %v，错误 = %v", terminal, err)
 	}
 	data := strings.TrimSuffix(strings.TrimPrefix(recorder.Body.String(), "event: done\ndata: "), "\n\n")
-	var payload struct {
-		Tokens        int64 `json:"tokens"`
-		UsageComplete bool  `json:"usage_complete"`
-		Result        struct {
-			ConversationId int64 `json:"conversation_id"`
-			Conversation   struct {
-				Id           int64  `json:"id"`
-				Title        string `json:"title"`
-				MessageCount int64  `json:"message_count"`
-			} `json:"conversation"`
-			UserMessage struct {
-				KbID    int64  `json:"kb_id"`
-				DocID   int64  `json:"doc_id"`
-				Id      int64  `json:"id"`
-				Content string `json:"content"`
-				Status  string `json:"status"`
-			} `json:"user_message"`
-			AiMessage struct {
-				KbID    int64 `json:"kb_id"`
-				DocID   int64 `json:"doc_id"`
-				Sources []struct {
-					DocVersion int64 `json:"doc_version"`
-				} `json:"sources"`
-				Id        int64  `json:"id"`
-				Content   string `json:"content"`
-				ToolCalls string `json:"tool_calls"`
-				Status    string `json:"status"`
-			} `json:"ai_message"`
-		} `json:"result"`
-	}
+	var payload types.AiMessageResp
 	if err := json.Unmarshal([]byte(data), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload.Tokens != 12 || !payload.UsageComplete {
-		t.Fatalf("done 用量未保留：%+v", payload)
+	msg := payload.Message
+	if msg.Id != 1 || msg.ThreadId != 9 || msg.RequestId != "id" || msg.Question != "问题" || msg.Answer != "结果" || msg.Status != "succeeded" || msg.CreatedAt != 123 {
+		t.Fatal("done 必须保留完整的已提交消息")
 	}
-	if payload.Result.ConversationId != 9 || payload.Result.Conversation.Id != 9 || payload.Result.Conversation.Title != "本地会话" || payload.Result.Conversation.MessageCount != 2 {
-		t.Fatalf("done 未返回当前会话摘要：%+v", payload.Result)
-	}
-	if payload.Result.UserMessage.Id != 1 || payload.Result.UserMessage.Content != "问题" || payload.Result.UserMessage.Status != "succeeded" {
-		t.Fatalf("done 未返回已提交的用户消息：%+v", payload.Result.UserMessage)
-	}
-	user, reply := payload.Result.UserMessage, payload.Result.AiMessage
-	if user.KbID != 4 || user.DocID != 7 || reply.KbID != 4 || reply.DocID != 7 || len(reply.Sources) != 1 || reply.Sources[0].DocVersion != 3 {
-		t.Fatal("消息对的文档范围和来源版本应完整传给浏览器")
-	}
-	if payload.Result.AiMessage.Id != 2 || payload.Result.AiMessage.Content != "结果" || payload.Result.AiMessage.ToolCalls != "[]" || payload.Result.AiMessage.Status != "succeeded" {
-		t.Fatalf("done 未返回已提交的助手消息：%+v", payload.Result.AiMessage)
+	if !strings.Contains(data, `"tokens":null`) || len(msg.Sources) != 1 || msg.Sources[0].Title != "文档" || msg.Sources[0].Content != "实际条款" {
+		t.Fatal("done 必须保留资料引用和未知用量")
 	}
 }
 
@@ -352,7 +347,7 @@ func (w *sseStatusTrackingWriter) FlushError() error {
 	return http.NewResponseController(w.ResponseWriter).Flush()
 }
 
-const sseTestRequestBody = `{"request_id":"00000000-0000-4000-8000-000000000001","conversation_id":0,"content":"问题"}`
+const sseTestRequestBody = `{"request_id":"00000000-0000-4000-8000-000000000001","app_id":4,"question":"问题"}`
 
 func newSSETestRequest(body string) *http.Request {
 	request := httptest.NewRequest(http.MethodPost, "/stream", strings.NewReader(body))
@@ -362,32 +357,46 @@ func newSSETestRequest(body string) *http.Request {
 
 type sseTestAIClient struct {
 	aiservice.AiService
+	ctx     context.Context
 	stream  aipb.AiService_SendMessageStreamClient
 	err     error
 	request *aipb.SendMessageRequest
 }
 
-func (c *sseTestAIClient) SendMessageStream(_ context.Context, req *aipb.SendMessageRequest, _ ...grpc.CallOption) (aipb.AiService_SendMessageStreamClient, error) {
+func (c *sseTestAIClient) SendMessageStream(ctx context.Context, req *aipb.SendMessageRequest, _ ...grpc.CallOption) (aipb.AiService_SendMessageStreamClient, error) {
+	c.ctx = ctx
 	c.request = req
 	return c.stream, c.err
 }
 
-func TestSendMessageStreamForwardsDocumentScope(t *testing.T) {
+func TestSendMessageStreamForwardsAppScopeAndRejectsEOF(t *testing.T) {
 	client := &sseTestAIClient{stream: &sseTestStream{}}
-	handler := SendMessageStreamHandler(&svc.ServiceContext{AiRpc: client, Validator: svc.NewValidator()})
-	body := `{"request_id":"00000000-0000-4000-8000-000000000001","conversation_id":0,"content":"额度？","kb_id":4,"doc_id":7,"grounded":true}`
-	handler(httptest.NewRecorder(), newSSETestRequest(body))
-	if client.request == nil || client.request.KbId != 4 || client.request.DocId != 7 || !client.request.Grounded {
-		t.Fatal("HTTP 到 RPC 的转换丢失单篇范围")
+	svcCtx := &svc.ServiceContext{AiRpc: client, Validator: svc.NewValidator()}
+	svcCtx.Config.AiRpc = &zrpc.RpcClientConf{Timeout: 5000}
+	handler := SendMessageStreamHandler(svcCtx)
+	recorder := httptest.NewRecorder()
+	start := time.Now()
+	handler(recorder, newSSETestRequest(sseTestRequestBody))
+	if deadline, ok := client.ctx.Deadline(); !ok || deadline.Before(start.Add(5*time.Second)) || deadline.After(time.Now().Add(5*time.Second)) {
+		t.Fatal("AI 流式请求应遵守配置中更短的 RPC 超时")
+	}
+	if client.request == nil || client.request.AppId != 4 || client.request.ThreadId != 0 || client.request.Question != "问题" {
+		t.Fatal("HTTP 到 RPC 的转换丢失应用范围")
+	}
+	if !strings.HasPrefix(recorder.Body.String(), "event: error\n") {
+		t.Fatal("流缺少终帧必须返回错误")
 	}
 }
 
 type sseTestStream struct {
 	grpc.ClientStream
+	first     *aipb.StreamChunk
 	recvCalls atomic.Int64
 }
 
 func (s *sseTestStream) Recv() (*aipb.StreamChunk, error) {
-	s.recvCalls.Add(1)
+	if s.recvCalls.Add(1) == 1 && s.first != nil {
+		return s.first, nil
+	}
 	return nil, io.EOF
 }

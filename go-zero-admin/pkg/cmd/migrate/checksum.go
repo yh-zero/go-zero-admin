@@ -40,6 +40,8 @@ var publishedSQL = map[string]string{
 	"000013_notification_retention.up.sql":        "f2d1c68986c3221fc99c06fc8022f3027f3e96c37688bc55a3a5d14136d6f523",
 	"000014_upload_cleanup_confirmation.down.sql": "f3756f52fd57d185fe7481678f62edc8f4c329be2f63e312d0b762cfd09ed603",
 	"000014_upload_cleanup_confirmation.up.sql":   "7931b3fecae9a182761b7c28e221e0917d53f197ddd5fe4ee911ee8ec6c311a1",
+	"000015_ai_gateway.down.sql":                  "84a0ebb41bcbb7a4ea6e4874bf64104619a48a9fb03d2ef582101f2cbfdfb4cd",
+	"000015_ai_gateway.up.sql":                    "7dbdd28630b6fb9915e8145c57b3a3b3b454dcb163dc04b6d3f239851621a8ef",
 }
 
 func sqlHash(body []byte) string {

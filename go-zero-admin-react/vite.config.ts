@@ -8,9 +8,12 @@ export default defineConfig(({ mode }) => {
     build: {
       rolldownOptions: {
         output: {
-          // 仅固定 React 运行时，让 antd 表格等组件随实际使用它们的懒加载页面引入。
+          // React 运行时和请求依赖独立缓存，antd 组件仍随页面按需加载。
           codeSplitting: {
-            groups: [{ name: 'react-vendor', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ }],
+            groups: [
+              { name: 'react-vendor', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+              { name: 'data-vendor', test: /node_modules[\\/](?:axios|@tanstack[\\/](?:react-query|query-core))[\\/]/ },
+            ],
           },
         },
       },

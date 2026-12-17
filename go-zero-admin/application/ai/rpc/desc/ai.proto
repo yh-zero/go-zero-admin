@@ -3,362 +3,73 @@ syntax = "proto3";
 option go_package = "./aipb";
 package aipb;
 
-// ai-rpc：AI 助手平台（阶段 1 工具调用 Agent + 阶段 2 工作流编排）
+message Actor { int64 user_id = 1; int64 dept_id = 3; }
+message EmptyResponse {}
+message Option { int64 id = 1; string name = 2; }
+message Connection { string name = 1; string platform = 2; }
+message OptionsResponse { repeated Connection connections = 1; repeated Option roles = 2; }
+message App {
+  int64 id = 1; string name = 2; string platform = 3; string kind = 4; int64 version = 5;
+  string connection_name = 6; string external_id = 7; bool enabled = 8; repeated int64 role_ids = 9;
+}
+message AppsRequest {
+  Actor actor = 1; int64 page = 2; int64 page_size = 3;
+  string keyword = 4; string platform = 5; string enabled = 6;
+}
+message AppsResponse { repeated App list = 1; int64 total = 2; }
+message SaveAppRequest {
+  Actor actor = 1; int64 id = 2; string name = 3; string connection_name = 4;
+  string kind = 5; string external_id = 6; bool enabled = 7; int64 version = 8;
+}
+message SaveAppResponse { int64 id = 1; }
+message AppRequest { Actor actor = 1; int64 id = 2; int64 version = 3; }
+message GrantRequest { Actor actor = 1; int64 id = 2; int64 version = 3; repeated int64 role_ids = 4; }
 
-message PageRequest { int64 page = 1; int64 page_size = 2; }
-message PageResponse { int64 total = 1; }
-message NoDataResponse {}
-message Actor { int64 user_id = 1; string username = 2; int64 dept_id = 3; string ip = 4; string user_agent = 5; }
-
-
-// ========== 供应商请求账本与容量治理 ==========
-message UsagePeriod { string from_day = 1; string to_day = 2; string timezone = 3; }
-message UsageGroup {
-  string source = 1; string operation = 2; string provider = 3; string model = 4;
-  int64 confirmed_requests = 5;
-  int64 reserved_requests = 6;
-  int64 not_sent_requests = 7;
-  int64 uncertain_requests = 8;
-  int64 succeeded_requests = 9;
-  int64 failed_requests = 10;
-  int64 cancelled_requests = 11;
-  int64 complete_requests = 12;
-  int64 partial_requests = 13;
-  int64 unknown_requests = 14;
-  int64 invalid_requests = 15;
-  int64 known_prompt_tokens = 16;
-  int64 known_completion_tokens = 17;
-  int64 known_embedding_tokens = 18;
-  int64 known_total_tokens = 19;
+message ThreadsRequest { Actor actor = 1; int64 page = 2; int64 page_size = 3; string keyword = 4; }
+message ThreadRequest { Actor actor = 1; int64 id = 2; int64 page = 3; int64 page_size = 4; }
+message Thread {
+  int64 id = 1; int64 app_id = 2; int64 app_version = 3; string title = 4; int64 updated_at = 5;
 }
-message UsageSummaryInfo {
-  UsagePeriod period = 1; int64 recording_started_at = 2;
-  int64 confirmed_requests = 3;
-  int64 reserved_requests = 4;
-  int64 not_sent_requests = 5;
-  int64 uncertain_requests = 6;
-  int64 succeeded_requests = 7;
-  int64 failed_requests = 8;
-  int64 cancelled_requests = 9;
-  int64 complete_requests = 10;
-  int64 partial_requests = 11;
-  int64 unknown_requests = 12;
-  int64 invalid_requests = 13;
-  int64 known_prompt_tokens = 14;
-  int64 known_completion_tokens = 15;
-  int64 known_embedding_tokens = 16;
-  int64 known_total_tokens = 17;
-  repeated UsageGroup groups = 18;
+message ThreadsResponse { repeated Thread list = 1; int64 total = 2; }
+message Source { string title = 1; string content = 2; }
+message Message {
+  int64 id = 1; string request_id = 2; int64 thread_id = 3; string question = 4; string answer = 5;
+  repeated Source sources = 6; string status = 7; optional int64 tokens = 8; int64 created_at = 9;
 }
-message UsageQueryRequest {
-  Actor actor = 1; int64 user_id = 2; string from_day = 3; string to_day = 4;
-  string source = 5; string operation = 6; string provider = 7; string model = 8;
-  string status = 9; string usage_state = 10; PageRequest page = 11;
-}
-message UsageSummaryResponse { UsageSummaryInfo summary = 1; }
-message UsageCallInfo {
-  int64 id = 1; string attempt_id = 2; int64 owner_id = 3; string source = 4; string operation = 5;
-  string request_id = 6; int64 source_id = 7; int64 step_index = 8; int64 batch_index = 9;
-  string provider = 10; string model = 11; string quota_day = 12; bool quota_charged = 13;
-  bool dispatch_confirmed = 14; string status = 15; string usage_state = 16;
-  optional int64 prompt_tokens = 17; optional int64 completion_tokens = 18; optional int64 total_tokens = 19;
-  int64 http_status = 20; string provider_request_id = 21; string error_code = 22;
-  int64 started_at = 23; int64 dispatched_at = 24; int64 completed_at = 25;
-}
-message ListUsageCallsResponse { repeated UsageCallInfo list = 1; PageResponse page = 2; }
-message UsagePolicyInfo {
-  int64 owner_id = 1; string quota_day = 2; int64 daily_request_limit = 3; int64 used_requests = 4;
-  int64 remaining_requests = 5; bool unlimited = 6; bool inherited = 7; int64 daily_token_warning = 8;
-  int64 known_tokens = 9; bool warning_reached = 10; int64 incomplete_requests = 11; int64 version = 12;
-  int64 global_concurrent_limit = 13; int64 active_calls = 14; bool active_known = 15;
-}
-message UsagePolicyRequest { Actor actor = 1; int64 user_id = 2; }
-message UsagePolicyResponse { UsagePolicyInfo policy = 1; }
-message ListUsagePoliciesResponse { repeated UsagePolicyInfo list = 1; PageResponse page = 2; }
-message SetUsagePolicyRequest {
-  Actor actor = 1; int64 user_id = 2; optional int64 expected_version = 3;
-  optional int64 daily_request_limit = 4; optional int64 daily_token_warning = 5;
-  optional int64 global_concurrent_limit = 6; bool inherit_default = 7;
-}
-
-// ========== 会话与消息（阶段 1） ==========
-message ChatMessage {
-  int64 id = 1; string role = 2; string content = 3; string tool_calls = 4; int64 tokens = 5; int64 created_at = 6;
-  string status = 7; string error = 8;
-  repeated KbSearchHit sources = 9; string feedback = 10; string feedback_note = 11;
-  int64 kb_id = 12; int64 doc_id = 13; bool grounded = 14; // 发送时的实际范围，历史消息可能缺失。
-}
-message ConversationInfo {
-  int64 id = 1; string title = 2; int64 user_id = 3; int64 message_count = 4; int64 created_at = 5; int64 updated_at = 6;
-  bool pinned = 7;
-}
-
-message CreateConversationRequest { Actor actor = 1; string title = 2; }
-message CreateConversationResponse { ConversationInfo conversation = 1; }
-message ListConversationsRequest { Actor actor = 1; PageRequest page = 2; string query = 3; }
-message UpdateConversationRequest { Actor actor = 1; int64 conversation_id = 2; optional string title = 3; optional bool pinned = 4; }
-message SetMessageFeedbackRequest { Actor actor = 1; int64 conversation_id = 2; int64 message_id = 3; string feedback = 4; string note = 5; }
-message ListConversationsResponse { repeated ConversationInfo list = 1; PageResponse page = 2; }
-message GetConversationRequest { Actor actor = 1; int64 conversation_id = 2; int64 before_id = 3; int64 page_size = 4; }
-message GetConversationResponse { ConversationInfo conversation = 1; repeated ChatMessage messages = 2; bool has_more = 3; int64 next_before_id = 4; }
-message DeleteConversationRequest { Actor actor = 1; int64 conversation_id = 2; }
-
-// SendMessage：多轮 function calling（LLM 提议工具 → 服务端执行 → 回填），最多 5 轮
+message ThreadResponse { Thread thread = 1; repeated Message list = 2; int64 total = 3; }
+message LookupRequest { Actor actor = 1; string request_id = 2; }
 message SendMessageRequest {
-  Actor actor = 1;
-  int64 conversation_id = 2;   // 0 = 自动创建新会话
-  string content = 3;
-  string request_id = 4;
-  int64 kb_id = 5;
-  bool grounded = 6;
-  int64 doc_id = 7;  // 非零时仅检索本库的指定文档，要求 grounded。
+  Actor actor = 1; reserved 2 to 19;
+  string request_id = 20; int64 app_id = 21; int64 thread_id = 22; string question = 23;
 }
-message SendMessageResponse { ChatMessage user_message = 1; ChatMessage ai_message = 2; int64 conversation_id = 3; ConversationInfo conversation = 4; }
-
-// SendMessageStream：服务端流式发送；type 对应 SSE 事件 meta/delta/tool/done/error
 message StreamChunk {
-  string type = 1;            // meta / delta / tool / done / error
-  string content = 2;         // delta 文本增量 / tool 名 / error 消息
-  int64 conversation_id = 3;  // meta 帧
-  int64 user_message_id = 4;  // meta 帧
-  int64 ai_message_id = 5;    // meta 帧
-  int64 tokens = 6;           // done 帧：已知累计 token
-  bool usage_complete = 7;    // done 帧：用量是否完整
-  int32 error_code = 8;       // error 帧：业务错误码
-  string tool_status = 9;     // tool 帧：start / done
-  SendMessageResponse result = 10; // done 帧：成功提交后的权威消息对与当前会话摘要
+  string type = 1; string request_id = 20; int64 thread_id = 21; string text = 22; Message message = 23;
 }
-
-// ========== 工具注册表（阶段 1） ==========
-message ToolInfo { string name = 1; string description = 2; string parameters_schema = 3; }
-message ListToolsRequest { Actor actor = 1; }
-message Capabilities { bool retrieval_configured = 1; bool analysis_configured = 2; string ingestion_mode = 3; }
-message ListToolsResponse { repeated ToolInfo list = 1; Capabilities capabilities = 2; }
-
-// ========== 工作流（阶段 2） ==========
-message WorkflowInfo {
-  int64 id = 1; string name = 2; string definition = 3; int64 interval_seconds = 4;
-  int64 enabled = 5; int64 next_run_at = 6; int64 created_by = 7; int64 created_at = 8; int64 updated_at = 9;
-  int64 step_count = 10;
-  int64 revision = 11;
+message CallsRequest {
+  Actor actor = 1; int64 page = 2; int64 page_size = 3; int64 days = 4; string keyword = 5;
+  int64 app_id = 6; int64 dept_id = 7; string status = 8;
 }
-
-// definition JSON DSL：{"steps":[{"name":"","tool":"","input":{},"approval":true}]}
-message CreateWorkflowRequest { Actor actor = 1; string name = 2; string definition = 3; int64 interval_seconds = 4; }
-message CreateWorkflowResponse { WorkflowInfo workflow = 1; }
-message ListWorkflowsRequest { Actor actor = 1; PageRequest page = 2; string query = 3; }
-message ListWorkflowsResponse { repeated WorkflowInfo list = 1; PageResponse page = 2; }
-message GetWorkflowRequest { Actor actor = 1; int64 workflow_id = 2; }
-message GetWorkflowResponse { WorkflowInfo workflow = 1; }
-message UpdateWorkflowRequest { Actor actor = 1; int64 workflow_id = 2; optional string name = 3; optional string definition = 4; optional int64 interval_seconds = 5; optional int64 enabled = 6; int64 expected_revision = 7; }
-message WorkflowRevisionInfo {
-  int64 id = 1; int64 workflow_id = 2; int64 revision = 3; string name = 4; string definition = 5;
-  int64 interval_seconds = 6; int64 enabled = 7; int64 step_count = 8; int64 created_at = 9;
+message Call {
+  int64 id = 1; string request_id = 2; int64 thread_id = 3; int64 app_id = 4; string app_name = 5;
+  string platform = 6; string username = 7; string dept_name = 8; string status = 9; int64 latency_ms = 10;
+  optional int64 tokens = 11; string error_code = 12; int64 created_at = 13;
 }
-message ListWorkflowRevisionsRequest { Actor actor = 1; int64 workflow_id = 2; PageRequest page = 3; }
-message ListWorkflowRevisionsResponse { repeated WorkflowRevisionInfo list = 1; PageResponse page = 2; }
-message GetWorkflowRevisionRequest { Actor actor = 1; int64 workflow_id = 2; int64 revision = 3; }
-message GetWorkflowRevisionResponse { WorkflowRevisionInfo revision = 1; }
-message RestoreWorkflowRevisionRequest { Actor actor = 1; int64 workflow_id = 2; int64 revision = 3; int64 expected_revision = 4; }
-message DeleteWorkflowRequest { Actor actor = 1; int64 workflow_id = 2; }
-message RunWorkflowRequest { Actor actor = 1; int64 workflow_id = 2; string input = 3; string request_id = 4; }
-message RunWorkflowResponse { int64 task_id = 1; string status = 2; }
-message RunDraftRequest { Actor actor = 1; string name = 2; string definition = 3; string input = 4; string request_id = 5; }
-
-// ========== 任务与审批（阶段 2） ==========
-message AgentTaskInfo {
-  int64 id = 1; int64 workflow_id = 2; int64 conversation_id = 3; string status = 4;
-  string input = 5; string result = 6; string error = 7; int64 approved_by = 8;
-  int64 created_at = 9; int64 completed_at = 10;
-  int64 next_step = 11;
-  repeated WorkflowStepInfo steps = 12;
-  int64 updated_at = 13; string request_id = 14;
-  string title = 15; string workflow_name = 16; string input_summary = 17; string definition = 18;
+message CallsResponse {
+  repeated Call list = 1; int64 total = 2; int64 succeeded = 3; int64 avg_latency_ms = 4;
+  int64 tokens = 5; int64 unknown_tokens = 6; repeated Option apps = 7; repeated Option departments = 8;
 }
-message WorkflowStepInfo {
-  int64 index = 1; string id = 2; string name = 3; string tool = 4;
-  string input = 5; string status = 6; string output = 7; string error = 8;
-  int64 started_at = 9; int64 completed_at = 10;
-  WorkflowStepUsage usage = 11;
-}
-message WorkflowStepUsage {
-  string scope = 1;
-  int64 prompt_tokens = 2;
-  int64 completion_tokens = 3;
-  int64 total_tokens = 4;
-  bool complete = 5;
-}
-message ListAgentTasksRequest { Actor actor = 1; PageRequest page = 2; string status = 3; int64 workflow_id = 4; string query = 5; }
-message ListAgentTasksResponse { repeated AgentTaskInfo list = 1; PageResponse page = 2; }
-message GetAgentTaskRequest { Actor actor = 1; int64 task_id = 2; bool meta_only = 3; }
-message GetAgentTaskResponse { AgentTaskInfo task = 1; }
-message ApproveTaskRequest { Actor actor = 1; int64 task_id = 2; optional int64 expected_step = 3; }
-message RejectTaskRequest { Actor actor = 1; int64 task_id = 2; string reason = 3; optional int64 expected_step = 4; }
-message CancelTaskRequest { Actor actor = 1; int64 task_id = 2; }
-
-
-// ========== 知识库（Qdrant 向量检索；事实源 MySQL，Qdrant 仅索引可重建） ==========
-message KbInfo {
-  int64 id = 1; string name = 2; string description = 3; int64 owner_id = 4;
-  int64 doc_count = 5; int64 chunk_count = 6; int64 created_at = 7; int64 updated_at = 8;
-  int64 ready_count = 9; int64 pending_count = 10; int64 failed_count = 11;
-}
-message KbDocInfo {
-  int64 id = 1; int64 kb_id = 2; string title = 3; string status = 4; string error = 5;
-  int64 chunk_count = 6; string embedding_model = 7; int64 created_at = 8; int64 updated_at = 9;
-  int64 version = 10; string stage = 11;
-}
-message CreateKbRequest { Actor actor = 1; string name = 2; string description = 3; }
-message CreateKbResponse { KbInfo kb = 1; Capabilities capabilities = 2; }
-message KbChoice { int64 id = 1; string name = 2; }
-message ListKbsRequest { Actor actor = 1; PageRequest page = 2; string query = 3; bool choices_only = 4; int64 id = 5; }
-message ListKbsResponse { repeated KbInfo list = 1; PageResponse page = 2; Capabilities capabilities = 3; repeated KbChoice choices = 4; }
-message GetKbRequest { Actor actor = 1; int64 kb_id = 2; }
-message GetKbResponse { KbInfo kb = 1; Capabilities capabilities = 2; }
-message SearchKbRequest { Actor actor = 1; int64 kb_id = 2; string query = 3; }
-message KbSearchHit {
-  int64 chunk_id = 1; int64 kb_id = 2; int64 doc_id = 3; string doc_title = 4;
-  string snippet = 5; float score = 6;
-  int64 doc_version = 7;  // 检索时的文档版本，历史记录可能为 0。
-}
-message SearchKbResponse { repeated KbSearchHit list = 1; int64 elapsed_ms = 2; }
-message UpdateKbRequest { Actor actor = 1; int64 kb_id = 2; optional string name = 3; optional string description = 4; }
-message DeleteKbRequest { Actor actor = 1; int64 kb_id = 2; }
-// 创建文档原子保存接收凭证并后台摄取，pending不表示完成。
-message CreateKbDocRequest { Actor actor = 1; int64 kb_id = 2; string title = 3; string content = 4; string request_id = 5; string batch_id = 6; }
-message CreateKbDocResponse { KbDocInfo doc = 1; int64 job_id = 2; string batch_id = 3; }
-message ListKbDocsRequest { Actor actor = 1; int64 kb_id = 2; PageRequest page = 3; string query = 4; string status = 5; bool meta_only = 6; }
-message ListKbDocsResponse { repeated KbDocInfo list = 1; PageResponse page = 2; int64 ready_count = 3; int64 pending_count = 4; int64 failed_count = 5; string page_signature = 6; }
-message GetKbDocRequest { Actor actor = 1; int64 kb_id = 2; int64 doc_id = 3; bool meta_only = 4; }
-message GetKbDocResponse { KbDocInfo doc = 1; string content = 2; }
-message UpdateKbDocRequest { Actor actor = 1; int64 kb_id = 2; int64 doc_id = 3; string title = 4; string content = 5; int64 expected_version = 6; string request_id = 7; string batch_id = 8; }
-message UpdateKbDocResponse { KbDocInfo doc = 1; int64 job_id = 2; string batch_id = 3; }
-message DeleteKbDocRequest { Actor actor = 1; int64 kb_id = 2; int64 doc_id = 3; }
-message RetryKbDocRequest { Actor actor = 1; int64 kb_id = 2; int64 doc_id = 3; string request_id = 4; string batch_id = 5; }
-message RetryKbDocResponse { KbDocInfo doc = 1; int64 job_id = 2; string batch_id = 3; }
-message KbIngestBatchInfo {
-  string id = 1; int64 kb_id = 2; bool stopped = 3; int64 total = 4; int64 queued = 5;
-  int64 running = 6; int64 succeeded = 7; int64 failed = 8; int64 cancelled = 9; int64 reused = 10;
-  int64 created_at = 11; int64 updated_at = 12;
-}
-message KbIngestJobInfo {
-  int64 id = 1; string request_id = 2; int64 doc_id = 3; string operation = 4; string status = 5;
-  string error = 6; KbDocInfo doc = 7; int64 created_at = 8; int64 updated_at = 9;
-}
-message ListKbImportsRequest { Actor actor = 1; int64 kb_id = 2; PageRequest page = 3; }
-message ListKbImportsResponse { repeated KbIngestBatchInfo list = 1; PageResponse page = 2; }
-message GetKbImportRequest { Actor actor = 1; int64 kb_id = 2; string batch_id = 3; }
-message GetKbImportResponse { KbIngestBatchInfo batch = 1; repeated KbIngestJobInfo list = 2; }
-message StopKbImportRequest { Actor actor = 1; int64 kb_id = 2; string batch_id = 3; }
-
-// 分析反馈的目标是实际步骤，step_index 从0开始；快照只由服务端产生。
-message KbFeedbackEvidence { int64 source_index = 1; string quote = 2; }
-message KbFeedbackReview {
-  bool answerable = 1; string expected_answer = 2; repeated string required_facts = 3;
-  repeated KbFeedbackEvidence evidence = 4; string reason = 5;
-}
-message KbFeedbackInfo {
-  int64 id = 1; int64 kb_id = 2; int64 task_id = 3; int64 step_index = 4;
-  string feedback = 5; string note = 6; string status = 7; int64 revision = 8;
-  string question = 9; string answer = 10; string snapshot = 11; KbFeedbackReview review = 12;
-  int64 created_at = 13; int64 updated_at = 14; int64 reviewed_at = 15;
-}
-message SetTaskFeedbackRequest {
-  Actor actor = 1; int64 task_id = 2; int64 step_index = 3; int64 expected_revision = 4;
-  string feedback = 5; string note = 6;
-}
-message KbFeedbackResponse { KbFeedbackInfo feedback = 1; }
-message ListTaskFeedbackRequest { Actor actor = 1; int64 task_id = 2; }
-message ListTaskFeedbackResponse { repeated KbFeedbackInfo list = 1; }
-message ListKbFeedbackRequest { Actor actor = 1; int64 kb_id = 2; PageRequest page = 3; string status = 4; }
-message ListKbFeedbackResponse { repeated KbFeedbackInfo list = 1; PageResponse page = 2; }
-message GetKbFeedbackRequest { Actor actor = 1; int64 kb_id = 2; int64 feedback_id = 3; }
-message ReviewKbFeedbackRequest {
-  Actor actor = 1; int64 kb_id = 2; int64 feedback_id = 3; int64 expected_revision = 4;
-  string status = 5; KbFeedbackReview review = 6;
-}
-
-message KbEvaluationDatasetInfo {
-  string key = 1; string name = 2; string sha256 = 3; string dataset = 4;
-}
-message ListKbEvaluationDatasetsRequest { Actor actor = 1; int64 kb_id = 2; bool meta_only = 3; string dataset_key = 4; }
-message ListKbEvaluationDatasetsResponse { repeated KbEvaluationDatasetInfo list = 1; }
-message KbEvaluationInfo {
-  int64 id = 1; int64 kb_id = 2; string request_id = 3; string dataset_key = 4; string dataset_sha256 = 5;
-  string group_key = 6; string status = 7; int64 case_count = 8; int64 completed_count = 9; int64 failed_count = 10;
-  bool stop_requested = 11; bool corpus_verified = 12; string error = 13; string snapshot = 14;
-  string bindings = 15; string context = 16; string observations = 17;
-  int64 created_at = 18; int64 updated_at = 19; int64 started_at = 20; int64 completed_at = 21;
-  string observations_sha256 = 22;
-}
-message KbEvaluationResponse { KbEvaluationInfo evaluation = 1; }
-message StartKbEvaluationRequest {
-  Actor actor = 1; int64 kb_id = 2; string request_id = 3; string dataset_key = 4;
-  string dataset_sha256 = 5; string group_key = 6; repeated string case_ids = 7;
-  string dataset_snapshot = 8;
-}
-message ListKbEvaluationsRequest { Actor actor = 1; int64 kb_id = 2; PageRequest page = 3; string status = 4; string request_id = 5; }
-message ListKbEvaluationsResponse { repeated KbEvaluationInfo list = 1; PageResponse page = 2; }
-message GetKbEvaluationRequest { Actor actor = 1; int64 kb_id = 2; int64 evaluation_id = 3; bool progress_only = 4; string known_observations_sha256 = 5; }
-message StopKbEvaluationRequest { Actor actor = 1; int64 kb_id = 2; int64 evaluation_id = 3; }
 
 service AiService {
-  rpc GetUsageSummary(UsageQueryRequest) returns (UsageSummaryResponse);
-  rpc ListUsageCalls(UsageQueryRequest) returns (ListUsageCallsResponse);
-  rpc GetUsagePolicy(UsagePolicyRequest) returns (UsagePolicyResponse);
-  rpc AdminGetUsageSummary(UsageQueryRequest) returns (UsageSummaryResponse);
-  rpc AdminListUsageCalls(UsageQueryRequest) returns (ListUsageCallsResponse);
-  rpc AdminListUsagePolicies(UsageQueryRequest) returns (ListUsagePoliciesResponse);
-  rpc AdminSetUsagePolicy(SetUsagePolicyRequest) returns (UsagePolicyResponse);
-  rpc ListKbEvaluationDatasets(ListKbEvaluationDatasetsRequest) returns (ListKbEvaluationDatasetsResponse);
-  rpc StartKbEvaluation(StartKbEvaluationRequest) returns (KbEvaluationResponse);
-  rpc ListKbEvaluations(ListKbEvaluationsRequest) returns (ListKbEvaluationsResponse);
-  rpc GetKbEvaluation(GetKbEvaluationRequest) returns (KbEvaluationResponse);
-  rpc StopKbEvaluation(StopKbEvaluationRequest) returns (KbEvaluationResponse);
-  rpc SetTaskFeedback(SetTaskFeedbackRequest) returns (KbFeedbackResponse);
-  rpc ListTaskFeedback(ListTaskFeedbackRequest) returns (ListTaskFeedbackResponse);
-  rpc ListKbFeedback(ListKbFeedbackRequest) returns (ListKbFeedbackResponse);
-  rpc GetKbFeedback(GetKbFeedbackRequest) returns (KbFeedbackResponse);
-  rpc ReviewKbFeedback(ReviewKbFeedbackRequest) returns (KbFeedbackResponse);
-  rpc CreateConversation(CreateConversationRequest) returns (CreateConversationResponse);
-  rpc ListConversations(ListConversationsRequest) returns (ListConversationsResponse);
-  rpc GetConversation(GetConversationRequest) returns (GetConversationResponse);
-  rpc DeleteConversation(DeleteConversationRequest) returns (NoDataResponse);
-  rpc UpdateConversation(UpdateConversationRequest) returns (CreateConversationResponse);
-  rpc SetMessageFeedback(SetMessageFeedbackRequest) returns (NoDataResponse);
+  rpc GetWorkspace(Actor) returns (AppsResponse);
+  rpc ListApps(AppsRequest) returns (AppsResponse);
+  rpc GetOptions(Actor) returns (OptionsResponse);
+  rpc SaveApp(SaveAppRequest) returns (SaveAppResponse);
+  rpc DeleteApp(AppRequest) returns (EmptyResponse);
+  rpc GrantRoles(GrantRequest) returns (EmptyResponse);
+  rpc TestApp(AppRequest) returns (EmptyResponse);
+  rpc ListThreads(ThreadsRequest) returns (ThreadsResponse);
+  rpc GetThread(ThreadRequest) returns (ThreadResponse);
+  rpc GetRequest(LookupRequest) returns (Message);
   rpc SendMessageStream(SendMessageRequest) returns (stream StreamChunk);
-  rpc ListTools(ListToolsRequest) returns (ListToolsResponse);
-
-  rpc CreateWorkflow(CreateWorkflowRequest) returns (CreateWorkflowResponse);
-  rpc ListWorkflows(ListWorkflowsRequest) returns (ListWorkflowsResponse);
-  rpc GetWorkflow(GetWorkflowRequest) returns (GetWorkflowResponse);
-  rpc UpdateWorkflow(UpdateWorkflowRequest) returns (GetWorkflowResponse);
-  rpc ListWorkflowRevisions(ListWorkflowRevisionsRequest) returns (ListWorkflowRevisionsResponse);
-  rpc GetWorkflowRevision(GetWorkflowRevisionRequest) returns (GetWorkflowRevisionResponse);
-  rpc RestoreWorkflowRevision(RestoreWorkflowRevisionRequest) returns (GetWorkflowResponse);
-  rpc DeleteWorkflow(DeleteWorkflowRequest) returns (NoDataResponse);
-  rpc RunWorkflow(RunWorkflowRequest) returns (RunWorkflowResponse);
-  rpc RunDraft(RunDraftRequest) returns (RunWorkflowResponse);
-
-  rpc CreateKb(CreateKbRequest) returns (CreateKbResponse);
-  rpc ListKbs(ListKbsRequest) returns (ListKbsResponse);
-  rpc GetKb(GetKbRequest) returns (GetKbResponse);
-  rpc SearchKb(SearchKbRequest) returns (SearchKbResponse);
-  rpc UpdateKb(UpdateKbRequest) returns (NoDataResponse);
-  rpc DeleteKb(DeleteKbRequest) returns (NoDataResponse);
-  rpc CreateKbDoc(CreateKbDocRequest) returns (CreateKbDocResponse);
-  rpc ListKbDocs(ListKbDocsRequest) returns (ListKbDocsResponse);
-  rpc GetKbDoc(GetKbDocRequest) returns (GetKbDocResponse);
-  rpc UpdateKbDoc(UpdateKbDocRequest) returns (UpdateKbDocResponse);
-  rpc DeleteKbDoc(DeleteKbDocRequest) returns (NoDataResponse);
-  rpc RetryKbDoc(RetryKbDocRequest) returns (RetryKbDocResponse);
-  rpc ListKbImports(ListKbImportsRequest) returns (ListKbImportsResponse);
-  rpc GetKbImport(GetKbImportRequest) returns (GetKbImportResponse);
-  rpc StopKbImport(StopKbImportRequest) returns (GetKbImportResponse);
-
-  rpc ListAgentTasks(ListAgentTasksRequest) returns (ListAgentTasksResponse);
-  rpc GetAgentTask(GetAgentTaskRequest) returns (GetAgentTaskResponse);
-  rpc ApproveTask(ApproveTaskRequest) returns (NoDataResponse);
-  rpc RejectTask(RejectTaskRequest) returns (NoDataResponse);
-  rpc CancelTask(CancelTaskRequest) returns (NoDataResponse);
+  rpc ListCalls(CallsRequest) returns (CallsResponse);
 }

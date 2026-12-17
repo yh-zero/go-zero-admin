@@ -1,11 +1,12 @@
 // Code scaffolded by goctl. Safe to edit.
 // goctl 1.10.2
 // 本入口响应为 SSE 流式（text/event-stream），不返回统一 JSON 信封；
-// 信封错误仅在开流前（解析/校验/建立 RPC 流失败）返回。
+// 开流前的校验、鉴权和请求登记错误返回统一 JSON 信封。
 
 package ai
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -13,9 +14,11 @@ import (
 
 	"github.com/zeromicro/go-zero/rest/httpx"
 	"go-zero-admin/application/admin/api/internal/logic/ai"
+	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/ai/rpc/aipb"
+	"go-zero-admin/pkg/xerr"
 )
 
 // sseHeartbeat 小于 nginx proxy_read_timeout(125s)，防止空闲流被代理掐断。
@@ -29,41 +32,60 @@ func SendMessageStreamHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 
-		l := ai.NewSendMessageStreamLogic(r.Context(), svcCtx)
+		// go-zero 的 SSE 跳过普通 HTTP 超时，zrpc 的超时拦截器只覆盖一元调用。
+		timeout := 120 * time.Second
+		if cfg := svcCtx.Config.AiRpc; cfg != nil && cfg.Timeout > 0 {
+			timeout = min(timeout, time.Duration(cfg.Timeout)*time.Millisecond)
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), timeout)
+		defer cancel()
+		l := ai.NewSendMessageStreamLogic(ctx, svcCtx)
 		stream, err := l.SendMessageStream(&req)
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
 		}
 
-		w.Header().Set("X-Accel-Buffering", "no") // 关闭 nginx 代理缓冲
+		// 服务端流首次 Recv 才能确认 RPC 端是否拒绝鉴权或请求认领。
+		first, err := stream.Recv()
+		if _, _, rejected := xerr.FromGRPCError(err); rejected {
+			httpx.ErrorCtx(ctx, w, err)
+			return
+		}
+		if ctx.Err() != nil {
+			httpx.ErrorCtx(ctx, w, ctx.Err())
+			return
+		}
+		deadline, _ := ctx.Deadline()
+		_ = http.NewResponseController(w).SetWriteDeadline(deadline)
+		w.Header().Set("X-Accel-Buffering", "no")
 		w.WriteHeader(http.StatusOK)
-		if err := flushSSE(w); err != nil {
+		state := streamState{req: &req}
+		// 开流后 HTTP 状态已固定，审计以成功终帧是否送达为准。
+		defer func() {
+			if !state.delivered {
+				middleware.MarkAuditError(ctx)
+			}
+		}()
+		if terminal, err := state.writeChunk(w, first); err != nil || terminal {
 			return
 		}
 
-		type recvResult struct {
-			chunk *aipb.StreamChunk
-			err   error
-		}
-		// stream 以 r.Context() 建立：客户端断开时 ctx 取消，Recv 退出，goroutine 不泄漏。
-		recvCh := make(chan recvResult, 16)
+		// 写入、Flush 失败或客户端断开时，取消 RPC 以释放阻塞的 Recv。
+		recvCh := make(chan *aipb.StreamChunk)
 		go func() {
 			defer close(recvCh)
 			for {
 				chunk, err := stream.Recv()
-				if err != nil {
-					if err != io.EOF {
-						select {
-						case recvCh <- recvResult{err: err}:
-						case <-r.Context().Done():
-						}
-					}
+				if err != nil || chunk == nil {
 					return
 				}
 				select {
-				case recvCh <- recvResult{chunk: chunk}:
-				case <-r.Context().Done():
+				case recvCh <- chunk:
+				case <-ctx.Done():
+					return
+				}
+				if chunk.Type == "done" || chunk.Type == "error" {
 					return
 				}
 			}
@@ -73,21 +95,17 @@ func SendMessageStreamHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		defer ticker.Stop()
 		for {
 			select {
-			case <-r.Context().Done():
+			case <-ctx.Done():
 				return
 			case <-ticker.C:
 				if err := writeSSEFrame(w, ": ping\n\n"); err != nil {
 					return
 				}
-			case result, ok := <-recvCh:
-				if !ok {
+			case chunk := <-recvCh:
+				if ctx.Err() != nil {
 					return
 				}
-				if result.err != nil {
-					_ = writeSSEEvent(w, "error", map[string]any{"code": 500, "msg": "流式通道中断，请查询会话后重试"})
-					return
-				}
-				terminal, err := writeStreamChunk(w, result.chunk)
+				terminal, err := state.writeChunk(w, chunk)
 				if err != nil || terminal {
 					return
 				}
@@ -96,21 +114,40 @@ func SendMessageStreamHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	}
 }
 
-// writeStreamChunk 将 RPC 帧映射为 SSE 事件；返回 true 表示终帧（done/error）。
-func writeStreamChunk(w http.ResponseWriter, chunk *aipb.StreamChunk) (bool, error) {
-	switch chunk.Type {
+type streamState struct {
+	req       *types.AiSendMessageReq
+	threadId  int64
+	delivered bool
+}
+
+// 只允许当前请求的一组 meta、delta、done。没有终帧的 EOF 不能算成功。
+func (s *streamState) writeChunk(w http.ResponseWriter, chunk *aipb.StreamChunk) (bool, error) {
+	switch chunk.GetType() {
 	case "meta":
-		return false, writeSSEEvent(w, "meta", map[string]any{"conversation_id": chunk.ConversationId, "user_message_id": chunk.UserMessageId, "ai_message_id": chunk.AiMessageId})
+		if s.threadId != 0 || chunk.ThreadId <= 0 || chunk.RequestId != s.req.RequestId ||
+			(s.req.ThreadId != 0 && chunk.ThreadId != s.req.ThreadId) {
+			break
+		}
+		s.threadId = chunk.ThreadId
+		return false, writeSSEEvent(w, "meta", map[string]any{"request_id": chunk.RequestId, "thread_id": chunk.ThreadId})
 	case "delta":
-		return false, writeSSEEvent(w, "delta", map[string]any{"content": chunk.Content})
-	case "tool":
-		return false, writeSSEEvent(w, "tool", map[string]any{"name": chunk.Content, "status": chunk.ToolStatus})
+		if s.threadId != 0 {
+			return false, writeSSEEvent(w, "delta", map[string]any{"text": chunk.Text})
+		}
 	case "done":
-		return true, writeSSEEvent(w, "done", map[string]any{"tokens": chunk.Tokens, "usage_complete": chunk.UsageComplete, "result": ai.MapSendResult(chunk.Result)})
+		m := chunk.Message
+		if s.threadId != 0 && m != nil && m.Id > 0 && m.ThreadId == s.threadId && m.RequestId == s.req.RequestId &&
+			m.Question == s.req.Question && m.Status == "succeeded" && m.Answer != "" {
+			err := writeSSEEvent(w, "done", map[string]any{"message": ai.MapMessage(m)})
+			s.delivered = err == nil
+			return true, err
+		}
 	case "error":
-		return true, writeSSEEvent(w, "error", map[string]any{"code": chunk.ErrorCode, "msg": chunk.Content})
+		if chunk.Text != "" {
+			return true, writeSSEEvent(w, "error", map[string]any{"message": chunk.Text})
+		}
 	}
-	return false, nil
+	return true, writeSSEEvent(w, "error", map[string]any{"message": "流式响应中断，请按原请求号查询结果"})
 }
 
 func writeSSEEvent(w http.ResponseWriter, event string, data map[string]any) error {

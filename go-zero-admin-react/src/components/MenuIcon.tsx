@@ -1,6 +1,6 @@
 import {
   ApiOutlined, AppstoreOutlined, ApartmentOutlined, AuditOutlined, BookOutlined, CloudServerOutlined, CrownOutlined, DatabaseOutlined,
-  DashboardOutlined, FileTextOutlined, FolderOpenOutlined, FolderOutlined,
+  DashboardOutlined, HistoryOutlined, FileTextOutlined, FolderOpenOutlined, FolderOutlined,
   IdcardOutlined, MenuOutlined, MessageOutlined, RightOutlined, RobotOutlined, SafetyCertificateOutlined, SettingOutlined,
   TeamOutlined, UserOutlined,
 } from '@ant-design/icons';
@@ -26,6 +26,8 @@ const icons: Record<string, IconEntry> = {
   cloudserver: { icon: CloudServerOutlined, tone: 'geekblue' },
   appuser: { icon: TeamOutlined, tone: 'blue' },
   membership: { icon: CrownOutlined, tone: 'amber' },
+  history: { icon: HistoryOutlined, tone: 'slate' },
+  appstore: { icon: AppstoreOutlined, tone: 'indigo' },
   message: { icon: MessageOutlined, tone: 'cyan' },
   robot: { icon: RobotOutlined, tone: 'violet' },
   database: { icon: DatabaseOutlined, tone: 'green' },

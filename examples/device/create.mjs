@@ -1,10 +1,49 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 const here = import.meta.dirname;
 const root = resolve(here, '../..');
 const read = path => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+
+// 只复制已登记的发布配置。数据库仅带当前初始化入口和迁移链，不带备份、租户实例或本机配置。
+export function projectFiles(cwd) {
+  const list = (...args) => execFileSync('git', ['ls-files', '-z', ...args], { cwd, encoding: 'utf8' })
+    .split('\0').filter(Boolean);
+  const under = (dir, ...paths) => paths.map(path => dir + '/' + path);
+  const templates = list('--cached', '--recurse-submodules', '--',
+    '.ai-context/go-zero', '.ai-context/zero-skills', '.gitignore', 'AGENTS.md', 'README.md', 'LICENSE',
+    'compose.yaml', 'compose.files.yaml', ...under('ai_document/screenshots', '*.jpg', '*.gif', '*.png'),
+    ...under('go-zero-admin', 'AGENTS.md', 'go.mod', 'go.sum', '.env.local.example', 'data/api/generated/admin.json',
+      'data/db/init/mysql-all.sql', 'docker-compose.yml', 'docker-compose.observability.yml',
+      'application/admin/api/etc/admin.yaml', 'pkg/cmd/migrate/etc/migrate.yaml',
+      ...['admin', 'ai', 'app', 'file', 'tenant'].map(name => 'application/' + name + '/rpc/etc/' + name + '.yaml')),
+    ...under('go-zero-admin/docker', 'Dockerfile', 'nginx/nginx.conf', 'nginx/conf.d/.gitkeep',
+      'etc/admin-api.yaml', 'etc/admin-rpc.yaml', 'etc/ai-rpc.yaml', 'etc/app-rpc.yaml', 'etc/file-rpc.yaml',
+      'etc/tenant-rpc.yaml', 'etc/migrate.yaml', 'tenant-stack/docker-compose.tenant.yml', 'tenant-stack/tenant.conf.template'),
+    ...under('go-zero-admin/docker/quickstart', 'Dockerfile', 'Dockerfile.dockerignore', 'admin-api.yaml',
+      'file-rpc.yaml', 'images.yaml', 'init-buckets.sh', 'nginx.conf'),
+    ...under('go-zero-admin/docker/observability', 'alertmanager/alertmanager.yml', 'prometheus.yml',
+      'prometheus.rules.yml', 'prometheus.rules.test.yml', 'grafana/dashboards/*.json',
+      'grafana/provisioning/dashboards/dashboards.yml', 'grafana/provisioning/datasources/prometheus.yml'),
+    ...under('go-zero-admin-react', 'AGENTS.md', 'README.md', '.gitignore', '.node-version', '.oxlintrc.json',
+      '.env.example', 'index.html', 'package.json', 'pnpm-lock.yaml', 'tsconfig*.json', 'vite.config.ts',
+      'public/*.svg', 'public/*.png', 'public/*.riv', 'scripts/seed-test-data.sql', 'scripts/seed-full-test-data.sql', 'scripts/seed-test-data.ps1'));
+  // 新增但尚未暂存的源码也要参与组装，避免只复制组件、遗漏样式或迁移。
+  const sources = list('--cached', '--others', '--exclude-standard', '--',
+    '.github/scripts/*.mjs', 'ai_document/*.md',
+    ...under('go-zero-admin', 'application/*.go', 'application/*.api', 'application/*.proto', 'pkg/*.go',
+      'test/*.go', 'test/*.ps1', 'data/scripts/*.ps1', 'data/db/business/README.md',
+      'data/db/migrations/README.md', 'data/db/migrations/*.up.sql', 'data/db/migrations/*.down.sql'),
+    ...under('go-zero-admin-react', 'src/*.ts', 'src/*.tsx', 'src/*.css', 'src/*.png', 'src/*.svg', 'scripts/*.mjs', 'scripts/*.browser.js'),
+    ...under('examples/device', 'backend/*.go', 'backend/*.api', 'web/*.ts', 'web/*.tsx'));
+  return [...templates, ...sources].filter(file => {
+    if (!file.endsWith('.example') && /(^|\/)(node_modules|dist|\.?tmp[^/]*|\.git)(\/|$)|\.(local|tmp|bak|env)(\.|$)/i.test(file)) return false;
+    if (file.endsWith('.sql') && file.includes('/migrations/') && !/\/\d+_[a-z0-9_]+\.(up|down)\.sql$/.test(file)) return false;
+    // 未暂存的删除仍在 Git 索引中；也不跟随符号链接读取示例范围外的文件。
+    return lstatSync(join(cwd, file), { throwIfNoEntry: false })?.isFile();
+  });
+}
 
 // 只在新副本中插入已核对的注册项。框架入口变动时停止，避免写出不完整的示例。
 function insert(file, anchor, code) {
@@ -22,27 +61,13 @@ export function prepareSources(destination) {
     console.error('请指定不存在的新目录，已有目录不会被覆盖。');
     throw new Error('目录已存在');
   }
-  const files = execFileSync('git', ['ls-files', '-z', '--', 'go-zero-admin', 'go-zero-admin-react', 'compose*.yaml',
-    '.github/scripts', '.gitignore', 'ai_document', 'AGENTS.md', 'README.md', 'LICENSE'], { cwd: root, encoding: 'utf8' });
-  // 兼容尚未提交的开发源码，不复制本地数据库、环境配置或依赖目录。
-  const added = execFileSync('git', ['ls-files', '-z', '--others', '--exclude-standard', '--',
-    'go-zero-admin/application/*.go', 'go-zero-admin/pkg/*.go', 'go-zero-admin/test/*.go', 'go-zero-admin-react/src/*.ts',
-    'go-zero-admin-react/src/*.tsx', 'go-zero-admin-react/scripts/*.test.mjs', 'go-zero-admin-react/scripts/*.browser.js',
-    'go-zero-admin/data/scripts/*.ps1', 'go-zero-admin/data/db/business/README.md', 'ai_document/module-example.md',
-    '.github/scripts/*.mjs', 'go-zero-admin/data/db/business/examples/device/000001_device.up.sql'],
-    { cwd: root, encoding: 'utf8' });
+  const files = projectFiles(root);
   mkdirSync(out);
-  // 副本也能运行 dev doctor，但不能继承原仓库的 Git 元数据。
-  for (const name of ['go-zero', 'zero-skills']) {
-    const from = join(root, '.ai-context', name);
-    if (existsSync(from)) cpSync(from, join(out, '.ai-context', name), {
-      recursive: true, filter: file => basename(file) !== '.git',
-    });
-  }
-  for (const file of (files + added).split('\0').filter(Boolean)) {
-    if (file.startsWith('go-zero-admin/data/db/business/examples/')) continue;
-    mkdirSync(dirname(join(out, file)), { recursive: true });
-    copyFileSync(join(root, file), join(out, file));
+  for (const file of files) {
+    const target = join(out, file.replace(/^examples\/device\/backend\//, 'go-zero-admin/application/admin/')
+      .replace(/^examples\/device\/web\//, 'go-zero-admin-react/src/'));
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(root, file), target);
   }
   const backend = join(out, 'go-zero-admin');
   const admin = join(backend, 'application/admin');
@@ -50,8 +75,6 @@ export function prepareSources(destination) {
   const sql = join(backend, 'data/db/business');
   mkdirSync(sql, { recursive: true });
   copyFileSync(join(root, 'go-zero-admin/data/db/business/examples/device/000001_device.up.sql'), join(sql, '000001_device.up.sql'));
-  cpSync(join(here, 'backend'), admin, { recursive: true });
-  cpSync(join(here, 'web'), web, { recursive: true });
   copyFileSync(join(here, 'check.mjs'), join(out, '.github/scripts/check-device.mjs'));
   copyFileSync(join(here, '000002_device_permissions.up.sql'), join(sql, '000002_device_permissions.up.sql'));
   insert(join(admin, 'api/desc/admin.api'), 'import "sys/dict.api"', 'import "sys/device.api"');

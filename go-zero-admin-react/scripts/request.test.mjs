@@ -99,7 +99,7 @@ test('网关拒绝访问或资源被移除时保留 HTTP 状态，临时故障�
         throw new axios.AxiosError('HTTP ' + status, undefined, config, undefined,
           { config, status, statusText: '', headers: {}, data: body });
       };
-      await assert.rejects(tab.apiGet('/sys/ai/kbs/1/docs'), { code: expectedCode });
+      await assert.rejects(tab.apiGet('/sys/ai/apps'), { code: expectedCode });
     }
   });
 });

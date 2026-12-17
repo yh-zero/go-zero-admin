@@ -4,6 +4,9 @@
 .citation:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 2px; }
 .heading { font-weight: 600; font-size: 1.1em; margin: 12px 0 6px; }
 .listLine { display: flex; align-items: baseline; gap: 10px; padding-left: 8px; }
+.step { display: flex; gap: 12px; align-items: baseline; margin-block: 12px; }
+.step > span:first-child { min-width: 23px; line-height: 23px; text-align: center; border-radius: 50%; color: white; background: var(--app-primary); font-size: 13px; }
+.step > span:last-child { min-width: 0; }
 .markdown blockquote { border-left: 3px solid var(--ant-color-border); padding-left: 12px; margin: 8px 0; color: var(--ant-color-text-secondary); }
 .markdown :not(pre) > code { padding: 2px 5px; border-radius: 4px; background: var(--ant-color-fill-secondary); }
 .codeBlock { min-width: 0; margin: 10px 0; border: 1px solid var(--ant-color-border-secondary); border-radius: 8px; overflow: hidden; }
