@@ -645,6 +645,11 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Path:    "/upload",
 				Handler: file.UploadFileHandler(serverCtx),
 			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/upload-multipart",
+				Handler: file.UploadMultipartHandler(serverCtx),
+			},
 		},
 		rest.WithPrefix("/v1/sys/file"),
 		rest.WithTimeout(45000*time.Millisecond),
@@ -677,11 +682,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Method:  http.MethodGet,
 				Path:    "/stats",
 				Handler: file.GetFileStatsHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPost,
-				Path:    "/upload-multipart",
-				Handler: file.UploadMultipartHandler(serverCtx),
 			},
 		},
 		rest.WithPrefix("/v1/sys/file"),

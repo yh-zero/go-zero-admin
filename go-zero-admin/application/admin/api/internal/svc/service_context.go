@@ -112,7 +112,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	ignoreRPCContent(adminpb.File_application_admin_rpc_desc_admin_proto)
 	adminRpc := zrpc.MustNewClient(c.AdminRpc)
 
-	rdb := jwtx.NewSessionRedis(c.Redis)
+	rdb := jwtx.NewSessionRedisWithMaxIdleConns(c.Redis, c.SessionRedisMaxIdleConns)
 
 	casbinSvc := casbinserviceclient.NewCasbinService(adminRpc)
 

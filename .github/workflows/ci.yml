@@ -141,8 +141,8 @@ jobs:
           go-version-file: go-zero-admin/go.mod
           cache-dependency-path: go-zero-admin/go.sum
 
-      - name: 验证设备示例注册、重复发布保护与镜像摘要
-        run: node --test examples/device/create.test.mjs .github/scripts/quickstart-release.test.mjs
+      - name: 验证设备示例注册、重复发布保护、镜像摘要和资源测量
+        run: node --test examples/device/create.test.mjs .github/scripts/quickstart-release.test.mjs .github/scripts/quickstart-measure.test.mjs
 
       - name: 在隔离 MySQL、Redis 和 Qdrant 中验证生成模型、迁移及业务行为
         run: |
@@ -157,7 +157,7 @@ jobs:
       - name: 验证基础版、文件版、资源缓存和数据持久化
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/quickstart-browser/node_modules/playwright-core
-        run: node .github/scripts/docker-quickstart.mjs --module-example
+        run: node .github/scripts/docker-quickstart.mjs --module-example --measure
 
   release-images:
     name: 构建并推送独立候选镜像

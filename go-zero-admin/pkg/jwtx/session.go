@@ -46,7 +46,16 @@ type SessionStore struct {
 
 // NewSessionRedis 保留会话专用连接池，遵循请求截止时间，不安装会记录命令参数的日志钩子。
 func NewSessionRedis(c redis.RedisConf) *goredis.Client {
-	opts := &goredis.Options{Addr: c.Host, Username: c.User, Password: c.Pass, ContextTimeoutEnabled: true}
+	return NewSessionRedisWithMaxIdleConns(c, 0)
+}
+
+// NewSessionRedisWithMaxIdleConns 仅限制归还后保留的空闲连接数，0 沿用 go-redis 默认值。
+func NewSessionRedisWithMaxIdleConns(c redis.RedisConf, maxIdle int) *goredis.Client {
+	opts := &goredis.Options{
+		Addr: c.Host, Username: c.User, Password: c.Pass,
+		ContextTimeoutEnabled: true,
+		MaxIdleConns:          maxIdle,
+	}
 	if c.Tls {
 		opts.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
 	}

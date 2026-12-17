@@ -32,6 +32,8 @@ services:
   api:
     <<: *core
     environment:
+      GOMEMLIMIT: ${GOZERO_DEMO_API_MEMORY:-96MiB}
+      GOZERO_SESSION_REDIS_MAX_IDLE_CONNS: ${GOZERO_DEMO_REDIS_IDLE:-32}
       GOZERO_DISABLE_FILE_SERVICE: "true"
     command: ["/app/api", "-f", "/app/etc/admin.yaml"]
     volumes:
@@ -48,6 +50,10 @@ services:
   admin-rpc:
     <<: *core
     environment:
+      GOMEMLIMIT: ${GOZERO_DEMO_RPC_MEMORY:-128MiB}
+      GOZERO_SESSION_REDIS_MAX_IDLE_CONNS: ${GOZERO_DEMO_REDIS_IDLE:-32}
+      GOZERO_MYSQL_MAX_OPEN_CONNS: ${GOZERO_MYSQL_MAX_OPEN_CONNS:-32}
+      GOZERO_MYSQL_MAX_IDLE_CONNS: ${GOZERO_MYSQL_MAX_IDLE_CONNS:-32}
       GOZERO_AUDIT_RETENTION_DAYS:
       GOZERO_EXPORT_RETENTION_DAYS:
       GOZERO_NOTIFICATION_RETENTION_DAYS:
@@ -61,6 +67,14 @@ services:
 
   mysql:
     image: mysql:9.7
+    stop_grace_period: 1m
+    # 保留 InnoDB 热数据容量和文件版连接余量，缩减日志缓冲和表缓存。
+    command:
+      - --innodb-buffer-pool-size=${GOZERO_DEMO_BUFFER_POOL:-128M}
+      - --innodb-log-buffer-size=32M
+      - --table-open-cache=2000
+      - --thread-cache-size=8
+      - --performance-schema-digests-size=5000
     environment:
       MYSQL_ROOT_PASSWORD: "123456"
       MYSQL_DATABASE: gozero_admin
@@ -76,7 +90,7 @@ services:
       retries: 36
 
   redis:
-    image: redis:8
+    image: redis:8.10.3-alpine
     volumes:
       - redis_data:/data
     healthcheck:

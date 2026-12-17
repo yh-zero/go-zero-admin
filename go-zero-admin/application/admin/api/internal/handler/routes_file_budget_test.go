@@ -1,8 +1,12 @@
 package handler
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"io"
+	"mime/multipart"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -19,10 +23,107 @@ import (
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/file/rpc/client/fileservice"
 	"go-zero-admin/application/file/rpc/filepb"
+	"go-zero-admin/pkg/xerr"
 	"google.golang.org/grpc"
 )
 
 const uploadBudgetBody = `{"name":"budget.txt","content_base64":"aGVsbG8=","scene":"doc","visibility":"private"}`
+
+func TestFileUploadBodyLimits(t *testing.T) {
+	installRouteResponseHandlers(t)
+	cfg, _, _ := loadFileBudgetConfig(t, "compose")
+	client := new(uploadSizeClient)
+	router := compiledFileBudgetRouter(t, cfg, client)
+	post := func(path, contentType string, body io.Reader, wantSize int) {
+		t.Helper()
+		client.calls, client.size = 0, 0
+		req := httptest.NewRequest(http.MethodPost, "/v1/sys/file/"+path, body)
+		req.Header.Set("Content-Type", contentType)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		if wantSize == 0 {
+			assertJSONEnvelope(t, rec, xerr.REQUEST_PARAM_ERROR)
+			if client.calls != 0 {
+				t.Fatalf("%s 无效请求不应发起 RPC", path)
+			}
+			return
+		}
+		assertBudgetSuccess(t, rec)
+		if client.calls != 1 || client.size != wantSize {
+			t.Fatalf("%s 上传次数 %d，收到 %d 字节，预期 %d", path, client.calls, client.size, wantSize)
+		}
+	}
+
+	const maxFile = 10 << 20
+	data := make([]byte, maxFile+1)
+	for _, size := range []int{maxFile, maxFile + 1} {
+		want := maxFile
+		if size > maxFile {
+			want = 0
+		}
+		// 两种文件的 Base64 长度相同，必须按解码后大小判定。
+		body := `{"name":"size.bin","content_base64":"` + base64.StdEncoding.EncodeToString(data[:size]) + `"}`
+		post("upload", "application/json; charset=utf-8", strings.NewReader(body), want)
+		if want != 0 && (client.scene != "common" || client.visibility != "private") {
+			t.Fatal("JSON 上传丢失了 .api 声明的默认值")
+		}
+		var form bytes.Buffer
+		writer := multipart.NewWriter(&form)
+		part, err := writer.CreateFormFile("file", "size.bin")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = part.Write(data[:size]); err != nil {
+			t.Fatal(err)
+		}
+		if err = writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		post("upload-multipart", writer.FormDataContentType(), &form, want)
+	}
+
+	// MultiReader 没有已知长度，模拟分块传输。合法内容后的超量数据也须被拒绝。
+	post("upload", "application/json", io.MultiReader(strings.NewReader(uploadBudgetBody)), 5)
+	post("upload", "text/plain", strings.NewReader(uploadBudgetBody), 0)
+	post("upload", "application/json", strings.NewReader(uploadBudgetBody+"{"), 0)
+	post("upload", "application/json", strings.NewReader(`{"name":"incomplete"`), 0)
+	post("upload", "application/json", strings.NewReader(`{"content_base64":"aGVsbG8="}`), 0)
+	post("upload", "application/json", strings.NewReader(strings.Replace(uploadBudgetBody, "doc", "bad", 1)), 0)
+	padding := strings.Repeat(" ", 14<<20)
+	post("upload", "application/json", io.MultiReader(strings.NewReader(uploadBudgetBody), strings.NewReader(padding[len(uploadBudgetBody):])), 5)
+	post("upload", "application/json", io.MultiReader(strings.NewReader(uploadBudgetBody), strings.NewReader(padding)), 0)
+	const form = "--test\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.txt\"\r\n\r\na\r\n--test--\r\n"
+	const multipartType = "multipart/form-data; boundary=test"
+	post("upload-multipart", multipartType, io.MultiReader(strings.NewReader(form), strings.NewReader(padding[len(form):])), 1)
+	post("upload-multipart", multipartType, io.MultiReader(strings.NewReader(form), strings.NewReader(padding)), 0)
+}
+
+type uploadSizeClient struct {
+	fileservice.FileService
+	grpc.ClientStream
+	calls, size       int
+	scene, visibility string
+}
+
+func (c *uploadSizeClient) UploadFile(_ context.Context, req *filepb.UploadFileRequest, _ ...grpc.CallOption) (*filepb.UploadFileResponse, error) {
+	c.calls++
+	c.size, c.scene, c.visibility = len(req.Content), req.Scene, req.Visibility
+	return &filepb.UploadFileResponse{File: &filepb.FileInfo{Id: 1}}, nil
+}
+
+func (c *uploadSizeClient) UploadFileStream(context.Context, ...grpc.CallOption) (filepb.FileService_UploadFileStreamClient, error) {
+	c.calls++
+	return c, nil
+}
+
+func (c *uploadSizeClient) Send(chunk *filepb.UploadFileChunk) error {
+	c.size += len(chunk.Content)
+	return nil
+}
+
+func (c *uploadSizeClient) CloseAndRecv() (*filepb.UploadFileResponse, error) {
+	return &filepb.UploadFileResponse{File: &filepb.FileInfo{Id: 1}}, nil
+}
 
 func TestFileUploadBudgetCoversStorageWithoutExtendingList(t *testing.T) {
 	installRouteResponseHandlers(t)

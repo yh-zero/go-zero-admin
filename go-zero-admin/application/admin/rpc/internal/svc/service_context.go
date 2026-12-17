@@ -53,11 +53,31 @@ type policySnapshotData struct {
 	rules                 []casbinauth.PolicyRule
 }
 
+func configureMysqlPool(conn sqlx.SqlConn, maxOpen, maxIdle int) error {
+	// 两项均为零时保留 go-zero 默认值和首次查询时才建连的行为。
+	if maxOpen == 0 && maxIdle == 0 {
+		return nil
+	}
+	if maxOpen <= 0 || maxIdle < 0 || maxIdle > maxOpen {
+		return errors.New("Mysql.MaxOpenConns 必须为正数，MaxIdleConns 必须在 0 和 MaxOpenConns 之间")
+	}
+	db, err := conn.RawDB()
+	if err != nil {
+		return errors.New("初始化 MySQL 连接池失败")
+	}
+	db.SetMaxOpenConns(maxOpen)
+	db.SetMaxIdleConns(maxIdle)
+	return nil
+}
+
 func NewServiceContext(c config.Config) *ServiceContext {
 	// 超出导出上限仍回滚只读事务，但不计入共享数据库连接的熔断失败数。
 	conn := sqlx.NewMysql(c.Mysql.DataSource, sqlx.WithAcceptable(exportcsv.IsLimitError))
+	if err := configureMysqlPool(conn, c.Mysql.MaxOpenConns, c.Mysql.MaxIdleConns); err != nil {
+		panic(err)
+	}
 	rdb := redis.MustNewRedis(c.CacheRedis[0].RedisConf)
-	sessionRedis := jwtx.NewSessionRedis(c.CacheRedis[0].RedisConf)
+	sessionRedis := jwtx.NewSessionRedisWithMaxIdleConns(c.CacheRedis[0].RedisConf, c.SessionRedisMaxIdleConns)
 	ctx := &ServiceContext{
 		Config:              c,
 		DB:                  conn,

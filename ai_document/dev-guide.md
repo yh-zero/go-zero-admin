@@ -73,6 +73,15 @@ services:
 
 [演示 Web](../go-zero-admin/docker/quickstart/nginx.conf) 对带哈希的静态产物缓存一年，入口 HTML 和未版本化资源每次重新验证。大于等于 1 KiB 的 JS、CSS、WASM 等按请求启用 gzip。API 和流式响应不使用这组规则。
 
+演示镜像通过 Compose 服务名直连 RPC，使用 go-zero 的 `no_k8s` 编译标签。需要 Kubernetes 服务发现时请使用常规后端构建。Nginx 使用 4 个工作进程，复用 API 连接并通过 Docker DNS 跟踪地址变化。MySQL 保留性能监控，语句摘要容量为 5000，日志缓冲为 32 MiB。Redis 保留原持久化策略。可在启动前按实际负载调整以下参数，完整平台和租户栈不注入这些演示默认值。
+
+| 环境变量 | 演示默认值 | 调整依据 |
+|---|---|---|
+| `GOZERO_DEMO_BUFFER_POOL` | `128M` | MySQL InnoDB 缓冲池。缩小前先测大表查询和导出时的磁盘读取及延迟 |
+| `GOZERO_MYSQL_MAX_OPEN_CONNS` / `GOZERO_MYSQL_MAX_IDLE_CONNS` | `32` / `32` | admin-rpc 的 MySQL 最大连接和空闲连接。空闲数不能超过最大值，两项均为 0 时沿用 go-zero 默认值。调大时给 file-rpc、迁移和健康检查保留余量 |
+| `GOZERO_DEMO_REDIS_IDLE` | `32` | API 与 admin-rpc 各自的会话 Redis 空闲连接上限，设置为 0 恢复客户端默认值。会话有效期和活跃连接策略不变 |
+| `GOZERO_DEMO_API_MEMORY` / `GOZERO_DEMO_RPC_MEMORY` / `GOZERO_DEMO_FILE_MEMORY` | `96MiB` / `128MiB` / `128MiB` | 各进程的 Go 运行时软内存限制 `GOMEMLIMIT`，容器总用量可能更高。并发导出或上传时若 GC 开销上升可调大或设为 `off` |
+
 打开 <http://127.0.0.1:18080/ready>，确认 `code=200` 且 `result.ready=true`，再按[快速开始](../README.md#快速开始)登录。端口冲突时设置 `GOZERO_DEMO_PORT` 或 `GOZERO_DEMO_STORAGE_PORT` 后重新启动。`docker compose stop` 保留数据卷。
 
 ### 发布免编译部署包
@@ -219,7 +228,9 @@ docker run --rm --entrypoint promtool -v "${dir}:/work:ro" -w /work prom/prometh
 
 - 在仓库根目录运行 `node .github/scripts/test-migrations.mjs`，追加 `--check-models` 同时核对全部生成模型。脚本通过 Docker 启动临时 MySQL 和 Redis，默认使用随机本机端口，导入完整初始化 SQL，按包串行测试后清理。空包、跳过或失败均报错。新增依赖相同环境的包需加入[脚本清单](../.github/scripts/test-migrations.mjs)。
 - 追加 `--with-ai` 会启动独立 Qdrant 并运行使用本地桩的 AI 回归。用量测试限定 MySQL、Redis 分别监听本机 13317、16417，冲突时终止。Qdrant 使用随机端口。
-- 给[浏览器验收](module-example.md#真实浏览器验收)命令追加 `--measure`，记录基础版从空卷启动至健康检查通过的时间及首次业务请求前的各容器内存。镜像构建时间单独排除，启动时长包含数据库初始化和健康探测间隔。
+- 给[浏览器验收](module-example.md#真实浏览器验收)命令追加 `--measure`，对比前先拉取 MySQL 和 Redis 镜像。空卷启动计时排除构建，包含缺失镜像拉取、数据库初始化和健康探测。两条测量日志附带 JSON，记录就绪、空闲、登录预热和请求期间的 `docker stats` 内存快照（MiB）。默认空闲 10 秒，设置 `GOZERO_MEASURE_IDLE_SECONDS=1800` 可观察半小时。登录前会用本地验证码覆盖重建 admin-rpc。在相同机器、交换空间和负载下比较，单次采样不能代表峰值。
+- 测量脚本对个人资料、菜单、未读数、用户列表各预热一次，再并行请求 50 轮，每轮间隔 100 ms，逐接口计算 P95。镜像按 `docker image inspect .Size` 统计字节数，完整有序文件层相同的镜像只取较大值。该值受 Docker 存储后端影响，不能直接当作实际占用磁盘或网络传输量。
+- 测量时还会在临时文件版通过 multipart 并发上传两个 10 MiB 私有文件，通过 JSON 上传一个 10 MiB 私有文件，核对大小和 SHA-256，并验证 multipart 超限 1 字节时的错误原因。文件版和迁移工具的体积不计入基础版。
 - 并发回退使用同一临时 MySQL 的两个连接，基础后台仍只需一个 MySQL 实例。
 - AI 测试的 `GOZERO_AI_TEST_DSN` 和 `GOZERO_AI_TEST_REDIS` 只指向隔离实例，分别记录真实服务、浏览器桩及付费调用的覆盖范围。
 

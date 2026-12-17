@@ -47,6 +47,26 @@ func TestSessionClientDeadlineAndClose(t *testing.T) {
 	}
 }
 
+func TestSessionRedisMaxIdleConns(t *testing.T) {
+	conf := redis.RedisConf{Host: "127.0.0.1:1", Tls: true}
+	original := NewSessionRedis(conf)
+	defer original.Close()
+	base := original.Options()
+	if base.MaxIdleConns != 0 {
+		t.Fatal("默认会话客户端应沿用 go-redis 的空闲连接策略")
+	}
+	for _, idle := range []int{0, 16} {
+		client := NewSessionRedisWithMaxIdleConns(conf, idle)
+		defer client.Close()
+		opts := client.Options()
+		if opts.MaxIdleConns != idle || opts.MaxActiveConns != base.MaxActiveConns ||
+			opts.PoolSize != base.PoolSize || opts.MinIdleConns != base.MinIdleConns ||
+			opts.ConnMaxIdleTime != base.ConnMaxIdleTime || opts.ConnMaxLifetime != base.ConnMaxLifetime {
+			t.Fatalf("会话连接池应只调整空闲连接上限为 %d", idle)
+		}
+	}
+}
+
 func TestListSessionsBoundedRead(t *testing.T) {
 	addr := os.Getenv("GOZERO_ADMIN_TEST_REDIS")
 	if addr == "" {

@@ -38,7 +38,7 @@ pnpm dev
 | 开发代理与路由登记 | `node --test scripts/devProxy.test.mjs scripts/pageRegistry.test.mjs` |
 | 菜单、字典、通知与导出 | `node --test scripts/resourceEditPatch.test.mjs scripts/resourceInvalidation.test.mjs` 和 [编辑冲突与导出权限](scripts/resourceEditing.browser.js)、[菜单与导出](scripts/menuAndExportAccess.browser.js) |
 | 角色与文件 | `node --test scripts/roleEditPatch.test.mjs` 和 [角色和文件](scripts/adminAccessAndRecovery.browser.js) |
-| 登录动画 | 见[图集与浏览器验收](#更新登录页猫咪) |
+| 登录动画 | [按屏宽加载与故障回退](scripts/loginResources.browser.js) 和[图集与浏览器验收](#更新登录页猫咪) |
 
 上表的浏览器脚本在独立上下文中使用接口样本。启动 Vite 后，另开终端进入前端目录，用本机 Chrome 运行所选脚本。首次执行时 npx 会下载指定版本的 CLI，无需全局安装。
 

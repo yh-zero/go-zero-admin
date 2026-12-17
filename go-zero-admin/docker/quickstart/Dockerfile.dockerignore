@@ -18,3 +18,4 @@
 !go-zero-admin-react/vite.config.ts
 !go-zero-admin-react/src/**
 !go-zero-admin-react/public/**
+go-zero-admin-react/public/icons.svg

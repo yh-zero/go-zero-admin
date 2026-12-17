@@ -10,13 +10,14 @@ COPY go-zero-admin/application/ ./application/
 COPY go-zero-admin/pkg/ ./pkg/
 
 FROM go-source AS go-build
+# 演示栈通过 Compose 服务名直连 RPC，无需 Kubernetes 服务发现。
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/api ./application/admin/api && \
-    go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/admin-rpc ./application/admin/rpc
+    go build -mod=readonly -tags=no_k8s -p 1 -trimpath -ldflags="-s -w" -o /out/api ./application/admin/api && \
+    go build -mod=readonly -tags=no_k8s -p 1 -trimpath -ldflags="-s -w" -o /out/admin-rpc ./application/admin/rpc
 
 FROM go-source AS file-build
 RUN --mount=type=cache,target=/root/.cache/go-build \
-    go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/file-rpc ./application/file/rpc
+    go build -mod=readonly -tags=no_k8s -p 1 -trimpath -ldflags="-s -w" -o /out/file-rpc ./application/file/rpc
 
 FROM go-source AS migrate-build
 RUN --mount=type=cache,target=/root/.cache/go-build \
@@ -46,6 +47,8 @@ RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
 COPY go-zero-admin-react/ ./
 RUN GOMAXPROCS=2 RAYON_NUM_THREADS=2 pnpm run build
 
-FROM nginx:1.27-alpine AS web
+FROM nginx:1.27.5-alpine-slim AS web
+# 避免小型演示栈按宿主机全部逻辑 CPU 启动工作进程。
+RUN sed -i 's/^worker_processes .*auto;/worker_processes 4;/' /etc/nginx/nginx.conf
 COPY go-zero-admin/docker/quickstart/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=web-build /src/go-zero-admin-react/dist/ /usr/share/nginx/html/

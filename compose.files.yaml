@@ -15,6 +15,7 @@ services:
     restart: on-failure
     command: ["/app/file-rpc", "-f", "/app/etc/file.yaml"]
     environment:
+      GOMEMLIMIT: ${GOZERO_DEMO_FILE_MEMORY:-128MiB}
       GOZERO_DEMO_STORAGE_ENDPOINT: "http://127.0.0.1:${GOZERO_DEMO_STORAGE_PORT:-19010}"
     volumes:
       - ./go-zero-admin/docker/quickstart/file-rpc.yaml:/app/etc/file.yaml:ro

@@ -114,12 +114,12 @@ func BenchmarkAdminStorage(b *testing.B) {
 			}
 		})
 	})
-	b.Run("AuditExport", func(b *testing.B) {
+	measureExport := func(b *testing.B, action string) {
 		want, err := strconv.Atoi(os.Getenv("GOZERO_BENCH_EXPORT_ROWS"))
 		if err != nil || want < 1 || want > exportcsv.MaxRows {
 			b.Fatal("导出基准样本数无效")
 		}
-		filter := AuditLogListFilter{Module: "benchmark-export", Action: "read"}
+		filter := AuditLogListFilter{Module: "benchmark-export", Action: action}
 		benchutil.Measure(b, func() {
 			// 与 RPC 一样读完整份快照，仅在出现第 MaxRows+1 行时拒绝导出。
 			var rows []*AuditLogRow
@@ -138,5 +138,8 @@ func BenchmarkAdminStorage(b *testing.B) {
 			}
 		})
 		b.ReportMetric(float64(want), "rows/op")
-	})
+	}
+	// 同一份数据分别覆盖联合索引精确匹配和仅按模块筛选的导出。
+	b.Run("AuditExport", func(b *testing.B) { measureExport(b, "read") })
+	b.Run("AuditExportModuleOnly", func(b *testing.B) { measureExport(b, "") })
 }

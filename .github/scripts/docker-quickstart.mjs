@@ -18,7 +18,7 @@ const loginPath = '/v1/sys/auth/login';
 const prebuilt = process.argv.includes('--prebuilt');
 const deviceExample = process.argv.includes('--device');
 const moduleExample = process.argv.includes('--module-example') || deviceExample;
-const measure = process.argv.includes('--measure');
+const measure = process.argv.includes('--measure') && await import('./quickstart-measure.mjs');
 assert(!moduleExample || !prebuilt, '模块示例需要源码目录内的独立业务 SQL');
 let withFiles = false;
 
@@ -30,6 +30,10 @@ function compose(args, override, capture = false) {
     encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
     env: { ...process.env, GOZERO_DEMO_PORT: webPort, MYSQL_DATASOURCE: '' },
   });
+}
+
+function containerIds() {
+  return compose(['ps', '-q'], undefined, true).trim().split(/\s+/);
 }
 
 async function writeLocalOverride(directory) {
@@ -100,9 +104,11 @@ async function checkStaticAssets() {
     assert.equal(response.headers.get('cache-control'), 'public, max-age=31536000, immutable');
     assert((await response.arrayBuffer()).byteLength > 1024);
   }
-  const missing = await fetch(origin + '/assets/missing-12345678.js');
-  assert.equal(missing.status, 404);
-  assert(!missing.headers.get('cache-control')?.includes('immutable'));
+  for (const path of ['/assets/missing-12345678.js', '/mascots/missing.riv']) {
+    const missing = await fetch(origin + path);
+    assert.equal(missing.status, 404, path);
+    assert(!/immutable/i.test(missing.headers.get('cache-control') || ''), path);
+  }
   assert(!(await fetch(origin + '/ready')).headers.get('cache-control')?.includes('immutable'));
   console.log('静态资源压缩、长缓存、缺失文件和入口页回归通过');
 }
@@ -177,6 +183,11 @@ async function checkFileService(page, enabled) {
     page.locator('input[type="file"]').setInputFiles(file));
   assert(result.file.id > 0, '上传未返回文件 ID');
   console.log('文件版菜单、头像入口、列表和 RustFS 上传通过');
+  if (measure) {
+    const elapsed = await measure.measureUploads(origin, headers);
+    console.log(`两个 10 MiB 文件并发上传及校验通过，共 ${elapsed} ms`);
+    console.log('超限 1 字节的表单文件已拒绝，10 MiB JSON 上传及校验通过');
+  }
 }
 
 async function checkUserList(page) {
@@ -235,13 +246,9 @@ try {
   const start = performance.now();
   compose(['up', '-d', measure ? '--no-build' : build, '--wait']);
   if (measure) {
-    const ready = Math.round(performance.now() - start);
-    const ids = compose(['ps', '-q'], undefined, true).trim().split(/\s+/);
-    assert.equal(ids.length, 5);
-    const stats = execFileSync('docker', ['stats', '--no-stream', '--format', '{{.Name}} {{.MemUsage}}', ...ids],
-      { encoding: 'utf8', timeout: 30_000 }).trim();
-    assert.equal(stats.split(/\r?\n/).length, ids.length);
-    console.log(`基础版空卷启动至健康检查通过 ${ready} ms，首次业务请求前容器内存用量 / 上限\n${stats}`);
+    const readyMs = Math.round(performance.now() - start);
+    const idleSeconds = Number(process.env.GOZERO_MEASURE_IDLE_SECONDS ?? 10);
+    console.log('基础版空卷启动测量', JSON.stringify(await measure.measureStart(containerIds(), readyMs, { idleSeconds })));
   }
   compose(['exec', '-T', 'api', 'sh', '-ec', 'test -x /app/api && test -x /app/admin-rpc && test ! -e /app/file-rpc']);
   assert.equal(compose(['ps', '--services', '--status', 'running'], undefined, true).trim().split(/\s+/).length, 5);
@@ -264,6 +271,11 @@ try {
   compose(['up', '-d', '--no-deps', '--wait', 'admin-rpc'], override);
   await checkStack(false);
   const adminToken = await checkUserList(page);
+  if (measure) {
+    // 暂停页面轮询。验证码覆盖已重建 admin-rpc，须重新获取当前容器。
+    await page.goto('about:blank');
+    console.log('基础版登录后测量', JSON.stringify(await measure.measureRequests(containerIds(), origin, adminToken)));
+  }
   const audit = await readLoginAudit(page);
   await checkFileService(page, false);
   if (moduleExample) {
@@ -287,7 +299,10 @@ try {
   try {
     if (started) compose(['down', '--volumes', '--remove-orphans', ...(prebuilt ? [] : ['--rmi', 'local'])]);
   } finally {
-    await browser?.close();
-    await rm(directory, { recursive: true, force: true });
+    try {
+      await browser?.close();
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   }
 }

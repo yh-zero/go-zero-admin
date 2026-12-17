@@ -8,6 +8,9 @@ import (
 
 type Config struct {
 	rest.RestConf
+
+	SessionRedisMaxIdleConns int `json:",default=0,range=[0:2147483647],env=GOZERO_SESSION_REDIS_MAX_IDLE_CONNS"`
+
 	AdminRpc           zrpc.RpcClientConf
 	FileRpc            *zrpc.RpcClientConf `json:",optional"`
 	DisableFileService bool                `json:",optional,env=GOZERO_DISABLE_FILE_SERVICE"`

@@ -22,7 +22,7 @@ function LoginBrand({ feedback }: { feedback: ReturnType<typeof useLoginFeedback
       <h1>统一管理，<br />专注每一天的工作。</h1>
       <p>连接用户、权限与业务，让日常管理井然有序。</p>
     </div>
-    <LoginMascot enabled={feedback.enabled} coverEyes={feedback.coverEyes} result={feedback.result} lookAtForm={feedback.formFocused} onReady={feedback.setReady} />
+    {feedback.enabled && <LoginMascot coverEyes={feedback.coverEyes} result={feedback.result} lookAtForm={feedback.formFocused} onReady={feedback.setReady} />}
     <div className="login-brand-caption"><span />简洁 · 有序 · 高效</div>
   </section>;
 }

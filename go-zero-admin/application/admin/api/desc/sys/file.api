@@ -101,6 +101,9 @@ type (
 service admin {
 	@handler uploadFile
 	post /upload (UploadFileReq) returns (UploadFileResp)
+
+	@handler uploadMultipart
+	post /upload-multipart (UploadMultipartReq) returns (UploadFileResp)
 }
 
 @server (
@@ -116,9 +119,6 @@ service admin {
 
 	@handler getFileStats
 	get /stats (GetFileStatsReq) returns (GetFileStatsResp)
-
-	@handler uploadMultipart
-	post /upload-multipart (UploadMultipartReq) returns (UploadFileResp)
 
 	@handler getFileURL
 	get /:id/url (GetFileURLReq) returns (GetFileURLResp)

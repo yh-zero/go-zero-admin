@@ -12,8 +12,12 @@ type Config struct {
 	zrpc.RpcServerConf
 
 	Mysql struct {
-		DataSource string
+		DataSource   string
+		MaxOpenConns int `json:",default=0,env=GOZERO_MYSQL_MAX_OPEN_CONNS"`
+		MaxIdleConns int `json:",default=0,env=GOZERO_MYSQL_MAX_IDLE_CONNS"`
 	}
+
+	SessionRedisMaxIdleConns int `json:",default=0,range=[0:2147483647],env=GOZERO_SESSION_REDIS_MAX_IDLE_CONNS"`
 
 	CacheRedis         cache.CacheConf
 	FileRpc            *zrpc.RpcClientConf `json:",optional"`
