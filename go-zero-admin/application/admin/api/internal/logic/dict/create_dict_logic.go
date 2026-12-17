@@ -2,12 +2,12 @@ package dict
 
 import (
 	"context"
-	"go-zero-admin/pkg/xerr"
 
 	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/pkg/xerr"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -26,8 +26,7 @@ func (l *CreateDictLogic) CreateDict(req *types.CreateDictReq) (*types.EmptyResp
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	userID := l.ctx.Value(middleware.CtxKeyUserID).(int64)
-	actor := &adminpb.Actor{UserId: userID}
+	actor := middleware.ActorFromContext(l.ctx)
 	_, err := l.svcCtx.DictRpc.CreateDict(l.ctx, &adminpb.CreateDictRequest{
 		Actor: actor, Name: req.Name, Code: req.Code, Items: mapDictItems(req.Items),
 		Description: req.Description, Status: req.Status,

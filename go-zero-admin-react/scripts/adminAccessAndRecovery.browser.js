@@ -201,7 +201,8 @@ async page => {
     const open = async tab => {
       await tab.getByRole('button', { name: /^编\s*辑$/ }).click();
       const dialog = tab.getByRole('dialog', { name: '编辑角色' });
-      await dialog.getByRole('textbox', { name: '角色名称' }).waitFor();
+      // 对话框骨架先挂载，等详情回填后再模拟输入，避免输入与表单初始化竞争。
+      await dialog.locator('input[value="授权回归角色"]:enabled').waitFor();
       return dialog;
     };
     const chooseWriteScope = async (tab, dialog, label) => {

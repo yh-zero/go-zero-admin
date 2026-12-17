@@ -44,8 +44,8 @@ type (
 
 	SysPermission struct {
 		Id        uint64    `db:"id"`
-		MenuId    uint64    `db:"menu_id"`
-		ApiId     uint64    `db:"api_id"`
+		MenuId    uint64    `db:"menu_id"` // 菜单或按钮 ID
+		ApiId     uint64    `db:"api_id"`  // API 资源 ID
 		CreatedAt time.Time `db:"created_at"`
 	}
 )

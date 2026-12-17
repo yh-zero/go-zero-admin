@@ -3,6 +3,7 @@ package menuservicelogic
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -24,6 +25,9 @@ func NewDeleteMenuLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Delete
 }
 
 func (l *DeleteMenuLogic) DeleteMenu(in *adminpb.DeleteMenuRequest) (*adminpb.NoDataResponse, error) {
+	if err := l.svcCtx.RequireOperation(l.ctx, in.GetActor(), fmt.Sprintf("/v1/sys/menu/%d", in.GetMenuId()), "DELETE"); err != nil {
+		return nil, err
+	}
 	// 事务软删子树 + 清角色关联 + 清缓存（见 model.SoftDeleteSubtree）
 	_, err := l.svcCtx.SysMenuModel.SoftDeleteSubtree(l.ctx, uint64(in.MenuId))
 	if model.MutationCommitted(err) {

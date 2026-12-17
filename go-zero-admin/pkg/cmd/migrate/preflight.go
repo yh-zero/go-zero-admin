@@ -37,9 +37,10 @@ func readVersion(ctx context.Context, dsn string) (uint, bool, error) {
 }
 
 type migrationPlan struct {
-	start  uint
-	dirty  bool
-	target uint
+	start   uint
+	dirty   bool
+	target  uint
+	recheck func() error
 }
 
 func preflight(ctx context.Context, dsn string, src source.Driver, opts options, target uint) (migrationPlan, error) {
@@ -61,19 +62,38 @@ func preflight(ctx context.Context, dsn string, src source.Driver, opts options,
 	if dirty {
 		return plan, fmt.Errorf("无法执行 %s，当前 version=%d dirty=true", opts.action, version)
 	}
-	if opts.action == "down" {
-		plan.target, err = downTarget(src, version, opts.steps)
-		return plan, err
-	}
-	if err := checkSource(src, version, target); err != nil {
-		return plan, err
-	}
-	if target >= 8 {
-		if err := policyPreflight(ctx, dsn); err != nil {
-			return plan, fmt.Errorf("权限策略预检失败: %w", err)
+	switch opts.action {
+	case "audit":
+		if err := checkSeeds(ctx, dsn, version, version, true); err != nil {
+			return plan, err
 		}
+		fmt.Printf("audit=ok current_version=%d\n", version)
+		return plan, nil
+	case "down":
+		plan.target, err = downTarget(src, version, opts.steps)
+	default:
+		err = checkSource(src, version, target)
 	}
-	fmt.Printf("preflight=ok current_version=%d target_version=%d\n", version, target)
+	if err != nil {
+		return plan, err
+	}
+	// 锁外预检不写数据库，锁内再查一次，避免排队时种子或授权已被修改。
+	end := plan.target
+	plan.recheck = func() error {
+		if err := checkSeeds(ctx, dsn, version, end, false); err != nil {
+			return err
+		}
+		if opts.action != "down" && target >= 8 {
+			if err := policyPreflight(ctx, dsn); err != nil {
+				return fmt.Errorf("权限策略预检失败: %w", err)
+			}
+		}
+		return nil
+	}
+	if err := plan.recheck(); err != nil {
+		return plan, err
+	}
+	fmt.Printf("preflight=ok current_version=%d target_version=%d\n", version, end)
 	return plan, nil
 }
 

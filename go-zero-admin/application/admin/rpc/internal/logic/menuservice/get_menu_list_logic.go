@@ -21,6 +21,9 @@ func NewGetMenuListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetMe
 }
 
 func (l *GetMenuListLogic) GetMenuList(in *adminpb.GetMenuListRequest) (*adminpb.GetMenuListResponse, error) {
+	if err := l.svcCtx.RequireOperation(l.ctx, in.GetActor(), "/v1/sys/menu/list", "GET"); err != nil {
+		return nil, err
+	}
 	rows, total, err := l.svcCtx.SysMenuModel.ListMenuPage(l.ctx, in.ParentId, int64(in.Type), in.GetPage().GetPage(), in.GetPage().GetPageSize())
 	if err != nil {
 		l.Errorf("list menus error: %v", err)

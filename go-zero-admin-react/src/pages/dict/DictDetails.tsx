@@ -1,18 +1,18 @@
 import { Descriptions, Drawer, Table } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { fetchDictByCode } from '../../api/dict';
+import { fetchDictByCode, type DictTarget } from '../../api/dict';
 import type { DictItem } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
 import { StatusTag } from '../../components/StatusTag';
 import { formatTime } from '../../utils/format';
 import { queryKeys } from '../../utils/queryKeys';
 
-interface DictDetailsProps { code: string | null; onClose: () => void }
+interface DictDetailsProps { target: DictTarget | null; onClose: () => void }
 
-export function DictDetails({ code, onClose }: DictDetailsProps) {
-  const query = useQuery({ queryKey: [queryKeys.dicts, 'detail', code], queryFn: () => fetchDictByCode(code!), enabled: code !== null });
+export function DictDetails({ target, onClose }: DictDetailsProps) {
+  const query = useQuery({ queryKey: [queryKeys.dicts, 'detail', target], queryFn: () => fetchDictByCode(target!), enabled: target !== null });
   const dict = query.data;
-  return <Drawer title="字典详情" open={code !== null} onClose={onClose} size="large">
+  return <Drawer title="字典详情" open={target !== null} onClose={onClose} size="large">
     <QueryState isPending={query.isPending} error={query.error} onRetry={() => { void query.refetch(); }} />
     {dict && !query.error && <>
       <Descriptions bordered column={1} items={[

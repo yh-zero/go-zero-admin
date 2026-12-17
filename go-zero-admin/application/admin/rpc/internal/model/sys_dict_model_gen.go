@@ -24,8 +24,8 @@ var (
 	sysDictRowsExpectAutoSet   = strings.Join(stringx.Remove(sysDictFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), ",")
 	sysDictRowsWithPlaceHolder = strings.Join(stringx.Remove(sysDictFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), "=?,") + "=?"
 
-	cacheGozeroAdminNewSysDictIdPrefix   = "cache:gozeroAdminNew:sysDict:id:"
-	cacheGozeroAdminNewSysDictCodePrefix = "cache:gozeroAdminNew:sysDict:code:"
+	cacheGozeroAdminSysDictIdPrefix   = "cache:gozeroAdmin:sysDict:id:"
+	cacheGozeroAdminSysDictCodePrefix = "cache:gozeroAdmin:sysDict:code:"
 )
 
 type (
@@ -68,19 +68,19 @@ func (m *defaultSysDictModel) Delete(ctx context.Context, id uint64) error {
 		return err
 	}
 
-	gozeroAdminNewSysDictCodeKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysDictCodePrefix, data.Code)
-	gozeroAdminNewSysDictIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysDictIdPrefix, id)
+	gozeroAdminSysDictCodeKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysDictCodePrefix, data.Code)
+	gozeroAdminSysDictIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysDictIdPrefix, id)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
 		return conn.ExecCtx(ctx, query, id)
-	}, gozeroAdminNewSysDictCodeKey, gozeroAdminNewSysDictIdKey)
+	}, gozeroAdminSysDictCodeKey, gozeroAdminSysDictIdKey)
 	return err
 }
 
 func (m *defaultSysDictModel) FindOne(ctx context.Context, id uint64) (*SysDict, error) {
-	gozeroAdminNewSysDictIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysDictIdPrefix, id)
+	gozeroAdminSysDictIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysDictIdPrefix, id)
 	var resp SysDict
-	err := m.QueryRowCtx(ctx, &resp, gozeroAdminNewSysDictIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
+	err := m.QueryRowCtx(ctx, &resp, gozeroAdminSysDictIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
 		query := fmt.Sprintf("select %s from %s where `id` = ? limit 1", sysDictRows, m.table)
 		return conn.QueryRowCtx(ctx, v, query, id)
 	})
@@ -95,9 +95,9 @@ func (m *defaultSysDictModel) FindOne(ctx context.Context, id uint64) (*SysDict,
 }
 
 func (m *defaultSysDictModel) FindOneByCode(ctx context.Context, code string) (*SysDict, error) {
-	gozeroAdminNewSysDictCodeKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysDictCodePrefix, code)
+	gozeroAdminSysDictCodeKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysDictCodePrefix, code)
 	var resp SysDict
-	err := m.QueryRowIndexCtx(ctx, &resp, gozeroAdminNewSysDictCodeKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
+	err := m.QueryRowIndexCtx(ctx, &resp, gozeroAdminSysDictCodeKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
 		query := fmt.Sprintf("select %s from %s where `code` = ? limit 1", sysDictRows, m.table)
 		if err := conn.QueryRowCtx(ctx, &resp, query, code); err != nil {
 			return nil, err
@@ -115,12 +115,12 @@ func (m *defaultSysDictModel) FindOneByCode(ctx context.Context, code string) (*
 }
 
 func (m *defaultSysDictModel) Insert(ctx context.Context, data *SysDict) (sql.Result, error) {
-	gozeroAdminNewSysDictCodeKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysDictCodePrefix, data.Code)
-	gozeroAdminNewSysDictIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysDictIdPrefix, data.Id)
+	gozeroAdminSysDictCodeKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysDictCodePrefix, data.Code)
+	gozeroAdminSysDictIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysDictIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?)", m.table, sysDictRowsExpectAutoSet)
 		return conn.ExecCtx(ctx, query, data.Name, data.Code, data.Items, data.Description, data.Status, data.DeletedAt)
-	}, gozeroAdminNewSysDictCodeKey, gozeroAdminNewSysDictIdKey)
+	}, gozeroAdminSysDictCodeKey, gozeroAdminSysDictIdKey)
 	return ret, err
 }
 
@@ -130,17 +130,17 @@ func (m *defaultSysDictModel) Update(ctx context.Context, newData *SysDict) erro
 		return err
 	}
 
-	gozeroAdminNewSysDictCodeKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysDictCodePrefix, data.Code)
-	gozeroAdminNewSysDictIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysDictIdPrefix, data.Id)
+	gozeroAdminSysDictCodeKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysDictCodePrefix, data.Code)
+	gozeroAdminSysDictIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysDictIdPrefix, data.Id)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, sysDictRowsWithPlaceHolder)
 		return conn.ExecCtx(ctx, query, newData.Name, newData.Code, newData.Items, newData.Description, newData.Status, newData.DeletedAt, newData.Id)
-	}, gozeroAdminNewSysDictCodeKey, gozeroAdminNewSysDictIdKey)
+	}, gozeroAdminSysDictCodeKey, gozeroAdminSysDictIdKey)
 	return err
 }
 
 func (m *defaultSysDictModel) formatPrimary(primary any) string {
-	return fmt.Sprintf("%s%v", cacheGozeroAdminNewSysDictIdPrefix, primary)
+	return fmt.Sprintf("%s%v", cacheGozeroAdminSysDictIdPrefix, primary)
 }
 
 func (m *defaultSysDictModel) queryPrimary(ctx context.Context, conn sqlx.SqlConn, v, primary any) error {

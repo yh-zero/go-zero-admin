@@ -50,7 +50,7 @@ type (
 		ChunkCount     uint64       `db:"chunk_count"`     // 分块数
 		EmbeddingModel string       `db:"embedding_model"` // 使用的 embedding 模型版本
 		Version        uint64       `db:"version"`         // 正文修订号，替换加一
-		IngestStage    string       `db:"ingest_stage"`    // embedding/indexing/ready/failed
+		IngestStage    string       `db:"ingest_stage"`    // queued/embedding/indexing/ready/failed
 		CreatedAt      time.Time    `db:"created_at"`
 		UpdatedAt      time.Time    `db:"updated_at"`
 		DeletedAt      sql.NullTime `db:"deleted_at"` // 软删除

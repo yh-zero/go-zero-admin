@@ -3,6 +3,7 @@ package menuservicelogic
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -23,6 +24,9 @@ func NewGetMenuLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetMenuLo
 }
 
 func (l *GetMenuLogic) GetMenu(in *adminpb.GetMenuRequest) (*adminpb.GetMenuResponse, error) {
+	if err := l.svcCtx.RequireOperation(l.ctx, in.GetActor(), fmt.Sprintf("/v1/sys/menu/%d", in.GetMenuId()), "GET"); err != nil {
+		return nil, err
+	}
 	row, err := l.svcCtx.SysMenuModel.FindMenuRow(l.ctx, uint64(in.MenuId))
 	if errors.Is(err, sqlx.ErrNotFound) {
 		return nil, xerr.NewErrCode(xerr.MENU_NOT_FOUND)

@@ -24,8 +24,8 @@ var (
 	sysRoleMenuRowsExpectAutoSet   = strings.Join(stringx.Remove(sysRoleMenuFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), ",")
 	sysRoleMenuRowsWithPlaceHolder = strings.Join(stringx.Remove(sysRoleMenuFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), "=?,") + "=?"
 
-	cacheGozeroAdminNewSysRoleMenuIdPrefix           = "cache:gozeroAdminNew:sysRoleMenu:id:"
-	cacheGozeroAdminNewSysRoleMenuRoleIdMenuIdPrefix = "cache:gozeroAdminNew:sysRoleMenu:roleId:menuId:"
+	cacheGozeroAdminSysRoleMenuIdPrefix           = "cache:gozeroAdmin:sysRoleMenu:id:"
+	cacheGozeroAdminSysRoleMenuRoleIdMenuIdPrefix = "cache:gozeroAdmin:sysRoleMenu:roleId:menuId:"
 )
 
 type (
@@ -63,19 +63,19 @@ func (m *defaultSysRoleMenuModel) Delete(ctx context.Context, id uint64) error {
 		return err
 	}
 
-	gozeroAdminNewSysRoleMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysRoleMenuIdPrefix, id)
-	gozeroAdminNewSysRoleMenuRoleIdMenuIdKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminNewSysRoleMenuRoleIdMenuIdPrefix, data.RoleId, data.MenuId)
+	gozeroAdminSysRoleMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysRoleMenuIdPrefix, id)
+	gozeroAdminSysRoleMenuRoleIdMenuIdKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminSysRoleMenuRoleIdMenuIdPrefix, data.RoleId, data.MenuId)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
 		return conn.ExecCtx(ctx, query, id)
-	}, gozeroAdminNewSysRoleMenuIdKey, gozeroAdminNewSysRoleMenuRoleIdMenuIdKey)
+	}, gozeroAdminSysRoleMenuIdKey, gozeroAdminSysRoleMenuRoleIdMenuIdKey)
 	return err
 }
 
 func (m *defaultSysRoleMenuModel) FindOne(ctx context.Context, id uint64) (*SysRoleMenu, error) {
-	gozeroAdminNewSysRoleMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysRoleMenuIdPrefix, id)
+	gozeroAdminSysRoleMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysRoleMenuIdPrefix, id)
 	var resp SysRoleMenu
-	err := m.QueryRowCtx(ctx, &resp, gozeroAdminNewSysRoleMenuIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
+	err := m.QueryRowCtx(ctx, &resp, gozeroAdminSysRoleMenuIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
 		query := fmt.Sprintf("select %s from %s where `id` = ? limit 1", sysRoleMenuRows, m.table)
 		return conn.QueryRowCtx(ctx, v, query, id)
 	})
@@ -90,9 +90,9 @@ func (m *defaultSysRoleMenuModel) FindOne(ctx context.Context, id uint64) (*SysR
 }
 
 func (m *defaultSysRoleMenuModel) FindOneByRoleIdMenuId(ctx context.Context, roleId uint64, menuId uint64) (*SysRoleMenu, error) {
-	gozeroAdminNewSysRoleMenuRoleIdMenuIdKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminNewSysRoleMenuRoleIdMenuIdPrefix, roleId, menuId)
+	gozeroAdminSysRoleMenuRoleIdMenuIdKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminSysRoleMenuRoleIdMenuIdPrefix, roleId, menuId)
 	var resp SysRoleMenu
-	err := m.QueryRowIndexCtx(ctx, &resp, gozeroAdminNewSysRoleMenuRoleIdMenuIdKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
+	err := m.QueryRowIndexCtx(ctx, &resp, gozeroAdminSysRoleMenuRoleIdMenuIdKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
 		query := fmt.Sprintf("select %s from %s where `role_id` = ? and `menu_id` = ? limit 1", sysRoleMenuRows, m.table)
 		if err := conn.QueryRowCtx(ctx, &resp, query, roleId, menuId); err != nil {
 			return nil, err
@@ -110,12 +110,12 @@ func (m *defaultSysRoleMenuModel) FindOneByRoleIdMenuId(ctx context.Context, rol
 }
 
 func (m *defaultSysRoleMenuModel) Insert(ctx context.Context, data *SysRoleMenu) (sql.Result, error) {
-	gozeroAdminNewSysRoleMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysRoleMenuIdPrefix, data.Id)
-	gozeroAdminNewSysRoleMenuRoleIdMenuIdKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminNewSysRoleMenuRoleIdMenuIdPrefix, data.RoleId, data.MenuId)
+	gozeroAdminSysRoleMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysRoleMenuIdPrefix, data.Id)
+	gozeroAdminSysRoleMenuRoleIdMenuIdKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminSysRoleMenuRoleIdMenuIdPrefix, data.RoleId, data.MenuId)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?)", m.table, sysRoleMenuRowsExpectAutoSet)
 		return conn.ExecCtx(ctx, query, data.RoleId, data.MenuId)
-	}, gozeroAdminNewSysRoleMenuIdKey, gozeroAdminNewSysRoleMenuRoleIdMenuIdKey)
+	}, gozeroAdminSysRoleMenuIdKey, gozeroAdminSysRoleMenuRoleIdMenuIdKey)
 	return ret, err
 }
 
@@ -125,17 +125,17 @@ func (m *defaultSysRoleMenuModel) Update(ctx context.Context, newData *SysRoleMe
 		return err
 	}
 
-	gozeroAdminNewSysRoleMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysRoleMenuIdPrefix, data.Id)
-	gozeroAdminNewSysRoleMenuRoleIdMenuIdKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminNewSysRoleMenuRoleIdMenuIdPrefix, data.RoleId, data.MenuId)
+	gozeroAdminSysRoleMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysRoleMenuIdPrefix, data.Id)
+	gozeroAdminSysRoleMenuRoleIdMenuIdKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminSysRoleMenuRoleIdMenuIdPrefix, data.RoleId, data.MenuId)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, sysRoleMenuRowsWithPlaceHolder)
 		return conn.ExecCtx(ctx, query, newData.RoleId, newData.MenuId, newData.Id)
-	}, gozeroAdminNewSysRoleMenuIdKey, gozeroAdminNewSysRoleMenuRoleIdMenuIdKey)
+	}, gozeroAdminSysRoleMenuIdKey, gozeroAdminSysRoleMenuRoleIdMenuIdKey)
 	return err
 }
 
 func (m *defaultSysRoleMenuModel) formatPrimary(primary any) string {
-	return fmt.Sprintf("%s%v", cacheGozeroAdminNewSysRoleMenuIdPrefix, primary)
+	return fmt.Sprintf("%s%v", cacheGozeroAdminSysRoleMenuIdPrefix, primary)
 }
 
 func (m *defaultSysRoleMenuModel) queryPrimary(ctx context.Context, conn sqlx.SqlConn, v, primary any) error {

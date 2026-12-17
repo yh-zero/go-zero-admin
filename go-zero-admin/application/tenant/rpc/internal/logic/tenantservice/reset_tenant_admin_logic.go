@@ -2,17 +2,30 @@ package tenantservicelogic
 
 import (
 	"context"
+	"io"
+	"strings"
+	"time"
+
 	"github.com/zeromicro/go-zero/core/logx"
+	"golang.org/x/crypto/bcrypt"
+
 	"go-zero-admin/application/tenant/rpc/internal/model"
 	"go-zero-admin/application/tenant/rpc/internal/svc"
 	"go-zero-admin/application/tenant/rpc/tenantpb"
 	"go-zero-admin/pkg/jwtx"
 	"go-zero-admin/pkg/xerr"
-	"golang.org/x/crypto/bcrypt"
-	"io"
-	"strings"
-	"time"
 )
+
+// 按租户管理员的实际用户名删除两版缓存，兼容尚未升级的租户栈。
+const resetAdminSessions = `
+local index = 'auth:{admin}:user:1'
+for _, id in ipairs(redis.call('ZRANGE', index, 0, -1)) do
+    redis.call('DEL', 'auth:{admin}:session:' .. id)
+end
+redis.call('DEL', index, 'admin:login:acct:' .. ARGV[1],
+    'cache:gozeroAdmin:sysUser:id:1', 'cache:gozeroAdmin:sysUser:username:' .. ARGV[1],
+    'cache:gozeroAdminNew:sysUser:id:1', 'cache:gozeroAdminNew:sysUser:username:' .. ARGV[1])
+return 1`
 
 type ResetTenantAdminLogic struct {
 	ctx    context.Context
@@ -50,8 +63,7 @@ func (l *ResetTenantAdminLogic) ResetTenantAdmin(in *tenantpb.ResetTenantAdminRe
 		return nil, xerr.NewErrCodeMsg(500, "重置租户管理员失败")
 	}
 	// 仅清理该租户 Redis 中管理员 ID/用户名缓存和会话，禁止全库清空。
-	script := "local index='auth:{admin}:user:1';local ids=redis.call('ZRANGE',index,0,-1);for _,id in ipairs(ids) do redis.call('DEL','auth:{admin}:session:'..id) end;redis.call('DEL',index,'cache:gozeroAdminNew:sysUser:id:1','cache:gozeroAdminNew:sysUser:username:'..ARGV[1],'admin:login:acct:'..ARGV[1]);return 1"
-	output, err := compose(ctx, l.svcCtx, tenant, nil, "exec", "-T", "redis", "redis-cli", "--raw", "EVAL", script, "0", username)
+	output, err := compose(ctx, l.svcCtx, tenant, nil, "exec", "-T", "redis", "redis-cli", "--raw", "EVAL", resetAdminSessions, "0", username)
 	if err != nil || strings.TrimSpace(string(output)) != "1" {
 		return nil, xerr.NewErrCodeMsg(500, "管理员密码已更新，但清理旧会话失败，请重试重置")
 	}

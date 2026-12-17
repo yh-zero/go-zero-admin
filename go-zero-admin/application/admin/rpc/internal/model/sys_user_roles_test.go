@@ -221,7 +221,7 @@ func TestUserRolesPolicyRollbackAndCache(t *testing.T) {
 	}
 	target := int64(user.Id)
 	deptID := int64(1)
-	keys := []string{fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, target), cacheGozeroAdminNewSysUserUsernamePrefix + name}
+	keys := []string{fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, target), cacheGozeroAdminSysUserUsernamePrefix + name}
 	check := func(want int, invalidated []string) UserRoleSnapshot {
 		t.Helper()
 		_, snapshot, err := users.FindScopedUserDetail(ctx, target, actor)

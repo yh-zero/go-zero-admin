@@ -228,7 +228,7 @@ func (m *customSysAuditLogModel) PurgeBefore(ctx context.Context, cutoffUnix int
 	if cutoffUnix <= 0 || batchSize <= 0 {
 		return 0, ErrInvalidAuditFilter
 	}
-	result, err := m.ExecNoCacheCtx(ctx, "DELETE FROM sys_audit_log WHERE created_at<FROM_UNIXTIME(?)"+retentionGuard+" ORDER BY created_at,id LIMIT ?", cutoffUnix, batchSize)
+	result, err := m.ExecNoCacheCtx(ctx, "DELETE FROM sys_audit_log WHERE created_at<FROM_UNIXTIME(?)"+schemaGuard+" ORDER BY created_at,id LIMIT ?", cutoffUnix, batchSize)
 	if err != nil {
 		return 0, err
 	}

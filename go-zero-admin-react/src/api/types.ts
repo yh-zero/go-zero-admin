@@ -23,7 +23,8 @@ export interface CreateMenuReq {
   parent_id?: number; title: string; name?: string; type: number; path?: string;
   component?: string; perm_code?: string; icon?: string; sort?: number; visible?: boolean; status?: number; api_ids?: number[];
 }
-export type UpdateMenuReq = Partial<{ [K in keyof CreateMenuReq]: CreateMenuReq[K] | null }>;
+export type UpdateMenuReq = Partial<{ [K in keyof CreateMenuReq]: CreateMenuReq[K] | null }>
+  & { expected_values?: Partial<CreateMenuReq> };
 export interface GetMenuListReq extends PageParams { parent_id?: number; type?: number }
 export interface GetMenuTreeReq { type?: number; status?: number }
 export interface UserInfo {
@@ -125,7 +126,8 @@ export interface DictInfo {
   status: number; created_at: number; updated_at: number;
 }
 export interface CreateDictReq { name: string; code: string; items?: DictItem[]; description?: string; status?: number }
-export type UpdateDictReq = Partial<{ [K in keyof CreateDictReq]: CreateDictReq[K] | null }>;
+export type UpdateDictReq = Partial<{ [K in keyof CreateDictReq]: CreateDictReq[K] | null }>
+  & { expected_values?: Partial<CreateDictReq> };
 export interface GetDictListReq extends PageParams { name?: string; code?: string; status?: number }
 export interface ApiInfo { id: number; group: string; method: string; path: string; title: string; created_at: number }
 export interface GetApiListReq extends PageParams { group?: string; method?: string; path?: string }

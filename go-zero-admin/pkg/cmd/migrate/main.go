@@ -25,6 +25,7 @@ type options struct {
 	version    int
 	steps      int
 	yes        bool
+	business   bool
 }
 
 type migrationConfig struct {
@@ -56,8 +57,15 @@ func parseOptions(args []string) (options, error) {
 	var opts options
 	flags := flag.NewFlagSet("migrate", flag.ContinueOnError)
 	flags.StringVar(&opts.configFile, "f", "pkg/cmd/migrate/etc/migrate.yaml", "迁移配置文件")
-	flags.StringVar(&opts.dir, "dir", "data/db/migrations", "迁移文件目录")
-	flags.StringVar(&opts.action, "action", "", "执行动作（默认 status）：up、preflight、status、down、force")
+	flags.Func("dir", "迁移文件目录，默认 data/db/migrations，业务迁移默认 data/db/business", func(dir string) error {
+		if dir == "" {
+			return errors.New("迁移文件目录不能为空")
+		}
+		opts.dir = dir
+		return nil
+	})
+	flags.BoolVar(&opts.business, "business", false, "使用独立业务迁移记录，支持 status、preflight、up")
+	flags.StringVar(&opts.action, "action", "", "执行动作（默认 status）：up、preflight、status、audit、down、force")
 	flags.IntVar(&opts.version, "version", 0, "force 动作的目标版本")
 	flags.IntVar(&opts.steps, "steps", 1, "down 动作的回退步数")
 	flags.BoolVar(&opts.yes, "yes", false, "确认执行 down 或 force")
@@ -77,6 +85,12 @@ func parseOptions(args []string) (options, error) {
 	if opts.action == "" {
 		opts.action = "status"
 	}
+	if opts.dir == "" {
+		opts.dir = "data/db/migrations"
+		if opts.business {
+			opts.dir = "data/db/business"
+		}
+	}
 	return opts, nil
 }
 
@@ -92,7 +106,7 @@ func splitAction(args []string) (string, []string, error) {
 		case "-f", "-dir", "-action", "-version", "-steps", "--f", "--action", "--dir", "--steps", "--version":
 			skipValue = true
 			continue
-		case "up", "preflight", "status", "down", "force":
+		case "up", "preflight", "status", "audit", "down", "force":
 			if action != "" {
 				return "", nil, fmt.Errorf("只允许一个位置参数")
 			}
@@ -119,12 +133,15 @@ func loadDataSource(configFile string) (string, error) {
 }
 
 func run(ctx context.Context, opts options) error {
-	return runTo(ctx, opts, dbschema.RequiredVersion)
+	if opts.business {
+		return runBusiness(ctx, opts)
+	}
+	return runFramework(ctx, opts, dbschema.RequiredVersion, publishedSource)
 }
 
-func runTo(ctx context.Context, opts options, target uint) error {
+func runFramework(ctx context.Context, opts options, target uint, load func(string, bool) (source.Driver, error)) error {
 	switch opts.action {
-	case "status", "preflight", "up":
+	case "status", "preflight", "audit", "up":
 	case "down", "force":
 		if !opts.yes {
 			return fmt.Errorf("%s 会修改数据库，必须显式指定 -yes", opts.action)
@@ -148,12 +165,18 @@ func runTo(ctx context.Context, opts options, target uint) error {
 	if err != nil {
 		return err
 	}
-	sourceDriver, err := source.Open(fileURL(opts.dir))
+	var sourceDriver source.Driver
+	if opts.action == "status" || opts.action == "force" {
+		// 诊断和修复版本号不执行 SQL，保留检查不完整目录的能力。
+		sourceDriver, err = source.Open(fileURL(opts.dir))
+	} else {
+		sourceDriver, err = load(opts.dir, opts.action != "down")
+	}
 	if err != nil {
 		return fmt.Errorf("打开迁移文件: %w", err)
 	}
 	plan, err := preflight(ctx, dsn, sourceDriver, opts, target)
-	if err != nil || opts.action == "status" || opts.action == "preflight" {
+	if err != nil || opts.action == "status" || opts.action == "preflight" || opts.action == "audit" {
 		_ = sourceDriver.Close()
 		return err
 	}
@@ -243,11 +266,7 @@ func printStatus(sourceDriver source.Driver, version uint, dirty bool) error {
 }
 
 func fileURL(dir string) string {
-	path := filepath.ToSlash(dir)
-	if filepath.IsAbs(dir) {
-		return "file://" + path
-	}
-	return "file://" + path
+	return "file://" + filepath.ToSlash(dir)
 }
 
 func mysqlURL(dsn string) string {

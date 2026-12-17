@@ -10,15 +10,15 @@ Push-Location $projectRoot
 try {
     Write-Host '[1/7] gofmt 检查（CRLF 工作区经临时副本归一为 LF 后比较） ...'
     # gofmt 输出为 LF，CRLF 检出的工作区会被整体误判；归一临时副本只用于只读比较
-    $tmp = Join-Path $env:TEMP ('gofmt-' + [guid]::NewGuid().ToString('N'))
+    $tempRoot = [IO.Path]::GetTempPath()
+    $tmp = Join-Path $tempRoot ('gofmt-' + [guid]::NewGuid().ToString('N'))
     try {
         foreach ($d in @('application', 'pkg')) {
-            robocopy $d (Join-Path $tmp $d) /E /NFL /NDL /NJH /NJS | Out-Null
-            if ($LASTEXITCODE -ge 8) { throw ('robocopy 拷贝 ' + $d + ' 失败，退出码 ' + $LASTEXITCODE) }
-        }
-        Get-ChildItem -Recurse -Filter *.go $tmp | ForEach-Object {
-            $t = [IO.File]::ReadAllText($_.FullName)
-            if ($t.Contains("`r`n")) { [IO.File]::WriteAllText($_.FullName, ($t -replace "`r`n", "`n")) }
+            Get-ChildItem -File -Recurse -Filter '*.go' -LiteralPath $d | ForEach-Object {
+                $dest = Join-Path $tmp $_.FullName.Substring($projectRoot.Length + 1)
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
+                [IO.File]::WriteAllText($dest, [IO.File]::ReadAllText($_.FullName).Replace("`r`n", "`n"))
+            }
         }
         Push-Location $tmp
         try {
@@ -36,9 +36,9 @@ try {
             Pop-Location
         }
     } finally {
-        $resolvedTempRoot = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') + '\'
+        $resolvedTempRoot = Join-Path $tempRoot 'gofmt-'
         $resolvedTempTarget = [IO.Path]::GetFullPath($tmp)
-        if (-not $resolvedTempTarget.StartsWith($resolvedTempRoot + 'gofmt-', [StringComparison]::OrdinalIgnoreCase)) {
+        if (-not $resolvedTempTarget.StartsWith($resolvedTempRoot, [StringComparison]::OrdinalIgnoreCase)) {
             throw '临时格式检查目录越界，拒绝清理。'
         }
         Remove-Item -LiteralPath $resolvedTempTarget -Recurse -Force -ErrorAction SilentlyContinue
@@ -60,7 +60,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'go build failed.' }
 
     Write-Host '[4/7] go mod tidy -diff（临时 LF 副本，不改工作区依赖文件） ...'
-    $tidyTemp = Join-Path $env:TEMP ('gozero-tidy-' + [guid]::NewGuid().ToString('N'))
+    $tidyTemp = Join-Path $tempRoot ('gozero-tidy-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $tidyTemp | Out-Null
     try {
         foreach ($moduleFile in @('go.mod', 'go.sum')) {
@@ -70,7 +70,7 @@ try {
         & go mod tidy -diff -modfile (Join-Path $tidyTemp 'go.mod')
         if ($LASTEXITCODE -ne 0) { throw 'go mod tidy 检查失败，请核对依赖差异。' }
     } finally {
-        $tidyRoot = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') + '\gozero-tidy-'
+        $tidyRoot = Join-Path $tempRoot 'gozero-tidy-'
         $tidyTarget = [IO.Path]::GetFullPath($tidyTemp)
         if (-not $tidyTarget.StartsWith($tidyRoot, [StringComparison]::OrdinalIgnoreCase)) { throw '依赖检查临时目录越界，拒绝清理。' }
         Remove-Item -LiteralPath $tidyTarget -Recurse -Force
@@ -97,7 +97,7 @@ try {
             'Demo@123456'
         )
         $hits = @()
-        $yamlFiles = @(Get-ChildItem -Recurse -Filter *.yaml application, docker\etc | Where-Object { $_.FullName -match '\\etc\\' })
+        $yamlFiles = @(Get-ChildItem -Recurse -Filter *.yaml application, docker/etc | Where-Object { $_.FullName -match '[\\/]etc[\\/]' })
         foreach ($yf in $yamlFiles) {
             $n = 0
             foreach ($line in [IO.File]::ReadAllLines($yf.FullName)) {

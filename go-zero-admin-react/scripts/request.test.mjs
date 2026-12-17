@@ -301,6 +301,35 @@ test('审计 CSV 导出复用筛选并返回 Blob', async () => {
   });
 });
 
+test('导出拒绝未授权提交、HTTP 200 业务错误和读取文件期间已切换的部门', async () => {
+  await withTabs(1, async ({ tabs: [tab] }) => {
+    const auth = tab.useAuthStore.getState();
+    auth.setSession(session());
+    const nativeFetch = globalThis.fetch;
+    const reports = [];
+    tab.setRequestErrorReporter(text => reports.push(text));
+    try {
+      let writes = 0;
+      globalThis.fetch = async () => { writes++; return Response.json({ code: 403, msg: '超出范围' }); };
+      await assert.rejects(tab.apiPostDownload('/sys/export/tasks'), { code: 403 });
+      assert.equal(writes, 0);
+      await assert.rejects(tab.apiPostDownload('/sys/audit/export'), { code: 403, message: '超出范围' });
+      assert.equal(writes, 1);
+      const file = Promise.withResolvers(), started = Promise.withResolvers();
+      globalThis.fetch = async () => ({
+        ok: true, headers: new Headers({ 'Content-Type': 'text/csv; charset=utf-8' }),
+        blob() { started.resolve(); return file.promise; },
+      });
+      const download = tab.apiPostDownload('/sys/audit/export');
+      await started.promise;
+      auth.setDepartment(7);
+      file.resolve(new Blob(['id,name']));
+      await assert.rejects(download, axios.isCancel);
+      assert.equal(reports.length, 2);
+    } finally { globalThis.fetch = nativeFetch; }
+  });
+});
+
 test('上传采用50秒专项预算，普通读取仍保持30秒默认预算', async () => {
   await withTabs(1, async ({ tabs: [tab] }) => {
     const { uploadFile } = await tab.server.ssrLoadModule('/src/api/file.ts');

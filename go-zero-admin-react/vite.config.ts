@@ -2,22 +2,15 @@ import { defineConfig, loadEnv, searchForWorkspaceRoot } from 'vite';
 import react from '@vitejs/plugin-react';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const target = env.VITE_API_PROXY_TARGET || (mode === 'demo' ? 'http://127.0.0.1:18080' : 'http://127.0.0.1:7001');
   return {
     plugins: [react()],
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          // antd 图标与样式运行时拆独立 chunk：antd v6 的 CSS-in-JS 运行时约 700KB，
-          // 不应跟随公共组件 chunk 加载到所有页面。
-          manualChunks(id: string) {
-            if (id.includes('node_modules')) {
-              if (id.includes('@ant-design/icons')) return 'antd-icons';
-              if (id.includes('node_modules/antd/') || id.includes('node_modules/rc-') || id.includes('node_modules/@rc-component')) return 'antd-core';
-              if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') || id.includes('node_modules/scheduler/')) return 'react-vendor';
-              if (id.includes('node_modules/@tanstack/')) return 'query-vendor';
-              if (id.includes('node_modules/zustand/') || id.includes('node_modules/axios/') || id.includes('node_modules/dayjs/')) return 'app-vendor';
-            }
-            return undefined;
+          // 仅固定 React 运行时，让 antd 表格等组件随实际使用它们的懒加载页面引入。
+          codeSplitting: {
+            groups: [{ name: 'react-vendor', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ }],
           },
         },
       },
@@ -29,8 +22,8 @@ export default defineConfig(({ mode }) => {
         allow: [searchForWorkspaceRoot(process.cwd())],
       },
       proxy: {
-        '/v1': { target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:7001', changeOrigin: true },
-        '/ping': { target: env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:7001', changeOrigin: true },
+        '/v1': { target, changeOrigin: true },
+        '/ping': { target, changeOrigin: true },
       },
     },
   };

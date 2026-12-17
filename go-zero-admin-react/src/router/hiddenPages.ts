@@ -1,3 +1,5 @@
+import { matchPath } from 'react-router-dom';
+
 export const hiddenPageLinks = [
   { name: 'ai_workflow_editor', path: '/ai/workflows/new', title: '新建常用流程', menuPath: '/ai/workflows' },
   { name: 'ai_workflow_editor', path: '/ai/workflows/:id/edit', title: '编辑常用流程', menuPath: '/ai/workflows' },
@@ -5,6 +7,8 @@ export const hiddenPageLinks = [
 ] as const;
 
 export function hiddenPageForPath(path: string) {
-  return hiddenPageLinks.find(page => page.path === path || page.path === '/ai/workflows/:id/edit' && /^\/ai\/workflows\/[1-9]\d*\/edit$/.test(path)
-    || page.path === '/ai/knowledge/:id' && /^\/ai\/knowledge\/[1-9]\d*$/.test(path));
+  return hiddenPageLinks.find(page => {
+    const match = matchPath({ path: page.path, end: true, caseSensitive: true }, path);
+    return match && Object.values(match.params).every(value => value && /^[1-9]\d*$/.test(value));
+  });
 }

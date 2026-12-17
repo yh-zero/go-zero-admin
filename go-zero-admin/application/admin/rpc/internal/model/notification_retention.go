@@ -51,7 +51,7 @@ func purgeInactiveNotifications(ctx context.Context, s sqlx.Session, days, batch
 	for _, id := range ids {
 		args = append(args, id)
 	}
-	in := " IN (" + inPlaceholders(len(ids)) + ")" + retentionGuard
+	in := " IN (" + inPlaceholders(len(ids)) + ")" + schemaGuard
 	result, err := s.ExecCtx(ctx, "DELETE FROM sys_notification_read WHERE notification_id"+in+
 		" ORDER BY notification_id,user_id LIMIT ?", append(args, batch)...)
 	if err != nil {

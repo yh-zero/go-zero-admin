@@ -45,6 +45,13 @@ function reportApiError(error: ApiError) {
   reportedErrors.add(error);
   reportError?.(error.message.slice(0, 300));
 }
+function checkWritePermission(method: string, url: string) {
+  const required = requiredWritePermission(method, url);
+  const auth = useAuthStore.getState();
+  if (required && (!auth.permissionsReady || !auth.permCodes.includes(required))) {
+    throw new ApiError(403, '操作权限未加载或已变化，请重新加载权限后重试');
+  }
+}
 export const request = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/v1',
   timeout: 30_000,
@@ -66,10 +73,7 @@ request.interceptors.request.use(async (input) => {
       auth = useAuthStore.getState();
     }
   }
-  const required = requiredWritePermission(config.method ?? 'get', config.url ?? '');
-  if (required && (!auth.permissionsReady || !auth.permCodes.includes(required))) {
-    throw new ApiError(403, '操作权限未加载或已变化，请重新加载权限后重试');
-  }
+  checkWritePermission(config.method ?? 'get', config.url ?? '');
   if (auth.token && !isPublic) config.headers.Authorization = 'Bearer ' + auth.token;
   else config.headers.delete('Authorization');
   if (departmentScoped && auth.selectedDeptId !== null) config.headers['X-Dept-Id'] = String(auth.selectedDeptId);
@@ -218,27 +222,27 @@ export async function apiPostForm<T>(url: string, data: FormData, options?: { ti
   return (await request.post<T>(url, data, { ...requestContext(url), timeout: options?.timeout })).data;
 }
 export async function apiPostDownload(url: string, data?: unknown): Promise<Blob> {
-  const headers = await prepareStreamHeaders(url);
-  headers.Accept = 'text/csv';
-  headers['Content-Type'] = 'application/json';
-  const response = await fetch((import.meta.env.VITE_API_BASE_URL || '/v1') + url, {
-    method: 'POST', headers, body: JSON.stringify(data ?? {}),
-  });
-  if (!response.ok) {
-    let failure = new ApiError(response.status, '导出失败（HTTP ' + response.status + '）');
-    try { decodeResponse(await response.json()); }
-    catch (error) { if (error instanceof ApiError) failure = error; }
-    reportApiError(failure);
-    throw failure;
+  try {
+    return await downloadCSV(url, 'POST', data);
+  } catch (error) {
+    if (error instanceof ApiError) reportApiError(error);
+    throw error;
   }
-  return response.blob();
 }
-export async function apiGetDownload(url: string): Promise<Blob> {
+export function apiGetDownload(url: string): Promise<Blob> {
+  return downloadCSV(url, 'GET');
+}
+
+// CSV 成功和 JSON 业务错误都可能是 HTTP 200，文件读取结束后仍需核对原身份。
+async function downloadCSV(url: string, method: 'GET' | 'POST', data?: unknown): Promise<Blob> {
   const identity = requestContext(url);
   const headers = await prepareStreamHeaders(url);
   assertCurrentSession(identity);
+  checkWritePermission(method, url);
   headers.Accept = 'text/csv';
-  const response = await fetch((import.meta.env.VITE_API_BASE_URL || '/v1') + url, { headers });
+  const response = await fetch((import.meta.env.VITE_API_BASE_URL || '/v1') + url, {
+    method, headers, body: method === 'POST' ? JSON.stringify(data ?? {}) : undefined,
+  });
   assertCurrentSession(identity);
   if (!response.ok || response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'text/csv') {
     let failure = new ApiError(response.status, response.ok ? '下载响应不是 CSV 文件' : '下载失败（HTTP ' + response.status + '）');

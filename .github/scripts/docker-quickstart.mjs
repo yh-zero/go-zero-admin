@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { checkUserModule } from './module-example.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const project = `gozero-smoke-${randomUUID()}`;
@@ -15,6 +16,10 @@ const captchaPath = '/v1/sys/auth/captcha';
 const loginPath = '/v1/sys/auth/login';
 
 const prebuilt = process.argv.includes('--prebuilt');
+const deviceExample = process.argv.includes('--device');
+const moduleExample = process.argv.includes('--module-example') || deviceExample;
+const measure = process.argv.includes('--measure');
+assert(!moduleExample || !prebuilt, '模块示例需要源码目录内的独立业务 SQL');
 let withFiles = false;
 
 function compose(args, override, capture = false) {
@@ -179,20 +184,31 @@ async function checkUserList(page) {
   await page.waitForURL(`${origin}/login`);
   await page.getByPlaceholder('请输入用户名').fill('admin');
   await page.getByPlaceholder('请输入密码').fill('Admin@123456');
-  await checkRequest(page, 'POST', loginPath, () => page.getByRole('button', { name: '登录工作台' }).click());
+  const session = await checkRequest(page, 'POST', loginPath, () => page.getByRole('button', { name: '登录工作台' }).click());
   await page.waitForURL(`${origin}/dashboard`);
   const users = await checkRequest(page, 'GET', '/v1/sys/user/list', () =>
     page.getByRole('link', { name: /用户管理.*账号与成员信息/ }).click(), 20);
   await page.waitForURL(`${origin}/sys/user`);
   assert(users.list.some(user => user.username === 'admin'), '用户列表接口未返回初始化管理员');
   await page.getByRole('table').getByRole('button', { name: 'admin', exact: true }).waitFor();
+  return session.access_token;
 }
 
-async function readLoginAudit(page) {
+async function readLoginAudit(page, adminToken) {
   // 两类记录独立排队，不能按先后顺序选第一条。只重查列表，不重复登录。
   const deadline = Date.now() + 10_000;
   do {
-    const audit = await checkRequest(page, 'GET', '/v1/sys/audit/list', () => page.goto(`${origin}/sys/audit`), 20);
+    let audit = await checkRequest(page, 'GET', '/v1/sys/audit/list', () => page.goto(`${origin}/sys/audit`), 20);
+    if (adminToken && audit.total > audit.list.length) {
+      // 模块示例产生的写入可能把原登录记录挤出首页。只读复核原会话与登录路径。
+      const response = await fetch(origin + '/v1/sys/audit/list?username=admin&path=' + encodeURIComponent(loginPath), {
+        headers: { authorization: 'Bearer ' + adminToken }, signal: AbortSignal.timeout(5000),
+      });
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.equal(body.code, 200);
+      audit = body.result;
+    }
     const rows = audit.list.filter(row => row.user_agent === project && row.path === loginPath &&
       row.username === 'admin' && row.result === 1 && row.id > 0 && row.created_at > 0);
     const record = rows.find(row => row.module === 'sys/auth' && row.action === 'login');
@@ -215,12 +231,31 @@ try {
   const page = await browser.newPage({ userAgent: project, viewport: { width: 1440, height: 900 } });
   started = true;
   const build = prebuilt ? '--no-build' : '--build';
-  compose(['up', '-d', build, '--wait']);
+  if (measure && !prebuilt) compose(['build']);
+  const start = performance.now();
+  compose(['up', '-d', measure ? '--no-build' : build, '--wait']);
+  if (measure) {
+    const ready = Math.round(performance.now() - start);
+    const ids = compose(['ps', '-q'], undefined, true).trim().split(/\s+/);
+    assert.equal(ids.length, 5);
+    const stats = execFileSync('docker', ['stats', '--no-stream', '--format', '{{.Name}} {{.MemUsage}}', ...ids],
+      { encoding: 'utf8', timeout: 30_000 }).trim();
+    assert.equal(stats.split(/\r?\n/).length, ids.length);
+    console.log(`基础版空卷启动至健康检查通过 ${ready} ms，首次业务请求前容器内存用量 / 上限\n${stats}`);
+  }
   compose(['exec', '-T', 'api', 'sh', '-ec', 'test -x /app/api && test -x /app/admin-rpc && test ! -e /app/file-rpc']);
   assert.equal(compose(['ps', '--services', '--status', 'running'], undefined, true).trim().split(/\s+/).length, 5);
   await checkStaticAssets();
   compose(['--profile', 'migrate', 'run', '--rm', '--no-deps', ...(prebuilt ? [] : ['--build']), 'migrate', 'status']);
   compose(['--profile', 'migrate', 'run', '--rm', '--no-deps', 'migrate', 'up']);
+  if (moduleExample) {
+    const sql = join(process.cwd(), 'go-zero-admin/data/db/business', deviceExample ? '' : 'examples/device');
+    const business = ['--profile', 'migrate', 'run', '--rm', '--no-deps', '-v', sql + ':/app/data/db/business:ro', 'migrate', '-business'];
+    compose([...business, 'up']);
+    // 同一条 CREATE TABLE 再次执行会失败。第二次必须由独立业务版本表跳过。
+    compose([...business, 'up']);
+    compose(['--profile', 'migrate', 'run', '--rm', '--no-deps', 'migrate', 'audit']);
+  }
   await checkStack(true);
   await page.goto(`${origin}/login`);
   await page.getByRole('img', { name: '登录验证码' }).waitFor();
@@ -228,9 +263,13 @@ try {
   console.log('空卷启动成功，登录页显示默认图形验证码');
   compose(['up', '-d', '--no-deps', '--wait', 'admin-rpc'], override);
   await checkStack(false);
-  await checkUserList(page);
+  const adminToken = await checkUserList(page);
   const audit = await readLoginAudit(page);
   await checkFileService(page, false);
+  if (moduleExample) {
+    const device = deviceExample && await import('./check-device.mjs');
+    await checkUserModule(origin, adminToken, page, device && device.checkDevice);
+  }
   console.log(`真实登录与用户列表通过，已生成审计记录 ${audit.id}`);
 
   await page.goto('about:blank');
@@ -240,7 +279,7 @@ try {
   compose(['exec', '-T', 'file-rpc', 'sh', '-ec', 'test -x /app/file-rpc && test ! -e /app/api && test ! -e /app/admin-rpc']);
   await checkStack(true);
   await checkFileService(page, true);
-  assert.deepEqual(await readLoginAudit(page), audit, '重启后未找到同一条登录审计记录');
+  assert.deepEqual(await readLoginAudit(page, adminToken), audit, '重启后未找到同一条登录审计记录');
   await checkRequest(page, 'POST', '/v1/sys/auth/logout', () => page.getByRole('button', { name: '退出登录' }).click());
   await page.waitForURL(`${origin}/login`);
   console.log('保留卷重启后验证码已恢复，原会话可读取同一条审计记录，登出成功');

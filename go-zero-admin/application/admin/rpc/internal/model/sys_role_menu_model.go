@@ -22,6 +22,9 @@ type (
 // NewSysRoleMenuModel returns a model for the database table.
 func NewSysRoleMenuModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) SysRoleMenuModel {
 	return &customSysRoleMenuModel{
-		defaultSysRoleMenuModel: newSysRoleMenuModel(conn, c, opts...),
+		defaultSysRoleMenuModel: &defaultSysRoleMenuModel{
+			CachedConn: newTransitionConn(conn, c, opts...),
+			table:      "`sys_role_menu`",
+		},
 	}
 }

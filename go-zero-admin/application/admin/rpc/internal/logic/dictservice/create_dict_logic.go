@@ -28,6 +28,9 @@ func NewCreateDictLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Create
 }
 
 func (l *CreateDictLogic) CreateDict(in *adminpb.CreateDictRequest) (*adminpb.NoDataResponse, error) {
+	if err := l.svcCtx.RequireOperation(l.ctx, in.GetActor(), "/v1/sys/dict/create", "POST"); err != nil {
+		return nil, err
+	}
 	status, err := model.CreateStatus(in.Status)
 	if err != nil || strings.TrimSpace(in.Name) == "" || strings.TrimSpace(in.Code) == "" {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)

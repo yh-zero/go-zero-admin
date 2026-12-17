@@ -6,7 +6,7 @@ import { deleteMenu, fetchMenuTree } from '../../api/menu';
 import { Auth } from '../../components/Auth';
 import { QueryState } from '../../components/QueryState';
 import { buildTree } from '../../utils/tree';
-import { invalidateMenuData } from '../../utils/queryInvalidation';
+import { captureQueryIdentity, invalidateMenuData } from '../../utils/queryInvalidation';
 import { statusOptions } from '../../utils/formOptions';
 import { MenuDetails } from './MenuDetails';
 import { MenuForm } from './MenuForm';
@@ -31,8 +31,8 @@ export default function MenuPage() {
   const resources = query.data?.list ?? [];
   const ready = query.isSuccess && !query.isFetching;
   const unassignedCount = getUnassignedPermissions(resources).length;
-  const remove = useMutation({ mutationFn: deleteMenu, onSuccess: async () => {
-    await invalidateMenuData(queryClient);
+  const remove = useMutation({ mutationFn: deleteMenu, onMutate: captureQueryIdentity, onSuccess: async (_result, _id, identity) => {
+    if (!await invalidateMenuData(queryClient, identity)) return;
     message.success('菜单已删除');
   } });
   const busy = query.isFetching || remove.isPending;

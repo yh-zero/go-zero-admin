@@ -88,7 +88,7 @@ export default function TenantListPage() {
     { title: '标识', dataIndex: 'slug', render: (v: string, r: TenantInfo) => <span>{v} {r.admin_account_ready ? null : <Tag>初始化中</Tag>}</span> },
     { title: '域名', dataIndex: 'domain' },
     { title: '状态', dataIndex: 'status', render: (v: string, r: TenantInfo) => (
-      <Space direction="vertical" size={0}>
+      <Space orientation="vertical" size={0}>
         <Tag color={STATUS_META[v]?.color}>{STATUS_META[v]?.text ?? v}</Tag>
         {v === 'error' && r.error_msg ? <span style={{ fontSize: 12, color: '#cf1322' }}>{r.error_msg}</span> : null}
       </Space>

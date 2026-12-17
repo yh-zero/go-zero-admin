@@ -94,13 +94,15 @@ async page => {
     await dialog.getByText('GET ' + api.path, { exact: true }).waitFor();
     await dialog.getByLabel('排序').fill('4');
     await save();
-    check(writes.length === 1 && writes[0].sort === 4 && !Object.hasOwn(writes[0], 'api_ids'), '普通编辑必须省略 api_ids');
+    check(writes.length === 1 && writes[0].sort === 4 && Object.keys(writes[0]).length === 2 &&
+      JSON.stringify(writes[0].expected_values) === '{"sort":0}', '只改排序时必须仅发送新旧排序值');
     await edit.click();
     await dialog.getByText('GET ' + api.path, { exact: true }).waitFor();
     await dialog.locator('.ant-select-selection-item-remove').click();
     menuCodes = [];
     await save();
-    check(writes.length === 2 && JSON.stringify(writes[1].api_ids) === '[]', '移除最后一个关联必须发送显式空数组');
+    check(writes.length === 2 && JSON.stringify(writes[1].api_ids) === '[]' &&
+      JSON.stringify(writes[1].expected_values) === '{"api_ids":[83]}', '移除最后一个关联必须发送显式空数组和原集合');
     check(!legacyReads && await edit.count() === 0, '显式空权限必须清除原有按钮，不能请求旧接口');
 
     menuCodes = undefined;

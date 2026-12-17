@@ -41,15 +41,23 @@ type (
 	CreateDictReq {
 		Name        string      `json:"name" validate:"max=64"`
 		Code        string      `json:"code" validate:"max=64"`
-		Items       []*DictItem `json:"items,optional"`
+		Items       []*DictItem `json:"items,optional" validate:"omitempty,dive,required"`
 		Description string      `json:"description,optional" validate:"omitempty,max=512"`
 		Status      *int32      `json:"status,optional" validate:"omitempty,oneof=1 2"`
 	}
+	DictExpectedValues {
+		Name        *string     `json:"name,optional"`
+		Code        *string     `json:"code,optional"`
+		Items       []*DictItem `json:"items,optional" validate:"omitempty,dive,required"`
+		Description *string     `json:"description,optional"`
+		Status      *int32      `json:"status,optional"`
+	}
 	UpdateDictReq {
+		ExpectedValues *DictExpectedValues `json:"expected_values,optional"`
 		Id          int64       `path:"id" validate:"min=1"`
 		Name        *string     `json:"name,optional" validate:"omitempty,max=64"`
 		Code        *string     `json:"code,optional" validate:"omitempty,max=64"`
-		Items       []*DictItem `json:"items,optional"`
+		Items       []*DictItem `json:"items,optional" validate:"omitempty,dive,required"`
 		Description *string     `json:"description,optional" validate:"omitempty,max=512"`
 		Status      *int32      `json:"status,optional" validate:"omitempty,oneof=1 2"`
 	}

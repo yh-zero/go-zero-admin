@@ -10,6 +10,7 @@ $handler = Join-Path $api 'internal/handler'
 $bin = Join-Path $fixture 'bin'
 $calls = Join-Path $bin 'calls'
 $oldPath, $oldTmp, $oldTemp = $env:PATH, $env:TMP, $env:TEMP
+$oldModelDsn = $env:MODEL_DSN
 
 function Assert-GenerationFailure([scriptblock]$Run, [string]$Expected) {
     $output = @()
@@ -30,6 +31,7 @@ function Set-ToolStub([string]$Tool, [string]$Version, [string]$Body = 'exit /b 
 
 New-Item -ItemType Directory -Path $fixture | Out-Null
 try {
+    $env:MODEL_DSN = $null
     $env:TMP = $env:TEMP = (New-Item -ItemType Directory -Path (Join-Path $fixture 'tmp')).FullName
     foreach ($path in @('data/scripts', 'application/admin/api/desc', 'application/admin/rpc/desc', 'bin')) {
         New-Item -ItemType Directory -Path (Join-Path $fixture $path) -Force | Out-Null
@@ -84,7 +86,13 @@ service admin {
     Assert-GenerationFailure { & $gen api } 'goctl.*1\.10\.2'
     Assert-GenerationFailure { & $gen model admin sys_user } '-Dsn'
     Assert-GenerationFailure { & $gen model admin sys_user -Dsn '  ' } '-Dsn'
+    $testDsn = 'root:dsn-marker@tcp(127.0.0.1:1)/gozero_admin'
+    Assert-GenerationFailure { & $gen model admin sys_user -Dsn ($testDsn + '_new') } 'gozero_admin'
+    Assert-GenerationFailure { & $gen check-models -Dsn ($testDsn + '?parseTime=true') } '查询参数'
     Set-ToolStub goctl 'goctl version 1.10.2 windows/amd64' 'exit /b 3'
+    Assert-GenerationFailure { & $gen model admin '*' -Dsn $testDsn } '表名'
+    Set-ToolStub protoc 'libprotoc 3.19.40'
+    Assert-GenerationFailure { & $gen rpc admin } 'protoc.*3\.19\.4'
     Set-ToolStub protoc 'libprotoc 3.19.4'
     Set-ToolStub protoc-gen-go 'protoc-gen-go.exe v1.36.11'
     Set-ToolStub protoc-gen-go-grpc 'protoc-gen-go-grpc 1.6.1'
@@ -101,17 +109,31 @@ service admin {
     if ($before -ne (Get-FileHash -LiteralPath $ping).Hash) { throw '生成失败破坏了已有文件。' }
     [IO.File]::WriteAllText($calls, '')
     Set-ToolStub goctl 'goctl version 1.10.2 windows/amd64' "echo dsn-marker`r`necho dsn-marker 1>&2`r`nexit /b 4"
-    Assert-GenerationFailure { & $gen model admin sys_user -Dsn 'dsn-marker' } 'goctl model.*4'
+    Assert-GenerationFailure { & $gen model admin sys_user -Dsn $testDsn } 'goctl model.*4'
     Set-ToolStub goctl 'goctl version 1.10.2 windows/amd64'
     Set-ToolStub protoc-gen-go-grpc 'protoc-gen-go-grpc 1.6.2'
+    Set-ToolStub go 'go' 'exit /b 1'
+    Assert-GenerationFailure { & $gen rpc admin } 'RPC 注册核对失败'
+    Set-ToolStub go 'go'
     & $gen rpc admin
-    & $gen model admin sys_user -Dsn 'dsn-marker'
+    $env:MODEL_DSN = $testDsn
+    & $gen model admin sys_user
     & $gen swagger
-    if (([IO.File]::ReadAllLines($calls) -join ',') -ne 'model mysql,rpc protoc,model mysql,api validate,api swagger') {
+    # cmd.exe 会将 -mod=readonly 的等号视作参数分隔符。
+    if (([IO.File]::ReadAllLines($calls) -join ',') -ne 'model mysql,rpc protoc,run -mod,rpc protoc,run -mod,model mysql,api validate,api swagger') {
         throw '生成器调用次序不符。'
+    }
+    foreach ($module in @('admin','app','ai','tenant','file')) {
+        $models = New-Item -ItemType Directory -Path (Join-Path $fixture "application/$module/rpc/internal/model") -Force
+        [IO.File]::WriteAllText((Join-Path $models.FullName 'fixture_model_gen.go'), 'unchanged')
+    }
+    Assert-GenerationFailure { & $gen check-models -Dsn $testDsn } 'fixture_model_gen.go'
+    if ([IO.File]::ReadAllText((Join-Path $models.FullName 'fixture_model_gen.go')) -cne 'unchanged') {
+        throw '检查生成差异不能覆盖工作区。'
     }
     Write-Host '生成脚本回归通过。'
 } finally {
+    $env:MODEL_DSN = $oldModelDsn
     $env:PATH, $env:TMP, $env:TEMP = $oldPath, $oldTmp, $oldTemp
     $resolved = [IO.Path]::GetFullPath($fixture)
     if (-not $resolved.StartsWith((Join-Path $tempRoot 'gozero-gen-test-'), [StringComparison]::OrdinalIgnoreCase)) {

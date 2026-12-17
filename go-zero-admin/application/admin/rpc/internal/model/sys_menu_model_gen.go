@@ -24,7 +24,7 @@ var (
 	sysMenuRowsExpectAutoSet   = strings.Join(stringx.Remove(sysMenuFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), ",")
 	sysMenuRowsWithPlaceHolder = strings.Join(stringx.Remove(sysMenuFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), "=?,") + "=?"
 
-	cacheGozeroAdminNewSysMenuIdPrefix = "cache:gozeroAdminNew:sysMenu:id:"
+	cacheGozeroAdminSysMenuIdPrefix = "cache:gozeroAdmin:sysMenu:id:"
 )
 
 type (
@@ -67,18 +67,18 @@ func newSysMenuModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option)
 }
 
 func (m *defaultSysMenuModel) Delete(ctx context.Context, id uint64) error {
-	gozeroAdminNewSysMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysMenuIdPrefix, id)
+	gozeroAdminSysMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysMenuIdPrefix, id)
 	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
 		return conn.ExecCtx(ctx, query, id)
-	}, gozeroAdminNewSysMenuIdKey)
+	}, gozeroAdminSysMenuIdKey)
 	return err
 }
 
 func (m *defaultSysMenuModel) FindOne(ctx context.Context, id uint64) (*SysMenu, error) {
-	gozeroAdminNewSysMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysMenuIdPrefix, id)
+	gozeroAdminSysMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysMenuIdPrefix, id)
 	var resp SysMenu
-	err := m.QueryRowCtx(ctx, &resp, gozeroAdminNewSysMenuIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
+	err := m.QueryRowCtx(ctx, &resp, gozeroAdminSysMenuIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
 		query := fmt.Sprintf("select %s from %s where `id` = ? limit 1", sysMenuRows, m.table)
 		return conn.QueryRowCtx(ctx, v, query, id)
 	})
@@ -93,25 +93,25 @@ func (m *defaultSysMenuModel) FindOne(ctx context.Context, id uint64) (*SysMenu,
 }
 
 func (m *defaultSysMenuModel) Insert(ctx context.Context, data *SysMenu) (sql.Result, error) {
-	gozeroAdminNewSysMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysMenuIdPrefix, data.Id)
+	gozeroAdminSysMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysMenuIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, sysMenuRowsExpectAutoSet)
 		return conn.ExecCtx(ctx, query, data.ParentId, data.Title, data.Name, data.Type, data.Path, data.Component, data.PermCode, data.Icon, data.Sort, data.Visible, data.Status, data.DeletedAt)
-	}, gozeroAdminNewSysMenuIdKey)
+	}, gozeroAdminSysMenuIdKey)
 	return ret, err
 }
 
 func (m *defaultSysMenuModel) Update(ctx context.Context, data *SysMenu) error {
-	gozeroAdminNewSysMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysMenuIdPrefix, data.Id)
+	gozeroAdminSysMenuIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysMenuIdPrefix, data.Id)
 	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, sysMenuRowsWithPlaceHolder)
 		return conn.ExecCtx(ctx, query, data.ParentId, data.Title, data.Name, data.Type, data.Path, data.Component, data.PermCode, data.Icon, data.Sort, data.Visible, data.Status, data.DeletedAt, data.Id)
-	}, gozeroAdminNewSysMenuIdKey)
+	}, gozeroAdminSysMenuIdKey)
 	return err
 }
 
 func (m *defaultSysMenuModel) formatPrimary(primary any) string {
-	return fmt.Sprintf("%s%v", cacheGozeroAdminNewSysMenuIdPrefix, primary)
+	return fmt.Sprintf("%s%v", cacheGozeroAdminSysMenuIdPrefix, primary)
 }
 
 func (m *defaultSysMenuModel) queryPrimary(ctx context.Context, conn sqlx.SqlConn, v, primary any) error {

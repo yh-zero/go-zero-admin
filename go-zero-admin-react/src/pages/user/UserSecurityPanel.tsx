@@ -30,7 +30,7 @@ export function UserSecurityPanel({ user }: Props) {
     mutationFn: () => revokeUserSessions(user.id),
     onSuccess: async () => { await refresh(); void message.success('已强制退出全部设备'); },
   });
-  return <Space direction="vertical" className="user-security-panel" size={16}>
+  return <Space orientation="vertical" className="user-security-panel" size={16}>
     <Descriptions title="账号安全" column={1} bordered size="small" items={[
       { key: 'lock', label: '登录锁定', children: locked ? <Tag color="warning"><LockOutlined /> 锁定至 {formatTime(user.locked_until)}</Tag> : <Tag color="success">未锁定</Tag> },
       { key: 'failed', label: '连续失败次数', children: user.failed_login_count },

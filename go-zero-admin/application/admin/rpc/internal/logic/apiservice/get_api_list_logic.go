@@ -22,6 +22,9 @@ func NewGetApiListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetApi
 }
 
 func (l *GetApiListLogic) GetApiList(in *adminpb.GetApiListRequest) (*adminpb.GetApiListResponse, error) {
+	if err := l.svcCtx.RequireOperation(l.ctx, in.GetActor(), "/v1/sys/api/list", "GET"); err != nil {
+		return nil, err
+	}
 	rows, total, err := l.svcCtx.SysApiModel.ListApiPage(l.ctx, model.ApiListFilter{
 		Group: in.Group, Method: in.Method, Path: in.Path,
 	}, in.GetPage().GetPage(), in.GetPage().GetPageSize())

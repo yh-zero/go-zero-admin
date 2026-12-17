@@ -1102,10 +1102,6 @@ INSERT INTO `casbin_rule` (`ptype`,`v0`,`v1`,`v2`,`v3`,`v4`,`v5`) VALUES
 ('p','scope_dept','*','/v1/sys/dept/directory','GET','',''),
 ('p','scope_self','*','/v1/sys/dept/directory','GET','','');
 
-SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT;
-SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS;
-SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION;
-
 -- AI 供应商调用账本与额度；历史消息/步骤不回填为实际供应商请求。
 DROP TABLE IF EXISTS `ai_usage_call`;
 CREATE TABLE `ai_usage_call` (
@@ -1260,6 +1256,11 @@ INSERT IGNORE INTO `sys_api` (`id`,`group_name`,`method`,`path`,`title`) VALUES
 INSERT IGNORE INTO `sys_permission` (`menu_id`,`api_id`) VALUES
 (9001471,150),(9001471,151),(9001471,152),
 (9001473,153),(9001473,154),(9001473,155),(9001473,156);
+
+-- 后续新增的表和种子须放在恢复客户端字符集之前，防止中文在导入时被转码。
+SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT;
+SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS;
+SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION;
 
 -- 后续新增的表和种子必须放在此语句之前。
 UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=14 AND `dirty`=1;

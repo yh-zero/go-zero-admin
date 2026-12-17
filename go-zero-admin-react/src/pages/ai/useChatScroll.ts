@@ -210,5 +210,8 @@ export function useChatScroll({ sending, firstMessageId, position }: ChatScrollO
   const scrollToLatest = useCallback(() => controller.current?.scrollToLatest(), []);
   const prepareForHistory = useCallback(() => controller.current?.prepareForHistory(), []);
   const finishHistory = useCallback(() => controller.current?.finishHistory(), []);
-  return { viewportRef, contentRef, onScroll, onWheel, onKeyDown, onTouchStart, onTouchMove, showLatest, scrollToLatest, prepareForHistory, finishHistory };
+  return {
+    viewportProps: { ref: viewportRef, onScroll, onWheel, onKeyDown, onTouchStart, onTouchMove },
+    contentRef, showLatest, scrollToLatest, prepareForHistory, finishHistory,
+  };
 }

@@ -27,6 +27,7 @@ type (
 	GetMyMenusResponse     = adminpb.GetMyMenusResponse
 	GetMyPermCodesRequest  = adminpb.GetMyPermCodesRequest
 	GetMyPermCodesResponse = adminpb.GetMyPermCodesResponse
+	MenuExpectedValues     = adminpb.MenuExpectedValues
 	MenuInfo               = adminpb.MenuInfo
 	NoDataResponse         = adminpb.NoDataResponse
 	PageRequest            = adminpb.PageRequest

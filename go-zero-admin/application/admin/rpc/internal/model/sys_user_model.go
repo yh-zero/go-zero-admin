@@ -573,7 +573,7 @@ func (m *customSysUserModel) CreateWithRoles(ctx context.Context, user *SysUser,
 	if err != nil {
 		return err
 	}
-	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, user.Id), cacheGozeroAdminNewSysUserUsernamePrefix+user.Username))
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, user.Id), cacheGozeroAdminSysUserUsernamePrefix+user.Username))
 }
 
 func insertUser(ctx context.Context, session sqlx.Session, user *SysUser) error {
@@ -710,7 +710,7 @@ func (m *customSysUserModel) UpdatePartial(ctx context.Context, userId int64, ac
 	if err != nil {
 		return err
 	}
-	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username))
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, userId), cacheGozeroAdminSysUserUsernamePrefix+username))
 }
 
 // 事务结束后再按用户当前真实头像对账，防止较早请求误删较晚请求正在使用的引用。
@@ -811,7 +811,7 @@ func (m *customSysUserModel) DeleteWithRoles(ctx context.Context, userId int64, 
 	if err != nil {
 		return err
 	}
-	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username))
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, userId), cacheGozeroAdminSysUserUsernamePrefix+username))
 }
 
 // UserListFilter 用户列表筛选（空值/0 不过滤）
@@ -889,7 +889,7 @@ func (m *customSysUserModel) UpdatePassword(ctx context.Context, userId uint64, 
 	if err != nil {
 		return err
 	}
-	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username)
+	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, userId), cacheGozeroAdminSysUserUsernamePrefix+username)
 }
 
 // 密码校验可在锁外执行，但签发会话前必须锁行核对快照，和改密、停用串行。
@@ -918,7 +918,7 @@ func (m *customSysUserModel) WithLoginUser(ctx context.Context, userId uint64, e
 	if err != nil {
 		return err
 	}
-	_ = m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username)
+	_ = m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, userId), cacheGozeroAdminSysUserUsernamePrefix+username)
 	return nil
 }
 
@@ -981,7 +981,7 @@ func (m *customSysUserModel) RecordLoginFailure(ctx context.Context, userId uint
 	if err != nil {
 		return false, 0, err
 	}
-	_ = m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username)
+	_ = m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, userId), cacheGozeroAdminSysUserUsernamePrefix+username)
 	return locked, lockedUntil, nil
 }
 
@@ -1018,7 +1018,7 @@ func (m *customSysUserModel) UnlockLogin(ctx context.Context, userId int64, acto
 	if err != nil {
 		return err
 	}
-	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix+username)
+	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, userId), cacheGozeroAdminSysUserUsernamePrefix+username)
 }
 
 // UpdateLastLogin 只更新登录字段，避免并发软删除后旧用户快照整行回写导致复活。
@@ -1027,8 +1027,8 @@ func (m *customSysUserModel) UpdateLastLogin(ctx context.Context, userId uint64,
 	if err != nil {
 		return err
 	}
-	idKey := fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId)
-	usernameKey := cacheGozeroAdminNewSysUserUsernamePrefix + user.Username
+	idKey := fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, userId)
+	usernameKey := cacheGozeroAdminSysUserUsernamePrefix + user.Username
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (sql.Result, error) {
 		return conn.ExecCtx(ctx, "UPDATE sys_user SET last_login_at=?,last_login_ip=? WHERE id=? AND deleted_at IS NULL AND status=1", time.Now(), ip, userId)
 	}, idKey, usernameKey)
@@ -1059,7 +1059,10 @@ type UserRow struct {
 // NewSysUserModel returns a model for the database table.
 func NewSysUserModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) SysUserModel {
 	return &customSysUserModel{
-		defaultSysUserModel: newSysUserModel(conn, c, opts...),
+		defaultSysUserModel: &defaultSysUserModel{
+			CachedConn: newTransitionConn(conn, c, opts...),
+			table:      "`sys_user`",
+		},
 	}
 }
 

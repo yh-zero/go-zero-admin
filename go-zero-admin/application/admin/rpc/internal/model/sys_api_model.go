@@ -60,7 +60,7 @@ func (m *customSysApiModel) SyncRoutes(ctx context.Context, routes []ApiRouteInp
 				}
 				updated++
 			}
-			keys = append(keys, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysApiIdPrefix, row.Id), fmt.Sprintf("%s%s:%s", cacheGozeroAdminNewSysApiMethodPathPrefix, route.Method, route.Path))
+			keys = append(keys, fmt.Sprintf("%s%d", cacheGozeroAdminSysApiIdPrefix, row.Id), fmt.Sprintf("%s%s:%s", cacheGozeroAdminSysApiMethodPathPrefix, route.Method, route.Path))
 		}
 		return nil
 	})
@@ -93,7 +93,10 @@ type ApiRow struct {
 // NewSysApiModel returns a model for the database table.
 func NewSysApiModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) SysApiModel {
 	return &customSysApiModel{
-		defaultSysApiModel: newSysApiModel(conn, c, opts...),
+		defaultSysApiModel: &defaultSysApiModel{
+			CachedConn: newTransitionConn(conn, c, opts...),
+			table:      "`sys_api`",
+		},
 	}
 }
 
@@ -118,9 +121,9 @@ func (m *customSysApiModel) DeleteWithCache(ctx context.Context, id int64) error
 	if err != nil {
 		return err
 	}
-	keys := []string{fmt.Sprintf("%s%d", cacheGozeroAdminNewSysApiIdPrefix, id)}
+	keys := []string{fmt.Sprintf("%s%d", cacheGozeroAdminSysApiIdPrefix, id)}
 	if found {
-		keys = append(keys, fmt.Sprintf("%s%s:%s", cacheGozeroAdminNewSysApiMethodPathPrefix, row.Method, row.Path))
+		keys = append(keys, fmt.Sprintf("%s%s:%s", cacheGozeroAdminSysApiMethodPathPrefix, row.Method, row.Path))
 	}
 	return committedCacheError(m.DelCacheCtx(ctx, keys...))
 }

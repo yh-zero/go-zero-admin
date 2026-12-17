@@ -165,8 +165,8 @@ func TestRoleMenuConcurrentSavePreservesWinner(t *testing.T) {
 	if err := roles.ReplaceMenus(ctx, uint64(roleID), []int64{menuIDs[1], menuIDs[0], menuIDs[0]}, nil, nil, UserActor{UserId: 1}); err != nil {
 		t.Fatalf("原集合顺序或重复项不应影响清空授权: %v", err)
 	}
-	if !slices.Contains(cacheSpy.deleted, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysRoleIdPrefix, roleID)) ||
-		!slices.Contains(cacheSpy.deleted, cacheGozeroAdminNewSysRoleCodePrefix+code) {
+	if !slices.Contains(cacheSpy.deleted, fmt.Sprintf("%s%d", cacheGozeroAdminSysRoleIdPrefix, roleID)) ||
+		!slices.Contains(cacheSpy.deleted, cacheGozeroAdminSysRoleCodePrefix+code) {
 		t.Fatalf("角色菜单更新未清理 ID/Code 缓存: %v", cacheSpy.deleted)
 	}
 

@@ -34,13 +34,17 @@ func TestCleanupRequiresReadySchema(t *testing.T) {
 		}
 		exec("CREATE TEMPORARY TABLE schema_migrations (version BIGINT, dirty BOOLEAN)")
 		exec("CREATE TEMPORARY TABLE sys_audit_log (id BIGINT PRIMARY KEY, created_at DATETIME)")
-		exec("CREATE TEMPORARY TABLE sys_export_task (id BIGINT PRIMARY KEY, status VARCHAR(16), completed_at DATETIME)")
+		exec("CREATE TEMPORARY TABLE sys_export_task (id BIGINT PRIMARY KEY, status VARCHAR(16), completed_at DATETIME, claim_token VARCHAR(64), started_at DATETIME, error VARCHAR(50))")
 		exec("INSERT INTO sys_audit_log VALUES (1,NOW()-INTERVAL 3 DAY)")
-		exec("INSERT INTO sys_export_task VALUES (1,'succeeded',NOW()-INTERVAL 3 DAY)")
+		exec("INSERT INTO sys_export_task(id,status,completed_at) VALUES (1,'succeeded',NOW()-INTERVAL 3 DAY),(2,'pending',NULL)")
 		audit := &customSysAuditLogModel{defaultSysAuditLogModel: &defaultSysAuditLogModel{CachedConn: sqlc.NewConnWithCache(conn, auditTestCache{})}}
 		exports := NewExportTaskModel(conn, 1)
 		check := func(state string, want int64) {
 			t.Helper()
+			ok, err := exports.Claim(ctx, 2, "probe")
+			if err != nil || ok != (want == 1) {
+				t.Fatalf("%s 导出领取=%v: %v", state, ok, err)
+			}
 			n, err := audit.PurgeBefore(ctx, time.Now().Add(-24*time.Hour).Unix(), 10)
 			if err != nil || n != want {
 				t.Fatalf("%s 审计清理 %d 行，预期 %d：%v", state, n, want, err)

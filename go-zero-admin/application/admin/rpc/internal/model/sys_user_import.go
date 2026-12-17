@@ -65,7 +65,7 @@ func (m *customSysUserModel) ImportUsers(ctx context.Context, actor UserActor, r
 				}
 				return err
 			}
-			cacheKeys = append(cacheKeys, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, user.Id), cacheGozeroAdminNewSysUserUsernamePrefix+user.Username)
+			cacheKeys = append(cacheKeys, fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, user.Id), cacheGozeroAdminSysUserUsernamePrefix+user.Username)
 		}
 		return nil
 	})

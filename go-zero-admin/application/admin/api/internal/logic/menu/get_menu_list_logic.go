@@ -2,11 +2,12 @@ package menu
 
 import (
 	"context"
-	"go-zero-admin/pkg/xerr"
 
+	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/pkg/xerr"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -26,6 +27,7 @@ func (l *GetMenuListLogic) GetMenuList(req *types.GetMenuListReq) (resp *types.G
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
 	rpcResp, err := l.svcCtx.MenuRpc.GetMenuList(l.ctx, &adminpb.GetMenuListRequest{
+		Actor:    middleware.ActorFromContext(l.ctx),
 		Page:     &adminpb.PageRequest{Page: req.Page, PageSize: req.PageSize},
 		ParentId: req.ParentId, Type: req.Type,
 	})

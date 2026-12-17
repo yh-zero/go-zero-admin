@@ -13,6 +13,9 @@ async (page) => {
     const request = route.request(), path = request.url().replace(/^https?:\/\/[^/]+/, '').split('?')[0];
     const send = (code, result = {}, msg = '响应桩') => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code, result, msg }) });
     if (path === '/v1/sys/dept/my') return send(200, { list: [] });
+    if (path === '/v1/sys/notification/my') return send(200, { list: [], total: 0, unread_count: 0 });
+    if (path === '/v1/sys/auth/security-events') return send(200, { list: [], total: 0, abnormal_count: 0 });
+    if (path === '/v1/sys/auth/captcha') return send(200, { enabled: false });
     if (path === '/v1/sys/menu/my/perm-codes') return send(200, { codes: ['sys:ai:conversation:list', 'sys:ai:message:send', 'sys:ai:conversation:create'] });
     if (path === '/v1/sys/menu/my') return send(200, { list: [{ id: 777, parent_id: 0, title: 'AI 对话', name: 'ai_chat', type: 2, path: '/ai/chat', component: 'ai_chat', perm_code: '', icon: '', sort: 0, visible: true, status: 1, created_at: 0 }] });
     if (path === '/v1/sys/profile/') return send(200, { user: { id: 1, username: 'feedback-fixture', nickname: '表单回归', email: '', phone: '', avatar_url: '', dept_id: 0, role_ids: [] } });
@@ -34,7 +37,7 @@ async (page) => {
     }
     throw new Error(`响应桩未定义业务路径：${request.method()} ${path}`);
   });
-  await page.goto('http://127.0.0.1:5999/ai/chat');
+  await page.goto(new URL('/ai/chat', page.url()).href);
   await page.getByRole('button', { name: /反馈表单回归响应桩 2 条消息/ }).click();
   const open = async () => { await page.getByRole('button', { name: '评价回答', exact: true }).click(); return page.getByRole('dialog', { name: '评价这条回答' }); };
   const require = (value, message) => { if (!value) throw new Error(message); };

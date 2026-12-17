@@ -39,6 +39,9 @@ func TestExportTaskClaimIsConditional(t *testing.T) {
 	if !strings.Contains(conn.query, "status='running'") || !strings.Contains(conn.query, "status='pending'") {
 		t.Fatalf("claim query is not conditional: %s", conn.query)
 	}
+	if !strings.Contains(conn.query, schemaGuard) {
+		t.Fatal("领取未在同一条 SQL 复核库版本")
+	}
 	if len(conn.args) != 2 || conn.args[0] != "claim-a" || conn.args[1] != int64(9) {
 		t.Fatalf("claim args mismatch: %v", conn.args)
 	}

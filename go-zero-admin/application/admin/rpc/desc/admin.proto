@@ -591,6 +591,21 @@ message CreateMenuRequest {
   repeated int64 api_ids = 13;
 }
 
+message MenuExpectedValues {
+  optional int64 parent_id = 1;
+  optional string title = 2;
+  optional string name = 3;
+  optional int32 type = 4;
+  optional string path = 5;
+  optional string component = 6;
+  optional string perm_code = 7;
+  optional string icon = 8;
+  optional int32 sort = 9;
+  optional bool visible = 10;
+  optional int32 status = 11;
+  repeated int64 api_ids = 12;
+  bool check_api_ids = 13;
+}
 message UpdateMenuRequest {
   Actor actor = 1;
   int64 menu_id = 2;
@@ -608,6 +623,7 @@ message UpdateMenuRequest {
   repeated int64 api_ids = 14;
   // repeated 空集合在传输后无存在性，显式清空时须同时设置此标记。
   bool update_api_ids = 15;
+  MenuExpectedValues expected_values = 16;
 }
 
 message DeleteMenuRequest {
@@ -739,6 +755,14 @@ message CreateDictRequest {
   string description = 5;
   optional int32 status = 6;
 }
+message DictExpectedValues {
+  optional string name = 1;
+  optional string code = 2;
+  repeated DictItem items = 3;
+  optional string description = 4;
+  optional int32 status = 5;
+  bool check_items = 6;
+}
 message UpdateDictRequest {
   Actor actor = 1;
   int64 dict_id = 2;
@@ -748,6 +772,7 @@ message UpdateDictRequest {
   optional string description = 6;
   optional int32 status = 7;
   bool update_items = 8;
+  DictExpectedValues expected_values = 9;
 }
 message DeleteDictRequest {
   Actor actor = 1;

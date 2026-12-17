@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/stores/sqlc"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
+	"go-zero-admin/pkg/dbschema"
 )
 
 func TestUploadIntentTransaction(t *testing.T) {
@@ -21,9 +22,13 @@ func TestUploadIntentTransaction(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
+	db.SetMaxOpenConns(1)
 	ctx := t.Context()
 	conn := sqlx.NewSqlConnFromDB(db)
 	m := &customSysFileModel{conn: conn, defaultSysFileModel: &defaultSysFileModel{CachedConn: sqlc.NewConnWithCache(conn, cleanupTestCache{})}}
+	if ok, err := m.CheckUploadCleanup(ctx, nil); ok || !errors.Is(err, errUploadConflict) {
+		t.Fatal("不得用空领取记录删除文件", err)
+	}
 	file := &SysFile{Bucket: "test-private", ObjectKey: uuid.NewString(), Visibility: "private"}
 	defer func() {
 		for _, q := range []string{"DELETE FROM sys_file_upload_intent WHERE object_key=?", "DELETE FROM sys_file WHERE object_key=?"} {
@@ -76,9 +81,35 @@ func TestUploadIntentTransaction(t *testing.T) {
 	}
 	file.UploaderId = sql.NullInt64{Int64: 7, Valid: true}
 	expire(id)
+	// 仅在本连接上遮蔽版本表，覆盖迁移开始、恢复与领取后再次变脏。
+	setSchema := func(version int64, dirty bool) {
+		t.Helper()
+		// 连接中断后也只能操作临时表，避免更新真实版本。
+		if _, err := db.Exec("DROP TEMPORARY TABLE IF EXISTS schema_migrations"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec("CREATE TEMPORARY TABLE schema_migrations AS SELECT ? AS version, ? AS dirty", version, dirty); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setSchema(dbschema.RequiredVersion-1, false)
+	empty()
+	setSchema(dbschema.RequiredVersion, true)
+	empty()
+	setSchema(dbschema.RequiredVersion, false)
 	first, err := claim()
 	if err != nil || int64(first.Id) != id || first.Attempts != 1 {
 		t.Fatalf("首次领取失败 %v", err)
+	}
+	setSchema(dbschema.RequiredVersion, true)
+	if ok, err := m.CheckUploadCleanup(ctx, first); err != nil || ok {
+		t.Fatal("升级中不得继续外部删除", err)
+	}
+	if _, err = db.Exec("DROP TEMPORARY TABLE schema_migrations"); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := m.CheckUploadCleanup(ctx, first); err != nil || !ok {
+		t.Fatal("有效领取未通过复核", err)
 	}
 	empty()
 	if _, err = m.CommitUpload(ctx, id, file); !errors.Is(err, errUploadConflict) {
@@ -93,6 +124,9 @@ func TestUploadIntentTransaction(t *testing.T) {
 		t.Fatalf("复查失败 %v", err)
 	}
 	// 模拟外部操作超时后其他实例重新领取，旧回执不能删除新租约。
+	if ok, err := m.CheckUploadCleanup(ctx, first); err != nil || ok {
+		t.Fatal("过期领取仍能删除", err)
+	}
 	expire(id)
 	third, err := claim()
 	if err != nil || third.Attempts != 3 {

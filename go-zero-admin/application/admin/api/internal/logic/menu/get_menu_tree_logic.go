@@ -2,11 +2,12 @@ package menu
 
 import (
 	"context"
-	"go-zero-admin/pkg/xerr"
 
+	"go-zero-admin/application/admin/api/internal/middleware"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/pkg/xerr"
 
 	"github.com/zeromicro/go-zero/core/logx"
 )
@@ -25,7 +26,9 @@ func (l *GetMenuTreeLogic) GetMenuTree(req *types.GetMenuTreeReq) (resp *types.G
 	if err := l.svcCtx.Validator.StructCtx(l.ctx, req); err != nil {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	rpcResp, err := l.svcCtx.MenuRpc.GetMenuTree(l.ctx, &adminpb.GetMenuTreeRequest{Type: req.Type, Status: req.Status})
+	rpcResp, err := l.svcCtx.MenuRpc.GetMenuTree(l.ctx, &adminpb.GetMenuTreeRequest{
+		Actor: middleware.ActorFromContext(l.ctx), Type: req.Type, Status: req.Status,
+	})
 	if err != nil {
 		return nil, err
 	}

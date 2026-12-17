@@ -15,6 +15,10 @@ type menuAPIBinding struct {
 
 // 在同一策略版本内比较映射、核验委派并重建受影响角色。
 func updateMenuPolicies(ctx context.Context, s sqlx.Session, menuID int64, requested []int64, actor UserActor, statusChanged bool) error {
+	return updateMenuPoliciesChecked(ctx, s, menuID, requested, actor, statusChanged, nil)
+}
+
+func updateMenuPoliciesChecked(ctx context.Context, s sqlx.Session, menuID int64, requested []int64, actor UserActor, statusChanged bool, expected *MenuPatch) error {
 	if requested == nil && !statusChanged {
 		return nil
 	}
@@ -37,6 +41,13 @@ func updateMenuPolicies(ctx context.Context, s sqlx.Session, menuID int64, reque
 			return fmt.Errorf("%w: API 不存在", ErrInvalidMutation)
 		}
 		current = append(current, binding.ID)
+	}
+	if expected != nil && expected.ApiIds != nil {
+		before := slices.Clone(expected.ApiIds)
+		slices.Sort(before)
+		if !slices.Equal(current, slices.Compact(before)) {
+			return ErrEditConflict
+		}
 	}
 	changed := requested != nil && !slices.Equal(current, requested)
 	// 启停会改变现有映射的授权，即使请求省略或原样回传关联。纯展示菜单不触发策略重建。

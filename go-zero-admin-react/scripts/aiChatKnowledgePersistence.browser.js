@@ -25,6 +25,8 @@ async page => {
     }
     if (request.method() === 'DELETE' && path === '/v1/sys/ai/conversations/31') { deleted = true; return send({}); }
     if (request.method() !== 'GET') return route.abort('blockedbyclient');
+    if (path === '/v1/sys/notification/my') return send({ list: [], total: 0, unread_count: 0 });
+    if (path === '/v1/sys/auth/security-events') return send({ list: [], total: 0, abnormal_count: 0 });
     if (path === '/v1/sys/dept/my') return send({ list: [{ id: 8, parent_id: 0, name: '其他部门', status: 1, sort: 0, path: '/8/' }] });
     if (path.endsWith('/perm-codes')) return send({ codes });
     if (path === '/v1/sys/menu/my') return send({ list: [['ai_chat', 'AI 对话', '/ai/chat'], ['ai_kb', '知识库', '/ai/knowledge']].map(([name,title,path], i) => ({ id: i+1, parent_id: 0, name, title, path, component: name, type: 2, status: 1, visible: true, perm_code: '', icon: '', sort: i, created_at: 1 })) });

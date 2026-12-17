@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:demo": "vite --mode demo",
     "typecheck": "tsc -b",
     "build": "pnpm run typecheck && vite build",
     "lint": "oxlint",

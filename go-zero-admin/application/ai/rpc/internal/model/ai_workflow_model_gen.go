@@ -48,10 +48,10 @@ type (
 		Enabled         int64        `db:"enabled"`          // 是否启用
 		NextRunAt       sql.NullTime `db:"next_run_at"`      // 下次执行时间
 		CreatedBy       uint64       `db:"created_by"`       // 创建者用户ID
+		RevisionSeq     uint64       `db:"revision_seq"`     // 单调版本号，更新及恢复时递增
 		CreatedAt       time.Time    `db:"created_at"`
 		UpdatedAt       time.Time    `db:"updated_at"`
-		DeletedAt       sql.NullTime `db:"deleted_at"`   // 软删除
-		RevisionSeq     uint64       `db:"revision_seq"` // 单调版本号，更新及恢复时递增
+		DeletedAt       sql.NullTime `db:"deleted_at"` // 软删除
 	}
 )
 
@@ -92,7 +92,7 @@ func (m *defaultAiWorkflowModel) Insert(ctx context.Context, data *AiWorkflow) (
 	gozeroAdminAiWorkflowIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminAiWorkflowIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?)", m.table, aiWorkflowRowsExpectAutoSet)
-		return conn.ExecCtx(ctx, query, data.Name, data.Definition, data.IntervalSeconds, data.Enabled, data.NextRunAt, data.CreatedBy, data.DeletedAt, data.RevisionSeq)
+		return conn.ExecCtx(ctx, query, data.Name, data.Definition, data.IntervalSeconds, data.Enabled, data.NextRunAt, data.CreatedBy, data.RevisionSeq, data.DeletedAt)
 	}, gozeroAdminAiWorkflowIdKey)
 	return ret, err
 }
@@ -101,7 +101,7 @@ func (m *defaultAiWorkflowModel) Update(ctx context.Context, data *AiWorkflow) e
 	gozeroAdminAiWorkflowIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminAiWorkflowIdPrefix, data.Id)
 	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, aiWorkflowRowsWithPlaceHolder)
-		return conn.ExecCtx(ctx, query, data.Name, data.Definition, data.IntervalSeconds, data.Enabled, data.NextRunAt, data.CreatedBy, data.DeletedAt, data.RevisionSeq, data.Id)
+		return conn.ExecCtx(ctx, query, data.Name, data.Definition, data.IntervalSeconds, data.Enabled, data.NextRunAt, data.CreatedBy, data.RevisionSeq, data.DeletedAt, data.Id)
 	}, gozeroAdminAiWorkflowIdKey)
 	return err
 }

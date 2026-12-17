@@ -13,7 +13,8 @@ export function flattenMenus(items: MenuInfo[]): MenuInfo[] {
   return items.flatMap(item => [item, ...flattenMenus(item.children ?? [])]);
 }
 export function getAccessiblePagePaths(menus: MenuInfo[]): Set<string> {
-  const paths = new Set(['/dashboard']);
+  // 本人通知和工作台均只需要有效会话，管理页签仍按各自的权限码显示。
+  const paths = new Set(['/dashboard', '/sys/notifications']);
   for (const menu of flattenMenus(menus)) {
     if (menu.type !== 2 || menu.status !== 1) continue;
     const path = safeMenuPath(menu.path);

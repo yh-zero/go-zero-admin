@@ -2,11 +2,12 @@ package apiservicelogic
 
 import (
 	"context"
-	"go-zero-admin/application/admin/rpc/internal/model"
+	"fmt"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
 	adminpb "go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/xerr"
 )
@@ -22,6 +23,9 @@ func NewDeleteApiLogic(ctx context.Context, svcCtx *svc.ServiceContext) *DeleteA
 }
 
 func (l *DeleteApiLogic) DeleteApi(in *adminpb.DeleteApiRequest) (*adminpb.NoDataResponse, error) {
+	if err := l.svcCtx.RequireOperation(l.ctx, in.GetActor(), fmt.Sprintf("/v1/sys/api/%d", in.GetApiId()), "DELETE"); err != nil {
+		return nil, err
+	}
 	err := l.svcCtx.SysApiModel.DeleteWithCache(l.ctx, in.ApiId)
 	if model.MutationCommitted(err) {
 		l.svcCtx.PublishPolicyChanged(l.ctx)

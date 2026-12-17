@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go-zero-admin/pkg/dbschema"
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -72,7 +73,7 @@ func (m *customSysFileModel) ClaimUploadCleanup(ctx context.Context) (*SysFileUp
 func (m *customSysFileModel) claimUploadCleanup(ctx context.Context, intentId int64) (*SysFileUploadIntent, error) {
 	var item SysFileUploadIntent
 	err := m.conn.TransactCtx(ctx, func(ctx context.Context, session sqlx.Session) error {
-		query := `SELECT i.* FROM sys_file_upload_intent i WHERE i.next_attempt_at<=NOW()`
+		query := `SELECT i.* FROM sys_file_upload_intent i WHERE i.next_attempt_at<=NOW() AND (` + dbschema.ReadyQuery + ")"
 		var args []any
 		if intentId != 0 {
 			query += " AND i.id=?"
@@ -96,6 +97,18 @@ func (m *customSysFileModel) claimUploadCleanup(ctx context.Context, intentId in
 		return nil, err
 	}
 	return &item, nil
+}
+
+func (m *customSysFileModel) CheckUploadCleanup(ctx context.Context, item *SysFileUploadIntent) (bool, error) {
+	if item == nil || item.Id == 0 || item.Attempts == 0 {
+		return false, errUploadConflict
+	}
+	var ok bool
+	err := m.conn.QueryRowCtx(ctx, &ok, `SELECT EXISTS(SELECT 1 FROM sys_file_upload_intent i
+ WHERE i.id=? AND i.attempts=? AND i.bucket=? AND i.object_key=?
+ AND NOT EXISTS (SELECT 1 FROM sys_file f WHERE f.bucket=i.bucket AND f.object_key=i.object_key)
+ AND (`+dbschema.ReadyQuery+"))", item.Id, item.Attempts, item.Bucket, item.ObjectKey)
+	return ok, err
 }
 
 func (m *customSysFileModel) ConfirmUploadCleanup(ctx context.Context, item *SysFileUploadIntent) error {

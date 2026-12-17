@@ -24,8 +24,8 @@ var (
 	casbinRuleRowsExpectAutoSet   = strings.Join(stringx.Remove(casbinRuleFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), ",")
 	casbinRuleRowsWithPlaceHolder = strings.Join(stringx.Remove(casbinRuleFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), "=?,") + "=?"
 
-	cacheGozeroAdminNewCasbinRuleIdPrefix            = "cache:gozeroAdminNew:casbinRule:id:"
-	cacheGozeroAdminNewCasbinRulePtypeV0V1V2V3Prefix = "cache:gozeroAdminNew:casbinRule:ptype:v0:v1:v2:v3:"
+	cacheGozeroAdminCasbinRuleIdPrefix            = "cache:gozeroAdmin:casbinRule:id:"
+	cacheGozeroAdminCasbinRulePtypeV0V1V2V3Prefix = "cache:gozeroAdmin:casbinRule:ptype:v0:v1:v2:v3:"
 )
 
 type (
@@ -68,19 +68,19 @@ func (m *defaultCasbinRuleModel) Delete(ctx context.Context, id uint64) error {
 		return err
 	}
 
-	gozeroAdminNewCasbinRuleIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewCasbinRuleIdPrefix, id)
-	gozeroAdminNewCasbinRulePtypeV0V1V2V3Key := fmt.Sprintf("%s%v:%v:%v:%v:%v", cacheGozeroAdminNewCasbinRulePtypeV0V1V2V3Prefix, data.Ptype, data.V0, data.V1, data.V2, data.V3)
+	gozeroAdminCasbinRuleIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminCasbinRuleIdPrefix, id)
+	gozeroAdminCasbinRulePtypeV0V1V2V3Key := fmt.Sprintf("%s%v:%v:%v:%v:%v", cacheGozeroAdminCasbinRulePtypeV0V1V2V3Prefix, data.Ptype, data.V0, data.V1, data.V2, data.V3)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
 		return conn.ExecCtx(ctx, query, id)
-	}, gozeroAdminNewCasbinRuleIdKey, gozeroAdminNewCasbinRulePtypeV0V1V2V3Key)
+	}, gozeroAdminCasbinRuleIdKey, gozeroAdminCasbinRulePtypeV0V1V2V3Key)
 	return err
 }
 
 func (m *defaultCasbinRuleModel) FindOne(ctx context.Context, id uint64) (*CasbinRule, error) {
-	gozeroAdminNewCasbinRuleIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewCasbinRuleIdPrefix, id)
+	gozeroAdminCasbinRuleIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminCasbinRuleIdPrefix, id)
 	var resp CasbinRule
-	err := m.QueryRowCtx(ctx, &resp, gozeroAdminNewCasbinRuleIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
+	err := m.QueryRowCtx(ctx, &resp, gozeroAdminCasbinRuleIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
 		query := fmt.Sprintf("select %s from %s where `id` = ? limit 1", casbinRuleRows, m.table)
 		return conn.QueryRowCtx(ctx, v, query, id)
 	})
@@ -95,9 +95,9 @@ func (m *defaultCasbinRuleModel) FindOne(ctx context.Context, id uint64) (*Casbi
 }
 
 func (m *defaultCasbinRuleModel) FindOneByPtypeV0V1V2V3(ctx context.Context, ptype string, v0 string, v1 string, v2 string, v3 string) (*CasbinRule, error) {
-	gozeroAdminNewCasbinRulePtypeV0V1V2V3Key := fmt.Sprintf("%s%v:%v:%v:%v:%v", cacheGozeroAdminNewCasbinRulePtypeV0V1V2V3Prefix, ptype, v0, v1, v2, v3)
+	gozeroAdminCasbinRulePtypeV0V1V2V3Key := fmt.Sprintf("%s%v:%v:%v:%v:%v", cacheGozeroAdminCasbinRulePtypeV0V1V2V3Prefix, ptype, v0, v1, v2, v3)
 	var resp CasbinRule
-	err := m.QueryRowIndexCtx(ctx, &resp, gozeroAdminNewCasbinRulePtypeV0V1V2V3Key, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
+	err := m.QueryRowIndexCtx(ctx, &resp, gozeroAdminCasbinRulePtypeV0V1V2V3Key, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
 		query := fmt.Sprintf("select %s from %s where `ptype` = ? and `v0` = ? and `v1` = ? and `v2` = ? and `v3` = ? limit 1", casbinRuleRows, m.table)
 		if err := conn.QueryRowCtx(ctx, &resp, query, ptype, v0, v1, v2, v3); err != nil {
 			return nil, err
@@ -115,12 +115,12 @@ func (m *defaultCasbinRuleModel) FindOneByPtypeV0V1V2V3(ctx context.Context, pty
 }
 
 func (m *defaultCasbinRuleModel) Insert(ctx context.Context, data *CasbinRule) (sql.Result, error) {
-	gozeroAdminNewCasbinRuleIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewCasbinRuleIdPrefix, data.Id)
-	gozeroAdminNewCasbinRulePtypeV0V1V2V3Key := fmt.Sprintf("%s%v:%v:%v:%v:%v", cacheGozeroAdminNewCasbinRulePtypeV0V1V2V3Prefix, data.Ptype, data.V0, data.V1, data.V2, data.V3)
+	gozeroAdminCasbinRuleIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminCasbinRuleIdPrefix, data.Id)
+	gozeroAdminCasbinRulePtypeV0V1V2V3Key := fmt.Sprintf("%s%v:%v:%v:%v:%v", cacheGozeroAdminCasbinRulePtypeV0V1V2V3Prefix, data.Ptype, data.V0, data.V1, data.V2, data.V3)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?)", m.table, casbinRuleRowsExpectAutoSet)
 		return conn.ExecCtx(ctx, query, data.Ptype, data.V0, data.V1, data.V2, data.V3, data.V4, data.V5)
-	}, gozeroAdminNewCasbinRuleIdKey, gozeroAdminNewCasbinRulePtypeV0V1V2V3Key)
+	}, gozeroAdminCasbinRuleIdKey, gozeroAdminCasbinRulePtypeV0V1V2V3Key)
 	return ret, err
 }
 
@@ -130,17 +130,17 @@ func (m *defaultCasbinRuleModel) Update(ctx context.Context, newData *CasbinRule
 		return err
 	}
 
-	gozeroAdminNewCasbinRuleIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewCasbinRuleIdPrefix, data.Id)
-	gozeroAdminNewCasbinRulePtypeV0V1V2V3Key := fmt.Sprintf("%s%v:%v:%v:%v:%v", cacheGozeroAdminNewCasbinRulePtypeV0V1V2V3Prefix, data.Ptype, data.V0, data.V1, data.V2, data.V3)
+	gozeroAdminCasbinRuleIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminCasbinRuleIdPrefix, data.Id)
+	gozeroAdminCasbinRulePtypeV0V1V2V3Key := fmt.Sprintf("%s%v:%v:%v:%v:%v", cacheGozeroAdminCasbinRulePtypeV0V1V2V3Prefix, data.Ptype, data.V0, data.V1, data.V2, data.V3)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, casbinRuleRowsWithPlaceHolder)
 		return conn.ExecCtx(ctx, query, newData.Ptype, newData.V0, newData.V1, newData.V2, newData.V3, newData.V4, newData.V5, newData.Id)
-	}, gozeroAdminNewCasbinRuleIdKey, gozeroAdminNewCasbinRulePtypeV0V1V2V3Key)
+	}, gozeroAdminCasbinRuleIdKey, gozeroAdminCasbinRulePtypeV0V1V2V3Key)
 	return err
 }
 
 func (m *defaultCasbinRuleModel) formatPrimary(primary any) string {
-	return fmt.Sprintf("%s%v", cacheGozeroAdminNewCasbinRuleIdPrefix, primary)
+	return fmt.Sprintf("%s%v", cacheGozeroAdminCasbinRuleIdPrefix, primary)
 }
 
 func (m *defaultCasbinRuleModel) queryPrimary(ctx context.Context, conn sqlx.SqlConn, v, primary any) error {

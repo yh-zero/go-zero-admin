@@ -19,6 +19,7 @@ go-zero-admin/docker/tenant-stack/state/
 *.local.yaml
 *.local.env
 /go-zero-admin/docker/observability/alertmanager/alertmanager.local.yml
+/go-zero-admin/data/api/generated/client.json
 
 # IDE
 .idea/

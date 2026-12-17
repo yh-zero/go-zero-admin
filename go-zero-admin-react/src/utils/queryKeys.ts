@@ -1,6 +1,7 @@
 // 缓存键集中定义：页面 queryKey 与失效列表共用同一常量，
 // 避免两边拼写不一致导致缓存失效静默失效。
 export const queryKeys = {
+  adminNotifications: 'admin-notifications',
   apiResources: 'api-resources',
   appFeedback: 'app-feedback',
   appMembershipPlans: 'app-membership-plans',
@@ -15,6 +16,7 @@ export const queryKeys = {
   deviceSessions: 'device-sessions',
   dicts: 'dicts',
   directory: 'directory',
+  exportTasks: 'export-tasks',
   fileUrl: 'file-url',
   files: 'files',
   fileStats: 'file-stats',

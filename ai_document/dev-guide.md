@@ -187,9 +187,39 @@ docker run --rm --entrypoint promtool -v "${dir}:/work:ro" -w /work prom/prometh
 
 ## 3. 日常开发与验证流程
 
+### 开发工具
+
+在后端目录运行 [dev](../go-zero-admin/pkg/cmd/dev)。生成和自检仍使用项目脚本，Linux、macOS 使用 PowerShell 7（`pwsh`），Windows 可用 PowerShell 5.1。先按[业务模块示例](module-example.md)走通一个带权限、更新与导出的模块。
+
+| 命令 | 用途 |
+|---|---|
+| `go run ./pkg/cmd/dev doctor` | 核对实际 go-zero 版本、工具、子模块和 API 定义。追加 `backend`、`frontend` 或 `docker` 可只查对应环境。免编译体验只需 Docker 和 Compose，可跳过此命令 |
+| `go run ./pkg/cmd/dev status` | 查看本地 Git 源码版本和平台、基础版 Compose 项目。运行中容器可能使用旧镜像，就绪以 `/ready` 为准 |
+| `go run ./pkg/cmd/dev gen api`、`gen rpc admin` | 按[生成规范](../go-zero-admin/AGENTS.md#2-生成入口与文件边界)先改定义。RPC 漏注册或重复注册会报错 |
+| `go run ./pkg/cmd/dev gen model admin sys_user` | 进程变量 `MODEL_DSN` 指向导入本版完整 SQL 的隔离开发库，库名必须为 `gozero_admin`，末尾不带查询参数。勿使用运行库 |
+| `go run ./pkg/cmd/dev check` | 在临时目录重新生成并比对 API、Swagger 与各 RPC。追加 `api` 或 `rpc` 可限定范围。单独用 `check models` 核对模型，要求上述隔离库 |
+| `go run ./pkg/cmd/dev spec` | 从当前原生 Swagger 生成本地 `data/api/generated/client.json`，补充登录与鉴权、统一响应、就绪失败、SSE、CSV 和上传。定义更新后用 `gen swagger` 同时更新两份文件 |
+| `go run ./pkg/cmd/dev build api admin-rpc` | 只编译指定的 Linux 目标到 `docker/.build/`，省略目标构建全部。不会重启服务 |
+| `go run ./pkg/cmd/dev db status` | 读取宿主迁移配置或进程 `MYSQL_DATASOURCE`，先确认目标。可换为 `preflight` 或 `audit`，业务库用 `status -business` 和 `preflight -business` |
+| `go run ./pkg/cmd/dev verify` | 运行后端提交前自检。前端在自己的目录运行 `pnpm verify` |
+
+从旧缓存命名升级时，先暂停旧版写入实例，更新 admin-rpc 和使用相同缓存键的租户管理服务后再恢复写入。新版只读写新键，相关数据变更同时失效旧键。框架迁移前用 `preflight` 检查历史固定 ID 占用，已有库可运行 `audit` 复核；二次开发表按[独立业务迁移](../go-zero-admin/data/db/business/README.md)维护。
+
+### 验证与性能基准
+
+在后端目录用 PowerShell 7 运行 `./data/scripts/benchmark.ps1 -Samples 50` 测内存授权和本机 HTTP。追加 `-Database` 会创建临时 MySQL 和 Redis，测并发登录、会话拒绝、身份、菜单、部门、用户分页、带数据范围的详情、用户主键缓存命中、审计写入与批量读取，并单独测 1 万行 CSV 编码。脚本结束时清理容器及匿名卷。
+
+登录基准由最多 8 个协程直接调用 RPC 登录逻辑，每个临时账号和 IP 只尝试一次，保留真实限流、密码校验和会话签发。并发登录的 P95 按单次请求耗时计算，`ns/op` 按总耗时除以请求数计算。用户列表测超级管理员的第一页，详情实时校验数据范围，另测主键缓存命中。
+
+用 `-Database -Users 10000 -Departments 100 -AuditRows 1000000` 追加样本，按需将用户增至 10 万或 100 万、部门增至 1000、审计增至 1000 万。审计默认准备 256 行，指定正数时从该批样本中选取最多 1 万行供导出，按独立模块读取并核对行数，排除写入基准产生的记录。
+
+任一样本规模参数大于零时 MySQL 从内存盘切换至磁盘卷，先确认 Docker 可用空间。脚本报告造数与运行前后的 InnoDB 表空间文件字节数，不含日志。比较版本时固定硬件、工具版本、存储方式、数据规模和样本数，保留 P95、SQL 或 Redis 调用次数及内存分配量。单机结果不能代表生产吞吐。
+
 按[验证阶段](../AGENTS.md#9-任务完成定义)选择[后端验收](../go-zero-admin/AGENTS.md#6-验证)和[前端回归](../go-zero-admin-react/README.md#参与开发)，提交前执行[对应端自检](../AGENTS.md#6-提交与交付规范)。
 
-- 在仓库根目录运行 `node .github/scripts/test-migrations.mjs`。脚本通过 Docker 启动临时 MySQL 和 Redis，使用随机本机端口，导入完整初始化 SQL，按包串行测试后清理。空包、跳过或失败均报错。新增依赖相同环境的包需加入[脚本清单](../.github/scripts/test-migrations.mjs)。
+- 在仓库根目录运行 `node .github/scripts/test-migrations.mjs`，追加 `--check-models` 同时核对全部生成模型。脚本通过 Docker 启动临时 MySQL 和 Redis，默认使用随机本机端口，导入完整初始化 SQL，按包串行测试后清理。空包、跳过或失败均报错。新增依赖相同环境的包需加入[脚本清单](../.github/scripts/test-migrations.mjs)。
+- 追加 `--with-ai` 会启动独立 Qdrant 并运行使用本地桩的 AI 回归。用量测试限定 MySQL、Redis 分别监听本机 13317、16417，冲突时终止。Qdrant 使用随机端口。
+- 给[浏览器验收](module-example.md#真实浏览器验收)命令追加 `--measure`，记录基础版从空卷启动至健康检查通过的时间及首次业务请求前的各容器内存。镜像构建时间单独排除，启动时长包含数据库初始化和健康探测间隔。
 - 并发回退使用同一临时 MySQL 的两个连接，基础后台仍只需一个 MySQL 实例。
 - AI 测试的 `GOZERO_AI_TEST_DSN` 和 `GOZERO_AI_TEST_REDIS` 只指向隔离实例，分别记录真实服务、浏览器桩及付费调用的覆盖范围。
 

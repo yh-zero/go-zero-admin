@@ -13,8 +13,8 @@
 | 来源与命令 | 生成后核对 |
 |---|---|
 | 改 `application/admin/api/desc/` 下的定义，运行 `./data/scripts/gen.ps1 api` | 核对路由、类型、逻辑分组和旧引用。`-RefreshHandlers` 仅刷新纯模板入口。CSV、下载、流式等手写 handler 在临时副本生成，对比后手工合入签名变化。 |
-| 改模块 `rpc/desc/<模块>.proto`，运行 `./data/scripts/gen.ps1 rpc admin`（替换模块名） | 使用独立 proto package，如 `adminpb`。脚本按 proto 文件名命名并检查新增 service；已有 main 可能被 goctl 跳过，须核对实际注册。模块配置保留 `etc/<模块>.yaml`。 |
-| 将[完整初始化 SQL](data/db/init/mysql-all.sql) 导入新开发库，运行 `./data/scripts/gen.ps1 model admin sys_user -Dsn $env:MODEL_DSN`（替换模块与表） | 显式指定该库，核对列、索引和 `--cache true` 产物。禁止重置业务库。 |
+| 改模块 `rpc/desc/<模块>.proto`，运行 `./data/scripts/gen.ps1 rpc admin`（替换模块名） | 使用独立 proto package，如 `adminpb`。脚本按 proto 文件名命名并核对 gRPC 服务注册。已有 main 可能被 goctl 跳过，须核对实际入口。模块配置保留 `etc/<模块>.yaml`。 |
+| 将[完整初始化 SQL](data/db/init/mysql-all.sql) 导入隔离的新开发库，运行 `./data/scripts/gen.ps1 model admin sys_user`（替换模块与表） | 通过环境变量 `MODEL_DSN` 指向该库，库名须为 `gozero_admin`，连接串不带查询参数。核对列、索引和缓存键，运行 `./data/scripts/gen.ps1 check-models` 比对全部模型。禁止重置业务库。 |
 | 运行 `./data/scripts/gen.ps1 swagger` | 从同一组 `.api` 更新 `data/api/generated/`。 |
 
 严格生成物包括 `*_model_gen.go`、protobuf 文件、RPC `client/<service>/*.go` 和 `internal/server/<service>/*_server.go`、`routes.go`、`types.go` 及 Swagger 描述。改来源后重新生成。logic、config、svc、main 是可扩展骨架；handler 保留协议处理。中间件、model 扩展和测试按职责手写。引用类型与方法先核对实际签名。手写命名沿用项目的 `XxxRpc`、`Id`、`Url`、`Ip` 风格。

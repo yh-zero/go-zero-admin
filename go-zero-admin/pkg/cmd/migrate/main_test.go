@@ -20,6 +20,13 @@ import (
 	"go-zero-admin/pkg/dbschema"
 )
 
+// 仅测试使用裁剪的旧版本目录及模拟的下一版本脚本，正式入口始终从发布清单装载可执行 SQL。
+func runTo(ctx context.Context, opts options, target uint) error {
+	return runFramework(ctx, opts, target, func(dir string, _ bool) (source.Driver, error) {
+		return source.Open(fileURL(dir))
+	})
+}
+
 func TestPositionalActionBeforeFlags(t *testing.T) {
 	action, args, err := splitAction([]string{"down", "-yes"})
 	if err != nil || action != "down" || len(args) != 1 || args[0] != "-yes" {
@@ -536,7 +543,7 @@ func TestAccountSecurityMigrationUpDown(t *testing.T) {
 		"INSERT INTO schema_migrations VALUES (2,0)",
 		"CREATE TABLE sys_user (id BIGINT UNSIGNED PRIMARY KEY, username VARCHAR(64), password_hash VARCHAR(128), status TINYINT, dept_id BIGINT UNSIGNED NULL, last_login_ip VARCHAR(64))",
 		"CREATE TABLE sys_audit_log (id BIGINT UNSIGNED PRIMARY KEY, user_id BIGINT UNSIGNED NULL, module VARCHAR(64), action VARCHAR(64), created_at DATETIME)",
-		"CREATE TABLE sys_menu (id BIGINT UNSIGNED PRIMARY KEY, parent_id BIGINT UNSIGNED, title VARCHAR(64), name VARCHAR(64), type TINYINT, path VARCHAR(255), component VARCHAR(255), perm_code VARCHAR(128), icon VARCHAR(64), sort INT, visible TINYINT, status TINYINT)",
+		"CREATE TABLE sys_menu (id BIGINT UNSIGNED PRIMARY KEY, parent_id BIGINT UNSIGNED, title VARCHAR(64), name VARCHAR(64), type TINYINT, path VARCHAR(255), component VARCHAR(255), perm_code VARCHAR(128), icon VARCHAR(64), sort INT, visible TINYINT, status TINYINT, deleted_at DATETIME)",
 		"CREATE TABLE sys_role_menu (role_id BIGINT UNSIGNED, menu_id BIGINT UNSIGNED, created_at DATETIME, PRIMARY KEY(role_id,menu_id))",
 		"CREATE TABLE sys_api (id BIGINT UNSIGNED PRIMARY KEY, group_name VARCHAR(64), method VARCHAR(8), path VARCHAR(255), title VARCHAR(255))",
 		"CREATE TABLE sys_permission (menu_id BIGINT UNSIGNED, api_id BIGINT UNSIGNED, PRIMARY KEY(menu_id,api_id))",

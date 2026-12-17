@@ -63,7 +63,10 @@ func (d checkedDriver) Lock() error {
 		err = fmt.Errorf("持锁复核迁移版本失败: %w", err)
 	} else if version != int(d.plan.start) || dirty != d.plan.dirty {
 		err = fmt.Errorf("%w，预检 version=%d dirty=%t，当前 version=%d dirty=%t，请重新核对", errMigrationStateChanged, d.plan.start, d.plan.dirty, version, dirty)
-	} else {
+	} else if d.plan.recheck != nil {
+		err = d.plan.recheck()
+	}
+	if err == nil {
 		return nil
 	}
 	return errors.Join(err, d.Driver.Unlock())

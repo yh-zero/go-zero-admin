@@ -24,8 +24,8 @@ var (
 	sysApiRowsExpectAutoSet   = strings.Join(stringx.Remove(sysApiFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), ",")
 	sysApiRowsWithPlaceHolder = strings.Join(stringx.Remove(sysApiFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), "=?,") + "=?"
 
-	cacheGozeroAdminNewSysApiIdPrefix         = "cache:gozeroAdminNew:sysApi:id:"
-	cacheGozeroAdminNewSysApiMethodPathPrefix = "cache:gozeroAdminNew:sysApi:method:path:"
+	cacheGozeroAdminSysApiIdPrefix         = "cache:gozeroAdmin:sysApi:id:"
+	cacheGozeroAdminSysApiMethodPathPrefix = "cache:gozeroAdmin:sysApi:method:path:"
 )
 
 type (
@@ -66,19 +66,19 @@ func (m *defaultSysApiModel) Delete(ctx context.Context, id uint64) error {
 		return err
 	}
 
-	gozeroAdminNewSysApiIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysApiIdPrefix, id)
-	gozeroAdminNewSysApiMethodPathKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminNewSysApiMethodPathPrefix, data.Method, data.Path)
+	gozeroAdminSysApiIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysApiIdPrefix, id)
+	gozeroAdminSysApiMethodPathKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminSysApiMethodPathPrefix, data.Method, data.Path)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
 		return conn.ExecCtx(ctx, query, id)
-	}, gozeroAdminNewSysApiIdKey, gozeroAdminNewSysApiMethodPathKey)
+	}, gozeroAdminSysApiIdKey, gozeroAdminSysApiMethodPathKey)
 	return err
 }
 
 func (m *defaultSysApiModel) FindOne(ctx context.Context, id uint64) (*SysApi, error) {
-	gozeroAdminNewSysApiIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysApiIdPrefix, id)
+	gozeroAdminSysApiIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysApiIdPrefix, id)
 	var resp SysApi
-	err := m.QueryRowCtx(ctx, &resp, gozeroAdminNewSysApiIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
+	err := m.QueryRowCtx(ctx, &resp, gozeroAdminSysApiIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
 		query := fmt.Sprintf("select %s from %s where `id` = ? limit 1", sysApiRows, m.table)
 		return conn.QueryRowCtx(ctx, v, query, id)
 	})
@@ -93,9 +93,9 @@ func (m *defaultSysApiModel) FindOne(ctx context.Context, id uint64) (*SysApi, e
 }
 
 func (m *defaultSysApiModel) FindOneByMethodPath(ctx context.Context, method string, path string) (*SysApi, error) {
-	gozeroAdminNewSysApiMethodPathKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminNewSysApiMethodPathPrefix, method, path)
+	gozeroAdminSysApiMethodPathKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminSysApiMethodPathPrefix, method, path)
 	var resp SysApi
-	err := m.QueryRowIndexCtx(ctx, &resp, gozeroAdminNewSysApiMethodPathKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
+	err := m.QueryRowIndexCtx(ctx, &resp, gozeroAdminSysApiMethodPathKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
 		query := fmt.Sprintf("select %s from %s where `method` = ? and `path` = ? limit 1", sysApiRows, m.table)
 		if err := conn.QueryRowCtx(ctx, &resp, query, method, path); err != nil {
 			return nil, err
@@ -113,12 +113,12 @@ func (m *defaultSysApiModel) FindOneByMethodPath(ctx context.Context, method str
 }
 
 func (m *defaultSysApiModel) Insert(ctx context.Context, data *SysApi) (sql.Result, error) {
-	gozeroAdminNewSysApiIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysApiIdPrefix, data.Id)
-	gozeroAdminNewSysApiMethodPathKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminNewSysApiMethodPathPrefix, data.Method, data.Path)
+	gozeroAdminSysApiIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysApiIdPrefix, data.Id)
+	gozeroAdminSysApiMethodPathKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminSysApiMethodPathPrefix, data.Method, data.Path)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?)", m.table, sysApiRowsExpectAutoSet)
 		return conn.ExecCtx(ctx, query, data.GroupName, data.Method, data.Path, data.Title)
-	}, gozeroAdminNewSysApiIdKey, gozeroAdminNewSysApiMethodPathKey)
+	}, gozeroAdminSysApiIdKey, gozeroAdminSysApiMethodPathKey)
 	return ret, err
 }
 
@@ -128,17 +128,17 @@ func (m *defaultSysApiModel) Update(ctx context.Context, newData *SysApi) error 
 		return err
 	}
 
-	gozeroAdminNewSysApiIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysApiIdPrefix, data.Id)
-	gozeroAdminNewSysApiMethodPathKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminNewSysApiMethodPathPrefix, data.Method, data.Path)
+	gozeroAdminSysApiIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysApiIdPrefix, data.Id)
+	gozeroAdminSysApiMethodPathKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminSysApiMethodPathPrefix, data.Method, data.Path)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, sysApiRowsWithPlaceHolder)
 		return conn.ExecCtx(ctx, query, newData.GroupName, newData.Method, newData.Path, newData.Title, newData.Id)
-	}, gozeroAdminNewSysApiIdKey, gozeroAdminNewSysApiMethodPathKey)
+	}, gozeroAdminSysApiIdKey, gozeroAdminSysApiMethodPathKey)
 	return err
 }
 
 func (m *defaultSysApiModel) formatPrimary(primary any) string {
-	return fmt.Sprintf("%s%v", cacheGozeroAdminNewSysApiIdPrefix, primary)
+	return fmt.Sprintf("%s%v", cacheGozeroAdminSysApiIdPrefix, primary)
 }
 
 func (m *defaultSysApiModel) queryPrimary(ctx context.Context, conn sqlx.SqlConn, v, primary any) error {

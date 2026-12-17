@@ -114,6 +114,7 @@ func applyRolePatch(role *SysRole, p RolePatch) error {
 }
 
 type MenuPatch struct {
+	Expected                                     *MenuPatch
 	Actor                                        UserActor
 	ParentId                                     *int64
 	Title, Name, Path, Component, PermCode, Icon *string
@@ -123,6 +124,9 @@ type MenuPatch struct {
 }
 
 func applyMenuPatch(menu *SysMenu, p MenuPatch) error {
+	if e := p.Expected; e != nil && !e.matches(menu, p) {
+		return ErrEditConflict
+	}
 	if p.ParentId != nil {
 		if *p.ParentId < 0 {
 			return ErrInvalidMutation
@@ -176,11 +180,15 @@ func applyMenuPatch(menu *SysMenu, p MenuPatch) error {
 }
 
 type DictPatch struct {
+	Expected                       *DictPatch
 	Name, Code, Items, Description *string
 	Status                         *int32
 }
 
 func applyDictPatch(dict *SysDict, p DictPatch) error {
+	if e := p.Expected; e != nil && !e.matches(dict, p) {
+		return ErrEditConflict
+	}
 	if p.Name != nil {
 		if strings.TrimSpace(*p.Name) == "" {
 			return ErrInvalidMutation

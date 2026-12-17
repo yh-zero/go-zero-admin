@@ -14,7 +14,14 @@ pnpm dev
 
 打开 [http://127.0.0.1:5999](http://127.0.0.1:5999)。端口已被占用时 Vite 会报错；如果已有本项目的开发服务器，可直接复用。
 
-浏览器默认向 `/v1` 发送业务请求。开发服务器将 `/v1` 和 `/ping` 代理到 `http://127.0.0.1:7001`。要连接另一个后端，从前端目录将 [.env.example](.env.example) 复制为 `.env.local`，按需设置 `VITE_API_PROXY_TARGET`（代理目标）和 `VITE_API_BASE_URL`（浏览器请求前缀），重启 Vite。前端环境变量对浏览器可见。
+浏览器默认向 `/v1` 发送业务请求。按已启动的后端选择开发命令，两种模式都代理 `/v1` 和 `/ping`。
+
+| 后端 | 前端命令 | 默认代理目标 |
+|---|---|---|
+| [基础版演示栈](../compose.yaml) | `pnpm dev:demo` | `http://127.0.0.1:18080` |
+| [完整平台](../go-zero-admin/docker-compose.yml)或宿主 API | `pnpm dev` | `http://127.0.0.1:7001` |
+
+环境变量或 `.env.local` 中的 `VITE_API_PROXY_TARGET` 优先于上表默认值。要连接其他后端，可从前端目录将 [.env.example](.env.example) 复制为 `.env.local`，按需调整代理目标并重启 Vite。`VITE_API_BASE_URL` 控制浏览器请求前缀，使用 Vite 代理时保留 `/v1`。前端环境变量对浏览器可见。
 
 ## 参与开发
 
@@ -28,10 +35,27 @@ pnpm dev
 |---|---|
 | 请求与共用会话 | `node --test scripts/request.test.mjs scripts/aiClient.test.mjs` |
 | 部门写入与缓存 | `node --test scripts/deptInvalidation.test.mjs` 和 [部门交互](scripts/deptWrites.browser.js) |
-| 菜单、角色与导出 | `node --test scripts/roleEditPatch.test.mjs` 和 [菜单与导出](scripts/menuAndExportAccess.browser.js)、[角色和文件](scripts/adminAccessAndRecovery.browser.js) |
+| 开发代理与路由登记 | `node --test scripts/devProxy.test.mjs scripts/pageRegistry.test.mjs` |
+| 菜单、字典、通知与导出 | `node --test scripts/resourceEditPatch.test.mjs scripts/resourceInvalidation.test.mjs` 和 [编辑冲突与导出权限](scripts/resourceEditing.browser.js)、[菜单与导出](scripts/menuAndExportAccess.browser.js) |
+| 角色与文件 | `node --test scripts/roleEditPatch.test.mjs` 和 [角色和文件](scripts/adminAccessAndRecovery.browser.js) |
 | 登录动画 | 见[图集与浏览器验收](#更新登录页猫咪) |
 
-上表的浏览器脚本在独立上下文中使用接口样本。启动 Vite 后执行 `playwright-cli open http://127.0.0.1:5999`，再运行 `playwright-cli run-code --filename=scripts/deptWrites.browser.js`，按需替换文件名。
+上表的浏览器脚本在独立上下文中使用接口样本。启动 Vite 后，另开终端进入前端目录，用本机 Chrome 运行所选脚本。首次执行时 npx 会下载指定版本的 CLI，无需全局安装。
+
+```powershell
+$cli = @('--yes', '--package=@playwright/cli@0.1.26', 'playwright-cli', '-s=admin-regression')
+npx @cli open http://127.0.0.1:5999 --browser=chrome
+npx @cli run-code --filename=scripts/resourceEditing.browser.js
+npx @cli close
+```
+
+### 新增业务页面
+
+1. 参考[字典列表](src/pages/dict/DictPage.tsx)与[编辑表单](src/pages/dict/DictForm.tsx)，在 `src/pages/<模块>/` 实现页面。按共享契约和后端 `.api` 在 [types.ts](src/api/types.ts) 维护接口类型，参考 [dict.ts](src/api/dict.ts) 封装请求。
+2. 在 [registry.ts](src/router/registry.ts) 登记懒加载组件和独立页面。页面的 `name`、`path` 与组件标识需和初始化菜单一致。沿用父菜单的子页只需登记组件与 [hiddenPageLinks](src/router/hiddenPages.ts)，将 `menuPath` 指向父页面，动态参数按正整数匹配。
+3. 为按钮配置权限码和所需接口关联，界面用 [Auth](src/components/Auth.tsx) 控制显示，受限写入在 [permissions.ts](src/utils/permissions.ts) 登记预检。新增权限需同步后端注册、授权、初始化菜单和[旧库迁移](../ai_document/dev-guide.md#数据库版本化迁移)。
+4. 将缓存根键放入 [queryKeys.ts](src/utils/queryKeys.ts)，在 [queryInvalidation.ts](src/utils/queryInvalidation.ts) 按身份取消旧查询并刷新受影响数据。支持原值校验的编辑可参考[菜单与字典差异提交](src/utils/resourceEditPatch.ts)，仅发送改动字段及对应原值。
+5. 运行上表的路由登记和模块回归，分别验证可读、可写、无权、冲突重载与切换部门。
 
 ### 更新登录页猫咪
 

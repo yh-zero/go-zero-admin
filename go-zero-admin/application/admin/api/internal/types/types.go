@@ -1043,7 +1043,7 @@ type CreateDeptReq struct {
 type CreateDictReq struct {
 	Name        string      `json:"name" validate:"max=64"`
 	Code        string      `json:"code" validate:"max=64"`
-	Items       []*DictItem `json:"items,optional"`
+	Items       []*DictItem `json:"items,optional" validate:"omitempty,dive,required"`
 	Description string      `json:"description,optional" validate:"omitempty,max=512"`
 	Status      *int32      `json:"status,optional" validate:"omitempty,oneof=1 2"`
 }
@@ -1187,6 +1187,14 @@ type DeviceSession struct {
 	LastSeenAt int64  `json:"last_seen_at"`
 	ExpiresAt  int64  `json:"expires_at"`
 	IsCurrent  bool   `json:"is_current"`
+}
+
+type DictExpectedValues struct {
+	Name        *string     `json:"name,optional"`
+	Code        *string     `json:"code,optional"`
+	Items       []*DictItem `json:"items,optional" validate:"omitempty,dive,required"`
+	Description *string     `json:"description,optional"`
+	Status      *int32      `json:"status,optional"`
 }
 
 type DictInfo struct {
@@ -1653,6 +1661,21 @@ type MembershipGrantInfo struct {
 	CreatedAt      int64  `json:"created_at"`
 }
 
+type MenuExpectedValues struct {
+	ParentId  *int64  `json:"parent_id,optional"`
+	Title     *string `json:"title,optional"`
+	Name      *string `json:"name,optional"`
+	Type      *int32  `json:"type,optional"`
+	Path      *string `json:"path,optional"`
+	Component *string `json:"component,optional"`
+	PermCode  *string `json:"perm_code,optional"`
+	Icon      *string `json:"icon,optional"`
+	Sort      *int32  `json:"sort,optional"`
+	Visible   *bool   `json:"visible,optional"`
+	Status    *int32  `json:"status,optional"`
+	ApiIds    []int64 `json:"api_ids,optional"`
+}
+
 type MenuInfo struct {
 	Id        int64   `json:"id"`
 	ParentId  int64   `json:"parent_id"`
@@ -1831,28 +1854,30 @@ type UpdateDeptReq struct {
 }
 
 type UpdateDictReq struct {
-	Id          int64       `path:"id" validate:"min=1"`
-	Name        *string     `json:"name,optional" validate:"omitempty,max=64"`
-	Code        *string     `json:"code,optional" validate:"omitempty,max=64"`
-	Items       []*DictItem `json:"items,optional"`
-	Description *string     `json:"description,optional" validate:"omitempty,max=512"`
-	Status      *int32      `json:"status,optional" validate:"omitempty,oneof=1 2"`
+	ExpectedValues *DictExpectedValues `json:"expected_values,optional"`
+	Id             int64               `path:"id" validate:"min=1"`
+	Name           *string             `json:"name,optional" validate:"omitempty,max=64"`
+	Code           *string             `json:"code,optional" validate:"omitempty,max=64"`
+	Items          []*DictItem         `json:"items,optional" validate:"omitempty,dive,required"`
+	Description    *string             `json:"description,optional" validate:"omitempty,max=512"`
+	Status         *int32              `json:"status,optional" validate:"omitempty,oneof=1 2"`
 }
 
 type UpdateMenuReq struct {
-	Id        int64   `path:"id" validate:"min=1"`
-	ParentId  *int64  `json:"parent_id,optional"`
-	Title     *string `json:"title,optional" validate:"omitempty,max=64"`
-	Name      *string `json:"name,optional" validate:"omitempty,max=64"`
-	Type      *int32  `json:"type,optional" validate:"omitempty,oneof=1 2 3"`
-	Path      *string `json:"path,optional" validate:"omitempty,max=255"`
-	Component *string `json:"component,optional" validate:"omitempty,max=255"`
-	PermCode  *string `json:"perm_code,optional" validate:"omitempty,max=128"`
-	Icon      *string `json:"icon,optional" validate:"omitempty,max=64"`
-	Sort      *int32  `json:"sort,optional"`
-	Visible   *bool   `json:"visible,optional"`
-	Status    *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
-	ApiIds    []int64 `json:"api_ids,optional" validate:"omitempty,dive,min=1"`
+	ExpectedValues *MenuExpectedValues `json:"expected_values,optional"`
+	Id             int64               `path:"id" validate:"min=1"`
+	ParentId       *int64              `json:"parent_id,optional"`
+	Title          *string             `json:"title,optional" validate:"omitempty,max=64"`
+	Name           *string             `json:"name,optional" validate:"omitempty,max=64"`
+	Type           *int32              `json:"type,optional" validate:"omitempty,oneof=1 2 3"`
+	Path           *string             `json:"path,optional" validate:"omitempty,max=255"`
+	Component      *string             `json:"component,optional" validate:"omitempty,max=255"`
+	PermCode       *string             `json:"perm_code,optional" validate:"omitempty,max=128"`
+	Icon           *string             `json:"icon,optional" validate:"omitempty,max=64"`
+	Sort           *int32              `json:"sort,optional"`
+	Visible        *bool               `json:"visible,optional"`
+	Status         *int32              `json:"status,optional" validate:"omitempty,oneof=1 2"`
+	ApiIds         []int64             `json:"api_ids,optional" validate:"omitempty,dive,min=1"`
 }
 
 type UpdateProfileReq struct {

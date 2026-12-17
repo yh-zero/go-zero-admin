@@ -24,8 +24,8 @@ var (
 	sysUserRowsExpectAutoSet   = strings.Join(stringx.Remove(sysUserFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), ",")
 	sysUserRowsWithPlaceHolder = strings.Join(stringx.Remove(sysUserFieldNames, "`id`", "`create_at`", "`create_time`", "`created_at`", "`update_at`", "`update_time`", "`updated_at`"), "=?,") + "=?"
 
-	cacheGozeroAdminNewSysUserIdPrefix       = "cache:gozeroAdminNew:sysUser:id:"
-	cacheGozeroAdminNewSysUserUsernamePrefix = "cache:gozeroAdminNew:sysUser:username:"
+	cacheGozeroAdminSysUserIdPrefix       = "cache:gozeroAdmin:sysUser:id:"
+	cacheGozeroAdminSysUserUsernamePrefix = "cache:gozeroAdmin:sysUser:username:"
 )
 
 type (
@@ -78,19 +78,19 @@ func (m *defaultSysUserModel) Delete(ctx context.Context, id uint64) error {
 		return err
 	}
 
-	gozeroAdminNewSysUserIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserIdPrefix, id)
-	gozeroAdminNewSysUserUsernameKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserUsernamePrefix, data.Username)
+	gozeroAdminSysUserIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysUserIdPrefix, id)
+	gozeroAdminSysUserUsernameKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysUserUsernamePrefix, data.Username)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("delete from %s where `id` = ?", m.table)
 		return conn.ExecCtx(ctx, query, id)
-	}, gozeroAdminNewSysUserIdKey, gozeroAdminNewSysUserUsernameKey)
+	}, gozeroAdminSysUserIdKey, gozeroAdminSysUserUsernameKey)
 	return err
 }
 
 func (m *defaultSysUserModel) FindOne(ctx context.Context, id uint64) (*SysUser, error) {
-	gozeroAdminNewSysUserIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserIdPrefix, id)
+	gozeroAdminSysUserIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysUserIdPrefix, id)
 	var resp SysUser
-	err := m.QueryRowCtx(ctx, &resp, gozeroAdminNewSysUserIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
+	err := m.QueryRowCtx(ctx, &resp, gozeroAdminSysUserIdKey, func(ctx context.Context, conn sqlx.SqlConn, v any) error {
 		query := fmt.Sprintf("select %s from %s where `id` = ? limit 1", sysUserRows, m.table)
 		return conn.QueryRowCtx(ctx, v, query, id)
 	})
@@ -105,9 +105,9 @@ func (m *defaultSysUserModel) FindOne(ctx context.Context, id uint64) (*SysUser,
 }
 
 func (m *defaultSysUserModel) FindOneByUsername(ctx context.Context, username string) (*SysUser, error) {
-	gozeroAdminNewSysUserUsernameKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserUsernamePrefix, username)
+	gozeroAdminSysUserUsernameKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysUserUsernamePrefix, username)
 	var resp SysUser
-	err := m.QueryRowIndexCtx(ctx, &resp, gozeroAdminNewSysUserUsernameKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
+	err := m.QueryRowIndexCtx(ctx, &resp, gozeroAdminSysUserUsernameKey, m.formatPrimary, func(ctx context.Context, conn sqlx.SqlConn, v any) (i any, e error) {
 		query := fmt.Sprintf("select %s from %s where `username` = ? limit 1", sysUserRows, m.table)
 		if err := conn.QueryRowCtx(ctx, &resp, query, username); err != nil {
 			return nil, err
@@ -125,12 +125,12 @@ func (m *defaultSysUserModel) FindOneByUsername(ctx context.Context, username st
 }
 
 func (m *defaultSysUserModel) Insert(ctx context.Context, data *SysUser) (sql.Result, error) {
-	gozeroAdminNewSysUserIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserIdPrefix, data.Id)
-	gozeroAdminNewSysUserUsernameKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserUsernamePrefix, data.Username)
+	gozeroAdminSysUserIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysUserIdPrefix, data.Id)
+	gozeroAdminSysUserUsernameKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysUserUsernamePrefix, data.Username)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, sysUserRowsExpectAutoSet)
 		return conn.ExecCtx(ctx, query, data.Username, data.PasswordHash, data.Nickname, data.RealName, data.Email, data.Phone, data.DeptId, data.AvatarFileId, data.Gender, data.Status, data.Remark, data.LastLoginAt, data.LastLoginIp, data.FailedLoginCount, data.LockedUntil, data.DeletedAt)
-	}, gozeroAdminNewSysUserIdKey, gozeroAdminNewSysUserUsernameKey)
+	}, gozeroAdminSysUserIdKey, gozeroAdminSysUserUsernameKey)
 	return ret, err
 }
 
@@ -140,17 +140,17 @@ func (m *defaultSysUserModel) Update(ctx context.Context, newData *SysUser) erro
 		return err
 	}
 
-	gozeroAdminNewSysUserIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserIdPrefix, data.Id)
-	gozeroAdminNewSysUserUsernameKey := fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserUsernamePrefix, data.Username)
+	gozeroAdminSysUserIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysUserIdPrefix, data.Id)
+	gozeroAdminSysUserUsernameKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysUserUsernamePrefix, data.Username)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, sysUserRowsWithPlaceHolder)
 		return conn.ExecCtx(ctx, query, newData.Username, newData.PasswordHash, newData.Nickname, newData.RealName, newData.Email, newData.Phone, newData.DeptId, newData.AvatarFileId, newData.Gender, newData.Status, newData.Remark, newData.LastLoginAt, newData.LastLoginIp, newData.FailedLoginCount, newData.LockedUntil, newData.DeletedAt, newData.Id)
-	}, gozeroAdminNewSysUserIdKey, gozeroAdminNewSysUserUsernameKey)
+	}, gozeroAdminSysUserIdKey, gozeroAdminSysUserUsernameKey)
 	return err
 }
 
 func (m *defaultSysUserModel) formatPrimary(primary any) string {
-	return fmt.Sprintf("%s%v", cacheGozeroAdminNewSysUserIdPrefix, primary)
+	return fmt.Sprintf("%s%v", cacheGozeroAdminSysUserIdPrefix, primary)
 }
 
 func (m *defaultSysUserModel) queryPrimary(ctx context.Context, conn sqlx.SqlConn, v, primary any) error {

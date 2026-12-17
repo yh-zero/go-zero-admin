@@ -76,6 +76,9 @@ ORDER BY c.id`
 // NewCasbinRuleModel returns a model for the database table.
 func NewCasbinRuleModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) CasbinRuleModel {
 	return &customCasbinRuleModel{
-		defaultCasbinRuleModel: newCasbinRuleModel(conn, c, opts...),
+		defaultCasbinRuleModel: &defaultCasbinRuleModel{
+			CachedConn: newTransitionConn(conn, c, opts...),
+			table:      "`casbin_rule`",
+		},
 	}
 }

@@ -54,7 +54,8 @@ export function Conversation({ id, scope, canRead, canSend, writing, scrollPosit
   // 历史消息只在分页数据变化时重算，避免流式增量触发全量重建。
   const messages = useMemo(() => mergeMessagePages(query.data?.pages ?? []), [query.data?.pages]);
   const hasRunning = messages.some(row => row.status === 'running');
-  const scroll = useChatScroll({ sending, firstMessageId: messages[0]?.id, position: scrollPosition });
+  const { viewportProps, contentRef, showLatest, scrollToLatest, prepareForHistory, finishHistory } =
+    useChatScroll({ sending, firstMessageId: messages[0]?.id, position: scrollPosition });
 
   function sendMessage(values: ComposerValues) {
     if (query.isError || !query.data || scopeBlocked || client.getQueryState(headKey)?.fetchStatus === 'fetching') return;
@@ -78,12 +79,11 @@ export function Conversation({ id, scope, canRead, canSend, writing, scrollPosit
     {completeExport.isPending && <Alert type="info" title="正在读取整个会话" action={<Button size="small" onClick={() => exportController.current?.abort()}>取消导出</Button>} />}
     {completeExport.isError && <Alert type="warning" title="整个会话未导出" description={completeExport.error instanceof Error ? completeExport.error.message : '请稍后重试'} />}
     {query.hasNextPage && <div className={styles.historyAction}><Button loading={query.isFetchingNextPage} disabled={writing || query.isFetching}
-      onClick={() => { if (!query.isFetching) { scroll.prepareForHistory(); void query.fetchNextPage().finally(scroll.finishHistory); } }}>加载更早消息</Button></div>}
+      onClick={() => { if (!query.isFetching) { prepareForHistory(); void query.fetchNextPage().finally(finishHistory); } }}>加载更早消息</Button></div>}
     <div className={styles.messagesArea}>
-    <div className={styles.messages} ref={scroll.viewportRef} onScroll={scroll.onScroll}
-      onWheel={scroll.onWheel} onKeyDown={scroll.onKeyDown} onTouchStart={scroll.onTouchStart} onTouchMove={scroll.onTouchMove}
+    <div className={styles.messages} {...viewportProps}
       role="log" aria-label="聊天消息" aria-live="polite" tabIndex={0}>
-      <div className={styles.messageList} ref={scroll.contentRef}>
+      <div className={styles.messageList} ref={contentRef}>
       <QueryState isPending={query.isPending} error={query.error} onRetry={() => query.refetch()} />
       {!query.isPending && !query.error && messages.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无消息，发送第一条消息吧" />}
       {messages.map((message: AiChatMessage) => <MessageRecord key={message.id} message={message} askDocumentDisabled={writing || sending || !!draft.trim() || feedback?.state === 'unknown' || hasRunning} feedbackContext={canSend ? { conversationId: id, scope, isCurrent } : undefined} />)}
@@ -101,13 +101,13 @@ export function Conversation({ id, scope, canRead, canSend, writing, scrollPosit
       </article>}
       </div>
     </div>
-    {scroll.showLatest && <Button className={styles.jumpToLatest} size="small" icon={<DownOutlined />} onClick={scroll.scrollToLatest} aria-label="回到最新消息">回到最新</Button>}
+    {showLatest && <Button className={styles.jumpToLatest} size="small" icon={<DownOutlined />} onClick={scrollToLatest} aria-label="回到最新消息">回到最新</Button>}
     </div>
     {feedback?.state === 'sending' && <Alert className={styles.feedback} type="info" showIcon
       title={streamState ? 'AI 正在回复，内容实时生成中…' : 'AI 正在回复，请稍候…'}
       description="请求可能需要较长时间，请勿重复提交。" />}
     {feedback?.state === 'unknown' && <Alert className={styles.feedback} type="warning" showIcon title={feedback.error}
-      description={<Space direction="vertical">
+      description={<Space orientation="vertical">
         <span>本次请求未确认成功，请查看上方消息状态。失败记录表示调用失败；未发现记录时结果仍可能未知。草稿已保留。</span>
         <span>不会自动重新发送。重查复用原请求 ID；若此前未送达，服务端可能首次开始处理。重新发送会创建新的请求，可能再次计费。</span>
         {!canUseScope(feedback.request.kb_id) && <span>恢复原知识库权限后可重查本次结果。</span>}

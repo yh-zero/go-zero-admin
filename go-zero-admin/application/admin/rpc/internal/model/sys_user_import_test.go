@@ -119,7 +119,7 @@ func TestUserImportRespectsScopeAndDatabaseUniqueness(t *testing.T) {
 	if err := db.QueryRowContext(ctx, "SELECT id,password_hash,real_name,status FROM sys_user WHERE username=?", prefix+"first").Scan(&userId, &hash, &name, &status); err != nil || status != 2 || name != "测试成员" || !errors.Is(bcrypt.CompareHashAndPassword([]byte(hash), []byte("SomePass123")), bcrypt.ErrHashTooShort) {
 		t.Fatalf("导入账号应保留姓名并停用，密码必须重置后才能登录: %s %d %v", name, status, err)
 	}
-	if expected := []string{fmt.Sprintf("%s%d", cacheGozeroAdminNewSysUserIdPrefix, userId), cacheGozeroAdminNewSysUserUsernamePrefix + prefix + "first"}; !slices.Equal(userCache.keys, expected) {
+	if expected := []string{fmt.Sprintf("%s%d", cacheGozeroAdminSysUserIdPrefix, userId), cacheGozeroAdminSysUserUsernamePrefix + prefix + "first"}; !slices.Equal(userCache.keys, expected) {
 		t.Fatalf("创建应在提交后失效账号与 ID 缓存: %v", userCache.keys)
 	}
 	issues, err = users.ImportUsers(ctx, actor, []UserImportCandidate{{Row: 2, Username: prefix + "FIRST", DeptId: home, RealName: "覆盖失败"}}, []int64{2})

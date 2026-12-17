@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { App, AutoComplete, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Modal, Select, Space, Table, Tag } from 'antd';
+import { AutoComplete, Button, Card, DatePicker, Descriptions, Form, Input, InputNumber, Modal, Select, Space, Table, Tag } from 'antd';
 import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import type { Dayjs } from 'dayjs';
 import { fetchAuditLogs } from '../../api/audit';
-import { createExportTask } from '../../api/export';
+import { useCreateExportTask } from '../../hooks/useCreateExportTask';
+import { Auth } from '../../components/Auth';
 import type { AuditLogInfo, GetAuditLogListReq } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
 import { AdvancedFilterToggle } from '../../components/AdvancedFilterToggle';
@@ -25,19 +26,14 @@ export default function AuditLogList() {
   const [form] = Form.useForm<AuditForm>();
   const [params, setParams] = useState<GetAuditLogListReq>({ page: 1, page_size: 20 });
   const [detail, setDetail] = useState<AuditLogInfo | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const exportTask = useCreateExportTask();
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const { message } = App.useApp();
   const query = useQuery({ queryKey: [queryKeys.auditLogs, params], queryFn: () => fetchAuditLogs(params) });
   const pagination = useTablePagination(params, setParams, query.data?.total ?? 0);
   const submit = (values: AuditForm) => setParams({ ...values, action: values.action || undefined, start_time: seconds(values.start_time), end_time: seconds(values.end_time), page: 1, page_size: params.page_size });
   const advancedCount = [params.user_id, params.method, params.path, params.ip, params.min_duration_ms, params.max_duration_ms].filter(value => value !== undefined && value !== '').length;
-  const download = async () => {
-    setExporting(true);
-    try {
-      await createExportTask({ type: 'audit', params: JSON.stringify(params) });
-      void message.success('导出任务已创建，可在通知中心查看');
-    } finally { setExporting(false); }
+  const exportAudit = () => {
+    if (!exportTask.isPending) exportTask.mutate({ type: 'audit', params: JSON.stringify(params) });
   };
   return <div className="page-stack">
     <Card className="filter-card"><Form name="audit-filter" className={`filter-form${showAdvanced ? ' is-expanded' : ''}`} form={form} layout="inline" onFinish={submit}>
@@ -60,7 +56,9 @@ export default function AuditLogList() {
         <Button aria-label="刷新审计日志" icon={<ReloadOutlined />} onClick={() => void query.refetch()} />
         <AdvancedFilterToggle open={showAdvanced} activeCount={advancedCount} onChange={setShowAdvanced} /></Space></Form.Item>
     </Form></Card>
-    <Card className="data-card" title="操作记录" extra={<Button data-testid="audit-export-button" icon={<DownloadOutlined />} loading={exporting} onClick={() => void download()}>导出 CSV</Button>}><QueryState isPending={query.isPending} error={query.error} onRetry={() => query.refetch()} />
+    <Card className="data-card" title="操作记录" extra={<Auth code="sys:export:manage">
+      <Button data-testid="audit-export-button" icon={<DownloadOutlined />} loading={exportTask.isPending} onClick={exportAudit}>导出 CSV</Button>
+    </Auth>}><QueryState isPending={query.isPending} error={query.error} onRetry={() => query.refetch()} />
       <Table<AuditLogInfo> rowKey="id" dataSource={query.data?.list ?? []} loading={query.isFetching} scroll={{ x: 1000 }} pagination={pagination} columns={[
         { title: '操作人', dataIndex: 'username', render: (value: string) => <span className="table-primary">{value || '—'}</span> },
         { title: '模块', dataIndex: 'module' }, { title: '动作', dataIndex: 'action' },

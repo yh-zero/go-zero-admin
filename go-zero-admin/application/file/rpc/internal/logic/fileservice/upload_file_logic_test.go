@@ -41,6 +41,10 @@ func (m *uploadFiles) CommitUpload(_ context.Context, id int64, file *model.SysF
 	return 12, nil
 }
 
+func (m *uploadFiles) CheckUploadCleanup(context.Context, *model.SysFileUploadIntent) (bool, error) {
+	return true, nil
+}
+
 func (m *uploadFiles) ClaimUploadCleanup(context.Context) (*model.SysFileUploadIntent, error) {
 	return &model.SysFileUploadIntent{Id: 11, Bucket: "old-bucket", ObjectKey: "doc/sample.txt", Attempts: 2}, nil
 }

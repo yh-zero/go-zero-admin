@@ -36,7 +36,7 @@ export function DeviceSessions() {
   </Space>}>
     <QueryState isPending={query.isPending} error={query.error} onRetry={() => query.refetch()} />
     {!query.isError && <Table<DeviceSession> rowKey="id" dataSource={query.data ?? []} pagination={false} loading={query.isFetching} scroll={{ x: 650 }} columns={[
-      { title: '设备', key: 'device', render: (_, session) => <Space direction="vertical" size={2}>
+      { title: '设备', key: 'device', render: (_, session) => <Space orientation="vertical" size={2}>
         <Space>{session.device_name || '浏览器'}{session.is_current && <Tag color="blue">当前设备</Tag>}</Space>
         <Typography.Text type="secondary" title={session.user_agent}>{session.ip || '—'}</Typography.Text>
       </Space> },

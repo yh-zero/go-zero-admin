@@ -22,6 +22,9 @@ func NewCreateMenuLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Create
 }
 
 func (l *CreateMenuLogic) CreateMenu(in *adminpb.CreateMenuRequest) (*adminpb.NoDataResponse, error) {
+	if err := l.svcCtx.RequireOperation(l.ctx, in.GetActor(), "/v1/sys/menu/create", "POST"); err != nil {
+		return nil, err
+	}
 	// 保留原有负数父 ID 写入失败的语义，避免无符号转换后插入极大值。
 	if in.ParentId < 0 {
 		return nil, xerr.NewErrCode(xerr.DB_ERROR)

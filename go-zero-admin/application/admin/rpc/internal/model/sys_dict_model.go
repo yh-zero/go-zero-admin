@@ -46,7 +46,10 @@ type DictRow struct {
 // NewSysDictModel returns a model for the database table.
 func NewSysDictModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) SysDictModel {
 	return &customSysDictModel{
-		defaultSysDictModel: newSysDictModel(conn, c, opts...),
+		defaultSysDictModel: &defaultSysDictModel{
+			CachedConn: newTransitionConn(conn, c, opts...),
+			table:      "`sys_dict`",
+		},
 	}
 }
 
@@ -100,9 +103,9 @@ func (m *customSysDictModel) SoftDelete(ctx context.Context, id int64) error {
 	if err != nil {
 		return err
 	}
-	keys := []string{fmt.Sprintf("%s%d", cacheGozeroAdminNewSysDictIdPrefix, id)}
+	keys := []string{fmt.Sprintf("%s%d", cacheGozeroAdminSysDictIdPrefix, id)}
 	if found {
-		keys = append(keys, cacheGozeroAdminNewSysDictCodePrefix+code)
+		keys = append(keys, cacheGozeroAdminSysDictCodePrefix+code)
 	}
 	return m.DelCacheCtx(ctx, keys...)
 }
@@ -124,5 +127,5 @@ func (m *customSysDictModel) UpdatePartial(ctx context.Context, id uint64, patch
 	if err != nil {
 		return err
 	}
-	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysDictIdPrefix, id), cacheGozeroAdminNewSysDictCodePrefix+oldCode, cacheGozeroAdminNewSysDictCodePrefix+current.Code))
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysDictIdPrefix, id), cacheGozeroAdminSysDictCodePrefix+oldCode, cacheGozeroAdminSysDictCodePrefix+current.Code))
 }

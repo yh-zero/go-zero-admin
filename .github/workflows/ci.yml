@@ -36,12 +36,39 @@ jobs:
           go-version-file: go-zero-admin/go.mod
           cache-dependency-path: go-zero-admin/go.sum
 
-      - name: 安装 goctl
-        run: go install github.com/zeromicro/go-zero/tools/goctl@v1.10.2
+      - name: 按生成脚本的锁定版本安装 goctl 和 Protobuf 工具
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:GOBIN = Join-Path $env:RUNNER_TEMP 'gozero-generators'
+          New-Item -ItemType Directory -Path $env:GOBIN | Out-Null
+          $archive = Join-Path $env:RUNNER_TEMP 'protoc-3.19.4-win64.zip'
+          Invoke-WebRequest -Uri 'https://github.com/protocolbuffers/protobuf/releases/download/v3.19.4/protoc-3.19.4-win64.zip' -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '828D2BDFE410E988CFC46462BCABD34FFDDA8CC172867989EC647EADC55B03B5') {
+            throw 'protoc 3.19.4 下载包校验失败'
+          }
+          $protoc = Join-Path $env:RUNNER_TEMP 'protoc-3.19.4'
+          Expand-Archive -LiteralPath $archive -DestinationPath $protoc
+          foreach ($tool in @(
+            'github.com/zeromicro/go-zero/tools/goctl@v1.10.2',
+            'google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12',
+            'google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2'
+          )) {
+            go install $tool
+            if ($LASTEXITCODE) { throw "安装生成工具失败 $tool" }
+          }
+          @($env:GOBIN, (Join-Path $protoc 'bin')) | Add-Content -LiteralPath $env:GITHUB_PATH -Encoding utf8
 
       - name: 运行后端七项自检
         working-directory: go-zero-admin
         run: ./data/scripts/verify.ps1
+
+      - name: 核对 API、Swagger、全部 RPC 生成物和服务注册
+        working-directory: go-zero-admin
+        run: |
+          go run -mod=readonly ./pkg/cmd/dev check
+          if ($LASTEXITCODE) { throw '生成物或 RPC 注册不一致' }
+          go run -mod=readonly ./pkg/cmd/dev spec
+          if ($LASTEXITCODE) { throw '生成客户端协议失败' }
 
       - name: 运行后端 Go 包检查与脚本回归
         working-directory: go-zero-admin
@@ -114,11 +141,13 @@ jobs:
           go-version-file: go-zero-admin/go.mod
           cache-dependency-path: go-zero-admin/go.sum
 
-      - name: 验证重复发布保护与镜像摘要
-        run: node --test .github/scripts/quickstart-release.test.mjs
+      - name: 验证设备示例注册、重复发布保护与镜像摘要
+        run: node --test examples/device/create.test.mjs .github/scripts/quickstart-release.test.mjs
 
-      - name: 在隔离 MySQL 和 Redis 中验证迁移及业务行为
-        run: node .github/scripts/test-migrations.mjs
+      - name: 在隔离 MySQL、Redis 和 Qdrant 中验证生成模型、迁移及业务行为
+        run: |
+          go install github.com/zeromicro/go-zero/tools/goctl@v1.10.2
+          node .github/scripts/test-migrations.mjs --check-models --with-ai
 
       - name: 安装验收用 Chromium
         run: |
@@ -128,7 +157,7 @@ jobs:
       - name: 验证基础版、文件版、资源缓存和数据持久化
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/quickstart-browser/node_modules/playwright-core
-        run: node .github/scripts/docker-quickstart.mjs
+        run: node .github/scripts/docker-quickstart.mjs --module-example
 
   release-images:
     name: 构建并推送独立候选镜像

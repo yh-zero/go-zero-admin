@@ -38,7 +38,7 @@ export function NewConversationComposer({ scope, canSend, writing, scrollPositio
         onCompleted(result);
       }
     } });
-  const scroll = useChatScroll({ sending, position: scrollPosition });
+  const { viewportProps, contentRef, showLatest, scrollToLatest } = useChatScroll({ sending, position: scrollPosition });
   function handleSend(values: ComposerValues) {
     if (validateMessageContent(values.content)) return;
     const submittedRevision = revision.current;
@@ -50,10 +50,9 @@ export function NewConversationComposer({ scope, canSend, writing, scrollPositio
     {retainedResult && <Alert className={styles.feedback} type="success" showIcon title="会话已创建，新草稿已保留"
       description="继续发送将使用已创建的会话。" />}
     <div className={styles.messagesArea}>
-    <div className={styles.messages} ref={scroll.viewportRef} onScroll={scroll.onScroll}
-      onWheel={scroll.onWheel} onKeyDown={scroll.onKeyDown} onTouchStart={scroll.onTouchStart} onTouchMove={scroll.onTouchMove}
+    <div className={styles.messages} {...viewportProps}
       role="log" aria-label="聊天消息" aria-live="polite" tabIndex={0}>
-      <div className={styles.messageList} ref={scroll.contentRef}>
+      <div className={styles.messageList} ref={contentRef}>
       {streamState && <article className={styles.message}>
         <div className={styles.messageMeta}><strong>我</strong><Tag color="processing">发送中</Tag></div>
         <div className={styles.messageText}>{feedback?.request.content}</div>
@@ -67,10 +66,10 @@ export function NewConversationComposer({ scope, canSend, writing, scrollPositio
       </article>}
       </div>
     </div>
-    {scroll.showLatest && <Button className={styles.jumpToLatest} size="small" icon={<DownOutlined />} onClick={scroll.scrollToLatest} aria-label="回到最新消息">回到最新</Button>}
+    {showLatest && <Button className={styles.jumpToLatest} size="small" icon={<DownOutlined />} onClick={scrollToLatest} aria-label="回到最新消息">回到最新</Button>}
     </div>
     {feedback?.state === 'unknown' && <Alert className={styles.feedback} type="warning" showIcon title={feedback.error}
-      description={<Space direction="vertical">
+      description={<Space orientation="vertical">
         <span>本次请求未确认成功，草稿已保留。重查复用原请求 ID；此前未送达时可能首次开始处理。</span>
         <span>重新发送会创建新请求，可能再次计费。</span>
         {!canUseScope(feedback.request.kb_id) && <span>恢复原知识库权限后可重查本次结果。</span>}

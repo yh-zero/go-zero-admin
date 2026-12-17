@@ -57,6 +57,16 @@
 
 ## 模块路由
 
+### 可选设备示例
+
+仅在[设备示例](module-example.md)生成的开发副本中注册，默认平台不开放这些路由。前缀为 `/v1/sys/device`。设备字段为 `id、asset_code、name、dept_id、owner_id、version`，归属人和部门取自可信会话，资产编号创建后不可改，软删除后保留编号。
+
+- `GET /list` 接受可选 `page、page_size、keyword`，返回 `list、total`。`GET /:id` 返回 `device`，详情与列表使用相同数据范围。
+- `POST /create` 接收 `asset_code、name`。`PUT /:id` 接收 `name、version`。`DELETE /:id/:version` 按原版本删除。写入成功返回空结果。缺权限返回业务码 403，不存在或超出数据范围返回 404，重复编号或版本冲突返回 409。
+- `POST /export` 接受可选 `keyword`，按相同数据范围导出 UTF-8 CSV，超过 1000 条时拒绝并提示缩小筛选范围。创建、更新、删除、导出的按钮权限分别为 `sys:device:create`、`sys:device:update`、`sys:device:delete`、`sys:device:export`。
+
+### 默认路由
+
 完整 HTTP 签名从 [admin.api](../go-zero-admin/application/admin/api/desc/admin.api) 按模块查阅。下文 HTTP 短路径接在对应模块前缀后，健康检查 `/ping`、`/ready` 直接从根路径访问。
 
 - [后台模块](../go-zero-admin/application/admin/api/desc/sys)共用 `/v1/sys`，后接认证 `/auth`、用户 `/user`、角色 `/role`、菜单 `/menu`、部门 `/dept`、字典 `/dict`、文件 `/file`、审计 `/audit`、个人资料 `/profile`、API 资源 `/api` 或租户 `/tenant`。
@@ -93,6 +103,8 @@
 - 部门负责人使用 `leader_user_id`，0 表示未关联；正值必须是操作者范围内的启用账号，不自动授予角色。部门直属成员沿用用户列表权限，人数不可见时前端显示“—”，不解释为无人。存在子部门、归属用户或成员授权时禁止停用/删除。
 
 ### 菜单、字典与 API
+
+- 菜单与字典的 PUT 仅提交改动字段。可选对象 `expected_values` 携带这些字段的原始值，包含该对象时必须逐字段对应，`api_ids` 按集合、`items` 按有序内容比较。空数组、空字符串、0、false 均为有效原值。事务锁内发现旧值变化时拒绝整次写入并返回业务码 409，重新读取后由用户确认。省略整个对象的旧客户端仍支持部分更新。
 
 - `GET /v1/sys/menu/my` 同时返回 `list` 和 `perm_codes`，按钮码由同一批当前部门的有效菜单记录生成，过滤空值、重复项和已关闭的文件权限。空集合返回 `[]`。保留 `GET /v1/sys/menu/my/perm-codes` 用于兼容，服务端操作仍独立鉴权。
 - `GET /v1/sys/dict/code/:code` 的 code 从路径绑定。角色、菜单、字典创建时 status 默认 1，仅允许 1/2；角色 data_scope 默认 SELF。

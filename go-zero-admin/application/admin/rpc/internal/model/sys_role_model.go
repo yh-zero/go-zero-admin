@@ -74,7 +74,10 @@ type RoleRow struct {
 // NewSysRoleModel returns a model for the database table.
 func NewSysRoleModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) SysRoleModel {
 	return &customSysRoleModel{
-		defaultSysRoleModel: newSysRoleModel(conn, c, opts...),
+		defaultSysRoleModel: &defaultSysRoleModel{
+			CachedConn: newTransitionConn(conn, c, opts...),
+			table:      "`sys_role`",
+		},
 	}
 }
 
@@ -175,7 +178,7 @@ func replaceRoleMenus(ctx context.Context, s sqlx.Session, roleId uint64, curren
 }
 
 func (m *customSysRoleModel) invalidateRole(ctx context.Context, role *SysRole) error {
-	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysRoleIdPrefix, role.Id), cacheGozeroAdminNewSysRoleCodePrefix+role.Code)
+	return m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysRoleIdPrefix, role.Id), cacheGozeroAdminSysRoleCodePrefix+role.Code)
 }
 
 // 两个入口都先锁角色，再在事务中首次读取快照。此处不锁菜单或关联范围，避免不同角色换菜单时互锁。

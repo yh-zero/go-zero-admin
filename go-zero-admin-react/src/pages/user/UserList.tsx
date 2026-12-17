@@ -4,7 +4,7 @@ import { DownloadOutlined, PlusOutlined, ReloadOutlined, UploadOutlined } from '
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteUser, fetchUsers } from '../../api/user';
 import { fetchDeptTree } from '../../api/dept';
-import { createExportTask } from '../../api/export';
+import { useCreateExportTask } from '../../hooks/useCreateExportTask';
 import type { GetUserListReq, UserInfo } from '../../api/types';
 import { Auth } from '../../components/Auth';
 import { QueryState } from '../../components/QueryState';
@@ -30,7 +30,7 @@ export default function UserList() {
   const [resetTarget, setResetTarget] = useState<UserInfo | null>(null);
   const departmentVersion = useAuthStore(state => state.departmentVersion);
   const [importContext, setImportContext] = useState<number | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const exportTask = useCreateExportTask();
   const [permissionsTarget, setPermissionsTarget] = useState<{ user: UserInfo; context: number } | null>(null);
   const client = useQueryClient();
   const users = usePagedQuery({ params, setParams, queryKey: [queryKeys.users, params], queryFn: () => fetchUsers(params) });
@@ -41,12 +41,9 @@ export default function UserList() {
     onSuccess: async () => { await invalidateUserData(client); message.success('用户已删除'); },
   });
   const submitFilters = (values: GetUserListReq) => setParams({ ...values, page: 1, page_size: params.page_size });
-  const exportUsers = async () => {
-    setExporting(true);
-    try {
-      await createExportTask({ type: 'users', params: JSON.stringify({ username: params.username, nickname: params.nickname, dept_id: params.dept_id, status: params.status }) });
-      void message.success('导出任务已创建，可在通知中心查看');
-    } finally { setExporting(false); }
+  const exportUsers = () => {
+    const { username, nickname, dept_id, status } = params;
+    if (!exportTask.isPending) exportTask.mutate({ type: 'users', params: JSON.stringify({ username, nickname, dept_id, status }) });
   };
 
   return <div className="page-stack">
@@ -60,15 +57,15 @@ export default function UserList() {
         filterForm.resetFields(); setParams({ page: 1, page_size: params.page_size });
       }}>重置</Button><Button aria-label="刷新用户列表" icon={<ReloadOutlined />} onClick={() => void users.refetch()} /></Space></Form.Item>
     </Form></Card>
-    <Card className="data-card" title="用户列表" extra={<Auth code="sys:user:add">
+    <Card className="data-card" title="用户列表" extra={
       <Space wrap>
-        <Auth code="sys:user:import"><Button icon={<UploadOutlined />} onClick={() => setImportContext(departmentVersion)}>
+        <Auth code="sys:user:add"><Auth code="sys:user:import"><Button icon={<UploadOutlined />} onClick={() => setImportContext(departmentVersion)}>
           批量导入
-        </Button></Auth>
-        <Auth code="sys:export:manage"><Button data-testid="user-export-button" icon={<DownloadOutlined />} loading={exporting} onClick={() => void exportUsers()}>导出</Button></Auth>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor({})}>新增用户</Button>
+        </Button></Auth></Auth>
+        <Auth code="sys:export:manage"><Button data-testid="user-export-button" icon={<DownloadOutlined />} loading={exportTask.isPending} onClick={exportUsers}>导出</Button></Auth>
+        <Auth code="sys:user:add"><Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor({})}>新增用户</Button></Auth>
       </Space>
-    </Auth>}>
+    }>
       <QueryState isPending={users.isPending} error={users.error} onRetry={() => void users.refetch()} />
       <Table<UserInfo> rowKey="id" dataSource={users.data?.list ?? []} loading={users.isFetching} scroll={{ x: 1100 }}
         pagination={pagination} columns={[

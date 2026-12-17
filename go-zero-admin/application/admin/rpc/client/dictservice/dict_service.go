@@ -17,6 +17,7 @@ type (
 	Actor                 = adminpb.Actor
 	CreateDictRequest     = adminpb.CreateDictRequest
 	DeleteDictRequest     = adminpb.DeleteDictRequest
+	DictExpectedValues    = adminpb.DictExpectedValues
 	DictInfo              = adminpb.DictInfo
 	DictItem              = adminpb.DictItem
 	GetDictByCodeRequest  = adminpb.GetDictByCodeRequest

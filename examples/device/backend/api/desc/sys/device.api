@@ -1,0 +1,67 @@
+syntax = "v1"
+
+type (
+    DeviceInfo {
+        Id int64 `json:"id"`
+        AssetCode string `json:"asset_code"`
+        Name string `json:"name"`
+        DeptId int64 `json:"dept_id"`
+        OwnerId int64 `json:"owner_id"`
+        Version int64 `json:"version"`
+    }
+    GetDeviceListReq {
+        Page int64 `form:"page,optional" validate:"omitempty,min=1"`
+        PageSize int64 `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+        Keyword string `form:"keyword,optional" validate:"omitempty,max=128"`
+    }
+    GetDeviceListResp {
+        List []*DeviceInfo `json:"list"`
+        Total int64 `json:"total"`
+    }
+    GetDeviceReq {
+        Id int64 `path:"id" validate:"min=1"`
+    }
+    GetDeviceResp {
+        Device *DeviceInfo `json:"device"`
+    }
+    CreateDeviceReq {
+        AssetCode string `json:"asset_code" validate:"required,max=64"`
+        Name string `json:"name" validate:"required,max=128"`
+    }
+    UpdateDeviceReq {
+        Id int64 `path:"id" validate:"min=1"`
+        Name string `json:"name" validate:"required,max=128"`
+        Version int64 `json:"version" validate:"min=1"`
+    }
+    DeleteDeviceReq {
+        Id int64 `path:"id" validate:"min=1"`
+        Version int64 `path:"version" validate:"min=1"`
+    }
+    ExportDevicesReq {
+        Keyword string `json:"keyword,optional" validate:"omitempty,max=128"`
+    }
+)
+
+@server (
+    prefix: v1/sys/device
+    group: device
+)
+service admin {
+    @handler getDeviceList
+    get /list (GetDeviceListReq) returns (GetDeviceListResp)
+
+    @handler getDevice
+    get /:id (GetDeviceReq) returns (GetDeviceResp)
+
+    @handler createDevice
+    post /create (CreateDeviceReq) returns (EmptyResp)
+
+    @handler updateDevice
+    put /:id (UpdateDeviceReq) returns (EmptyResp)
+
+    @handler deleteDevice
+    delete /:id/:version (DeleteDeviceReq) returns (EmptyResp)
+
+    @handler exportDevices
+    post /export (ExportDevicesReq) returns (EmptyResp)
+}

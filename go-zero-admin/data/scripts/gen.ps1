@@ -1,18 +1,19 @@
 ﻿#requires -Version 5.1
-# go-zero-admin 代码生成入口（api / rpc / model / swagger）
+# go-zero-admin 代码生成入口（api / rpc / model / check-models / swagger）
 #
 #   .\data\scripts\gen.ps1 api                  生成 API 代码（官方默认模板，无 -home）
 #   .\data\scripts\gen.ps1 rpc <module>         生成 RPC 代码（admin|app|file|ai|tenant）
 #   .\data\scripts\gen.ps1 model <module> <table> -Dsn $env:MODEL_DSN  从已导入完整初始化 SQL 的新开发库生成带缓存的 model
+#   .\data\scripts\gen.ps1 check-models -Dsn $env:MODEL_DSN  在临时目录重新生成并核对各模块 model
 #   .\data\scripts\gen.ps1 swagger              生成 Swagger（官方原生输出）
 #
 # 工具版本见下方生成前检查。生成后请检查差异，保留手写业务逻辑。
 [CmdletBinding()]
 param(
-    [Parameter(Position = 0)][ValidateSet('api', 'rpc', 'model', 'swagger')][string]$Command,
+    [Parameter(Position = 0)][ValidateSet('api', 'rpc', 'model', 'check-models', 'swagger')][string]$Command,
     [Parameter(Position = 1)][string]$Name,
     [Parameter(Position = 2)][string]$Arg,
-    [string]$Dsn,
+    [string]$Dsn = $env:MODEL_DSN,
     [string[]]$RefreshHandlers = @()
 )
 
@@ -34,9 +35,7 @@ function Assert-ToolVersion([string]$Tool, [string]$Expected) {
         throw "无法识别 $Tool --version 的结果，请检查工具安装。"
     }
     if ($Matches[1] -ne $Expected) {
-        $message = "$Tool 版本为 $($Matches[1])，项目使用 $Expected。"
-        if ($Tool -ne 'protoc') { throw $message }
-        Write-Warning ($message + '请核对生成的 pb 文件版本头。')
+        throw "$Tool 版本为 $($Matches[1])，项目使用 $Expected。"
     }
 }
 
@@ -117,10 +116,64 @@ function Get-HandlerUpdates {
     }
 }
 
+function Invoke-ModelGeneration([string]$ModelDir, [string]$Tables) {
+    if ($Tables -cnotmatch '\A[a-z][a-z0-9_]*(?:,[a-z][a-z0-9_]*)*\z') {
+        throw '请显式指定小写表名，多个表名用逗号分隔。'
+    }
+    # PS 5.1 在 Stop 下会将原生命令 stderr 直接抛出，其中可能包含连接信息。
+    try {
+        $ErrorActionPreference = 'Continue'
+        & goctl model mysql datasource --dir $ModelDir --table $Tables --cache true -style go_zero --url $Dsn *> $null
+        $modelExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = 'Stop'
+    }
+    if ($modelExit -ne 0) { throw "goctl model 生成失败，退出码 $modelExit，请检查开发库连接及表名。" }
+}
+
+function Test-GeneratedModels {
+    $models = @(
+        foreach ($module in $modules) {
+            $folder = Join-Path $projectRoot "application/$module/rpc/internal/model"
+            $files = @(Get-ChildItem -LiteralPath $folder -File -Filter '*_model_gen.go')
+            if (-not $files.Count) { throw "$module 缺少可核对的生成 model。" }
+            $files
+        }
+    )
+    $tables = @($models | ForEach-Object { $_.Name.Substring(0, $_.Name.Length - '_model_gen.go'.Length) } | Sort-Object -Unique)
+    $tempRoot = [IO.Path]::GetTempPath()
+    $scratch = Join-Path $tempRoot ('gozero-model-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $scratch | Out-Null
+    try {
+        $outDir = Join-Path $scratch 'model'
+        Invoke-ModelGeneration $outDir ($tables -join ',')
+        $changed = @(
+            foreach ($file in $models) {
+                $generated = Join-Path $outDir $file.Name
+                if (-not (Test-Path -LiteralPath $generated -PathType Leaf) -or
+                    -not [IO.File]::ReadAllText($generated).Replace("`r`n", "`n").Equals(
+                        [IO.File]::ReadAllText($file.FullName).Replace("`r`n", "`n"))) {
+                    $file.FullName.Substring($projectRoot.Length + 1)
+                }
+            }
+        )
+        if ($changed.Count) { throw ("以下 model 未生成或与初始化库不一致，请运行 gen.ps1 model 核对：`n" + ($changed -join "`n")) }
+        Write-Host "已核对 $($models.Count) 个 model，生成内容一致。"
+    } finally {
+        $resolved = [IO.Path]::GetFullPath($scratch)
+        if (-not $resolved.StartsWith((Join-Path $tempRoot 'gozero-model-'), [StringComparison]::OrdinalIgnoreCase)) {
+            throw '拒绝清理越界的 model 核对目录。'
+        }
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
+}
+
 Push-Location -LiteralPath $projectRoot
 try {
-    if ($Command -eq 'model' -and [string]::IsNullOrWhiteSpace($Dsn)) {
-        throw '生成 model 必须显式传入非空 -Dsn，指向已导入完整初始化 SQL 的新开发库。'
+    # goctl 用库名生成标识符和 Redis 键，且 1.10.2 通过替换 DSN 末尾的库名访问 information_schema。
+    if ($Command -in 'model', 'check-models' -and
+        $Dsn -cnotmatch '\A(?:[^\r\n]+@)?(?:tcp|unix)\([^()\r\n]+\)/gozero_admin\z') {
+        throw '请用 MODEL_DSN 或 -Dsn 指向按完整初始化 SQL 创建的隔离开发库 gozero_admin，使用 tcp 或 unix 且不带查询参数。'
     }
     Assert-ToolVersion goctl '1.10.2'
     if ($Command -in 'api', 'swagger') {
@@ -158,46 +211,24 @@ try {
             & goctl rpc protoc $proto --go_out=$rpcDir --go-grpc_out=$rpcDir --zrpc_out=$rpcDir -m --style go_zero --name-from-filename
             if ($LASTEXITCODE -ne 0) { throw 'goctl rpc generation failed.' }
 
-            # goctl 跳过已有 main，生成后核对服务注册。
-            $mainFile = Join-Path $rpcDir ($Name + '.go')
-            if (-not (Test-Path $mainFile)) { $mainFile = Join-Path $rpcDir 'pb.go' }
-            if (Test-Path $mainFile) {
-                $content = Get-Content $mainFile -Raw
-                $protoContent = Get-Content $proto -Raw
-                $svcPattern = [regex]'(?m)^service\s+(\w+)'
-                $allServices = @($svcPattern.Matches($protoContent) | ForEach-Object { $_.Groups[1].Value })
-                $missing = @($allServices | Where-Object { $content.IndexOf('Register' + $_ + 'Server') -lt 0 })
-                if ($missing.Count -gt 0) {
-                    Write-Host ''
-                    Write-Host ('[警告] 以下 service 未在 ' + (Split-Path $mainFile -Leaf) + ' 注册（goctl 对已有 main 文件跳过生成）：') -ForegroundColor Yellow
-                    foreach ($s in $missing) {
-                        $pkg = $s.Substring(0,1).ToLower() + $s.Substring(1)
-                        Write-Host ('  pb.Register' + $s + 'Server(grpcServer, ' + $pkg + 'Server.New' + $s + 'Server(ctx))') -ForegroundColor Yellow
-                    }
-                    Write-Host '请手动添加上述注册行后重新构建。' -ForegroundColor Yellow
-                }
-            }
+            # goctl 跳过已有 main。以生成的 gRPC 注册函数和入口实际调用为准。
+            & go run -mod=readonly ./test/rpc-registration $Name
+            if ($LASTEXITCODE -ne 0) { throw "RPC 注册核对失败，请检查 $rpcDir/$Name.go 并重新生成。" }
         }
         'model' {
             if ($modules -notcontains $Name) { throw ('Usage: gen.ps1 model <module> <table>  (' + ($modules -join '|') + ')') }
             if (-not $Arg) { throw 'Usage: gen.ps1 model <module> <table>' }
-            $modelDir = 'application/' + $Name + '/rpc/internal/model'
-            # PS 5.1 在 Stop 下会将原生命令 stderr 直接抛出，其中可能包含连接信息。
-            try {
-                $ErrorActionPreference = 'Continue'
-                & goctl model mysql datasource --dir $modelDir --table $Arg --cache true -style go_zero --url $Dsn *> $null
-                $modelExit = $LASTEXITCODE
-            } finally {
-                $ErrorActionPreference = 'Stop'
-            }
-            if ($modelExit -ne 0) { throw "goctl model 生成失败，退出码 $modelExit，请检查开发库连接及表名。" }
+            Invoke-ModelGeneration "application/$Name/rpc/internal/model" $Arg
+        }
+        'check-models' {
+            Test-GeneratedModels
         }
         'swagger' {
             & goctl api swagger --api $apiFile --dir data/api/generated
             if ($LASTEXITCODE -ne 0) { throw 'goctl swagger generation failed.' }
         }
         default {
-            Write-Host 'Usage: gen.ps1 <api|rpc|model|swagger> [args...]'
+            Write-Host 'Usage: gen.ps1 <api|rpc|model|check-models|swagger> [args...]'
             exit 1
         }
     }

@@ -11,28 +11,29 @@ export function captureQueryIdentity(): QueryIdentity {
   return { sessionVersion, departmentVersion };
 }
 
-function isCurrentIdentity(identity: QueryIdentity) {
+export function isCurrentIdentity(identity: QueryIdentity) {
   const current = useAuthStore.getState();
   return !current.isLoggingOut && identity.sessionVersion === current.sessionVersion
     && identity.departmentVersion === current.departmentVersion;
 }
 
-async function invalidateData(client: QueryClient, roots: string[], options?: { identity: QueryIdentity; staleOnly: QueryKey }): Promise<void> {
+export async function invalidateData(client: QueryClient, roots: string[], options?: { identity: QueryIdentity; staleOnly?: QueryKey }): Promise<void> {
+  if (options && !isCurrentIdentity(options.identity)) return;
   // 无缓存的在途请求也必须取消，避免旧响应在写入后重新填入缓存。
   await Promise.all(roots.map((root) => client.cancelQueries({ queryKey: [root] })));
   if (options && !isCurrentIdentity(options.identity)) return;
+  const staleOnly = options?.staleOnly;
   const refreshes = roots.map(root => client.invalidateQueries({
     queryKey: [root],
-    predicate: options ? query => !matchQuery({ queryKey: options.staleOnly }, query) : undefined,
+    predicate: staleOnly ? query => !matchQuery({ queryKey: staleOnly }, query) : undefined,
   }));
-  if (options) refreshes.push(client.invalidateQueries({ queryKey: options.staleOnly, refetchType: 'none' }));
+  if (staleOnly) refreshes.push(client.invalidateQueries({ queryKey: staleOnly, refetchType: 'none' }));
   await Promise.all(refreshes);
 }
 
 type DeptChange = { type: 'create' | 'update' } | { type: 'delete'; id: number };
 
 export async function invalidateDeptData(client: QueryClient, identity: QueryIdentity, change: DeptChange): Promise<boolean> {
-  if (!isCurrentIdentity(identity)) return false;
   const roots: string[] = [queryKeys.depts, queryKeys.myDepts, queryKeys.profile, queryKeys.users, queryKeys.directory];
   // 改名或移动也会影响用户详情的部门名称和可见范围。
   if (change.type === 'update') roots.push(queryKeys.user);
@@ -42,6 +43,21 @@ export async function invalidateDeptData(client: QueryClient, identity: QueryIde
     : [queryKeys.users, 'dept-leader-options'];
   await invalidateData(client, roots, { identity, staleOnly });
   return isCurrentIdentity(identity);
+}
+
+export async function invalidateDictData(client: QueryClient, identity: QueryIdentity): Promise<boolean> {
+  // 字典编码可能已改变，避免用旧编码重读即将关闭的详情。
+  await invalidateData(client, [queryKeys.dicts], { identity, staleOnly: [queryKeys.dicts, 'detail'] });
+  return isCurrentIdentity(identity);
+}
+
+export async function invalidateExportTasks(client: QueryClient, identity: QueryIdentity): Promise<boolean> {
+  await invalidateData(client, [queryKeys.exportTasks], { identity });
+  return isCurrentIdentity(identity);
+}
+
+export async function invalidateNotifications(client: QueryClient): Promise<void> {
+  await Promise.all([invalidateMyNotifications(client), invalidateData(client, [queryKeys.adminNotifications])]);
 }
 
 export function invalidateTenantData(client: QueryClient): Promise<void> {
@@ -67,13 +83,13 @@ function refreshedData<T>(client: QueryClient, queryKey: readonly string[]): T |
   return state?.status === 'success' && state.fetchStatus === 'idle' && !state.isInvalidated ? state.data : undefined;
 }
 
-async function invalidateAccessData(client: QueryClient, roots: string[]): Promise<void> {
-  const { sessionVersion, departmentVersion, clearPermissions } = useAuthStore.getState();
-  clearPermissions();
-  await invalidateData(client, roots);
+async function invalidateAccessData(client: QueryClient, roots: string[], identity = captureQueryIdentity()): Promise<void> {
+  if (!isCurrentIdentity(identity)) return;
+  useAuthStore.getState().clearPermissions();
+  await invalidateData(client, roots, { identity });
   // 同毫秒刷新且内容相同时，布局的 Effect 可能不会重跑。只恢复当前身份已完成刷新的权限。
   const current = useAuthStore.getState();
-  if (sessionVersion !== current.sessionVersion || departmentVersion !== current.departmentVersion) return;
+  if (!isCurrentIdentity(identity)) return;
   const departments = refreshedData<DeptInfo[]>(client, [queryKeys.myDepts]);
   if (!departments || (current.selectedDeptId !== null && !departments.some(dept => dept.id === current.selectedDeptId))) return;
   const menus = refreshedData<MyMenusResp>(client, [queryKeys.myMenus]);
@@ -87,9 +103,10 @@ export function invalidateRoleData(client: QueryClient): Promise<void> {
     queryKeys.directory, queryKeys.myDepts, queryKeys.myMenus]);
 }
 
-export function invalidateMenuData(client: QueryClient): Promise<void> {
-  return invalidateAccessData(client, [queryKeys.menus, queryKeys.roleMenuOptions, queryKeys.roles, queryKeys.role,
-    queryKeys.myMenus]);
+export async function invalidateMenuData(client: QueryClient, identity: QueryIdentity): Promise<boolean> {
+  await invalidateAccessData(client, [queryKeys.menus, queryKeys.roleMenuOptions, queryKeys.roles, queryKeys.role,
+    queryKeys.myMenus], identity);
+  return isCurrentIdentity(identity);
 }
 
 export function invalidateAppData(client: QueryClient): Promise<void> {

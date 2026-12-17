@@ -1,5 +1,7 @@
 export function requiredWritePermission(method: string, url: string): string | undefined {
   const verb = method.toUpperCase();
+  if (verb === 'POST' && url === '/sys/export/tasks') return 'sys:export:manage';
+  if (verb === 'POST' && (url === '/sys/notification' || /^\/sys\/notification\/\d+\/offline$/.test(url))) return 'sys:notification:manage';
   if (verb === 'POST' && url === '/sys/ai/conversations') return 'sys:ai:conversation:create';
   if (verb === 'PUT' && /^\/sys\/ai\/conversations\/\d+$/.test(url)) return 'sys:ai:conversation:create';
   if (verb === 'PUT' && /^\/sys\/ai\/conversations\/\d+\/messages\/\d+\/feedback$/.test(url)) return 'sys:ai:message:send';

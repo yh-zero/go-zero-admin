@@ -69,7 +69,7 @@ func (m *exportTaskModel) PurgeExpired(ctx context.Context, batch int) (int64, e
 	if m.retentionDays <= 0 || batch < 1 || batch > MaxExportCleanupBatch {
 		return 0, errors.New("导出清理参数无效")
 	}
-	result, err := m.conn.ExecCtx(ctx, "DELETE FROM sys_export_task WHERE "+expiredExport+retentionGuard+" ORDER BY completed_at,id LIMIT ?", m.retentionDays, batch)
+	result, err := m.conn.ExecCtx(ctx, "DELETE FROM sys_export_task WHERE "+expiredExport+schemaGuard+" ORDER BY completed_at,id LIMIT ?", m.retentionDays, batch)
 	if err != nil {
 		return 0, err
 	}
@@ -136,7 +136,7 @@ func (m *exportTaskModel) Next(ctx context.Context) (*ExportTaskRow, error) {
 	row := new(ExportTaskRow)
 	err := m.conn.QueryRowCtx(ctx, row, exportTaskSelect+" WHERE id=COALESCE("+
 		"(SELECT id FROM sys_export_task WHERE "+staleExport+" ORDER BY started_at,id LIMIT 1),"+
-		"(SELECT id FROM sys_export_task WHERE status='pending' ORDER BY id LIMIT 1))")
+		"(SELECT id FROM sys_export_task WHERE status='pending' ORDER BY id LIMIT 1))"+schemaGuard)
 	if errors.Is(err, sqlx.ErrNotFound) {
 		return nil, nil
 	}
@@ -147,7 +147,7 @@ func (m *exportTaskModel) Claim(ctx context.Context, id int64, token string) (bo
 	if token == "" {
 		return false, ErrExportClaimLost
 	}
-	result, err := m.conn.ExecCtx(ctx, "UPDATE sys_export_task SET status='running',claim_token=?,started_at=NOW(),error='' WHERE id=? AND (status='pending' OR ("+staleExport+"))", token, id)
+	result, err := m.conn.ExecCtx(ctx, "UPDATE sys_export_task SET status='running',claim_token=?,started_at=NOW(),error='' WHERE id=? AND (status='pending' OR ("+staleExport+"))"+schemaGuard, token, id)
 	if err != nil {
 		return false, err
 	}

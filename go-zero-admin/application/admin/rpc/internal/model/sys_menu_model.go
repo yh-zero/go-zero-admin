@@ -73,7 +73,10 @@ func inPlaceholders(n int) string {
 // NewSysMenuModel returns a model for the database table.
 func NewSysMenuModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option) SysMenuModel {
 	return &customSysMenuModel{
-		defaultSysMenuModel: newSysMenuModel(conn, c, opts...),
+		defaultSysMenuModel: &defaultSysMenuModel{
+			CachedConn: newTransitionConn(conn, c, opts...),
+			table:      "`sys_menu`",
+		},
 	}
 }
 
@@ -148,7 +151,7 @@ func (m *customSysMenuModel) Create(ctx context.Context, menu *SysMenu) error {
 	if err != nil {
 		return err
 	}
-	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysMenuIdPrefix, menu.Id)))
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysMenuIdPrefix, menu.Id)))
 }
 
 func (m *customSysMenuModel) CreateWithPermissions(ctx context.Context, menu *SysMenu, apiIds []int64, actor UserActor) error {
@@ -177,7 +180,7 @@ func (m *customSysMenuModel) CreateWithPermissions(ctx context.Context, menu *Sy
 	if err != nil {
 		return err
 	}
-	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysMenuIdPrefix, menu.Id)))
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysMenuIdPrefix, menu.Id)))
 }
 
 func (m *customSysMenuModel) UpdatePartial(ctx context.Context, id uint64, patch MenuPatch) error {
@@ -222,12 +225,12 @@ func (m *customSysMenuModel) UpdatePartial(ctx context.Context, id uint64, patch
 		if err != nil {
 			return err
 		}
-		return updateMenuPolicies(ctx, s, int64(id), patch.ApiIds, patch.Actor, oldStatus != current.Status)
+		return updateMenuPoliciesChecked(ctx, s, int64(id), patch.ApiIds, patch.Actor, oldStatus != current.Status, patch.Expected)
 	}))
 	if err != nil {
 		return err
 	}
-	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysMenuIdPrefix, id)))
+	return committedCacheError(m.DelCacheCtx(ctx, fmt.Sprintf("%s%d", cacheGozeroAdminSysMenuIdPrefix, id)))
 }
 
 func (m *customSysMenuModel) FindMenuRow(ctx context.Context, id uint64) (*MenuRow, error) {
@@ -437,7 +440,7 @@ func (m *customSysMenuModel) SoftDeleteSubtree(ctx context.Context, rootId uint6
 	}
 	keys := make([]string, 0, len(ids))
 	for _, id := range ids {
-		keys = append(keys, fmt.Sprintf("%s%d", cacheGozeroAdminNewSysMenuIdPrefix, id))
+		keys = append(keys, fmt.Sprintf("%s%d", cacheGozeroAdminSysMenuIdPrefix, id))
 	}
 	return int64(len(ids)), committedCacheError(m.DelCacheCtx(ctx, keys...))
 }
