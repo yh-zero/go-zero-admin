@@ -5,13 +5,69 @@ import (
 	"crypto/x509"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"strconv"
 	"strings"
 
 	"github.com/go-sql-driver/mysql"
+	"github.com/golang-migrate/migrate/v4/database"
 )
+
+// 写操作必须实际取得 MySQL 锁，不能让驱动的 x-no-lock 选项跳过互斥。
+func requireMigrationLock(dsn string) error {
+	// 与 go-sql-driver 一致，从数据库名后开始解析参数，避免误读凭据中的问号。
+	_, raw, _ := strings.Cut(dsn[strings.LastIndexByte(dsn, '/')+1:], "?")
+	params, err := url.ParseQuery(raw)
+	if err != nil {
+		return errors.New("无法解析迁移数据库参数")
+	}
+	for _, value := range params["x-no-lock"] {
+		if value == "" {
+			continue
+		}
+		if disabled, err := strconv.ParseBool(value); err != nil || disabled {
+			return errors.New("迁移写操作不允许关闭数据库锁，请移除 x-no-lock 或设为 false")
+		}
+	}
+	return nil
+}
+
+var errMigrationStateChanged = errors.New("预检后数据库状态已变化")
+
+type checkedDriver struct {
+	database.Driver
+	plan migrationPlan
+}
+
+func openMigrationDriver(dsn string, plan migrationPlan) (database.Driver, error) {
+	if err := requireMigrationLock(dsn); err != nil {
+		return nil, err
+	}
+	db, err := database.Open(mysqlURL(dsn))
+	if err != nil {
+		return nil, err
+	}
+	return checkedDriver{Driver: db, plan: plan}, nil
+}
+
+// Force 加锁后直接写版本，因此所有写操作都在驱动取得锁后、报告成功前复核起点。
+// 复核失败时迁移器尚未接管锁，必须在此释放。
+func (d checkedDriver) Lock() error {
+	if err := d.Driver.Lock(); err != nil {
+		return err
+	}
+	version, dirty, err := d.Driver.Version()
+	if err != nil {
+		err = fmt.Errorf("持锁复核迁移版本失败: %w", err)
+	} else if version != int(d.plan.start) || dirty != d.plan.dirty {
+		err = fmt.Errorf("%w，预检 version=%d dirty=%t，当前 version=%d dirty=%t，请重新核对", errMigrationStateChanged, d.plan.start, d.plan.dirty, version, dirty)
+	} else {
+		return nil
+	}
+	return errors.Join(err, d.Driver.Unlock())
+}
 
 // 预检只使用数据库连接，不能用会创建版本表的迁移驱动。连接参数沿用该驱动的 URL 约定。
 func openPreflightDB(dsn string) (*sql.DB, error) {

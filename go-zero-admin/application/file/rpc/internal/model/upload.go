@@ -85,7 +85,7 @@ func (m *customSysFileModel) claimUploadCleanup(ctx context.Context, intentId in
 		if err != nil {
 			return err
 		}
-		// 两次清理至少间隔两分钟，后续失败逐步退避到每小时一次。
+		// 领取次数只用于退避和识别迟到回执，不能证明对象已删除。
 		delay := 2 << min(item.Attempts, 5)
 		item.Attempts++
 		_, err = session.ExecCtx(ctx, `UPDATE sys_file_upload_intent SET attempts=?,
@@ -99,10 +99,17 @@ func (m *customSysFileModel) claimUploadCleanup(ctx context.Context, intentId in
 }
 
 func (m *customSysFileModel) ConfirmUploadCleanup(ctx context.Context, item *SysFileUploadIntent) error {
-	// 首次删除成功也保留一次复查，覆盖存储端在请求超时后才完成的写入。
-	if item.Attempts < 2 {
-		return nil
+	if item == nil || item.Id == 0 || item.Attempts == 0 {
+		return errUploadConflict
 	}
-	_, err := m.conn.ExecCtx(ctx, `DELETE FROM sys_file_upload_intent WHERE id=? AND attempts=?`, item.Id, item.Attempts)
+	// 以领取时的状态区分首次成功和复查，重复回执不能推进两个阶段。
+	if !item.FirstDeletedAt.Valid {
+		_, err := m.conn.ExecCtx(ctx, `UPDATE sys_file_upload_intent
+			SET first_deleted_at=NOW(),next_attempt_at=DATE_ADD(NOW(), INTERVAL 2 MINUTE)
+			WHERE id=? AND attempts=? AND first_deleted_at IS NULL`, item.Id, item.Attempts)
+		return err
+	}
+	_, err := m.conn.ExecCtx(ctx, `DELETE FROM sys_file_upload_intent
+		WHERE id=? AND attempts=? AND first_deleted_at IS NOT NULL`, item.Id, item.Attempts)
 	return err
 }

@@ -25,7 +25,7 @@ func (f *fakeAuditModel) InsertEvent(_ context.Context, data *model.SysAuditLog,
 	return nil
 }
 
-func (f *fakeAuditModel) ListAuditLogPage(_ context.Context, filter model.AuditLogListFilter, _, _ int64) ([]*model.AuditLogRow, int64, error) {
+func (f *fakeAuditModel) ListAuditLogPage(_ context.Context, filter model.AuditLogListFilter, page, size int64) ([]*model.AuditLogRow, int64, error) {
 	if filter.Action == ActionAbnormalLogin {
 		return nil, 2, nil
 	}
@@ -33,7 +33,18 @@ func (f *fakeAuditModel) ListAuditLogPage(_ context.Context, filter model.AuditL
 	for i := range f.rows {
 		rows = append(rows, &f.rows[i])
 	}
-	return rows, int64(len(rows)), nil
+	total := int64(len(rows))
+	first := min((page-1)*size, total)
+	return rows[first:min(first+size, total)], total, nil
+}
+
+func (f *fakeAuditModel) WalkLoginHistory(_ context.Context, _ model.AuditLogListFilter, visit func(string, string) bool) error {
+	for _, row := range f.rows {
+		if !visit(row.IP, row.UserAgent) {
+			break
+		}
+	}
+	return nil
 }
 
 func TestRecordSecurityEventOmitsUnexpectedSensitiveFields(t *testing.T) {
@@ -84,6 +95,36 @@ func TestListSecurityEventsIncludesAbnormalCount(t *testing.T) {
 	}
 }
 
+func TestAbnormalLoginLookback(t *testing.T) {
+	current := model.SysAuditLog{
+		UserId: sql.NullInt64{Int64: 5, Valid: true}, CreatedAt: time.Now(),
+		Ip: "192.0.2.1", UserAgent: "Windows Chrome/2 Edg/2",
+	}
+	for _, tc := range []struct {
+		name      string
+		count     int
+		ip, agent string
+		abnormal  bool
+	}{
+		{"首次登录", 0, "", "", false},
+		{"仅第101条地址相同", 101, current.Ip, "Linux Firefox/1", false},
+		{"仅最早设备相同", 513, "192.0.2.2", "Windows Chrome/1 Edg/1", false},
+		{"同平台不同浏览器", 513, "192.0.2.2", "Windows Chrome/2", true},
+		{"设备标识大小写不同", 1, "192.0.2.2", "windows chrome/2 edg/2", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			audit := &fakeAuditModel{rows: make([]model.AuditLogRow, tc.count)}
+			if tc.count > 0 {
+				audit.rows[tc.count-1] = model.AuditLogRow{IP: tc.ip, UserAgent: tc.agent}
+			}
+			got, err := abnormalLogin(t.Context(), audit, current, 30)
+			if err != nil || got != tc.abnormal {
+				t.Fatalf("异常登录判断为 %v，期望 %v，错误 %v", got, tc.abnormal, err)
+			}
+		})
+	}
+}
+
 type historyAudit struct {
 	fakeAuditModel
 	started    chan struct{}
@@ -92,17 +133,20 @@ type historyAudit struct {
 	filters    []model.AuditLogListFilter
 }
 
-func (h *historyAudit) ListAuditLogPage(ctx context.Context, filter model.AuditLogListFilter, _, _ int64) ([]*model.AuditLogRow, int64, error) {
+func (h *historyAudit) WalkLoginHistory(ctx context.Context, filter model.AuditLogListFilter, visit func(string, string) bool) error {
 	h.filters = append(h.filters, filter)
 	if len(h.filters) == 1 {
 		close(h.started)
 		select {
 		case <-h.release:
 		case <-ctx.Done():
-			return nil, 0, ctx.Err()
+			return ctx.Err()
 		}
 	}
-	return []*model.AuditLogRow{{IP: "192.0.2.1", UserAgent: "Windows Firefox/1"}}, 1, h.historyErr
+	if !visit("192.0.2.1", "Windows Firefox/1") {
+		return nil
+	}
+	return h.historyErr
 }
 
 func TestLoginHistoryNeverBlocksResponse(t *testing.T) {
@@ -115,6 +159,7 @@ func TestLoginHistoryNeverBlocksResponse(t *testing.T) {
 		{"设备相同", "192.0.2.2", "Windows Firefox/2", nil, false},
 		{"地址相同", "192.0.2.1", "Linux Chrome/2", nil, false},
 		{"历史查询失败", "192.0.2.2", "Linux Chrome/2", errors.New("查询失败"), false},
+		{"历史查询中途超时", "192.0.2.2", "Linux Chrome/2", context.DeadlineExceeded, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			audit := &historyAudit{started: make(chan struct{}), release: make(chan struct{}), historyErr: tc.historyErr}
@@ -143,7 +188,8 @@ func TestLoginHistoryNeverBlocksResponse(t *testing.T) {
 			close(audit.release)
 			queue.Stop()
 			rows := audit.inserted
-			if len(audit.filters) != 1 || audit.filters[0].UserId != 5 || audit.filters[0].Action != ActionLoginSuccess || audit.filters[0].EndTime < start || audit.filters[0].EndTime > end {
+			if len(audit.filters) != 1 || audit.filters[0].UserId != 5 || audit.filters[0].Module != Module || audit.filters[0].Action != ActionLoginSuccess ||
+				audit.filters[0].EndTime < start || audit.filters[0].EndTime > end || audit.filters[0].StartTime != audit.filters[0].EndTime-30*86400 {
 				t.Fatal("历史查询时间或身份错误")
 			}
 			if tc.alert {

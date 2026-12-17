@@ -108,6 +108,45 @@ func TestUploadIntentTransaction(t *testing.T) {
 	if err = m.ConfirmUploadCleanup(ctx, third); err != nil {
 		t.Fatal(err)
 	}
+	// 首次领取后进程退出、第二次删除失败，都没有成功回执。第三次才首次删除成功。
+	id = register()
+	reclaim := func(attempt uint64) *SysFileUploadIntent {
+		t.Helper()
+		expire(id)
+		item, err := claim()
+		if err != nil || item.Attempts != attempt {
+			t.Fatalf("第 %d 次领取失败 %v", attempt, err)
+		}
+		return item
+	}
+	stale := reclaim(1)
+	reclaim(2)
+	if err := m.ConfirmUploadCleanup(ctx, stale); err != nil {
+		t.Fatal(err)
+	}
+	confirmed := reclaim(3)
+	if err := m.ConfirmUploadCleanup(ctx, confirmed); err != nil {
+		t.Fatal(err)
+	}
+	// 同一领取的重复回执不能视为第二次清理，也不能重置复查时间。
+	if err := m.ConfirmUploadCleanup(ctx, confirmed); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM sys_file_upload_intent WHERE id=? AND attempts=3
+		AND next_attempt_at=DATE_ADD(first_deleted_at, INTERVAL 2 MINUTE) AND next_attempt_at>NOW()`, id).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("首次成功后未保留延迟复查登记 %d %v", count, err)
+	}
+	empty()
+	recheck := reclaim(4)
+	if !recheck.FirstDeletedAt.Valid {
+		t.Fatal("复查时应保留首次删除成功时间")
+	}
+	if err := m.ConfirmUploadCleanup(ctx, recheck); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow("SELECT COUNT(*) FROM sys_file_upload_intent WHERE id=?", id).Scan(&count); err != nil || count != 0 {
+		t.Fatalf("复查成功后未删除登记 %d %v", count, err)
+	}
 	id = register()
 	expire(id)
 	fileId, err := m.CommitUpload(ctx, id, file)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -28,6 +29,60 @@ func TestAuditLogWhereValidationAndEscaping(t *testing.T) {
 	for _, filter := range []AuditLogListFilter{{StartTime: 20, EndTime: 10}, {MinDurationMs: 50, MaxDurationMs: 5}, {StartTime: -1}} {
 		if _, _, err := auditLogWhere(filter); err != ErrInvalidAuditFilter {
 			t.Fatalf("expected invalid filter: %+v", filter)
+		}
+	}
+}
+
+func TestWalkLoginHistory(t *testing.T) {
+	db, conn := permissionTestDB(t)
+	// 在同一连接上创建临时表并写入夹具，后续只读事务沿用该连接。
+	db.SetMaxOpenConns(1)
+	ctx := t.Context()
+	const end = 1700000000
+	const start = end - 30*86400
+	err := conn.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+		if _, err := s.ExecCtx(ctx, `CREATE TEMPORARY TABLE sys_audit_log (
+			id BIGINT PRIMARY KEY, user_id BIGINT, module VARCHAR(64), action VARCHAR(64),
+			ip VARCHAR(64), user_agent VARCHAR(512), created_at DATETIME,
+			KEY idx_user_module_action_created (user_id,module,action,created_at))`); err != nil {
+			return err
+		}
+		// 同一秒的记录跨批次，最早事件的主键反而最大，不能仅按时间或主键翻页。
+		if _, err := s.ExecCtx(ctx, `INSERT INTO sys_audit_log
+			WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<512)
+			SELECT n,5,'security','login_success',n,'Windows Firefox/1',FROM_UNIXTIME(?) FROM seq`, end); err != nil {
+			return err
+		}
+		_, err := s.ExecCtx(ctx, `INSERT INTO sys_audit_log VALUES
+			(513,6,'security','login_success','','',FROM_UNIXTIME(?)),
+			(514,5,'other','login_success','','',FROM_UNIXTIME(?)),
+			(515,5,'security','login_failed','','',FROM_UNIXTIME(?)),
+			(516,5,'security','login_success','','',FROM_UNIXTIME(?)),
+			(517,5,'security','login_success','','',FROM_UNIXTIME(?)),
+			(518,5,'security','login_success','0','Linux Chrome/1',FROM_UNIXTIME(?))`,
+			end, end, end, end+1, start-1, start)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	audit := &customSysAuditLogModel{&defaultSysAuditLogModel{CachedConn: sqlc.NewConnWithCache(conn, auditTestCache{})}}
+	filter := AuditLogListFilter{UserId: 5, Module: "security", Action: "login_success", StartTime: start, EndTime: end}
+	for _, stop := range []int{1, 257, 0} {
+		seen := 0
+		err := audit.WalkLoginHistory(ctx, filter, func(ip, agent string) bool {
+			want := "Windows Firefox/1"
+			if seen == 512 {
+				want = "Linux Chrome/1"
+			}
+			if ip != strconv.Itoa(512-seen) || agent != want {
+				t.Fatalf("第 %d 条历史记录顺序或筛选错误", seen+1)
+			}
+			seen++
+			return seen != stop
+		})
+		if err != nil || (stop == 0 && seen != 513) || (stop > 0 && seen != stop) {
+			t.Fatalf("停止位置 %d，实际遍历 %d 条，错误 %v", stop, seen, err)
 		}
 	}
 }

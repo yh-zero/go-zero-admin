@@ -30,7 +30,7 @@ CREATE TABLE `schema_migrations` (
   `version` bigint NOT NULL PRIMARY KEY,
   `dirty` boolean NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (13,1);
+INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (14,1);
 
 -- ai_conversation
 DROP TABLE IF EXISTS `ai_conversation`;
@@ -502,6 +502,7 @@ CREATE TABLE `sys_file_upload_intent` (
   `visibility` varchar(16) NOT NULL,
   `next_attempt_at` datetime NOT NULL,
   `attempts` int unsigned NOT NULL DEFAULT 0,
+  `first_deleted_at` datetime DEFAULT NULL COMMENT '首次确认对象删除成功的时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_upload_object` (`bucket`,`object_key`),
@@ -1261,4 +1262,4 @@ INSERT IGNORE INTO `sys_permission` (`menu_id`,`api_id`) VALUES
 (9001473,153),(9001473,154),(9001473,155),(9001473,156);
 
 -- 后续新增的表和种子必须放在此语句之前。
-UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=13 AND `dirty`=1;
+UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=14 AND `dirty`=1;

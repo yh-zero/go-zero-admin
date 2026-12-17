@@ -21,6 +21,7 @@ type (
 	SysAuditLogModel interface {
 		sysAuditLogModel
 		InsertEvent(ctx context.Context, event *SysAuditLog, occurredAt int64) error
+		WalkLoginHistory(ctx context.Context, f AuditLogListFilter, visit func(ip, userAgent string) bool) error
 		WalkExportAudit(ctx context.Context, f AuditLogListFilter, visit func(*AuditLogRow) error) error
 		ListAuditLogPage(ctx context.Context, f AuditLogListFilter, page, pageSize int64) ([]*AuditLogRow, int64, error)
 		PurgeBefore(ctx context.Context, cutoffUnix int64, batchSize int) (int64, error)
@@ -153,6 +154,49 @@ func auditLogWhere(f AuditLogListFilter) (string, []any, error) {
 		args = append(args, f.MaxDurationMs)
 	}
 	return where, args, nil
+}
+
+// WalkLoginHistory 沿用户、模块、动作和时间的联合索引分批读取。相同秒内用主键续查，visit 返回 false 即停止。
+func (m *customSysAuditLogModel) WalkLoginHistory(ctx context.Context, f AuditLogListFilter, visit func(ip, userAgent string) bool) error {
+	if f.UserId <= 0 || f.Module == "" || f.Action == "" || f.EndTime <= 0 {
+		return ErrInvalidAuditFilter
+	}
+	where, args, err := auditLogWhere(f)
+	if err != nil {
+		return err
+	}
+	const batch = 256
+	const fields = "SELECT id,UNIX_TIMESTAMP(created_at) AS created_unix,ip,user_agent FROM sys_audit_log WHERE "
+	const order = " ORDER BY created_at DESC,id DESC LIMIT ?"
+	return m.TransactCtx(ctx, func(ctx context.Context, s sqlx.Session) error {
+		var beforeTime, beforeID int64
+		for {
+			query, params := fields+where, args
+			if beforeID > 0 {
+				query += " AND (created_at<FROM_UNIXTIME(?) OR (created_at=FROM_UNIXTIME(?) AND id<?))"
+				params = append(params, beforeTime, beforeTime, beforeID)
+			}
+			var rows []struct {
+				Id        int64  `db:"id"`
+				CreatedAt int64  `db:"created_unix"`
+				IP        string `db:"ip"`
+				UserAgent string `db:"user_agent"`
+			}
+			if err := s.QueryRowsCtx(ctx, &rows, query+order, append(params, batch)...); err != nil {
+				return err
+			}
+			for _, row := range rows {
+				if !visit(row.IP, row.UserAgent) {
+					return nil
+				}
+			}
+			if len(rows) < batch {
+				return ctx.Err()
+			}
+			last := rows[len(rows)-1]
+			beforeTime, beforeID = last.CreatedAt, last.Id
+		}
+	})
 }
 
 func (m *customSysAuditLogModel) ListAuditLogPage(ctx context.Context, f AuditLogListFilter, page, pageSize int64) ([]*AuditLogRow, int64, error) {

@@ -2,6 +2,12 @@
 
 新库按[数据初始化](../../../../ai_document/dev-guide.md#数据初始化)导入完整 SQL。已有库从 `version=2` 或更高版本逐步升级到同一发布的 [RequiredVersion](../../../pkg/dbschema/ready.go)。前两版已并入初始化 SQL，保留[空基线文件](000002_baseline.down.sql)供 golang-migrate 确认版本 2 仍在迁移源中。
 
+## 版本 14
+
+[上传清理迁移](000014_upload_cleanup_confirmation.up.sql)增加 `first_deleted_at`，记录首次确认对象删除成功的时间。旧登记保留对象键、领取次数和下次处理时间，首次成功时间留空。启用文件服务的环境先停止旧版 file-rpc，避免旧清理任务提前删除登记。升级至 `version=14` 且 `dirty=false` 后再启动新版服务。关闭文件服务的环境也使用同一版本基线。
+
+[回退](000014_upload_cleanup_confirmation.down.sql)保留上传登记，但移除首次成功时间。回退前应等待未完成的清理和复查结束。
+
 ## 版本 13
 
 [通知保留期迁移](000013_notification_retention.up.sql)为已过期、已下线通知增加两个分批扫描索引。[回退](000013_notification_retention.down.sql)只移除索引。迁移不清理历史通知或已读记录，保留期默认关闭。平台和各租户库分别升级至 `version=13` 且 `dirty=false` 后再启动新版服务。先发布 admin-rpc，再发布 API 和前端，旧客户端可继续使用独立权限码接口。
@@ -90,3 +96,5 @@ if ($LASTEXITCODE -ne 0) { throw '租户升级失败，请检查版本和 dirty 
 - `down` 仅用于开发恢复，须显式指定 `-yes`。`-steps` 默认为 1。执行前检查当前版本为 clean、回退区间版本连续、各步回退脚本可读且非空，最低只能回到版本 2。
 
 两种操作均要求已有唯一版本记录，当前版本和目标版本在 2 到本次发布的 `RequiredVersion` 之间。执行完成后复核目标版本和 `dirty=false`。
+
+`up`、`down` 和 `force` 都会在取得 MySQL 迁移锁后复核预检时的版本和 `dirty` 标记，禁止通过 `x-no-lock=true` 关闭锁。状态变化时命令会在执行前中止，请重新查看 `status` 并核对目标版本，避免重复回退。

@@ -43,13 +43,14 @@ type (
 	}
 
 	SysFileUploadIntent struct {
-		Id            uint64    `db:"id"`
-		Bucket        string    `db:"bucket"`
-		ObjectKey     string    `db:"object_key"`
-		Visibility    string    `db:"visibility"`
-		NextAttemptAt time.Time `db:"next_attempt_at"`
-		Attempts      uint64    `db:"attempts"`
-		CreatedAt     time.Time `db:"created_at"`
+		Id             uint64       `db:"id"`
+		Bucket         string       `db:"bucket"`
+		ObjectKey      string       `db:"object_key"`
+		Visibility     string       `db:"visibility"`
+		NextAttemptAt  time.Time    `db:"next_attempt_at"`
+		Attempts       uint64       `db:"attempts"`
+		FirstDeletedAt sql.NullTime `db:"first_deleted_at"` // 首次确认对象删除成功的时间
+		CreatedAt      time.Time    `db:"created_at"`
 	}
 )
 
@@ -116,8 +117,8 @@ func (m *defaultSysFileUploadIntentModel) Insert(ctx context.Context, data *SysF
 	gozeroAdminSysFileUploadIntentBucketObjectKeyKey := fmt.Sprintf("%s%v:%v", cacheGozeroAdminSysFileUploadIntentBucketObjectKeyPrefix, data.Bucket, data.ObjectKey)
 	gozeroAdminSysFileUploadIntentIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysFileUploadIntentIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
-		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?)", m.table, sysFileUploadIntentRowsExpectAutoSet)
-		return conn.ExecCtx(ctx, query, data.Bucket, data.ObjectKey, data.Visibility, data.NextAttemptAt, data.Attempts)
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?)", m.table, sysFileUploadIntentRowsExpectAutoSet)
+		return conn.ExecCtx(ctx, query, data.Bucket, data.ObjectKey, data.Visibility, data.NextAttemptAt, data.Attempts, data.FirstDeletedAt)
 	}, gozeroAdminSysFileUploadIntentBucketObjectKeyKey, gozeroAdminSysFileUploadIntentIdKey)
 	return ret, err
 }
@@ -132,7 +133,7 @@ func (m *defaultSysFileUploadIntentModel) Update(ctx context.Context, newData *S
 	gozeroAdminSysFileUploadIntentIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminSysFileUploadIntentIdPrefix, data.Id)
 	_, err = m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, sysFileUploadIntentRowsWithPlaceHolder)
-		return conn.ExecCtx(ctx, query, newData.Bucket, newData.ObjectKey, newData.Visibility, newData.NextAttemptAt, newData.Attempts, newData.Id)
+		return conn.ExecCtx(ctx, query, newData.Bucket, newData.ObjectKey, newData.Visibility, newData.NextAttemptAt, newData.Attempts, newData.FirstDeletedAt, newData.Id)
 	}, gozeroAdminSysFileUploadIntentBucketObjectKeyKey, gozeroAdminSysFileUploadIntentIdKey)
 	return err
 }

@@ -152,14 +152,20 @@ func runTo(ctx context.Context, opts options, target uint) error {
 	if err != nil {
 		return fmt.Errorf("打开迁移文件: %w", err)
 	}
-	expected, err := preflight(ctx, dsn, sourceDriver, opts, target)
+	plan, err := preflight(ctx, dsn, sourceDriver, opts, target)
 	if err != nil || opts.action == "status" || opts.action == "preflight" {
 		_ = sourceDriver.Close()
 		return err
 	}
-	m, err := migrate.NewWithSourceInstance("file", sourceDriver, mysqlURL(dsn))
+	db, err := openMigrationDriver(dsn, plan)
 	if err != nil {
 		_ = sourceDriver.Close()
+		return fmt.Errorf("初始化迁移驱动: %w", err)
+	}
+	m, err := migrate.NewWithInstance("file", sourceDriver, "mysql", db)
+	if err != nil {
+		_ = sourceDriver.Close()
+		_ = db.Close()
 		return fmt.Errorf("初始化迁移器: %w", err)
 	}
 	m.Log = migrateLogger{}
@@ -194,8 +200,8 @@ func runTo(ctx context.Context, opts options, target uint) error {
 	if err != nil {
 		return err
 	}
-	if version != expected || dirty {
-		return fmt.Errorf("%s 后版本异常 version=%d dirty=%t，要求 version=%d dirty=false", opts.action, version, dirty, expected)
+	if version != plan.target || dirty {
+		return fmt.Errorf("%s 后版本异常 version=%d dirty=%t，要求 version=%d dirty=false", opts.action, version, dirty, plan.target)
 	}
 	return printStatus(sourceDriver, version, dirty)
 }

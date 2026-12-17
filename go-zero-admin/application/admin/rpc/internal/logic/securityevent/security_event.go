@@ -74,20 +74,18 @@ func insert(ctx context.Context, audit model.SysAuditLogModel, row *model.SysAud
 func abnormalLogin(ctx context.Context, audit model.SysAuditLogModel, row model.SysAuditLog, days int) (bool, error) {
 	lookup, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	rows, total, err := audit.ListAuditLogPage(lookup, model.AuditLogListFilter{
+	device := jwtx.DeviceName(row.UserAgent)
+	var seen, known bool
+	err := audit.WalkLoginHistory(lookup, model.AuditLogListFilter{
 		Module: Module, Action: ActionLoginSuccess, UserId: row.UserId.Int64,
 		StartTime: row.CreatedAt.Add(-time.Duration(days) * 24 * time.Hour).Unix(), EndTime: row.CreatedAt.Unix(),
-	}, 1, 100)
-	if err != nil || total == 0 {
-		return false, err
-	}
-	device := jwtx.DeviceName(row.UserAgent)
-	for _, prior := range rows {
-		if prior.IP == row.Ip || jwtx.DeviceName(prior.UserAgent) == device {
-			return false, nil
-		}
-	}
-	return true, nil
+	}, func(ip, userAgent string) bool {
+		seen = true
+		known = ip == row.Ip || jwtx.DeviceName(userAgent) == device
+		return !known
+	})
+	// 查询中途失败或超时，不能把未检查的历史当成从未使用过。
+	return err == nil && seen && !known, err
 }
 
 // Submit 只保留安全字段的值，不持有请求、操作者指针或会话信息。

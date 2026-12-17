@@ -36,36 +36,45 @@ func readVersion(ctx context.Context, dsn string) (uint, bool, error) {
 	return version.V, dirty.Bool, nil
 }
 
-func preflight(ctx context.Context, dsn string, src source.Driver, opts options, target uint) (uint, error) {
+type migrationPlan struct {
+	start  uint
+	dirty  bool
+	target uint
+}
+
+func preflight(ctx context.Context, dsn string, src source.Driver, opts options, target uint) (migrationPlan, error) {
 	version, dirty, err := readVersion(ctx, dsn)
 	if err != nil {
-		return 0, err
+		return migrationPlan{}, err
 	}
+	plan := migrationPlan{start: version, dirty: dirty, target: target}
 	if opts.action == "status" {
-		return version, printStatus(src, version, dirty)
+		return plan, printStatus(src, version, dirty)
 	}
 	if version < 2 || version > target {
-		return 0, fmt.Errorf("当前版本 %d 不在支持范围 2 到 %d 内", version, target)
+		return plan, fmt.Errorf("当前版本 %d 不在支持范围 2 到 %d 内", version, target)
 	}
 	if opts.action == "force" {
-		return uint(opts.version), nil
+		plan.target = uint(opts.version)
+		return plan, nil
 	}
 	if dirty {
-		return 0, fmt.Errorf("无法执行 %s，当前 version=%d dirty=true", opts.action, version)
+		return plan, fmt.Errorf("无法执行 %s，当前 version=%d dirty=true", opts.action, version)
 	}
 	if opts.action == "down" {
-		return downTarget(src, version, opts.steps)
+		plan.target, err = downTarget(src, version, opts.steps)
+		return plan, err
 	}
 	if err := checkSource(src, version, target); err != nil {
-		return 0, err
+		return plan, err
 	}
 	if target >= 8 {
 		if err := policyPreflight(ctx, dsn); err != nil {
-			return 0, fmt.Errorf("权限策略预检失败: %w", err)
+			return plan, fmt.Errorf("权限策略预检失败: %w", err)
 		}
 	}
 	fmt.Printf("preflight=ok current_version=%d target_version=%d\n", version, target)
-	return target, nil
+	return plan, nil
 }
 
 // golang-migrate 会跳过缺号版本，并把缺少 down 的迁移视为空操作。先核对整段回退链。

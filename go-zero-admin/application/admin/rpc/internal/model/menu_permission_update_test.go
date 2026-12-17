@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
@@ -10,6 +11,49 @@ import (
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
 	"go-zero-admin/pkg/casbinauth"
 )
+
+// 只提供授权判断前的读取。任何提前重建策略或改写关联的行为都会使测试失败。
+type menuStatusSession struct {
+	sqlx.Session
+	bindings []menuAPIBinding
+	roles    []*SysRole
+}
+
+func (s menuStatusSession) QueryRowsCtx(_ context.Context, dest any, _ string, _ ...any) error {
+	switch rows := dest.(type) {
+	case *[]menuAPIBinding:
+		*rows = s.bindings
+	case *[]*SysRole:
+		*rows = s.roles
+	default:
+		return fmt.Errorf("意外的查询结果类型 %T", dest)
+	}
+	return nil
+}
+
+func TestMenuStatusRequiresAssignmentOnlyForMappedRoles(t *testing.T) {
+	s := menuStatusSession{roles: []*SysRole{{Id: 1, Code: "super_admin"}}}
+	if err := updateMenuPolicies(t.Context(), s, 1, nil, UserActor{}, true); err != nil {
+		t.Fatalf("纯展示菜单启停不应重建角色策略: %v", err)
+	}
+	s.bindings = []menuAPIBinding{{ID: 7}}
+	if err := updateMenuPolicies(t.Context(), s, 1, nil, UserActor{}, true); err != nil {
+		t.Fatalf("孤立映射不能生成授权: %v", err)
+	}
+	s.bindings[0].Registered = true
+	for _, ids := range [][]int64{nil, {7, 7}} {
+		if err := updateMenuPolicies(t.Context(), s, 1, ids, UserActor{}, false); err != nil {
+			t.Fatalf("未启停且未改变关联时应保留授权: %v", err)
+		}
+		if err := updateMenuPolicies(t.Context(), s, 1, ids, UserActor{}, true); !errors.Is(err, ErrRoleMenuAssignmentDenied) {
+			t.Fatalf("启停有角色引用的映射时应校验分配权，关联 %v，错误 %v", ids, err)
+		}
+	}
+	s.roles = nil
+	if err := updateMenuPolicies(t.Context(), s, 1, nil, UserActor{}, true); err != nil {
+		t.Fatalf("未绑定角色的菜单启停不改变授权: %v", err)
+	}
+}
 
 func TestSharedMenuAssignmentQueries(t *testing.T) {
 	db, _ := permissionTestDB(t)
@@ -65,6 +109,28 @@ SELECT ?,CONCAT(?,n) FROM seq`, name, name)
 	if err := s.QueryRowCtx(ctx, &count, `SELECT COUNT(*) FROM casbin_rule p JOIN sys_role r ON p.v0=r.code
 WHERE r.name=? AND p.ptype='p' AND p.v1='dept:1' AND p.v2='/v1/sys/dict/list' AND p.v3='GET'`, name); err != nil || count != 129 {
 		t.Fatalf("各角色应各有一条有效授权，实际 %d，错误 %v", count, err)
+	}
+	editorID := insert("INSERT INTO sys_user(username,password_hash,dept_id) VALUES (?,'x',1)", name+"_edit")
+	editor := fmt.Sprintf("user:%d", editorID)
+	insert(`INSERT INTO casbin_rule(ptype,v0,v1,v2,v3) VALUES ('p',?,'dept:1',?,'POST'),
+('p',?,'dept:1','/v1/sys/dict/list','GET')`, editor, RoleMenuOperationPath(uint64(firstRole)), editor)
+	if _, err := tx.ExecContext(ctx, "UPDATE sys_menu SET status=2 WHERE id=?", menuID); err != nil {
+		t.Fatal(err)
+	}
+	if err := updateMenuPolicies(ctx, s, menuID, nil, UserActor{UserId: editorID, DeptId: 1}, true); !errors.Is(err, ErrRoleMenuAssignmentDenied) {
+		t.Fatalf("只可分配第一个角色时不能停用共享菜单，错误 %v", err)
+	}
+	counter = &userRoleSQLCounter{Session: s}
+	if err := updateMenuPolicies(ctx, counter, menuID, nil, UserActor{UserId: 1, DeptId: 1}, true); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("停用 129 个角色共享的菜单，共 %d 条 SQL，重建策略 %d 批", counter.queries, counter.rebuilds)
+	if counter.queries > 8 || counter.rebuilds != 2 {
+		t.Error("仅启停菜单应复用身份和分配权查询，且不改写接口关联")
+	}
+	if err := s.QueryRowCtx(ctx, &count, `SELECT COUNT(*) FROM casbin_rule p JOIN sys_role r ON p.v0=r.code
+WHERE r.name=? AND p.ptype='p'`, name); err != nil || count != 0 {
+		t.Fatalf("停用后所有角色授权均应收回，剩余 %d，错误 %v", count, err)
 	}
 }
 
@@ -173,7 +239,8 @@ func TestMenuMappingChangesActualPolicy(t *testing.T) {
 	if err := menus.UpdatePartial(ctx, menu.Id, MenuPatch{Title: &nextTitle, Actor: editor}); err != nil {
 		t.Fatal(err)
 	}
-	if err := menus.UpdatePartial(ctx, menu.Id, MenuPatch{ApiIds: []int64{apiID, apiID}, Actor: editor}); err != nil {
+	on, off := int32(1), int32(2)
+	if err := menus.UpdatePartial(ctx, menu.Id, MenuPatch{ApiIds: []int64{apiID, apiID}, Status: &on, Actor: editor}); err != nil {
 		t.Fatal(err)
 	}
 	if err := menus.UpdatePartial(ctx, menu.Id, MenuPatch{ApiIds: []int64{}, Actor: editor}); !errors.Is(err, ErrRoleMenuAssignmentDenied) {
@@ -188,10 +255,37 @@ func TestMenuMappingChangesActualPolicy(t *testing.T) {
 		t.Fatalf("无效映射未回滚菜单资料: %v, %v", row, err)
 	}
 	assertAccess(true)
+	assertStatusDenied := func(actor UserActor, status int32, apiIDs []int64, wantErr error) {
+		t.Helper()
+		patch := MenuPatch{Title: &rejectedTitle, Status: &status, ApiIds: apiIDs, Actor: actor}
+		if err := menus.UpdatePartial(ctx, menu.Id, patch); !errors.Is(err, wantErr) {
+			t.Fatalf("菜单切换至状态 %d 应拒绝，期望 %v，实际 %v", status, wantErr, err)
+		}
+		row, err := menus.FindMenuRow(ctx, menu.Id)
+		if err != nil || row.Title != nextTitle || row.Status == status {
+			t.Fatalf("拒绝后菜单资料和状态应回滚: %v, %v", row, err)
+		}
+		assertAccess(status == off)
+	}
+	assertStatusDenied(editor, off, nil, ErrRoleMenuAssignmentDenied)
 	editorSub := fmt.Sprintf("user:%d", editor.UserId)
-	if _, err := db.ExecContext(ctx, "INSERT INTO casbin_rule (ptype,v0,v1,v2,v3) VALUES ('p',?,'dept:3',?,'POST')", editorSub, RoleMenuOperationPath(role.Id)); err != nil {
+	for _, subject := range []string{editorSub, sub} {
+		if _, err := db.ExecContext(ctx, "INSERT INTO casbin_rule (ptype,v0,v1,v2,v3) VALUES ('p',?,'dept:3',?,'POST')", subject, RoleMenuOperationPath(role.Id)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// 操作者有分配权及字典接口授权，也不可借启停修改自己绑定的角色。
+	assertStatusDenied(recipient, off, []int64{apiID}, ErrDataScopeDenied)
+	assertStatusDenied(editor, off, nil, ErrDataScopeDenied)
+	if err := menus.UpdatePartial(ctx, menu.Id, MenuPatch{Status: &off, Actor: super}); err != nil {
 		t.Fatal(err)
 	}
+	assertAccess(false)
+	assertStatusDenied(editor, on, []int64{apiID}, ErrDataScopeDenied)
+	if err := menus.UpdatePartial(ctx, menu.Id, MenuPatch{Status: &on, ApiIds: []int64{apiID}, Actor: super}); err != nil {
+		t.Fatal(err)
+	}
+	assertAccess(true)
 	if err := menus.UpdatePartial(ctx, menu.Id, MenuPatch{ApiIds: []int64{}, Actor: editor}); !errors.Is(err, ErrDataScopeDenied) {
 		t.Fatalf("仅有分配菜单权但缺少原业务权限应拒绝: %v", err)
 	}
@@ -202,6 +296,11 @@ func TestMenuMappingChangesActualPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertAccess(false)
+	for _, status := range []int32{off, on} {
+		if err := menus.UpdatePartial(ctx, menu.Id, MenuPatch{Status: &status, Actor: recipient}); err != nil {
+			t.Fatalf("移除全部映射后应允许修改纯展示菜单状态: %v", err)
+		}
+	}
 	var otherAPI int64
 	if err := db.QueryRowContext(ctx, "SELECT id FROM sys_api WHERE method='GET' AND path='/v1/sys/user/list'").Scan(&otherAPI); err != nil {
 		t.Fatal(err)
@@ -213,4 +312,18 @@ func TestMenuMappingChangesActualPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertAccess(true)
+	for _, status := range []int32{off, on} {
+		if err := menus.UpdatePartial(ctx, menu.Id, MenuPatch{Status: &status, Actor: editor}); err != nil {
+			t.Fatalf("拥有分配权且委派范围足够时应允许启停: %v", err)
+		}
+		assertAccess(status == on)
+	}
+	// 直授接口不提供用户数据范围，停用期间也不能绕过启用后的范围检查。
+	if err := menus.UpdatePartial(ctx, menu.Id, MenuPatch{Status: &off, ApiIds: []int64{otherAPI}, Actor: super}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, "INSERT INTO casbin_rule (ptype,v0,v1,v2,v3) VALUES ('p',?,'dept:3','/v1/sys/user/list','GET')", editorSub); err != nil {
+		t.Fatal(err)
+	}
+	assertStatusDenied(editor, on, nil, ErrDataScopeDenied)
 }

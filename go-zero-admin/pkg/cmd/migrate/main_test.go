@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"net/http/httptest"
 	"net/url"
@@ -627,6 +628,71 @@ func TestAuditDepartmentMigrationPreservesHistory(t *testing.T) {
 	if err := db.QueryRow("SELECT COUNT(*) FROM sys_audit_log WHERE user_id=1 AND module='legacy' AND action='edit' AND UNIX_TIMESTAMP(created_at)=1700000000 AND dept_id IS NULL").Scan(&preserved); err != nil || preserved != 1 {
 		t.Fatalf("升级后未保留原记录、时间或未知部门: %d %v", preserved, err)
 	}
+}
+
+func TestUploadCleanupConfirmationPreservesV13(t *testing.T) {
+	db, configFile, _ := newMigrationTestDB(t, "gozero_upload_confirmation")
+	initSQL, err := os.ReadFile("../../../data/db/init/mysql-all.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(withoutDatabaseSelection(string(initSQL))); err != nil {
+		t.Fatal(err)
+	}
+	const dir = "../../../data/db/migrations"
+	opts := options{configFile: configFile, dir: dir, action: "down", steps: dbschema.RequiredVersion - 13, yes: true}
+	if err := run(t.Context(), opts); err != nil {
+		t.Fatal(err)
+	}
+	assertVersion(t, db, 13)
+	if _, err := db.Exec(`INSERT INTO sys_file_upload_intent(bucket,object_key,visibility,next_attempt_at,attempts)
+		VALUES ('test-private','pending','private','2025-01-01',0),('test-private','retry','private','2025-01-02',5)`); err != nil {
+		t.Fatal(err)
+	}
+	opts.action = "up"
+	if err := run(t.Context(), opts); err != nil {
+		t.Fatal(err)
+	}
+	assertVersion(t, db, dbschema.RequiredVersion)
+	var count int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM sys_file_upload_intent WHERE first_deleted_at IS NULL AND
+		((object_key='pending' AND attempts=0 AND next_attempt_at='2025-01-01') OR
+		(object_key='retry' AND attempts=5 AND next_attempt_at='2025-01-02'))`).Scan(&count); err != nil || count != 2 {
+		t.Fatalf("旧登记应保留待清理状态、领取次数和到期时间，实际 %d，错误 %v", count, err)
+	}
+}
+
+func TestMySQLRejectsStaleMigrationPlan(t *testing.T) {
+	db, configFile, _ := newMigrationTestDB(t, "gozero_stale_plan")
+	if _, err := db.Exec("CREATE TABLE schema_migrations (version BIGINT PRIMARY KEY,dirty BOOLEAN NOT NULL); INSERT INTO schema_migrations VALUES (12,0)"); err != nil {
+		t.Fatal(err)
+	}
+	dsn, err := loadDataSource(configFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 两个连接预检时均为 12。第一个连接持锁完成回退后，第二个连接的旧计划必须作废。
+	plan := migrationPlan{start: 12, target: 11}
+	first, err := openMigrationDriver(dsn, plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	second, err := openMigrationDriver(dsn, plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	if err := first.Lock(); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(first.SetVersion(11, false), first.Unlock()); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.Lock(); !errors.Is(err, errMigrationStateChanged) {
+		t.Fatalf("应在执行迁移脚本前拒绝过期的回退计划，实际 %v", err)
+	}
+	assertVersion(t, db, 11)
 }
 
 func TestNotificationRetentionIndexesPreserveV12(t *testing.T) {
