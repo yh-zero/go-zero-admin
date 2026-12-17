@@ -1,13 +1,29 @@
--- 仅供空应用的开发库回退。已有任何记录时在首个持久 DDL 前拒绝回退。
-CREATE TEMPORARY TABLE ai_gateway_guard (id int PRIMARY KEY);
-INSERT INTO ai_gateway_guard VALUES (1);
-INSERT INTO ai_gateway_guard SELECT 1 FROM ai_app LIMIT 1;
-INSERT INTO ai_gateway_guard SELECT 1 FROM ai_app_role LIMIT 1;
-INSERT INTO ai_gateway_guard SELECT 1 FROM ai_thread LIMIT 1;
-INSERT INTO ai_gateway_guard SELECT 1 FROM ai_call LIMIT 1;
-DROP TEMPORARY TABLE ai_gateway_guard;
+-- v1.0.1 开发库回退到数据库版本 2。暂停业务写入后执行，生产恢复使用升级前备份。
+-- 临时表主键冲突会在任何持久变更前终止，防止删除版本 2 无法保存的记录或字段。
+CREATE TEMPORARY TABLE rollback_guard (id int PRIMARY KEY);
+INSERT INTO rollback_guard VALUES (1);
+INSERT INTO rollback_guard SELECT 1 FROM sys_notification LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM sys_notification_read LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM sys_export_task LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM sys_file_upload_intent LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM ai_connection LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM ai_app LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM ai_app_role LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM ai_thread LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM ai_call LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM sys_user
+  WHERE failed_login_count<>0 OR locked_until IS NOT NULL LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM sys_audit_log WHERE dept_id IS NOT NULL LIMIT 1;
+INSERT INTO rollback_guard SELECT 1 FROM sys_role
+  WHERE CAST(read_data_scope AS BINARY)<>'INHERIT'
+     OR CAST(write_data_scope AS BINARY)<>'INHERIT'
+     OR CAST(export_data_scope AS BINARY)<>'INHERIT' LIMIT 1;
+-- 只允许移除升级时为历史租户补的 UUID v1，软删除的租户也需要核对。
+INSERT INTO rollback_guard SELECT 1 FROM tenant_registry
+  WHERE NOT IS_UUID(instance_id) OR SUBSTRING(instance_id,15,1)<>'1' LIMIT 1;
+DROP TEMPORARY TABLE rollback_guard;
 
--- 版本 15 初始化库不建旧表，回退时补齐版本 14 结构。历史升级库保留原表及原数据。
+-- 从新库回退时补齐版本 2 的 AI 表。旧库升级时保留的原表和业务数据不变。
 CREATE TABLE IF NOT EXISTS `ai_conversation` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
   `user_id` bigint unsigned NOT NULL COMMENT '所属用户',
@@ -59,8 +75,7 @@ CREATE TABLE IF NOT EXISTS `ai_task` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_owner_request` (`created_by`,`request_id`),
   KEY `idx_workflow` (`workflow_id`),
-  KEY `idx_status` (`status`),
-  KEY `idx_task_stale` (`status`,`updated_at`,`id`)
+  KEY `idx_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 任务';
 
 CREATE TABLE IF NOT EXISTS `ai_kb_feedback` (
@@ -148,7 +163,6 @@ CREATE TABLE IF NOT EXISTS `ai_workflow_revision` (
   KEY `idx_owner_workflow` (`owner_id`,`workflow_id`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 工作流历史版本';
 
-
 CREATE TABLE IF NOT EXISTS `ai_kb` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
   `owner_id` bigint unsigned NOT NULL COMMENT '所属用户（仅本人可读写）',
@@ -215,8 +229,7 @@ CREATE TABLE IF NOT EXISTS `ai_kb_ingest_job` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_owner_request` (`owner_id`,`request_id`),
   KEY `idx_status_id` (`status`,`id`),
-  KEY `idx_batch_id` (`batch_id`,`id`),
-  KEY `idx_job_kb_doc` (`kb_id`,`doc_id`)
+  KEY `idx_batch_id` (`batch_id`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI资料后台摄取作业';
 
 CREATE TABLE IF NOT EXISTS `ai_kb_chunk` (
@@ -232,6 +245,7 @@ CREATE TABLE IF NOT EXISTS `ai_kb_chunk` (
   KEY `idx_doc` (`doc_id`),
   KEY `idx_kb_status` (`kb_id`,`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 知识库分块';
+
 CREATE TABLE IF NOT EXISTS `ai_usage_call` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `attempt_id` char(36) NOT NULL,
@@ -282,17 +296,33 @@ CREATE TABLE IF NOT EXISTS `ai_usage_policy` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`owner_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户请求额度与全局容量策略';
-INSERT IGNORE INTO `ai_usage_policy` (`owner_id`,`daily_request_limit`,`daily_token_warning`,`global_concurrent_limit`) VALUES (0,1000,0,8);
 
 START TRANSACTION;
-DELETE FROM sys_permission WHERE api_id IN (95,201,202,203,204,205,206,207,208,209,210,211,212);
-DELETE FROM sys_role_menu WHERE role_id=1 AND menu_id IN (9001400,9001401,9001500,9001501,9001502,9001503,9001504,9001505,9001506,9001507,9001508);
-DELETE FROM sys_menu WHERE id IN (9001400,9001401,9001500,9001501,9001502,9001503,9001504,9001505,9001506,9001507,9001508);
-DELETE FROM sys_api WHERE id IN (95,201,202,203,204,205,206,207,208,209,210,211,212);
+INSERT INTO ai_usage_policy (owner_id,daily_request_limit,daily_token_warning,global_concurrent_limit)
+VALUES (0,1000,0,8) ON DUPLICATE KEY UPDATE owner_id=owner_id;
 
+-- 按精确的菜单与接口组合撤销新增映射，保留公共页面上的其他授权。
+DELETE FROM sys_permission WHERE (menu_id,api_id) IN (
+  (9001362,33),(9001361,38),(9001306,58),(9001304,66),(9001304,72),(9001303,76),(9001302,89),
+  (9001340,145),(9001340,146),(9001340,147),
+  (9001471,150),(9001471,151),(9001471,152),
+  (9001473,153),(9001473,154),(9001473,155),(9001473,156),
+  (9001500,95),(9001500,201),(9001500,202),(9001500,203),(9001500,204),
+  (9001502,205),(9001502,206),(9001503,207),(9001503,208),(9001504,209),
+  (9001505,210),(9001506,211),(9001508,212),
+  (9001502,213),(9001503,214),(9001503,215),(9001504,216),(9001502,217)
+);
+DELETE m, r FROM sys_menu m LEFT JOIN sys_role_menu r ON r.menu_id=m.id AND r.role_id=1
+WHERE m.id IN (
+  9001340,9001470,9001471,9001473,9001500,9001501,9001502,9001503,9001504,9001505,9001506,9001507,9001508
+);
+DELETE FROM sys_api WHERE id BETWEEN 144 AND 156 OR id BETWEEN 201 AND 217;
+UPDATE sys_menu SET title='AI 功能' WHERE id=9001400 AND CAST(title AS BINARY)='AI 应用';
+UPDATE sys_menu SET title='AI 对话' WHERE id=9001401 AND CAST(title AS BINARY)='AI 工作台';
+UPDATE sys_api SET title='POST /v1/sys/ai/messages/stream' WHERE id=95 AND CAST(title AS BINARY)='流式调用应用';
+
+-- 恢复版本 2 的 AI 入口和权限诊断。该版本的 AI 接口没有 sys_permission 映射。
 INSERT INTO `sys_menu` (`id`,`parent_id`,`title`,`name`,`type`,`path`,`component`,`perm_code`,`icon`,`sort`,`visible`,`status`) VALUES
-(9001400,0,'AI 功能','ai',1,'/ai','','','robot',30,1,1),
-(9001401,9001400,'AI 对话','ai_chat',2,'/ai/chat','ai_chat','','message',0,1,1),
 (9001402,9001401,'新建会话','ai_conversation_create',3,'','','sys:ai:conversation:create','',0,0,1),
 (9001403,9001401,'发送消息','ai_message_send',3,'','','sys:ai:message:send','',1,0,1),
 (9001404,9001401,'删除会话','ai_conversation_delete',3,'','','sys:ai:conversation:delete','',2,0,1),
@@ -321,10 +351,15 @@ INSERT INTO `sys_menu` (`id`,`parent_id`,`title`,`name`,`type`,`path`,`component
 (9001450,9001400,'用量与额度','ai_usage',2,'/ai/usage','ai_usage','','audit',5,1,1),
 (9001451,9001450,'查看本人用量','ai_usage_read',3,'','','sys:ai:usage:read','',0,0,1),
 (9001452,9001450,'查看全局用量','ai_usage_admin',3,'','','sys:ai:usage:admin','',1,0,1),
-(9001453,9001450,'管理额度策略','ai_usage_manage',3,'','','sys:ai:usage:manage','',2,0,1);
+(9001453,9001450,'管理额度策略','ai_usage_manage',3,'','','sys:ai:usage:manage','',2,0,1),
+(9001463,9001300,'权限诊断','permission_check',2,'/sys/permission-check','permission_check','','safety',29,1,1);
 
 INSERT INTO `sys_role_menu` (`role_id`,`menu_id`) VALUES
-(1,9001400),(1,9001401),(1,9001402),(1,9001403),(1,9001404),(1,9001405),(1,9001410),(1,9001411),(1,9001412),(1,9001413),(1,9001414),(1,9001415),(1,9001420),(1,9001421),(1,9001422),(1,9001423),(1,9001424),(1,9001425),(1,9001430),(1,9001431),(1,9001440),(1,9001441),(1,9001442),(1,9001443),(1,9001444),(1,9001445),(1,9001446),(1,9001450),(1,9001451),(1,9001452),(1,9001453);
+(1,9001402),(1,9001403),(1,9001404),(1,9001405),(1,9001410),(1,9001411),(1,9001412),
+(1,9001413),(1,9001414),(1,9001415),(1,9001420),(1,9001421),(1,9001422),(1,9001423),
+(1,9001424),(1,9001425),(1,9001430),(1,9001431),(1,9001440),(1,9001441),(1,9001442),
+(1,9001443),(1,9001444),(1,9001445),(1,9001446),(1,9001450),(1,9001451),(1,9001452),
+(1,9001453),(1,9001463);
 
 INSERT INTO `sys_api` (`id`,`group_name`,`method`,`path`,`title`) VALUES
 (12,'sys/ai','GET','/v1/sys/ai/conversations','GET /v1/sys/ai/conversations'),
@@ -342,7 +377,6 @@ INSERT INTO `sys_api` (`id`,`group_name`,`method`,`path`,`title`) VALUES
 (25,'sys/ai','GET','/v1/sys/ai/workflows/:id','GET /v1/sys/ai/workflows/:id'),
 (26,'sys/ai','PUT','/v1/sys/ai/workflows/:id','PUT /v1/sys/ai/workflows/:id'),
 (27,'sys/ai','POST','/v1/sys/ai/workflows/:id/run','POST /v1/sys/ai/workflows/:id/run'),
-(95,'sys/ai','POST','/v1/sys/ai/messages/stream','POST /v1/sys/ai/messages/stream'),
 (96,'sys/ai','GET','/v1/sys/ai/kbs','GET /v1/sys/ai/kbs'),
 (97,'sys/ai','POST','/v1/sys/ai/kbs','POST /v1/sys/ai/kbs'),
 (98,'sys/ai','GET','/v1/sys/ai/kbs/:id','GET /v1/sys/ai/kbs/:id'),
@@ -381,12 +415,26 @@ INSERT INTO `sys_api` (`id`,`group_name`,`method`,`path`,`title`) VALUES
 (131,'sys/ai','GET','/v1/sys/ai/usage/admin/summary','全局用量汇总'),
 (132,'sys/ai','GET','/v1/sys/ai/usage/admin/calls','全局供应商请求'),
 (133,'sys/ai','GET','/v1/sys/ai/usage/admin/policies','额度策略列表'),
-(134,'sys/ai','PUT','/v1/sys/ai/usage/admin/policies/:user_id','管理额度策略');
+(134,'sys/ai','PUT','/v1/sys/ai/usage/admin/policies/:user_id','管理额度策略'),
+(143,'sys/permission','POST','/v1/sys/permission/check','权限诊断');
 
-INSERT INTO `sys_permission` (`menu_id`,`api_id`) VALUES
-(9001401,13),(9001401,12),(9001401,106),(9001401,15),(9001401,14),(9001403,107),(9001440,97),(9001440,96),(9001440,98),(9001440,99),(9001440,100),(9001440,102),(9001440,101),(9001440,109),(9001440,110),(9001440,103),(9001440,104),(9001446,120),(9001446,121),(9001446,122),(9001446,123),(9001446,124),(9001445,117),(9001445,118),(9001445,119),(9001440,112),(9001440,113),(9001440,114),(9001440,105),(9001420,17),(9001420,18),(9001422,19),(9001424,108),(9001425,115),(9001425,116),(9001423,20),(9001420,111),(9001430,21),(9001410,23),(9001410,22),(9001410,25),(9001410,26),(9001410,24),(9001410,125),(9001410,126),(9001410,127),(9001415,27),(9001403,95),(9001452,132),(9001453,133),(9001453,134),(9001452,131),(9001451,129),(9001451,130),(9001451,128);
+INSERT INTO `sys_permission` (`menu_id`,`api_id`) VALUES (9001463,143);
 
 UPDATE sys_policy_state SET revision=revision+1 WHERE id=1;
 COMMIT;
 
-DROP TABLE ai_call, ai_thread, ai_app_role, ai_app;
+DROP TABLE ai_call, ai_thread, ai_app_role, ai_app, ai_connection,
+           sys_file_upload_intent, sys_export_task, sys_notification_read, sys_notification;
+ALTER TABLE `tenant_registry` DROP COLUMN `instance_id`;
+ALTER TABLE `sys_audit_log`
+  DROP KEY `idx_user_module_action_created`,
+  DROP COLUMN `dept_id`;
+ALTER TABLE `sys_user`
+  DROP KEY `idx_locked_until`,
+  DROP COLUMN `locked_until`,
+  DROP COLUMN `failed_login_count`;
+ALTER TABLE `sys_role`
+  DROP CHECK `chk_sys_role_subject_code`,
+  DROP COLUMN `export_data_scope`,
+  DROP COLUMN `write_data_scope`,
+  DROP COLUMN `read_data_scope`;

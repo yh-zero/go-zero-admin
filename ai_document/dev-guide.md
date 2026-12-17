@@ -90,11 +90,15 @@ networks:
 
 ### 数据库版本化迁移
 
-已有库不会随业务服务启动自动升级。按[迁移说明](../go-zero-admin/data/db/migrations/README.md)确认目标、暂停写入并备份。迁移命令默认为只读 `status`，显式 `up` 自动检查版本、迁移脚本和权限策略，升级后复核目标版本与 dirty 状态。平台升级不覆盖租户，须[逐个升级已有租户库](../go-zero-admin/data/db/migrations/README.md#升级已有租户库)。
+已有库不会随服务启动自动升级。从 `v1.0.0`（数据库版本 2）升级到 `v1.0.1`（数据库版本 3）时，按[迁移说明](../go-zero-admin/data/db/migrations/README.md)核对来源、暂停写入并备份，每个库执行一次 `up`。平台升级不覆盖租户，须[逐个升级已有租户库](../go-zero-admin/data/db/migrations/README.md#升级已有租户库)。
+
+**用过未发布迁移的旧开发库（版本 3～16）不能直接升级或复用，即使同为版本 3。** 需要保留数据时先备份，在隔离副本上单独核对和迁移。不要用 `force` 改版本号。
+
+迁移命令默认为只读 `status`。`up` 自动检查版本、迁移脚本和权限策略。升级后核对 `schema_migrations` 只有一条记录、版本等于运行镜像的 [RequiredVersion](../go-zero-admin/pkg/dbschema/ready.go) 且 `dirty=false`。平台和租户的[就绪检查](api-contract.md#健康与审计)还要求 `ai_connection` 表存在。
 
 ### 审计、导出和通知保留期
 
-基础后台和完整平台都可在 Compose 项目环境文件中设置以下变量，或直接配置 admin-rpc 的 YAML。环境变量优先，默认均为 0，保留全部历史。正值会在 admin-rpc 启动后开始清理，启用前先备份并确认保留要求。同一库的各实例保持一致，修改环境后重新创建 admin-rpc。每条删除语句都会校验版本记录唯一、版本正确且 `dirty=false`，不满足时不删除。
+基础后台和完整平台都可在 Compose 项目环境文件中设置以下变量，或直接配置 admin-rpc 的 YAML。环境变量优先，默认均为 0，保留全部历史。正值会在 admin-rpc 启动后开始清理，启用前先备份并确认保留要求。同一库的各实例保持一致，修改环境后重新创建 admin-rpc。每条删除语句都会核对上述数据库就绪条件，不满足时不删除。
 
 接入外部 MySQL 或运行集成测试时，核对连接的 `loc` 与数据库会话时区，避免登录锁定和保留期判断出现时间偏差。项目默认用上海时区，可用 `SELECT @@session.time_zone, NOW(), UTC_TIMESTAMP()` 核对当前连接。
 
@@ -109,8 +113,6 @@ networks:
 通知的保留期从已发布通知的过期时间或已下线通知的最后更新时间起算。未到发布时间、软删除、草稿及仍有效的通知不清理，无过期时间且仍在发布的系统通知也会保留。已读记录与通知共用单批行数上限，先清已读，再删没有剩余已读记录的通知。租户使用各自的 admin-rpc 配置，不继承平台的保留期。
 
 分别在 `Audit`、`Export`、`Notification` 下用 `CleanupIntervalSeconds`（默认 3600，最小 60）和 `CleanupBatchSize` 调整频率与批量。保留期最大 365000 天，单批上限分别为 10000、100 和 1000。满批后间隔 1 秒继续，日志连续出现 `full_batch=true` 表示可能有积压。检查 `retention cleanup failed` 和数据库负载。删除记录不会立即缩小数据文件。
-
-平台和租户的 `/ready` 均要求 `schema_migrations` 只有一条记录、版本等于运行镜像的 [RequiredVersion](../go-zero-admin/pkg/dbschema/ready.go) 且 `dirty=false`。
 
 ### 数据库备份
 

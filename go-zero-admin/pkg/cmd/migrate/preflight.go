@@ -11,6 +11,7 @@ import (
 
 	"github.com/golang-migrate/migrate/v4/source"
 	"go-zero-admin/pkg/casbinauth"
+	"go-zero-admin/pkg/dbschema"
 )
 
 // 迁移驱动初始化会创建版本表。只读诊断和所有升级前检查均绕开该驱动。
@@ -23,7 +24,8 @@ func readVersion(ctx context.Context, dsn string) (uint, bool, error) {
 	var count uint
 	var version sql.Null[uint]
 	var dirty sql.NullBool
-	err = db.QueryRowContext(ctx, "SELECT COUNT(*), MAX(version), MAX(dirty) FROM schema_migrations").Scan(&count, &version, &dirty)
+	var hasReleaseSchema bool
+	err = db.QueryRowContext(ctx, "SELECT COUNT(*), MAX(version), MAX(dirty), "+dbschema.HasReleaseSchema+" FROM schema_migrations").Scan(&count, &version, &dirty, &hasReleaseSchema)
 	if err != nil {
 		return 0, false, errors.New("无法读取 schema_migrations，请核对连接、权限和版本基线")
 	}
@@ -32,6 +34,9 @@ func readVersion(ctx context.Context, dsn string) (uint, bool, error) {
 	}
 	if !version.Valid || !dirty.Valid {
 		return 0, false, errors.New("版本和 dirty 标记不能为空")
+	}
+	if version.V == 3 && !dirty.Bool && !hasReleaseSchema {
+		return 0, false, errors.New("version=3 但缺少 ai_connection 表，可能是旧开发库，请核对数据库来源，禁止强改版本")
 	}
 	return version.V, dirty.Bool, nil
 }
@@ -57,6 +62,22 @@ func preflight(ctx context.Context, dsn string, src source.Driver, opts options,
 	}
 	if opts.action == "force" {
 		plan.target = uint(opts.version)
+		if plan.target == 3 {
+			// 修复版本标记不会建表，须在写入前及持锁后排除同号旧开发库。
+			plan.recheck = func() error {
+				db, err := openPreflightDB(dsn)
+				if err != nil {
+					return errors.New("无法读取迁移数据库配置")
+				}
+				defer db.Close()
+				var valid bool
+				if err := db.QueryRowContext(ctx, "SELECT "+dbschema.HasReleaseSchema).Scan(&valid); err != nil || !valid {
+					return errors.New("无法确认 ai_connection 表，拒绝强制标记版本 3")
+				}
+				return nil
+			}
+			return plan, plan.recheck()
+		}
 		return plan, nil
 	}
 	if dirty {
@@ -83,7 +104,7 @@ func preflight(ctx context.Context, dsn string, src source.Driver, opts options,
 		if err := checkSeeds(ctx, dsn, version, end, false); err != nil {
 			return err
 		}
-		if opts.action != "down" && target >= 8 {
+		if opts.action != "down" && target >= 3 {
 			if err := policyPreflight(ctx, dsn); err != nil {
 				return fmt.Errorf("权限策略预检失败: %w", err)
 			}
@@ -155,7 +176,7 @@ func policyPreflight(ctx context.Context, dsn string) error {
 		return errors.New("无法连接数据库进行策略预检")
 	}
 	defer tx.Rollback()
-	// 与 000008 的 CHECK 相同的 MySQL 排序和字符匹配语义，包括软删除角色。
+	// 与角色编码 CHECK 使用相同的 MySQL 排序和字符匹配语义，包括软删除角色。
 	roles, err := tx.QueryContext(ctx, `SELECT id FROM sys_role WHERE CHAR_LENGTH(code)=0 OR code='*'
 OR code LIKE 'user:%' OR code LIKE 'role:%' OR code LIKE 'dept:%'
 OR REGEXP_LIKE(code,'^[[:space:]]|[[:space:]]$|[[:cntrl:]]') ORDER BY id`)

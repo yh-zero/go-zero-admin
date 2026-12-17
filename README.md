@@ -33,7 +33,7 @@ docker compose up -d --build --wait
 
 ### 已有数据库升级
 
-空卷首次启动会自动建表。已有库请先[备份并验证恢复](ai_document/dev-guide.md#数据库备份)，再按[迁移指南](ai_document/dev-guide.md#数据库版本化迁移)升级。**不要重新导入初始化 SQL。** 缺少 `schema_migrations` 的旧库须先核对基线。
+空卷首次启动会自动建表。已有 `v1.0.0` 库请先[备份并验证恢复](ai_document/dev-guide.md#数据库备份)，再按[迁移指南](ai_document/dev-guide.md#数据库版本化迁移)一次升级到 `v1.0.1`。**不要向已有库重新导入初始化 SQL。** 缺少 `schema_migrations` 或使用过未发布迁移的库，请先[核对基线](go-zero-admin/data/db/migrations/README.md#升级前检查)。
 
 ## 界面预览
 

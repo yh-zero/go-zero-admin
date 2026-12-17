@@ -45,7 +45,7 @@ type (
 	SysRole struct {
 		Id              uint64       `db:"id"`                // 主键
 		Name            string       `db:"name"`              // 角色名称
-		Code            string       `db:"code"`              // 业务角色编码，加载为 Casbin role: 主体
+		Code            string       `db:"code"`              // 角色编码（英文唯一，casbin 主体用）
 		Description     string       `db:"description"`       // 描述
 		DataScope       string       `db:"data_scope"`        // 数据范围：ALL/DEPT_AND_CHILDREN/DEPT/SELF
 		ReadDataScope   string       `db:"read_data_scope"`   // 用户查询范围，INHERIT 表示继承

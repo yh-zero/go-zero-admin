@@ -1,4 +1,4 @@
--- go-zero-admin 开源初始化：单库完整结构 + 虚构演示数据
+-- go-zero-admin v1.0.1 开源初始化：数据库版本 3，单库完整结构 + 虚构演示数据
 -- 仅用于新建或重置开发数据库：本文件会 DROP 并重建下列业务表。
 -- 首次 docker compose up -d 时，MySQL 空数据卷自动导入；已有卷不会重复执行。
 -- 手动导入：mysql -h 127.0.0.1 -P 3307 -u root -p < mysql-all.sql
@@ -30,7 +30,7 @@ CREATE TABLE `schema_migrations` (
   `version` bigint NOT NULL PRIMARY KEY,
   `dirty` boolean NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (16,1);
+INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (3,1);
 
 -- AI 应用
 DROP TABLE IF EXISTS `ai_call`, `ai_thread`, `ai_app_role`, `ai_app`, `ai_connection`;
@@ -384,12 +384,12 @@ CREATE TABLE `sys_menu` (
   KEY `idx_type` (`type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='菜单';
 
--- sys_role
+-- sys_role：业务角色编码加载为 Casbin role: 主体。
 DROP TABLE IF EXISTS `sys_role`;
 CREATE TABLE `sys_role` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
   `name` varchar(64) NOT NULL COMMENT '角色名称',
-  `code` varchar(64) NOT NULL COMMENT '业务角色编码，加载为 Casbin role: 主体',
+  `code` varchar(64) NOT NULL COMMENT '角色编码（英文唯一，casbin 主体用）',
   `description` varchar(512) NOT NULL DEFAULT '' COMMENT '描述',
   `data_scope` varchar(32) NOT NULL DEFAULT 'SELF' COMMENT '数据范围：ALL/DEPT_AND_CHILDREN/DEPT/SELF',
   `read_data_scope` varchar(32) NOT NULL DEFAULT 'INHERIT' COMMENT '用户查询范围，INHERIT 表示继承',
@@ -969,4 +969,4 @@ SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS;
 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION;
 
 -- 后续新增的表和种子必须放在此语句之前。
-UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=16 AND `dirty`=1;
+UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=3 AND `dirty`=1;

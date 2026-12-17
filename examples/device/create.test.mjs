@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { prepareSources, projectFiles } from './create.mjs';
 
+const releaseMigrations = ['up', 'down'].map(direction => `go-zero-admin/data/db/migrations/000003_v1_0_1.${direction}.sql`);
+
 test('副本包含未暂存的源码与迁移，跳过已删除文件、备份和运行配置', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'gozero-device-files-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -33,8 +35,8 @@ test('副本包含未暂存的源码与迁移，跳过已删除文件、备份�
   const added = [
     'compose.ai.yaml',
     'go-zero-admin/application/ai/rpc/desc/ai.proto', 'go-zero-admin/application/ai/rpc/internal/model/gateway.go',
-    'go-zero-admin/application/admin/api/desc/sys/ai.api', 'go-zero-admin/data/db/migrations/000015_ai_gateway.up.sql',
-    'go-zero-admin/data/db/migrations/000015_ai_gateway.down.sql', 'go-zero-admin-react/src/pages/ai/ai.module.css',
+    'go-zero-admin/application/admin/api/desc/sys/ai.api', ...releaseMigrations,
+    'go-zero-admin-react/src/pages/ai/ai.module.css',
     'go-zero-admin-react/src/pages/ai/AiApps.tsx', 'examples/device/backend/api/device.go',
   ];
   [...added, 'compose.link.local.yaml', 'go-zero-admin/application/ai/rpc/etc/debug.yaml', 'go-zero-admin/docker/etc/local.yaml',
@@ -53,7 +55,7 @@ test('设备示例源文件可以在新目录组装，重复运行不得覆盖�
   assert(existsSync(join(out, 'go-zero-admin-react/src/pages/device/index.tsx')));
   assert(existsSync(join(out, 'go-zero-admin-react/src/pages/ai/ai.module.css')));
   assert(existsSync(join(out, 'compose.ai.yaml')));
-  assert(existsSync(join(backend, 'data/db/migrations/000015_ai_gateway.up.sql')));
+  for (const file of releaseMigrations) assert(existsSync(join(out, file)), file);
   for (const path of ['go-zero-admin/.env.local', 'go-zero-admin/.mcp.json', 'go-zero-admin-react/node_modules',
     '.ai-context/go-zero/.git', 'go-zero-admin/data/db/init/20261117', 'go-zero-admin/docker/tenant-stack/.env.t1']) {
     assert(!existsSync(join(out, path)), path);

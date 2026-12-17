@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"io"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -29,15 +30,23 @@ func execFixture(t *testing.T, db *sql.DB, query string) {
 	}
 }
 
-func TestSeedPreflightBlocksV3CustomIDsBeforeFirstWrite(t *testing.T) {
-	db, opts := newSeedDatabase(t)
-	ctx := t.Context()
-	opts.action, opts.yes, opts.steps = "down", true, dbschema.RequiredVersion-3
-	if err := run(ctx, opts); err != nil {
-		t.Fatal(err)
+// 固定 v1.0.0 正式提交，不从待测 down 脚本反推上一个正式版本。
+func newV100Database(t *testing.T) (*sql.DB, options) {
+	t.Helper()
+	db, config, _ := newMigrationTestDB(t, "gozero_release")
+	const revision = "508dddeebaba855d1480f287f9e8a767adc4fa86"
+	initSQL, err := exec.Command("git", "show", revision+":go-zero-admin/data/db/init/mysql-all.sql").Output()
+	if err != nil {
+		t.Fatalf("无法读取 v1.0.0 初始化 SQL，请先获取该正式版本的 Git 历史: %v", err)
 	}
-	// 历史版本 3（ec0e808）的最大种子编号分别为 9001463 与 147。
-	execFixture(t, db, "ALTER TABLE sys_menu AUTO_INCREMENT=9001464; ALTER TABLE sys_api AUTO_INCREMENT=148")
+	execFixture(t, db, withoutDatabaseSelection(string(initSQL)))
+	assertVersion(t, db, 2)
+	return db, options{configFile: config, dir: "../../../data/db/migrations", action: "up", steps: 1}
+}
+
+func TestSeedPreflightBlocksCustomIDsBeforeFirstWrite(t *testing.T) {
+	db, opts := newV100Database(t)
+	ctx := t.Context()
 	dsn, err := loadDataSource(opts.configFile)
 	if err != nil {
 		t.Fatal(err)
@@ -52,18 +61,16 @@ func TestSeedPreflightBlocksV3CustomIDsBeforeFirstWrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for range 10 {
-		execFixture(t, db, "INSERT INTO sys_menu(title,name,type) VALUES ('fixture','custom-private',2)")
-	}
-	execFixture(t, db, `INSERT INTO sys_api(group_name,method,path) VALUES ('fixture','GET','/private');
- INSERT INTO sys_role_menu(role_id,menu_id) VALUES (2,9001472);
- INSERT INTO sys_permission(menu_id,api_id) VALUES (9001472,148)`)
+	execFixture(t, db, `INSERT INTO sys_menu(id,title,name,type) VALUES (9001473,'fixture','custom-private',2);
+ INSERT INTO sys_api(id,group_name,method,path) VALUES (148,'fixture','GET','/private');
+ INSERT INTO sys_role_menu(role_id,menu_id) VALUES (2,9001473);
+ INSERT INTO sys_permission(menu_id,api_id) VALUES (9001473,148)`)
 	check := func(err error) {
 		t.Helper()
-		if err == nil || !strings.Contains(err.Error(), "sys_menu.id=9001472") || !strings.Contains(err.Error(), "sys_api.id=148") || strings.Contains(err.Error(), "private") {
+		if err == nil || !strings.Contains(err.Error(), "sys_menu.id=9001473") || !strings.Contains(err.Error(), "sys_api.id=148") || strings.Contains(err.Error(), "private") {
 			t.Fatalf("未安全报告两处冲突: %v", err)
 		}
-		assertVersion(t, db, 3)
+		assertVersion(t, db, 2)
 	}
 	d, err := openMigrationDriver(dsn, plan)
 	if err != nil {
@@ -78,12 +85,12 @@ func TestSeedPreflightBlocksV3CustomIDsBeforeFirstWrite(t *testing.T) {
 	var count int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM sys_menu m JOIN sys_role_menu r ON r.menu_id=m.id
  JOIN sys_permission p ON p.menu_id=m.id JOIN sys_api a ON a.id=p.api_id
- WHERE m.id=9001472 AND m.name='custom-private' AND a.id=148 AND a.path='/private' AND r.role_id=2`).Scan(&count); err != nil || count != 1 {
+ WHERE m.id=9001473 AND m.name='custom-private' AND a.id=148 AND a.path='/private' AND r.role_id=2`).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("自定义关联被修改: %d %v", count, err)
 	}
 	assertMigrationObjectCount(t, db, "TABLES", "TABLE_NAME='sys_notification'", 0)
 	// 不同编号占用同一自然键也必须在写入之前拒绝。
-	execFixture(t, db, `DELETE FROM sys_permission WHERE menu_id=9001472; DELETE FROM sys_role_menu WHERE menu_id=9001472;
+	execFixture(t, db, `DELETE FROM sys_permission WHERE menu_id=9001473; DELETE FROM sys_role_menu WHERE menu_id=9001473;
  DELETE FROM sys_menu WHERE name='custom-private'; UPDATE sys_api SET id=501,path='/v1/sys/notification/my' WHERE id=148`)
 	if err := run(ctx, opts); err == nil || !strings.Contains(err.Error(), "sys_api.id=501") {
 		t.Fatalf("同路径未拒绝: %v", err)
@@ -106,36 +113,9 @@ func TestSeedAuditAndRollbackPreserveCustomGrant(t *testing.T) {
 	}
 	assertVersion(t, db, dbschema.RequiredVersion)
 	execFixture(t, db, "UPDATE sys_menu SET name='export_manage' WHERE id=9001473; INSERT INTO sys_role_menu(role_id,menu_id) VALUES (2,9001471)")
-	opts.action, opts.yes, opts.steps = "down", true, dbschema.RequiredVersion-4
+	opts.action, opts.yes = "down", true
 	if err := run(t.Context(), opts); err == nil || !strings.Contains(err.Error(), "sys_role_menu.menu_id=9001471") {
 		t.Fatalf("回退未保护额外授权: %v", err)
-	}
-	assertVersion(t, db, dbschema.RequiredVersion)
-}
-
-func TestDisabledExportPermissionStaysDisabledAcrossV6(t *testing.T) {
-	db, opts := newSeedDatabase(t)
-	ctx := t.Context()
-	opts.action, opts.yes, opts.steps = "down", true, dbschema.RequiredVersion-6
-	if err := run(ctx, opts); err != nil {
-		t.Fatal(err)
-	}
-	opts.steps = 1
-	for _, version := range []int{6, 5} {
-		execFixture(t, db, "UPDATE sys_menu SET status=2 WHERE id=9001473; INSERT INTO sys_role_menu(role_id,menu_id) VALUES(2,9001473)")
-		if err := run(ctx, opts); err == nil || !strings.Contains(err.Error(), "9001473") || !strings.Contains(err.Error(), "已停用") {
-			t.Fatalf("跨越版本 6 未拒绝启用已停用权限: %v", err)
-		}
-		assertVersion(t, db, version)
-		var count int
-		if err := db.QueryRow("SELECT COUNT(*) FROM sys_role_menu r JOIN sys_menu m ON r.menu_id=m.id WHERE m.id=9001473 AND m.status=2 AND r.role_id=2").Scan(&count); err != nil || count != 1 {
-			t.Fatalf("停用状态或关联发生变化: %v %v", count, err)
-		}
-		execFixture(t, db, "UPDATE sys_menu SET status=1 WHERE id=9001473; DELETE FROM sys_role_menu WHERE role_id=2 AND menu_id=9001473")
-		if err := run(ctx, opts); err != nil {
-			t.Fatal(err)
-		}
-		opts.action = "up"
 	}
 	assertVersion(t, db, dbschema.RequiredVersion)
 }
@@ -154,7 +134,7 @@ func TestPublishedChecksums(t *testing.T) {
 		t.Fatal("换行转换影响校验值")
 	}
 	tmp := t.TempDir()
-	if err := os.WriteFile(tmp+"/000003_account_security.up.sql", []byte("SELECT 1;"), 0600); err != nil {
+	if err := os.WriteFile(tmp+"/000003_v1_0_1.up.sql", []byte("SELECT 1;"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := publishedSource(tmp, false); err == nil || !strings.Contains(err.Error(), "SHA256") {
@@ -166,7 +146,7 @@ func TestPublishedChecksums(t *testing.T) {
 }
 
 func TestPublishedSourceFreezesBothDirections(t *testing.T) {
-	const base = "000003_account_security."
+	const base = "000003_v1_0_1."
 	tmp := t.TempDir()
 	write := func(name string, body []byte) {
 		t.Helper()

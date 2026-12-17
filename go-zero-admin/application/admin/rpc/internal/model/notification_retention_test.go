@@ -124,7 +124,7 @@ func notificationTestDB(t *testing.T) (*sql.DB, sqlx.SqlConn) {
 			t.Errorf("清理临时库 %s 失败 %v", name, err)
 		}
 	})
-	for _, table := range []string{"schema_migrations", "sys_notification", "sys_notification_read", "sys_role", "casbin_rule"} {
+	for _, table := range []string{"schema_migrations", "ai_connection", "sys_notification", "sys_notification_read", "sys_role", "casbin_rule"} {
 		execNotificationSQL(t, conn, "CREATE TABLE "+name+"."+table+" LIKE "+table)
 	}
 	cfg.DBName = name

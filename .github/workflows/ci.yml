@@ -126,6 +126,8 @@ jobs:
       - name: 检出代码和子模块
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          # 迁移回归从上一个正式版本读取原始初始化 SQL。
+          fetch-depth: 0
           persist-credentials: false
           submodules: recursive
 
