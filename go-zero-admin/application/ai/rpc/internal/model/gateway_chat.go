@@ -62,23 +62,28 @@ func (s *Store) Lookup(ctx context.Context, sc Scope, requestId string) (AiCall,
 }
 
 type Reservation struct {
-	App    AiApp
+	App    BoundApp
 	Thread AiThread
 	Call   AiCall
 }
 
 // 锁只覆盖认领，不跨越网络请求。请求号唯一约束也涵盖两个同时发起的新会话。
-func (s *Store) Reserve(ctx context.Context, sc Scope, appId, threadId int64, requestId, question string) (Reservation, error) {
+func (s *Store) Reserve(ctx context.Context, sc Scope, appId, threadId int64, requestId, question, upstreamUser string, check func(BoundApp) error) (Reservation, error) {
 	var r Reservation
 	err := s.db.TransactCtx(ctx, func(ctx context.Context, tx sqlx.Session) error {
 		where, args := sc.visible()
-		if err := tx.QueryRowCtx(ctx, &r.App, "SELECT "+aiAppRows+" FROM ai_app a WHERE "+where+" AND a.id=? FOR SHARE", append(args, appId)...); err != nil {
+		if err := tx.QueryRowPartialCtx(ctx, &r.App, "SELECT "+boundColumns+",a.external_id,COALESCE(c.api_key_encrypted,'') AS api_key_encrypted"+boundFrom+where+" AND a.id=? FOR SHARE", append(args, appId)...); err != nil {
 			return err
+		}
+		if check != nil {
+			if err := check(r.App); err != nil {
+				return err
+			}
 		}
 		if threadId == 0 {
 			title := []rune(strings.TrimSpace(question))
 			title = title[:min(len(title), 42)]
-			res, err := tx.ExecCtx(ctx, "INSERT INTO ai_thread(app_id,app_version,owner_id,dept_id,title) VALUES(?,?,?,?,?)", appId, r.App.Version, sc.UserId, sc.DeptId, string(title))
+			res, err := tx.ExecCtx(ctx, "INSERT INTO ai_thread(app_id,app_version,owner_id,dept_id,title,upstream_user) VALUES(?,?,?,?,?,?)", appId, r.App.Version, sc.UserId, sc.DeptId, string(title), upstreamUser)
 			if err != nil {
 				return err
 			}
@@ -87,11 +92,12 @@ func (s *Store) Reserve(ctx context.Context, sc Scope, appId, threadId int64, re
 				return err
 			}
 			r.Thread.Id = threadId
+			r.Thread.UpstreamUser = upstreamUser
 		} else {
 			if err := tx.QueryRowCtx(ctx, &r.Thread, "SELECT "+aiThreadRows+" FROM ai_thread WHERE id=? AND app_id=? AND owner_id=? AND dept_id=? FOR UPDATE", threadId, appId, sc.UserId, sc.DeptId); err != nil {
 				return err
 			}
-			if r.Thread.AppVersion != r.App.Version {
+			if r.Thread.AppVersion != r.App.Version || (r.Thread.UpstreamUser != "" && r.Thread.UpstreamUser != upstreamUser) {
 				return ErrConflict
 			}
 			// 已持有会话锁。对最后一条调用作当前读，避免等待锁期间建立的旧快照漏掉并发请求。

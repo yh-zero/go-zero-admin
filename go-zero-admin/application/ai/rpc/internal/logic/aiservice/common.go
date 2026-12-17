@@ -28,6 +28,10 @@ func storeError(ctx context.Context, err error) error {
 	switch {
 	case err == nil:
 		return nil
+	case errors.Is(err, upstream.ErrInputs):
+		return xerr.NewErrCodeMsg(xerr.REQUEST_PARAM_ERROR, "请核对应用所需的输入参数")
+	case errors.Is(err, upstream.ErrConfig):
+		return unavailable()
 	case errors.Is(err, model.ErrInvalidRole):
 		return invalid()
 	case errors.Is(err, model.ErrNotFound):
@@ -82,11 +86,22 @@ func validText(v string, n int) bool {
 }
 
 func validApp(a model.AiApp, conn svc.Connection) bool {
-	return conn.Client != nil && a.Platform == conn.Platform && (upstream.App{Kind: a.Kind, ExternalId: a.ExternalId}).Valid(conn.Platform)
+	return conn.Client != nil && conn.Protocol != "auto" && a.ConnectionId == conn.Id && a.Platform == conn.Platform && (upstream.App{Kind: a.Kind, ExternalId: a.ExternalId}).Valid(conn.Platform)
 }
 
-func appInfo(a model.AiApp) *aipb.App {
-	return &aipb.App{Id: a.Id, Name: a.Name, Platform: a.Platform, Kind: a.Kind, Version: a.Version}
+func appInfo(a model.AiApp, admin bool) (*aipb.App, error) {
+	cfg, err := readInputs(a)
+	if err != nil {
+		return nil, err
+	}
+	item := &aipb.App{Id: a.Id, Name: a.Name, Platform: a.Platform, Kind: a.Kind, Version: a.Version, Synced: cfg.Fields != nil}
+	if admin {
+		item.Constants = cfg.Constants
+		item.Fields = fieldsInfo(cfg.Fields, nil)
+	} else {
+		item.Fields = fieldsInfo(cfg.Fields, cfg.Constants)
+	}
+	return item, nil
 }
 
 func options(rows []model.Option) []*aipb.Option {

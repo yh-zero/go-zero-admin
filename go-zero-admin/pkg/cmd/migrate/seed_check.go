@@ -6,11 +6,12 @@ import (
 	"fmt"
 )
 
-// 3–7、15 版按固定主键写菜单、接口及授权。只检查本次迁移要触及的对象，
+// 3–7、15、16 版按固定主键写菜单、接口及授权。只检查本次迁移要触及的对象，
 // 已经升级的库可单独执行 audit 核对当前版本应保留的种子。
 func checkSeeds(ctx context.Context, dsn string, start, target uint, audit bool) error {
 	changeAI := min(start, target) < 15 && max(start, target) >= 15
-	if !audit && (start == target || min(start, target) >= 7 && !changeAI) {
+	changeConnections := min(start, target) < 16 && max(start, target) >= 16
+	if !audit && (start == target || min(start, target) >= 7 && !changeAI && !changeConnections) {
 		return nil
 	}
 	db, err := openPreflightDB(dsn)
@@ -18,6 +19,23 @@ func checkSeeds(ctx context.Context, dsn string, start, target uint, audit bool)
 		return errors.New("无法读取种子核对配置")
 	}
 	defer db.Close()
+	if changeConnections {
+		var conflict bool
+		if target >= 16 {
+			if err := db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM information_schema.tables
+ WHERE table_schema=DATABASE() AND table_name='ai_connection') OR EXISTS(SELECT 1 FROM information_schema.columns
+ WHERE table_schema=DATABASE() AND table_name='ai_app' AND column_name IN ('connection_id','input_config'))
+ OR EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='ai_thread' AND column_name='upstream_user')
+ OR EXISTS(SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE()
+ AND table_name='ai_app' AND index_name='idx_app_connection')`).Scan(&conflict); err != nil || conflict {
+				return errors.New("版本 16 的 AI 连接表、字段或索引已占用或无法核对")
+			}
+		} else if err := db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM ai_connection)
+ OR EXISTS(SELECT 1 FROM ai_app WHERE connection_id<>0 OR input_config IS NOT NULL)
+ OR EXISTS(SELECT 1 FROM ai_thread WHERE upstream_user<>'')`).Scan(&conflict); err != nil || conflict {
+			return errors.New("AI 连接或参数非空或无法核对，拒绝回退版本 16")
+		}
+	}
 	if changeAI {
 		if err := checkAITransition(ctx, db, target >= 15); err != nil {
 			return err
@@ -53,7 +71,7 @@ func checkSeeds(ctx context.Context, dsn string, start, target uint, audit bool)
 const seedConflicts = `
 WITH args AS (
  SELECT CAST(? AS UNSIGNED) AS cur, CAST(? AS UNSIGNED) AS dest, CAST(? AS UNSIGNED) AS audit
-), steps(v) AS (VALUES ROW(3),ROW(4),ROW(5),ROW(7),ROW(15)),
+), steps(v) AS (VALUES ROW(3),ROW(4),ROW(5),ROW(7),ROW(15),ROW(16)),
 scope AS (
  SELECT v,cur,dest,audit,
    IF(v=7,cur<7,v=4 OR cur>=v) AS present,
@@ -129,6 +147,11 @@ scope AS (
  ROW(3,147,'POST','/v1/sys/user/:id/security/revoke-sessions',9001340),
  ` + legacyAIRoutes + `,
  ` + gatewayRoutes + `,
+ ROW(16,213,'GET','/v1/sys/ai/connections',9001502),
+ ROW(16,214,'POST','/v1/sys/ai/connections',9001503),
+ ROW(16,215,'PUT','/v1/sys/ai/connections/:id',9001503),
+ ROW(16,216,'DELETE','/v1/sys/ai/connections/:id',9001504),
+ ROW(16,217,'GET','/v1/sys/ai/resources',9001502),
  ROW(4,33,'GET','/v1/sys/app/membership-plans',9001362),
  ROW(4,38,'GET','/v1/sys/app/users/:id',9001361),
  ROW(4,58,'GET','/v1/sys/dict/code/:code',9001306),

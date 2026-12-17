@@ -36,6 +36,17 @@ func (l *GetOptionsLogic) GetOptions(in *aipb.Actor) (*aipb.OptionsResponse, err
 	for name, c := range l.svcCtx.Connections {
 		out.Connections = append(out.Connections, &aipb.Connection{Name: name, Platform: c.Platform})
 	}
+	if l.svcCtx.Editable() {
+		rows, err := l.svcCtx.Store.Connections(l.ctx)
+		if err != nil {
+			return nil, storeError(l.ctx, err)
+		}
+		for _, c := range rows {
+			if c.Enabled == 1 && c.Protocol != "auto" && l.svcCtx.Allowed(c.Name, c.BaseUrl) {
+				out.Connections = append(out.Connections, &aipb.Connection{Name: c.Name, Platform: c.Platform})
+			}
+		}
+	}
 	sort.Slice(out.Connections, func(i, j int) bool { return out.Connections[i].Name < out.Connections[j].Name })
 	return out, nil
 }

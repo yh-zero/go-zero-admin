@@ -1,7 +1,9 @@
 package svc
 
 import (
+	"crypto/cipher"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -11,17 +13,25 @@ import (
 )
 
 type Connection struct {
-	Platform string
-	Client   *upstream.Client
+	Platform          string
+	Client            *upstream.Client
+	Id, Version       int64
+	BaseUrl, Protocol string
 }
 
 type ServiceContext struct {
-	Store       *model.Store
-	Connections map[string]Connection
+	Store        *model.Store
+	Connections  map[string]Connection
+	InstanceId   string
+	AllowedBases []string
+	keys         cipher.AEAD
+	mu           sync.Mutex
+	clients      map[int64]Connection
 }
 
 func NewServiceContext(c config.Config) *ServiceContext {
 	s := &ServiceContext{Store: model.NewStore(sqlx.NewMysql(c.Mysql.DataSource)), Connections: make(map[string]Connection)}
+	s.configureKeys(c)
 	for _, entry := range c.Connections {
 		if entry.BaseUrl == "" && entry.ApiKey == "" {
 			continue
@@ -31,7 +41,14 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		if err != nil || exists || entry.Name == "" || strings.TrimSpace(entry.Name) != entry.Name || utf8.RuneCountInString(entry.Name) > 64 {
 			panic("AI 连接配置无效或名称重复，请检查服务端配置")
 		}
-		s.Connections[entry.Name] = Connection{Platform: entry.Platform, Client: client}
+		protocol := "dify"
+		if entry.Platform == "ragflow" {
+			protocol = "v1"
+			if entry.Legacy {
+				protocol = "legacy"
+			}
+		}
+		s.Connections[entry.Name] = Connection{Platform: entry.Platform, Client: client, Protocol: protocol, BaseUrl: entry.BaseUrl}
 	}
 	return s
 }

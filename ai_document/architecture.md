@@ -2,7 +2,7 @@
 
 ## 服务与数据边界
 
-[基础后台](../compose.yaml)仅运行 Web、API、admin-rpc、MySQL 和 Redis。启用[文件扩展](../compose.files.yaml)后增加 file-rpc、RustFS 与一次性存储初始化任务。迁移通过独立命令执行，不随服务启动。源码和发布包共用这两份 Compose，镜像来源由 [images.yaml](../go-zero-admin/docker/quickstart/images.yaml) 指定。
+[基础后台](../compose.yaml)仅运行 Web、API、admin-rpc、MySQL 和 Redis。[文件扩展](../compose.files.yaml)增加 file-rpc、RustFS 与一次性存储初始化任务。[AI 扩展](../compose.ai.yaml)仅增加 ai-rpc。两项扩展可独立启用或组合使用。迁移通过独立命令执行，不随服务启动。源码和发布包共用这些 Compose 配置，镜像来源由 [images.yaml](../go-zero-admin/docker/quickstart/images.yaml) 指定。
 
 平台由一个 HTTP API 和 admin、app、file、ai、tenant 五个 RPC 服务组成。API 验证请求、建立身份上下文并调用 RPC。RPC 编排业务，由 model 访问 MySQL。服务使用配置中的 Endpoints 直连。建库以完整初始化 SQL 为来源，已有库按实际差异维护。[平台 Compose](../go-zero-admin/docker-compose.yml) · [数据初始化](dev-guide.md#数据初始化)
 
@@ -42,6 +42,8 @@ Casbin 按用户、部门域、路由和 HTTP 方法作接口授权。部门域�
 
 ## AI 应用
 
-平台通过 [AI RPC](../go-zero-admin/application/ai/rpc) 的两个 HTTP 适配器接入 Dify 和 RAGFlow。外部平台负责文档、索引、模型和工作流。基础演示版不启动 AI 服务。凭据仅通过服务端配置注入，[配置步骤](dev-guide.md#ai-与邮件)说明了版本选择与密钥轮换。
+平台通过 [AI RPC](../go-zero-admin/application/ai/rpc) 的两个 HTTP 适配器接入 Dify 和 RAGFlow。外部平台负责文档、索引、模型和工作流。静态连接由运维注入，后台只读。动态连接仅限运维预设的 API 地址，ai-rpc 使用独立主密钥加密保存凭据，按连接 ID 和版本复用客户端。发现资源和同步参数只读上游元数据，日常调用使用已保存的参数定义。[配置步骤](dev-guide.md#ai-与邮件)说明了版本选择与密钥轮换。
+
+平台和各租户使用独立数据库、主密钥和稳定实例标识。新建租户使用登记时的实例标识，已有租户由运维单独设置。上游身份按实例、用户、部门和应用隔离，旧会话沿用创建时的身份。应用授权控制整个上游资源的访问，文档级权限仍由上游负责。需要不同可见范围时使用独立应用、数据集或凭据。
 
 后台按部门和接口鉴权，AI RPC 复核角色与应用授权。MySQL 存储应用、角色映射、个人会话和调用记录。每次请求先以唯一标识登记，事务提交后访问上游，结束时写入状态、回答、来源及已知用量。未收到完整终帧时不重放。调用记录只展示元数据。[接口契约](api-contract.md#ai-应用)

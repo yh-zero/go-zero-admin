@@ -3,6 +3,10 @@ export function requiredWritePermission(method: string, url: string): string | u
   if (verb === 'POST' && url === '/sys/export/tasks') return 'sys:export:manage';
   if (verb === 'POST' && (url === '/sys/notification' || /^\/sys\/notification\/\d+\/offline$/.test(url))) return 'sys:notification:manage';
   if (verb === 'POST' && url === '/sys/ai/messages/stream') return 'ai:chat:use';
+  if (verb === 'GET' && (url === '/sys/ai/connections' || url === '/sys/ai/resources')) return 'ai:app:list';
+  if (verb === 'POST' && url === '/sys/ai/connections') return 'ai:app:save';
+  if (verb === 'PUT' && /^\/sys\/ai\/connections\/\d+$/.test(url)) return 'ai:app:save';
+  if (verb === 'DELETE' && /^\/sys\/ai\/connections\/\d+(?:\?.*)?$/.test(url)) return 'ai:app:delete';
   if (verb === 'POST' && url === '/sys/ai/apps') return 'ai:app:save';
   if (verb === 'PUT' && /^\/sys\/ai\/apps\/\d+$/.test(url)) return 'ai:app:save';
   if (verb === 'DELETE' && /^\/sys\/ai\/apps\/\d+(?:\?.*)?$/.test(url)) return 'ai:app:delete';

@@ -16,6 +16,7 @@ test('副本包含未暂存的源码与迁移，跳过已删除文件、备份�
   };
   git('init', '-q');
   const keep = [
+    'compose.yaml', 'compose.files.yaml',
     'go-zero-admin/data/db/init/mysql-all.sql', 'go-zero-admin/.env.local.example',
     'go-zero-admin-react/.env.example', 'go-zero-admin/docker/nginx/conf.d/.gitkeep',
     'go-zero-admin/docker/tenant-stack/tenant.conf.template', 'go-zero-admin/docker/etc/ai-rpc.yaml',
@@ -30,12 +31,13 @@ test('副本包含未暂存的源码与迁移，跳过已删除文件、备份�
   git('add', '-f', '--', '.');
   rmSync(join(cwd, removed));
   const added = [
+    'compose.ai.yaml',
     'go-zero-admin/application/ai/rpc/desc/ai.proto', 'go-zero-admin/application/ai/rpc/internal/model/gateway.go',
     'go-zero-admin/application/admin/api/desc/sys/ai.api', 'go-zero-admin/data/db/migrations/000015_ai_gateway.up.sql',
     'go-zero-admin/data/db/migrations/000015_ai_gateway.down.sql', 'go-zero-admin-react/src/pages/ai/ai.module.css',
     'go-zero-admin-react/src/pages/ai/AiApps.tsx', 'examples/device/backend/api/device.go',
   ];
-  [...added, 'go-zero-admin/application/ai/rpc/etc/debug.yaml', 'go-zero-admin/docker/etc/local.yaml',
+  [...added, 'compose.link.local.yaml', 'go-zero-admin/application/ai/rpc/etc/debug.yaml', 'go-zero-admin/docker/etc/local.yaml',
     'go-zero-admin-react/src/.tmp_example/debug.ts', 'go-zero-admin-react/src/secrets.local.ts'].forEach(write);
   assert.deepEqual(projectFiles(cwd).sort(), [...keep, ...added].sort());
 });
@@ -50,6 +52,7 @@ test('设备示例源文件可以在新目录组装，重复运行不得覆盖�
   assert(existsSync(join(sql, '000002_device_permissions.up.sql')));
   assert(existsSync(join(out, 'go-zero-admin-react/src/pages/device/index.tsx')));
   assert(existsSync(join(out, 'go-zero-admin-react/src/pages/ai/ai.module.css')));
+  assert(existsSync(join(out, 'compose.ai.yaml')));
   assert(existsSync(join(backend, 'data/db/migrations/000015_ai_gateway.up.sql')));
   for (const path of ['go-zero-admin/.env.local', 'go-zero-admin/.mcp.json', 'go-zero-admin-react/node_modules',
     '.ai-context/go-zero/.git', 'go-zero-admin/data/db/init/20261117', 'go-zero-admin/docker/tenant-stack/.env.t1']) {

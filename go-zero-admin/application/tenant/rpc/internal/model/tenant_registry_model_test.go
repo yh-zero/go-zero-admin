@@ -44,7 +44,7 @@ func TestInitializeTenantDatabaseMatchesSeed(t *testing.T) {
 			t.Errorf("租户清理引用了新库中不存在的表 %s", match[1])
 		}
 	}
-	for _, table := range []string{"ai_call", "ai_thread", "ai_app_role", "ai_app"} {
+	for _, table := range []string{"ai_call", "ai_thread", "ai_app_role", "ai_app", "ai_connection"} {
 		if !strings.Contains(cleanup, "DELETE FROM "+table+";") {
 			t.Errorf("新租户不应继承种子表 %s 的数据", table)
 		}

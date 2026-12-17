@@ -29,12 +29,17 @@ Auth:
 
 func TestFileServiceConfig(t *testing.T) {
 	const key = "GOZERO_DISABLE_FILE_SERVICE"
+	const aiKey = "GOZERO_DISABLE_AI_SERVICE"
 	// go-zero 的 proc.Env 按进程缓存，分别启动新进程模拟有无环境变量。
 	if os.Getenv("TEST_FILE_CONFIG_CHILD") == "" {
 		t.Setenv("TEST_FILE_CONFIG_CHILD", "1")
 		t.Setenv(key, "true")
+		t.Setenv(aiKey, "true")
 		for _, disabled := range []bool{true, false} {
 			if !disabled {
+				if err := os.Unsetenv(aiKey); err != nil {
+					t.Fatal(err)
+				}
 				if err := os.Unsetenv(key); err != nil {
 					t.Fatal(err)
 				}
@@ -54,6 +59,9 @@ func TestFileServiceConfig(t *testing.T) {
 		}
 		if c.FileRpc == nil || c.DisableFileService != disabled {
 			t.Fatalf("%s 文件服务配置不符，预期禁用=%v", path, disabled)
+		}
+		if c.AiRpc == nil || c.DisableAiService != disabled {
+			t.Fatalf("%s AI 配置不符，预期禁用=%v", path, disabled)
 		}
 	}
 }

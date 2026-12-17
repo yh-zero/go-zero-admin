@@ -7,6 +7,40 @@ import (
 	"go-zero-admin/pkg/dbschema"
 )
 
+func TestConnectionUpgradePreservesStaticApps(t *testing.T) {
+	db, opts := newSeedDatabase(t)
+	opts.action, opts.yes = "down", true
+	if err := run(t.Context(), opts); err != nil {
+		t.Fatal(err)
+	}
+	assertVersion(t, db, 15)
+	execFixture(t, db, `INSERT INTO ai_app(name,connection_name,platform,kind,enabled) VALUES('old','local','dify','chat',1);
+ INSERT INTO ai_app_role(app_id,role_id) VALUES(LAST_INSERT_ID(),1);
+ INSERT INTO sys_api(id,group_name,method,path) VALUES(213,'custom','GET','/custom')`)
+	opts.action = "up"
+	if err := run(t.Context(), opts); err == nil || !strings.Contains(err.Error(), "sys_api.id=213") {
+		t.Fatalf("未识别自定义 API 冲突 %v", err)
+	}
+	assertVersion(t, db, 15)
+	execFixture(t, db, "DELETE FROM sys_api WHERE id=213")
+	if err := run(t.Context(), opts); err != nil {
+		t.Fatal(err)
+	}
+	assertVersion(t, db, 16)
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM ai_app a JOIN ai_app_role r ON r.app_id=a.id
+ WHERE a.connection_name='local' AND a.connection_id=0 AND a.input_config IS NULL
+ AND a.version=1 AND a.enabled=1 AND r.role_id=1`).Scan(&n); err != nil || n != 1 {
+		t.Fatal("旧应用或授权丢失", err)
+	}
+	execFixture(t, db, `UPDATE ai_app SET input_config='{"fields":[]}' WHERE name='old'`)
+	opts.action = "down"
+	if err := run(t.Context(), opts); err == nil || !strings.Contains(err.Error(), "AI 连接或参数非空") {
+		t.Fatalf("未阻止丢失参数 %v", err)
+	}
+	assertVersion(t, db, 16)
+}
+
 func TestAIUpgradePreservesHistoryAndReplacesOnlyDefaultGrants(t *testing.T) {
 	db, opts := newSeedDatabase(t)
 	ctx := t.Context()
@@ -25,18 +59,18 @@ func TestAIUpgradePreservesHistoryAndReplacesOnlyDefaultGrants(t *testing.T) {
 		if err := run(ctx, audit); err != nil {
 			t.Fatal(err)
 		}
-		expectCount("SELECT COUNT(*) FROM sys_api WHERE group_name='sys/ai'", 13)
+		expectCount("SELECT COUNT(*) FROM sys_api WHERE group_name='sys/ai'", 18)
 		expectCount("SELECT COUNT(*) FROM sys_menu WHERE parent_id=9001400 AND type=2 AND status=1 AND visible=1 AND name=component", 3)
 		expectCount("SELECT COUNT(*) FROM sys_menu WHERE perm_code LIKE 'sys:ai:%'", 0)
 		expectCount(`SELECT COUNT(*) FROM sys_api a JOIN sys_permission p ON p.api_id=a.id
  JOIN sys_menu m ON p.menu_id=m.id JOIN sys_role_menu r ON r.menu_id=m.id
- WHERE a.group_name='sys/ai' AND m.type=3 AND m.perm_code LIKE 'ai:%' AND r.role_id=1`, 13)
+ WHERE a.group_name='sys/ai' AND m.type=3 AND m.perm_code LIKE 'ai:%' AND r.role_id=1`, 18)
 		expectCount(`SELECT COUNT(*) FROM sys_role_menu r JOIN sys_menu m ON r.menu_id=m.id
  WHERE (m.path LIKE '/ai%' OR m.perm_code LIKE 'ai:%') AND r.role_id<>1`, 0)
 	}
 
 	checkGateway()
-	assertMigrationObjectCount(t, db, "TABLES", "TABLE_NAME LIKE 'ai\\_%'", 4)
+	assertMigrationObjectCount(t, db, "TABLES", "TABLE_NAME LIKE 'ai\\_%'", 5)
 	opts.action, opts.yes, opts.steps = "down", true, dbschema.RequiredVersion-14
 	if err := run(ctx, opts); err != nil {
 		t.Fatal(err)

@@ -9,6 +9,7 @@ import (
 	"github.com/zeromicro/go-zero/core/logx"
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
+	"google.golang.org/grpc"
 )
 
 type GetWorkspaceLogic struct {
@@ -30,7 +31,7 @@ func (l *GetWorkspaceLogic) GetWorkspace() (resp *types.AiWorkspaceResp, err err
 	if err != nil {
 		return nil, err
 	}
-	out, err := l.svcCtx.AiRpc.GetWorkspace(l.ctx, actor)
+	out, err := l.svcCtx.AiRpc.GetWorkspace(l.ctx, actor, grpc.MaxCallRecvMsgSize(16<<20))
 	if err != nil {
 		return nil, err
 	}

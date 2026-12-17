@@ -7,10 +7,34 @@ message Actor { int64 user_id = 1; int64 dept_id = 3; }
 message EmptyResponse {}
 message Option { int64 id = 1; string name = 2; }
 message Connection { string name = 1; string platform = 2; }
+message ConnectionInfo {
+  int64 id = 1; string name = 2; string platform = 3; string base_url = 4;
+  string protocol = 5; bool enabled = 6; int64 version = 7;
+}
+message ConnectionsResponse {
+  bool editable = 1; repeated string allowed_bases = 2; repeated ConnectionInfo list = 3;
+}
+message SaveConnectionRequest {
+  Actor actor = 1; int64 id = 2; string name = 3; string platform = 4; string base_url = 5;
+  string protocol = 6; bool enabled = 7; int64 version = 8; string api_key = 9;
+}
+message ResourcesRequest {
+  Actor actor = 1; string connection_name = 2; string kind = 3; int64 page = 4; int64 page_size = 5;
+}
+message Field {
+  string name = 1; string label = 2; string type = 3; bool required = 4;
+  repeated string options = 5; string default = 6; int64 max_length = 7;
+}
+message Resource { string id = 1; string name = 2; string kind = 3; repeated Field fields = 4; }
+message ResourcesResponse {
+  string protocol = 1; bool has_more = 2; repeated Resource list = 3;
+  int64 connection_id = 4; int64 connection_version = 5;
+}
 message OptionsResponse { repeated Connection connections = 1; repeated Option roles = 2; }
 message App {
   int64 id = 1; string name = 2; string platform = 3; string kind = 4; int64 version = 5;
   string connection_name = 6; string external_id = 7; bool enabled = 8; repeated int64 role_ids = 9;
+  repeated Field fields = 10; map<string,string> constants = 11; bool synced = 12;
 }
 message AppsRequest {
   Actor actor = 1; int64 page = 2; int64 page_size = 3;
@@ -20,6 +44,8 @@ message AppsResponse { repeated App list = 1; int64 total = 2; }
 message SaveAppRequest {
   Actor actor = 1; int64 id = 2; string name = 3; string connection_name = 4;
   string kind = 5; string external_id = 6; bool enabled = 7; int64 version = 8;
+  bool sync_fields = 9; map<string,string> constants = 10; bool replace_constants = 11;
+  int64 connection_id = 12; int64 connection_version = 13;
 }
 message SaveAppResponse { int64 id = 1; }
 message AppRequest { Actor actor = 1; int64 id = 2; int64 version = 3; }
@@ -41,6 +67,8 @@ message LookupRequest { Actor actor = 1; string request_id = 2; }
 message SendMessageRequest {
   Actor actor = 1; reserved 2 to 19;
   string request_id = 20; int64 app_id = 21; int64 thread_id = 22; string question = 23;
+  map<string,string> inputs = 24;
+  int64 app_version = 25;
 }
 message StreamChunk {
   string type = 1; string request_id = 20; int64 thread_id = 21; string text = 22; Message message = 23;
@@ -63,6 +91,10 @@ service AiService {
   rpc GetWorkspace(Actor) returns (AppsResponse);
   rpc ListApps(AppsRequest) returns (AppsResponse);
   rpc GetOptions(Actor) returns (OptionsResponse);
+  rpc ListConnections(Actor) returns (ConnectionsResponse);
+  rpc SaveConnection(SaveConnectionRequest) returns (EmptyResponse);
+  rpc DeleteConnection(AppRequest) returns (EmptyResponse);
+  rpc ListResources(ResourcesRequest) returns (ResourcesResponse);
   rpc SaveApp(SaveAppRequest) returns (SaveAppResponse);
   rpc DeleteApp(AppRequest) returns (EmptyResponse);
   rpc GrantRoles(GrantRequest) returns (EmptyResponse);

@@ -54,6 +54,9 @@ export function useAiSend({ onSaved, onRejected, onChangeBusy }: SendOptions) {
           if (!dispatched || (!attempt.threadId && error instanceof ApiError && [400, 401, 402, 403, 404, 409, 429].includes(error.code))) {
             setPending(undefined);
             onRejected(request.question, error instanceof ApiError ? error.message : '请求未发送，已恢复输入');
+            if (error instanceof ApiError && [403, 404, 409].includes(error.code)) {
+              await invalidateData(client, [queryKeys.aiWorkspace, queryKeys.aiThreads, queryKeys.aiMessages], { identity });
+            }
             return;
           }
         } finally {

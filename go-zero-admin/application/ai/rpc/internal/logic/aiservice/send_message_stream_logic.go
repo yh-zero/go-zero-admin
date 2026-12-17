@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go-zero-admin/application/ai/rpc/aipb"
+	"go-zero-admin/application/ai/rpc/internal/model"
 	"go-zero-admin/application/ai/rpc/internal/svc"
 	"go-zero-admin/application/ai/rpc/internal/upstream"
 )
@@ -34,24 +35,50 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 	if len(in.RequestId) != 36 || uuid.Validate(in.RequestId) != nil || in.AppId < 1 || in.ThreadId < 0 || !validText(in.Question, 16000) || strings.TrimSpace(in.Question) == "" {
 		return invalid()
 	}
-	r, err := l.svcCtx.Store.Reserve(l.ctx, scope, in.AppId, in.ThreadId, in.RequestId, in.Question)
+	var input upstream.Input
+	if in.AppVersion < 0 {
+		return invalid()
+	}
+	var conn svc.Connection
+	var identity string
+	if l.svcCtx.InstanceId != "" {
+		identity = upstreamUser(l.svcCtx.InstanceId, scope.UserId, scope.DeptId, in.AppId)
+	}
+	r, err := l.svcCtx.Store.Reserve(l.ctx, scope, in.AppId, in.ThreadId, in.RequestId, in.Question, identity, func(a model.BoundApp) error {
+		if in.AppVersion > 0 && a.Version != in.AppVersion {
+			return model.ErrConflict
+		}
+		var err error
+		if a.ConnectionId == 0 {
+			conn = l.svcCtx.Connections[a.ConnectionName]
+		} else {
+			conn, err = l.svcCtx.Client(model.AiConnection{Id: a.ConnectionId, Version: a.ConnectionVersion, Name: a.ConnectionName, Platform: a.Platform, BaseUrl: a.BaseUrl, Protocol: a.Protocol, ApiKeyEncrypted: a.ApiKeyEncrypted, Enabled: 1})
+			if err != nil {
+				return err
+			}
+		}
+		if !validApp(a.AiApp, conn) {
+			return upstream.ErrConfig
+		}
+		input, err = prepareInput(a.AiApp, in)
+		return err
+	})
 	if err != nil {
 		return storeError(l.ctx, err)
 	}
 	started := time.Now()
 	call := r.Call
-	conn := l.svcCtx.Connections[r.App.ConnectionName]
 	var result upstream.Result
 	err = stream.Send(&aipb.StreamChunk{Type: "meta", RequestId: call.RequestId, ThreadId: call.ThreadId})
 	if err == nil {
-		if !validApp(r.App, conn) {
-			err = upstream.ErrConfig
-		} else {
-			input := upstream.Input{User: upstreamUser(scope.UserId, scope.DeptId, r.App.Id), SessionId: r.Thread.SessionId, Query: in.Question}
-			result, err = conn.Client.Run(l.ctx, upstream.App{Kind: r.App.Kind, ExternalId: r.App.ExternalId}, input, func(text string) error {
-				return stream.Send(&aipb.StreamChunk{Type: "delta", Text: text})
-			})
+		input.User = r.Thread.UpstreamUser
+		if input.User == "" {
+			input.User = upstreamUser("", scope.UserId, scope.DeptId, r.App.Id)
 		}
+		input.SessionId = r.Thread.SessionId
+		result, err = conn.Client.Run(l.ctx, upstream.App{Kind: r.App.Kind, ExternalId: r.App.ExternalId}, input, func(text string) error {
+			return stream.Send(&aipb.StreamChunk{Type: "delta", Text: text})
+		})
 	}
 	call.LatencyMs = time.Since(started).Milliseconds()
 	call.Status, call.ErrorCode = outcome(err)

@@ -119,3 +119,10 @@ export function invalidateAiApps(client: QueryClient, identity: QueryIdentity) {
     queryKeys.aiApps, queryKeys.aiOptions, queryKeys.aiWorkspace, queryKeys.aiThreads, queryKeys.aiMessages, queryKeys.aiCalls,
   ], { identity });
 }
+
+export function invalidateAiConnections(client: QueryClient, identity: QueryIdentity) {
+  return Promise.all([
+    invalidateAiApps(client, identity),
+    invalidateData(client, [queryKeys.aiConnections, queryKeys.aiResources], { identity, staleOnly: [queryKeys.aiResources] }),
+  ]);
+}

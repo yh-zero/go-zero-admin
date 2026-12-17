@@ -38,7 +38,11 @@ func mapList[T, R any](list []T, convert func(T) R) []R {
 }
 
 func mapApp(a *aipb.App) types.AiApp {
-	return types.AiApp{Id: a.Id, Name: a.Name, Kind: a.Kind, Platform: a.Platform, Version: a.Version}
+	return types.AiApp{Id: a.Id, Name: a.Name, Kind: a.Kind, Platform: a.Platform, Version: a.Version, Fields: mapList(a.Fields, mapField), Synced: a.Synced}
+}
+
+func mapField(f *aipb.Field) types.AiField {
+	return types.AiField{Name: f.Name, Label: f.Label, Type: f.Type, Required: f.Required, Options: append([]string{}, f.Options...), Default: f.Default, MaxLength: f.MaxLength}
 }
 
 func mapOption(v *aipb.Option) types.AiOption { return types.AiOption{Id: v.Id, Name: v.Name} }
@@ -60,7 +64,9 @@ func saveApp(ctx context.Context, s *svc.ServiceContext, id int64, req *types.Ai
 		return nil, err
 	}
 	out, err := s.AiRpc.SaveApp(ctx, &aipb.SaveAppRequest{Actor: actor, Id: id, Name: req.Name, ConnectionName: req.ConnectionName,
-		Kind: req.Kind, ExternalId: req.ExternalId, Enabled: req.Enabled, Version: req.Version})
+		Kind: req.Kind, ExternalId: req.ExternalId, Enabled: req.Enabled, Version: req.Version,
+		SyncFields: req.SyncFields, Constants: req.Constants, ReplaceConstants: req.Constants != nil,
+		ConnectionId: req.ConnectionId, ConnectionVersion: req.ConnectionVersion})
 	if err != nil {
 		return nil, err
 	}

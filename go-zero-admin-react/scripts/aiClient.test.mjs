@@ -1,16 +1,61 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
+import axios from 'axios';
 import { requiredWritePermission } from '../src/utils/permissions.ts';
+import { configurableFields, exceedsInputLimit, fieldError, fieldValues, messageInputs } from '../src/pages/ai/inputValues.ts';
 const storage = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }; };
 const frame = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
 test('AI 写入按操作分别预检，带版本的删除请求仍校验权限', () => {
   for (const [method, path, permission] of [
+    ['GET', '/connections', 'ai:app:list'], ['GET', '/resources', 'ai:app:list'],
+    ['POST', '/connections', 'ai:app:save'], ['PUT', '/connections/9', 'ai:app:save'],
+    ['DELETE', '/connections/9?version=7', 'ai:app:delete'],
     ['POST', '/apps', 'ai:app:save'], ['PUT', '/apps/9', 'ai:app:save'],
     ['DELETE', '/apps/9?version=7', 'ai:app:delete'], ['POST', '/apps/9/test', 'ai:app:test'],
     ['PUT', '/apps/9/roles', 'ai:app:grant'], ['POST', '/messages/stream', 'ai:chat:use'],
   ]) assert.equal(requiredWritePermission(method, '/sys/ai' + path), permission);
+});
+
+test('工作流的 query 由问题提供，常量、用户参数和旧版本互不覆盖', () => {
+  const query = { name: 'query', label: '任务', type: 'text', required: true, max_length: 2 };
+  const qty = { name: 'qty', type: 'number' };
+  const lang = { name: 'lang', type: 'select', options: ['简体中文'] };
+  const app = { name: '摘要', kind: 'workflow', synced: true, fields: [query, qty, lang] };
+  assert.deepEqual(configurableFields('workflow', app.fields), [qty, lang]);
+  assert.deepEqual(configurableFields('chat', app.fields), app.fields);
+  assert.ok(fieldError(query, ' '));
+  assert.ok(fieldError(query, '123'));
+  assert.equal(fieldError(query, '12'), undefined);
+  assert.equal(fieldError(query, '', true), undefined);
+  assert.ok(fieldError(lang, '无效'));
+  assert.ok(fieldError(qty, '1e999'));
+  assert.ok(fieldError(qty, '0x10'));
+  assert.equal(fieldError(qty, '0'), undefined);
+  assert.deepEqual(fieldValues([qty, lang], ['0', '']), { qty: '0' });
+  assert.deepEqual(messageInputs(app, '', ['测试', '0']), { question: '测试', inputs: { qty: '0' } });
+  assert.deepEqual(messageInputs({ ...app, fields: [qty] }, '', ['2']), { question: '运行工作流 摘要', inputs: { qty: '2' } });
+  assert.deepEqual(messageInputs({ ...app, fields: [], synced: false }, '问题', []), { question: '问题', inputs: undefined });
+  assert.deepEqual(messageInputs({ ...app, kind: 'chat' }, '问题', ['文本']), { question: '问题', inputs: { query: '文本' } });
+  assert.ok(exceedsInputLimit({ a: '字'.repeat(16000), b: '1' }));
+  assert.equal(exceedsInputLimit({ a: '字'.repeat(16000) }), false);
+});
+
+test('工作流 query 保留已验证的选项原值，纯空白问题不会被当作有效输入', () => {
+  const selected = ' 简体中文 ';
+  const query = { name: 'query', type: 'select', options: [selected], required: true };
+  const app = { kind: 'workflow', synced: true, fields: [query] };
+  assert.equal(fieldError(query, selected), undefined);
+  const result = messageInputs(app, '', [selected]);
+  assert.deepEqual(result, { question: selected, inputs: undefined });
+  assert.equal(fieldError(query, result.question), undefined);
+  for (const type of ['text', 'paragraph', 'number']) {
+    const field = { name: 'query', type, required: true };
+    assert.ok(fieldError(field, '  \n '));
+    assert.equal(messageInputs({ ...app, fields: [field] }, '', ['  \n ']).question, '');
+  }
+  assert.equal(messageInputs({ ...app, kind: 'chat' }, ' 普通提问 ', []).question, '普通提问');
 });
 
 test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持默认超时', async () => {
@@ -28,11 +73,17 @@ test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持
     useAuthStore.getState().setPermCodes(['ai:chat:use']);
     let captured;
     let refreshes = 0;
+    let connectionWrites = 0;
     request.defaults.adapter = async config => {
       captured = config;
       const result = config.url === '/sys/auth/refresh'
         ? { access_token: 'test-access-new', refresh_token: 'test-refresh-new', expires_at: Date.now() / 1000 + 3600, refresh_expires_at: Date.now() / 1000 + 7200, session_id: 'test-session' } : {};
       if (config.url === '/sys/auth/refresh') refreshes += 1;
+      if (config.url === '/sys/ai/connections') {
+        connectionWrites++;
+        return { data: { code: 401 }, status: 200, statusText: 'OK', headers: {}, config };
+      }
+      if (config.url === '/sys/ai/connections/9') throw new axios.CanceledError('fixture', config);
       return { data: { code: 200, result }, status: 200, statusText: 'OK', headers: {}, config };
     };
     const input = { request_id: '00000000-0000-4000-8000-000000000001', app_id: 3, question: 'local request' };
@@ -77,6 +128,12 @@ test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持
     useAuthStore.getState().setPermCodes(['ai:app:test']);
     await testConnection();
     assert.equal(captured.url, '/sys/ai/apps/15/test');
+    useAuthStore.getState().setPermCodes(['ai:app:save']);
+    await assert.rejects(apiPost('/sys/ai/connections', {}), { code: 409 });
+    assert.equal(connectionWrites, 1, '认证刷新后不重放连接写入');
+    assert.equal(refreshes, 2);
+    await assert.rejects(request.put('/sys/ai/connections/9', { api_key: 'fixture' }), error =>
+      axios.isCancel(error) && error.config === undefined && error.request === undefined, '取消异常不得携带密钥请求体');
     queryClient.clear();
     const message = { id: 81, request_id: input.request_id, thread_id: 9, question: input.question,
       answer: '回答', status: 'succeeded', tokens: null, created_at: 100, sources: [{ title: '资料', content: '摘录' }] };

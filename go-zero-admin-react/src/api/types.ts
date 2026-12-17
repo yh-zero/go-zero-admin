@@ -227,14 +227,34 @@ export interface CreateTenantResp {
 // ===== AI 应用 =====
 export type AiPlatform = 'dify' | 'ragflow';
 export type AiKind = 'chat' | 'workflow' | 'retrieval';
+export type AiProtocol = 'dify' | 'auto' | 'legacy' | 'v1';
+export interface AiConnection {
+  id: number; name: string; platform: AiPlatform; base_url: string; protocol: AiProtocol; enabled: boolean; version: number;
+}
+export interface AiConnections extends ListResult<AiConnection> { editable: boolean; allowed_bases: string[] }
+export type AiCreateConnectionReq = Omit<AiConnection, 'id' | 'version'> & { api_key: string };
+export type AiUpdateConnectionReq = Pick<AiConnection, 'enabled' | 'protocol' | 'version'> & { api_key?: string };
+export interface AiField {
+  name: string; label: string; type: 'text' | 'paragraph' | 'select' | 'number';
+  required: boolean; options: string[]; default: string; max_length: number;
+}
+export interface AiResource { id: string; name: string; kind: AiKind; fields: AiField[] }
+export interface AiResources extends ListResult<AiResource> {
+  protocol: AiProtocol; has_more: boolean; connection_id: number; connection_version: number;
+}
+export interface AiResourceQuery { connection_name: string; kind?: 'chat' | 'retrieval'; page: number; page_size: number }
 export type AiStatus = 'running' | 'succeeded' | 'failed' | 'timeout' | 'cancelled' | 'unknown';
 export interface AiApp {
-  id: number; name: string; platform: AiPlatform; kind: AiKind; version: number;
+  id: number; name: string; platform: AiPlatform; kind: AiKind; version: number; fields: AiField[]; synced: boolean;
 }
 export interface AiManagedApp extends AiApp {
-  connection_name: string; external_id: string; enabled: boolean; role_ids: number[];
+  connection_name: string; external_id: string; enabled: boolean; role_ids: number[]; constants: Record<string, string>;
 }
-export type AiSaveAppReq = Omit<AiManagedApp, 'id' | 'platform' | 'role_ids'>;
+export interface AiSaveAppReq {
+  name: string; connection_name: string; kind: AiKind; external_id: string; enabled: boolean; version: number;
+  sync_fields?: boolean; constants?: Record<string, string>;
+  connection_id?: number; connection_version?: number;
+}
 export interface AiAppsQuery extends PageParams { keyword?: string; platform?: AiPlatform; enabled?: boolean }
 export interface AiOption { id: number; name: string }
 export interface AiOptions { connections: { name: string; platform: AiPlatform }[]; roles: AiOption[] }
@@ -245,7 +265,9 @@ export interface AiMessage {
   sources: AiSource[]; status: AiStatus; tokens: number | null; created_at: number;
 }
 export interface AiThreadResp extends PageResult<AiMessage> { thread: AiThread }
-export interface AiSendMessageReq { request_id: string; app_id: number; thread_id?: number; question: string }
+export interface AiSendMessageReq {
+  request_id: string; app_id: number; app_version: number; thread_id?: number; question: string; inputs?: Record<string, string>;
+}
 export interface AiStreamMeta { request_id: string; thread_id: number }
 export interface AiCall {
   id: number; request_id: string; thread_id: number; app_id: number; app_name: string;

@@ -37,7 +37,8 @@ func requireCode(t *testing.T, err error, code uint32) {
 	}
 }
 
-func TestGateway(t *testing.T) {
+func gatewayDSN(t *testing.T) string {
+	t.Helper()
 	dsn := os.Getenv("GOZERO_AI_TEST_DSN")
 	if dsn == "" {
 		t.Skip("仅在独立 MySQL 上执行")
@@ -51,9 +52,15 @@ func TestGateway(t *testing.T) {
 		t.Fatal("需要独立的本地临时数据库")
 	}
 	sqlx.DisableLog()
+	return dsn
+}
+
+func TestGateway(t *testing.T) {
+	dsn := gatewayDSN(t)
 	ctx := t.Context()
 	conn := sqlx.NewMysql(dsn)
 	var hits atomic.Int32
+	var legacyUser atomic.Value
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v1/info" {
 			fmt.Fprint(w, `{"mode":"chat"}`)
@@ -65,6 +72,7 @@ func TestGateway(t *testing.T) {
 		}
 		var input struct {
 			Query        string
+			User         string
 			Conversation string `json:"conversation_id"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -73,7 +81,10 @@ func TestGateway(t *testing.T) {
 		}
 		hits.Add(1)
 		w.Header().Set("Content-Type", "text/event-stream")
-		if input.Query == "追问" && input.Conversation != "remote-session" {
+		if input.Query == "提问" {
+			legacyUser.Store(input.User)
+		}
+		if input.Query == "追问" && (input.Conversation != "remote-session" || input.User != legacyUser.Load()) {
 			t.Error("没有复用会话")
 		}
 		fmt.Fprint(w, "data: "+`{"event":"message","answer":"答复","conversation_id":"remote-session"}`+"\n\n")
@@ -93,7 +104,7 @@ func TestGateway(t *testing.T) {
 	other := &aipb.Actor{UserId: 2, DeptId: 2}
 	save := NewSaveAppLogic(ctx, s)
 	req := &aipb.SaveAppRequest{Actor: other, Name: "测试助手", Kind: "chat", ConnectionName: "local", Enabled: true}
-	_, err = save.SaveApp(req)
+	_, err := save.SaveApp(req)
 	requireCode(t, err, 403)
 	req.Actor = admin
 	app, err := save.SaveApp(req)
@@ -165,6 +176,14 @@ func TestGateway(t *testing.T) {
 	if _, err := NewListAppsLogic(ctx, s).ListApps(&aipb.AppsRequest{Actor: other}); err != nil {
 		t.Fatalf("部门只读权限无效 %v", err)
 	}
+	_, err = NewListConnectionsLogic(ctx, s).ListConnections(other)
+	requireCode(t, err, 403)
+	_, err = NewSaveConnectionLogic(ctx, s).SaveConnection(&aipb.SaveConnectionRequest{Actor: other})
+	requireCode(t, err, 403)
+	_, err = NewDeleteConnectionLogic(ctx, s).DeleteConnection(&aipb.AppRequest{Actor: other, Id: 1, Version: 1})
+	requireCode(t, err, 403)
+	_, err = NewListResourcesLogic(ctx, s).ListResources(&aipb.ResourcesRequest{Actor: other, ConnectionName: "local"})
+	requireCode(t, err, 403)
 	_, err = grant.GrantRoles(&aipb.GrantRequest{Actor: other, Id: app.Id, Version: 1, RoleIds: []int64{roleId}})
 	requireCode(t, err, 403)
 	_, err = NewDeleteAppLogic(ctx, s).DeleteApp(&aipb.AppRequest{Actor: other, Id: app.Id, Version: 1})
@@ -238,6 +257,9 @@ func TestGateway(t *testing.T) {
 	requireCode(t, send.SendMessageStream(msg, new(capture)), 404)
 	msg.Actor = admin
 	msg.Question = "追问"
+	// 旧平台启用实例标识后，之前的会话仍须使用创建时的上游身份。
+	c.InstanceId = uuid.NewString()
+	send = NewSendMessageStreamLogic(ctx, svc.NewServiceContext(c))
 	if err := send.SendMessageStream(msg, new(capture)); err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +372,7 @@ func reserveOnce(t *testing.T, ctx context.Context, store *model.Store, sc model
 	for range cap(results) {
 		go func() {
 			<-start
-			r, err := store.Reserve(ctx, sc, appId, threadId, uuid.NewString(), "并发")
+			r, err := store.Reserve(ctx, sc, appId, threadId, uuid.NewString(), "并发", "", nil)
 			results <- attempt{r, err}
 		}()
 	}

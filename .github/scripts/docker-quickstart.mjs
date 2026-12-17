@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -21,14 +21,22 @@ const moduleExample = process.argv.includes('--module-example') || deviceExample
 const measure = process.argv.includes('--measure') && await import('./quickstart-measure.mjs');
 assert(!moduleExample || !prebuilt, '模块示例需要源码目录内的独立业务 SQL');
 let withFiles = false;
+let withAI = false;
+// 只接受本轮生成的测试配置，不连开发者的上游。
+const aiConfig = {
+  AI_DIFY_URL: '', AI_DIFY_KEY: '', AI_RAGFLOW_URL: '', AI_RAGFLOW_KEY: '',
+  AI_CONNECTION_KEY: randomBytes(32).toString('base64'), AI_ALLOWED_BASES: 'https://dify.example.test/v1',
+  AI_INSTANCE_ID: randomUUID(),
+};
 
 function compose(args, override, capture = false) {
   const files = ['-f', 'compose.yaml'];
   if (withFiles) files.push('-f', 'compose.files.yaml');
+  if (withAI) files.push('-f', 'compose.ai.yaml');
   if (override) files.push('-f', override);
   return execFileSync('docker', ['compose', '-p', project, ...files, ...args], {
     encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
-    env: { ...process.env, GOZERO_DEMO_PORT: webPort, MYSQL_DATASOURCE: '' },
+    env: { ...process.env, ...aiConfig, GOZERO_DEMO_PORT: webPort, MYSQL_DATASOURCE: '' },
   });
 }
 
@@ -190,6 +198,27 @@ async function checkFileService(page, enabled) {
   }
 }
 
+async function checkAIService(token) {
+  const headers = { authorization: 'Bearer ' + token };
+  const menu = await fetch(origin + '/v1/sys/menu/my', { headers });
+  const { list, perm_codes: codes } = (await menu.json()).result;
+  assert.equal(list.some(item => item.path === '/ai/chat'), withAI);
+  assert.equal(codes.includes('ai:chat:use'), withAI);
+  assert.equal(codes.includes('sys:file:upload'), withFiles);
+  const workspace = await fetch(origin + '/v1/sys/ai/workspace', { headers });
+  const { code, result } = await workspace.json();
+  assert.equal(workspace.status, withAI ? 200 : 503);
+  assert.equal(code, workspace.status);
+  if (!withAI) return;
+  assert.deepEqual(result.list, []);
+  const connections = await fetch(origin + '/v1/sys/ai/connections', { headers });
+  assert.equal(connections.status, 200);
+  const config = (await connections.json()).result;
+  assert.equal(config.editable, true);
+  assert.deepEqual(config.allowed_bases, [aiConfig.AI_ALLOWED_BASES]);
+  assert.deepEqual(config.list, []);
+}
+
 async function checkUserList(page) {
   await page.goto(origin);
   await page.waitForURL(`${origin}/login`);
@@ -250,7 +279,7 @@ try {
     const idleSeconds = Number(process.env.GOZERO_MEASURE_IDLE_SECONDS ?? 10);
     console.log('基础版空卷启动测量', JSON.stringify(await measure.measureStart(containerIds(), readyMs, { idleSeconds })));
   }
-  compose(['exec', '-T', 'api', 'sh', '-ec', 'test -x /app/api && test -x /app/admin-rpc && test ! -e /app/file-rpc']);
+  compose(['exec', '-T', 'api', 'sh', '-ec', 'test -x /app/api && test -x /app/admin-rpc && test ! -e /app/file-rpc && test ! -e /app/ai-rpc']);
   assert.equal(compose(['ps', '--services', '--status', 'running'], undefined, true).trim().split(/\s+/).length, 5);
   await checkStaticAssets();
   compose(['--profile', 'migrate', 'run', '--rm', '--no-deps', ...(prebuilt ? [] : ['--build']), 'migrate', 'status']);
@@ -278,6 +307,7 @@ try {
   }
   const audit = await readLoginAudit(page);
   await checkFileService(page, false);
+  await checkAIService(adminToken);
   if (moduleExample) {
     const device = deviceExample && await import('./check-device.mjs');
     await checkUserModule(origin, adminToken, page, device && device.checkDevice);
@@ -291,6 +321,13 @@ try {
   compose(['exec', '-T', 'file-rpc', 'sh', '-ec', 'test -x /app/file-rpc && test ! -e /app/api && test ! -e /app/admin-rpc']);
   await checkStack(true);
   await checkFileService(page, true);
+  await page.goto('about:blank');
+  withAI = true;
+  compose(['up', '-d', build, '--wait', 'api', 'ai-rpc']);
+  compose(['exec', '-T', 'ai-rpc', 'sh', '-ec', 'test -x /app/ai-rpc && test ! -e /app/api && test ! -e /app/file-rpc']);
+  await checkStack(true);
+  await checkAIService(adminToken);
+  console.log('基础版关闭 AI，组合版文件权限与 AI 工作台同时可用');
   assert.deepEqual(await readLoginAudit(page, adminToken), audit, '重启后未找到同一条登录审计记录');
   await checkRequest(page, 'POST', '/v1/sys/auth/logout', () => page.getByRole('button', { name: '退出登录' }).click());
   await page.waitForURL(`${origin}/login`);

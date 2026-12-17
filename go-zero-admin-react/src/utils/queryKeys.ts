@@ -4,6 +4,8 @@ export const queryKeys = {
   adminNotifications: 'admin-notifications',
   aiApps: 'ai-apps',
   aiOptions: 'ai-options',
+  aiConnections: 'ai-connections',
+  aiResources: 'ai-resources',
   aiCalls: 'ai-calls',
   aiWorkspace: 'ai-workspace',
   aiThreads: 'ai-threads',

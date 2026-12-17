@@ -1,0 +1,30 @@
+# 与 compose.yaml 一起使用，可同时叠加 compose.files.yaml。上游平台独立部署。
+services:
+  api:
+    environment:
+      GOZERO_DISABLE_AI_SERVICE: "false"
+    depends_on:
+      ai-rpc: { condition: service_healthy }
+
+  ai-rpc:
+    extends: { file: ./go-zero-admin/docker/quickstart/images.yaml, service: ai }
+    restart: on-failure
+    command: ["/app/ai-rpc", "-f", "/app/etc/ai.yaml"]
+    environment:
+      GOMEMLIMIT: ${GOZERO_DEMO_AI_MEMORY:-128MiB}
+      AI_CONNECTION_KEY:
+      AI_ALLOWED_BASES:
+      AI_INSTANCE_ID:
+      AI_DIFY_URL:
+      AI_DIFY_KEY:
+      AI_RAGFLOW_URL:
+      AI_RAGFLOW_KEY:
+    volumes:
+      - ./go-zero-admin/docker/etc/ai-rpc.yaml:/app/etc/ai.yaml:ro
+    depends_on:
+      mysql: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:6065/healthz"]
+      interval: 5s
+      timeout: 4s
+      retries: 24

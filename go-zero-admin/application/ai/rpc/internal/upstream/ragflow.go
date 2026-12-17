@@ -8,8 +8,9 @@ import (
 
 // RAGFlow 即使 HTTP 成功也可能携带业务错误，缺失 code 不能算成功。
 type ragResponse struct {
-	Code *int
-	Data json.RawMessage
+	Code  *int
+	Total *int64
+	Data  json.RawMessage
 }
 
 func (r ragResponse) decode(dest any) error {
@@ -17,6 +18,33 @@ func (r ragResponse) decode(dest any) error {
 		return ErrUpstream
 	}
 	return nil
+}
+
+type ragResource struct{ Id, Name string }
+
+func (r ragResponse) resources(kind string) ([]ragResource, *int64, error) {
+	var items []ragResource
+	total := r.Total
+	// 新版助手列表使用 data.chats；旧版及数据集列表使用 data 数组。
+	if kind == "chat" && len(r.Data) > 0 && r.Data[0] == '{' {
+		var list struct {
+			Chats []ragResource
+			Total *int64
+		}
+		if err := r.decode(&list); err != nil {
+			return nil, nil, err
+		}
+		if list.Total != nil {
+			total = list.Total
+		}
+		items = list.Chats
+	} else if err := r.decode(&items); err != nil {
+		return nil, nil, err
+	}
+	if items == nil || (total != nil && *total < 0) {
+		return nil, nil, ErrUpstream
+	}
+	return items, total, nil
 }
 
 func (c *Client) testRagFlow(ctx context.Context, app App) error {
@@ -28,19 +56,8 @@ func (c *Client) testRagFlow(ctx context.Context, app App) error {
 	if err := c.json(ctx, resource+"?page_size=1&id="+app.ExternalId, nil, &response); err != nil {
 		return err
 	}
-	type item struct{ Id string }
-	var items []item
-	// 新版助手列表使用 data.chats；旧版及数据集列表使用 data 数组。
-	if app.Kind == "chat" && len(response.Data) > 0 && response.Data[0] == '{' {
-		var list struct{ Chats []item }
-		if err := response.decode(&list); err != nil {
-			return err
-		}
-		items = list.Chats
-	} else if err := response.decode(&items); err != nil {
-		return err
-	}
-	if len(items) != 1 || items[0].Id != app.ExternalId {
+	items, _, err := response.resources(app.Kind)
+	if err != nil || len(items) != 1 || items[0].Id != app.ExternalId {
 		return ErrUpstream
 	}
 	return nil

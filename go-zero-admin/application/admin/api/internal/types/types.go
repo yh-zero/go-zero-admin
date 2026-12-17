@@ -4,19 +4,22 @@
 package types
 
 type AiApp struct {
-	Id       int64  `json:"id"`
-	Name     string `json:"name"`
-	Platform string `json:"platform"`
-	Kind     string `json:"kind"`
-	Version  int64  `json:"version"`
+	Id       int64     `json:"id"`
+	Name     string    `json:"name"`
+	Platform string    `json:"platform"`
+	Kind     string    `json:"kind"`
+	Version  int64     `json:"version"`
+	Fields   []AiField `json:"fields"`
+	Synced   bool      `json:"synced"`
 }
 
 type AiAppConfig struct {
 	AiApp
-	ConnectionName string  `json:"connection_name"`
-	ExternalId     string  `json:"external_id"`
-	Enabled        bool    `json:"enabled"`
-	RoleIds        []int64 `json:"role_ids"`
+	ConnectionName string            `json:"connection_name"`
+	ExternalId     string            `json:"external_id"`
+	Enabled        bool              `json:"enabled"`
+	RoleIds        []int64           `json:"role_ids"`
+	Constants      map[string]string `json:"constants"`
 }
 
 type AiAppsReq struct {
@@ -71,9 +74,43 @@ type AiConnection struct {
 	Platform string `json:"platform"`
 }
 
+type AiConnectionInfo struct {
+	AiConnection
+	Id       int64  `json:"id"`
+	BaseUrl  string `json:"base_url"`
+	Protocol string `json:"protocol"`
+	Enabled  bool   `json:"enabled"`
+	Version  int64  `json:"version"`
+}
+
+type AiConnectionsResp struct {
+	Editable     bool               `json:"editable"`
+	AllowedBases []string           `json:"allowed_bases"`
+	List         []AiConnectionInfo `json:"list"`
+}
+
+type AiCreateConnectionReq struct {
+	Name     string `json:"name" validate:"required,max=64"`
+	Platform string `json:"platform" validate:"required,oneof=dify ragflow"`
+	BaseUrl  string `json:"base_url" validate:"required,max=512"`
+	Protocol string `json:"protocol" validate:"required,oneof=dify auto legacy v1"`
+	ApiKey   string `json:"api_key" validate:"required,max=2048"`
+	Enabled  bool   `json:"enabled"`
+}
+
 type AiDeleteAppReq struct {
 	Id      int64 `path:"id" validate:"min=1"`
 	Version int64 `form:"version" validate:"min=1"`
+}
+
+type AiField struct {
+	Name      string   `json:"name"`
+	Label     string   `json:"label"`
+	Type      string   `json:"type"`
+	Required  bool     `json:"required"`
+	Options   []string `json:"options"`
+	Default   string   `json:"default"`
+	MaxLength int64    `json:"max_length"`
 }
 
 type AiGrantReq struct {
@@ -116,13 +153,39 @@ type AiRequestReq struct {
 	RequestId string `path:"request_id" validate:"required,uuid"`
 }
 
+type AiResource struct {
+	Id     string    `json:"id"`
+	Name   string    `json:"name"`
+	Kind   string    `json:"kind"`
+	Fields []AiField `json:"fields"`
+}
+
+type AiResourcesReq struct {
+	ConnectionName string `form:"connection_name" validate:"required,max=64"`
+	Kind           string `form:"kind,optional" validate:"omitempty,oneof=chat retrieval"`
+	Page           int64  `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
+	PageSize       int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+}
+
+type AiResourcesResp struct {
+	ConnectionId      int64        `json:"connection_id"`
+	ConnectionVersion int64        `json:"connection_version"`
+	Protocol          string       `json:"protocol"`
+	HasMore           bool         `json:"has_more"`
+	List              []AiResource `json:"list"`
+}
+
 type AiSaveAppReq struct {
-	Name           string `json:"name" validate:"required,max=80"`
-	ConnectionName string `json:"connection_name" validate:"required,max=64"`
-	Kind           string `json:"kind" validate:"required,oneof=chat workflow retrieval"`
-	ExternalId     string `json:"external_id,optional" validate:"omitempty,max=128"`
-	Enabled        bool   `json:"enabled"`
-	Version        int64  `json:"version,optional" validate:"omitempty,min=1"`
+	Name              string            `json:"name" validate:"required,max=80"`
+	ConnectionName    string            `json:"connection_name" validate:"required,max=64"`
+	Kind              string            `json:"kind" validate:"required,oneof=chat workflow retrieval"`
+	ExternalId        string            `json:"external_id,optional" validate:"omitempty,max=128"`
+	Enabled           bool              `json:"enabled"`
+	Version           int64             `json:"version,optional" validate:"omitempty,min=1"`
+	SyncFields        bool              `json:"sync_fields,optional"`
+	ConnectionId      int64             `json:"connection_id,optional" validate:"omitempty,min=1"`
+	ConnectionVersion int64             `json:"connection_version,optional" validate:"omitempty,min=1"`
+	Constants         map[string]string `json:"constants,optional" validate:"omitempty,max=32,dive,max=16000"`
 }
 
 type AiSaveAppResp struct {
@@ -130,10 +193,12 @@ type AiSaveAppResp struct {
 }
 
 type AiSendMessageReq struct {
-	RequestId string `json:"request_id" validate:"required,uuid"`
-	AppId     int64  `json:"app_id" validate:"min=1"`
-	ThreadId  int64  `json:"thread_id,optional" validate:"omitempty,min=1"`
-	Question  string `json:"question" validate:"required,max=16000"`
+	RequestId  string            `json:"request_id" validate:"required,uuid"`
+	AppId      int64             `json:"app_id" validate:"min=1"`
+	AppVersion int64             `json:"app_version,optional" validate:"omitempty,min=1"`
+	ThreadId   int64             `json:"thread_id,optional" validate:"omitempty,min=1"`
+	Question   string            `json:"question" validate:"required,max=16000"`
+	Inputs     map[string]string `json:"inputs,optional" validate:"omitempty,max=32,dive,max=16000"`
 }
 
 type AiSource struct {
@@ -182,6 +247,14 @@ type AiThreadsResp struct {
 type AiUpdateAppReq struct {
 	Id int64 `path:"id" validate:"min=1"`
 	AiSaveAppReq
+}
+
+type AiUpdateConnectionReq struct {
+	Id       int64  `path:"id" validate:"min=1"`
+	Version  int64  `json:"version" validate:"min=1"`
+	Protocol string `json:"protocol" validate:"required,oneof=dify auto legacy v1"`
+	ApiKey   string `json:"api_key,optional" validate:"omitempty,max=2048"`
+	Enabled  bool   `json:"enabled"`
 }
 
 type AiWorkspaceResp struct {

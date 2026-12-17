@@ -26,7 +26,7 @@ func NewListAppsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ListApps
 }
 
 func (l *ListAppsLogic) ListApps(in *aipb.AppsRequest) (*aipb.AppsResponse, error) {
-	_, err := authorize(l.ctx, l.svcCtx, in.Actor, "GET", "/apps")
+	scope, err := authorize(l.ctx, l.svcCtx, in.Actor, "GET", "/apps")
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +47,10 @@ func (l *ListAppsLogic) ListApps(in *aipb.AppsRequest) (*aipb.AppsResponse, erro
 	}
 	out := &aipb.AppsResponse{Total: total}
 	for _, a := range rows {
-		item := appInfo(a)
+		item, err := appInfo(a, scope.Admin)
+		if err != nil {
+			return nil, storeError(l.ctx, err)
+		}
 		item.ConnectionName = a.ConnectionName
 		item.ExternalId = a.ExternalId
 		item.Enabled = a.Enabled == 1

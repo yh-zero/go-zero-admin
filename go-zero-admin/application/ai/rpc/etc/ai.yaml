@@ -11,6 +11,11 @@ DevServer:
 Mysql:
   DataSource: root:123456@tcp(127.0.0.1:3307)/gozero_admin?parseTime=true&charset=utf8mb4&loc=Asia%2FShanghai
 
+# 后台管理连接时同时设置以下三项。仅使用静态连接时均可留空。
+ConnectionKey: "${AI_CONNECTION_KEY}"
+AllowedBases: "${AI_ALLOWED_BASES}"
+InstanceId: "${AI_INSTANCE_ID}"
+
 # 未配置地址和密钥的连接不加载。可按应用复制配置，名称在本服务中唯一。
 Connections:
   - Name: dify

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 
-export const targets = ['core', 'web', 'migrate', 'files'];
+export const targets = ['core', 'web', 'migrate', 'files', 'ai'];
 
 // 不用可变版本标签。失败重跑有新的候选名，已发布的包仍引用原来的清单。
 export function releaseImages(prefix, digests) {

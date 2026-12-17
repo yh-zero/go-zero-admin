@@ -27,8 +27,9 @@ docker compose up -d --build --wait
 | 想做什么 | 怎么开始 |
 | --- | --- |
 | 启用[文件管理与头像](ai_document/dev-guide.md#基础后台演示) | 在仓库根目录运行 `docker compose -f compose.yaml -f compose.files.yaml up -d --build --wait` |
+| 接入 [Dify 或 RAGFlow](ai_document/dev-guide.md#ai-与邮件) | 在仓库根目录运行 `docker compose -f compose.yaml -f compose.ai.yaml up -d --build --wait`。同时需要文件时在 `up` 前追加 `-f compose.files.yaml` |
 | 免编译部署 | 若 [Releases](https://github.com/yh-zero/go-zero-admin/releases) 提供[部署包](ai_document/dev-guide.md#发布免编译部署包)，核对 `.sha256` 后解压。含 `images.tar` 的包需先执行 `docker load -i images.tar`。启动命令为 `docker compose up -d --wait` |
-| 体验 App、多租户、Dify 与 RAGFlow | 启动[完整平台开发栈](ai_document/dev-guide.md#完整平台开发栈) |
+| 体验 App、多租户 | 启动[完整平台开发栈](ai_document/dev-guide.md#完整平台开发栈) |
 
 ### 已有数据库升级
 
@@ -36,7 +37,7 @@ docker compose up -d --build --wait
 
 ### 接入已有 AI 应用
 
-在完整平台[配置 Dify 或 RAGFlow 连接](ai_document/dev-guide.md#ai-与邮件)，进入「AI 应用 → 应用管理」添加并测试应用，分配角色后即可在工作台提问、查看引用。模型调用可能产生费用。
+AI 扩展只增加一个 ai-rpc 服务。已有 Dify 或 RAGFlow 时，[配置连接](ai_document/dev-guide.md#ai-与邮件)后进入「AI 应用 → 应用管理」，选取应用并分配角色，即可在工作台提问、查看引用。没有上游时可先[独立部署](ai_document/dev-guide.md#独立部署-dify-或-ragflow)。模型调用可能产生费用。
 
 ## 开发与贡献
 

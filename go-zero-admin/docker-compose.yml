@@ -55,10 +55,11 @@ services:
     restart: unless-stopped
     volumes:
       - ./docker/etc/app-rpc.yaml:/app/etc/app.yaml:ro
-    # AI/SMTP 等密钥统一由 .env.local 注入（gitignore）；文件缺失也可启动，对应功能降级
-    env_file:
-      - path: .env.local
-        required: false
+    # 通过 --env-file .env.local 只选取邮件配置，避免将 AI 密钥传给 app-rpc。
+    environment:
+      APP_SMTP_USERNAME:
+      APP_SMTP_PASSWORD:
+      APP_SMTP_FROM:
     depends_on:
       mysql: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -81,6 +82,11 @@ services:
     env_file:
       - path: .env.local
         required: false
+    # 兼容已有静态连接和自定义变量，同时隔离邮件凭据。
+    environment:
+      APP_SMTP_USERNAME: ""
+      APP_SMTP_PASSWORD: ""
+      APP_SMTP_FROM: ""
     depends_on:
       mysql: { condition: service_healthy }
 

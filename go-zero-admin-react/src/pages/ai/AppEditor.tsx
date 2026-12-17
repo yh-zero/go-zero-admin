@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react';
-import { Alert, App, Form, Input, Modal, Select, Switch } from 'antd';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { grantAiRoles, saveAiApp } from '../../api/ai';
+import { Alert, App, Button, Form, Input, Modal, Select, Switch } from 'antd';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchAiResources, grantAiRoles, saveAiApp } from '../../api/ai';
 import type { AiManagedApp, AiOptions, AiSaveAppReq } from '../../api/types';
 import { captureQueryIdentity, invalidateAiApps, isCurrentIdentity } from '../../utils/queryInvalidation';
 import { ApiError } from '../../utils/response';
+import { queryKeys } from '../../utils/queryKeys';
+import { AiFields } from './AiFields';
+import { configurableFields, exceedsInputLimit, fieldValues } from './inputValues';
 import { kinds, platforms } from './aiLabels';
 
 export type AppEditorTarget = { mode: 'new' } | { mode: 'edit' | 'grant'; app: AiManagedApp };
 interface EditorProps { target: AppEditorTarget; options: AiOptions; onClose: () => void }
-interface Fields extends AiSaveAppReq { role_ids?: number[] }
+interface Fields extends AiSaveAppReq { role_ids?: number[]; values?: string[] }
 
 export function AppEditor({ target, options, onClose }: EditorProps) {
   const app = target.mode !== 'new' ? target.app : undefined;
@@ -24,6 +27,14 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
   const selected = Form.useWatch('role_ids', form);
   const connection = options.connections.find(c => c.name === (name ?? app?.connection_name));
   const ragflow = connection?.platform === 'ragflow';
+  const discovery = useQuery({
+    queryKey: [queryKeys.aiResources, 'editor', name, kind], enabled: false, gcTime: 0,
+    queryFn: ({ signal }) => fetchAiResources({ connection_name: name, page: 1, page_size: 20 }, signal),
+  });
+  const resource = discovery.isSuccess ? discovery.data.list[0] : undefined;
+  const mismatch = discovery.isSuccess && (!resource || resource.kind !== kind);
+  const original = app && app.connection_name === name && app.kind === kind ? app : undefined;
+  const fields = configurableFields(kind, resource?.fields ?? original?.fields);
   const action = useMutation({
     networkMode: 'always',
     onMutate: captureQueryIdentity,
@@ -32,6 +43,8 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
       await saveAiApp({
         name: values.name.trim(), version: app?.version ?? 0, kind: values.kind, enabled: values.enabled,
         connection_name: values.connection_name, external_id: ragflow ? values.external_id.trim() : '',
+        sync_fields: values.sync_fields, constants: values.constants,
+        connection_id: values.connection_id, connection_version: values.connection_version,
       }, app?.id);
     },
     onSuccess: async (_, _fields, identity) => {
@@ -56,19 +69,26 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
     onCancel={onClose} onOk={form.submit} okText="保存" cancelText="取消"
     mask={{ closable: false }} keyboard={!action.isPending} closable={!action.isPending}
     confirmLoading={action.isPending} cancelButtonProps={{ disabled: action.isPending }}
-    okButtonProps={{ disabled: uncertain || (!grant && !connection) || missingRoles }}>
-    <Form<Fields> form={form} layout="vertical" initialValues={app ?? { kind: 'chat', enabled: false }}
+    okButtonProps={{ disabled: uncertain || (!grant && !connection) || missingRoles || discovery.isFetching || mismatch }}>
+    <Form<Fields> form={form} layout="vertical" disabled={discovery.isFetching || action.isPending}
+      initialValues={app ?? { kind: 'chat', enabled: false }}
       onFinish={values => {
-        if (submitting.current || uncertain || (!grant && !connection) || missingRoles) return;
+        if (submitting.current || uncertain || (!grant && !connection) || missingRoles || discovery.isFetching || mismatch) return;
+        const fixed = fieldValues(fields, values.values);
+        if (exceedsInputLimit(fixed)) { message.warning('固定值最多 32 项，合计不能超过 16000 字'); return; }
+        const prior = original?.constants ?? {};
+        const fixedChanged = !grant && !ragflow && fields.length > 0 &&
+          (Object.keys(fixed).length !== Object.keys(prior).length || Object.keys(fixed).some(key => fixed[key] !== prior[key]));
         if (app) {
           const changed = grant
             ? values.role_ids?.length !== app.role_ids.length || values.role_ids?.some(id => !app.role_ids.includes(id))
-            : values.name.trim() !== app.name || values.connection_name !== app.connection_name
+            : resource || fixedChanged || values.name.trim() !== app.name || values.connection_name !== app.connection_name
               || values.kind !== app.kind || values.enabled !== app.enabled || (values.external_id ?? '').trim() !== app.external_id;
           if (!changed) { onClose(); return; }
         }
         submitting.current = true;
-        action.mutate(values);
+        action.mutate({ ...values, sync_fields: resource ? true : undefined, constants: resource || fixedChanged ? fixed : undefined,
+          connection_id: discovery.data?.connection_id, connection_version: discovery.data?.connection_version });
       }}>
       {grant ? <>
         <Form.Item name="role_ids" label="授权角色" extra="清空选择后仅超级管理员可用。授权角色还需拥有 AI 工作台权限。">
@@ -82,7 +102,7 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
           <Input maxLength={80} allowClear placeholder="例如 企业知识助手" />
         </Form.Item>
         <Form.Item name="connection_name" label="接入连接" rules={[{ required: true, message: '请选择连接' }]}
-          extra={!options.connections.length ? '暂无可用连接，请先在服务端配置 Dify 或 RAGFlow 连接。' : '连接和密钥由服务端管理。'}>
+          extra={!options.connections.length ? '暂无可用连接，请先在平台连接中配置。' : '可在平台连接中管理接入地址和密钥。'}>
           <Select placeholder="选择已配置的连接" options={options.connections.map(c => ({
             value: c.name, label: platforms[c.platform] + ' · ' + c.name,
           }))} onChange={() => form.setFieldsValue({ external_id: '', kind: 'chat' })} />
@@ -95,6 +115,14 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
           rules={[{ required: true, pattern: /^[A-Za-z0-9_-]{1,128}$/, message: '请输入有效的 RAGFlow 标识' }]}>
           <Input maxLength={128} placeholder="填写 RAGFlow 中的 ID" />
         </Form.Item>}
+        {connection?.platform === 'dify' && <>
+          <Form.Item extra="识别后保存将同步上游表单，工作流的 query 由提问内容提供。">
+            <Button loading={discovery.isFetching} onClick={() => void discovery.refetch()}>重新识别参数</Button>
+            {resource && !mismatch && <span> 已识别 {resource.fields.length} 项参数</span>}
+          </Form.Item>
+          {mismatch ? <Alert type="warning" title="未发现匹配资源，请核对应用类型和接入连接。" />
+            : <AiFields key={[name, kind, discovery.dataUpdatedAt].join(':')} fields={fields} constants={original?.constants ?? {}} />}
+        </>}
         <Form.Item name="enabled" valuePropName="checked" label="启用应用">
           <Switch checkedChildren="已启用" unCheckedChildren="已停用" />
         </Form.Item>

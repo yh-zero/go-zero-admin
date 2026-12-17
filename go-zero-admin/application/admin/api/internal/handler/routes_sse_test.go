@@ -31,7 +31,7 @@ import (
 
 const aiStreamPath = "/v1/sys/ai/messages/stream"
 const aiStreamRequestId = "2a80bedc-1e29-4f39-a420-986ec11fd35b"
-const aiStreamRequest = `{"request_id":"` + aiStreamRequestId + `","app_id":3,"thread_id":9,"question":"问题"}`
+const aiStreamRequest = `{"request_id":"` + aiStreamRequestId + `","app_id":3,"app_version":5,"thread_id":9,"question":"问题","inputs":{"count":"2"}}`
 
 func TestRegisteredAIRoutesSSEIsolation(t *testing.T) {
 	installRouteResponseHandlers(t)
@@ -137,6 +137,32 @@ func TestRegisteredAIJSONSuccessRemainsJSON(t *testing.T) {
 	}
 }
 
+func TestAIAppFieldPresence(t *testing.T) {
+	installRouteResponseHandlers(t)
+	for _, test := range []struct {
+		extra   string
+		replace bool
+		lang    string
+	}{
+		{"", false, ""},
+		{`,"constants":{}`, true, ""},
+		{`,"constants":{"lang":"zh"}`, true, "zh"},
+	} {
+		client := &routeAIClient{}
+		route := registeredAIRoute(t, client, http.MethodPost, "/v1/sys/ai/apps")
+		body := `{"name":"示例","connection_name":"existing","connection_id":7,"connection_version":2,"kind":"workflow","enabled":false,"sync_fields":true` + test.extra + "}"
+		req := httptest.NewRequest(http.MethodPost, route.Path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		route.Handler(rec, withRouteIdentity(req))
+		assertJSONEnvelope(t, rec, xerr.SUCCESS)
+		got := client.app
+		if got == nil || got.ReplaceConstants != test.replace || got.Constants["lang"] != test.lang || got.ConnectionId != 7 || got.ConnectionVersion != 2 || !got.SyncFields {
+			t.Fatalf("应用参数未按约定透传，期望替换=%t", test.replace)
+		}
+	}
+}
+
 func TestRegisteredAIGrantRequiresExplicitRoleArray(t *testing.T) {
 	installRouteResponseHandlers(t)
 	for _, test := range []struct {
@@ -230,6 +256,9 @@ func TestRegisteredAIStreamHTTPEventsAndFlush(t *testing.T) {
 		t.Fatalf("done 后应关闭流，额外内容=%q，错误=%v", tail, err)
 	}
 	request := <-requests
+	if request.AppVersion != 5 || request.Inputs["count"] != "2" {
+		t.Fatal("未透传应用版本或表单参数")
+	}
 	if request.Actor == nil || request.Actor.UserId != 7 || request.Actor.DeptId != 3 || request.AppId != 3 || request.ThreadId != 9 || request.Question != "问题" || request.RequestId != aiStreamRequestId {
 		t.Fatal("API 未透传身份与发送参数")
 	}
@@ -375,6 +404,12 @@ type routeAIClient struct {
 	aiservice.AiService
 	send  func(context.Context, *aipb.SendMessageRequest) (aipb.AiService_SendMessageStreamClient, error)
 	grant *aipb.GrantRequest
+	app   *aipb.SaveAppRequest
+}
+
+func (c *routeAIClient) SaveApp(_ context.Context, req *aipb.SaveAppRequest, _ ...grpc.CallOption) (*aipb.SaveAppResponse, error) {
+	c.app = req
+	return &aipb.SaveAppResponse{Id: 1}, nil
 }
 
 func (c *routeAIClient) GrantRoles(_ context.Context, req *aipb.GrantRequest, _ ...grpc.CallOption) (*aipb.EmptyResponse, error) {

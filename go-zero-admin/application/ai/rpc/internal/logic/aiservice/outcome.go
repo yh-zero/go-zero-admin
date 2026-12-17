@@ -13,8 +13,13 @@ import (
 )
 
 // 固定作用域的不透明标识，不向外部系统发送用户名或邮箱。
-func upstreamUser(user, dept, app int64) string {
-	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "ai:%d:%d:%d", user, dept, app)))
+func upstreamUser(instance string, user, dept, app int64) string {
+	// 未设置实例标识的旧平台保留原会话身份。新租户由模板注入唯一实例 ID。
+	key := fmt.Appendf(nil, "ai:%d:%d:%d", user, dept, app)
+	if instance != "" {
+		key = fmt.Appendf(key, ":%s", instance)
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(key))
 }
 
 func encodeSources(sources []upstream.Source) string {

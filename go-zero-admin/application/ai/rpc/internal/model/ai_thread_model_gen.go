@@ -41,15 +41,16 @@ type (
 	}
 
 	AiThread struct {
-		Id         int64     `db:"id"`
-		AppId      int64     `db:"app_id"`
-		AppVersion int64     `db:"app_version"`
-		OwnerId    int64     `db:"owner_id"`
-		DeptId     int64     `db:"dept_id"`
-		Title      string    `db:"title"`
-		SessionId  string    `db:"session_id"` // 上游会话标识
-		CreatedAt  time.Time `db:"created_at"`
-		UpdatedAt  time.Time `db:"updated_at"`
+		Id           int64     `db:"id"`
+		AppId        int64     `db:"app_id"`
+		AppVersion   int64     `db:"app_version"`
+		OwnerId      int64     `db:"owner_id"`
+		DeptId       int64     `db:"dept_id"`
+		Title        string    `db:"title"`
+		SessionId    string    `db:"session_id"`    // 上游会话标识
+		UpstreamUser string    `db:"upstream_user"` // 创建时的上游身份摘要，旧会话为空
+		CreatedAt    time.Time `db:"created_at"`
+		UpdatedAt    time.Time `db:"updated_at"`
 	}
 )
 
@@ -89,8 +90,8 @@ func (m *defaultAiThreadModel) FindOne(ctx context.Context, id int64) (*AiThread
 func (m *defaultAiThreadModel) Insert(ctx context.Context, data *AiThread) (sql.Result, error) {
 	gozeroAdminAiThreadIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminAiThreadIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
-		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?)", m.table, aiThreadRowsExpectAutoSet)
-		return conn.ExecCtx(ctx, query, data.AppId, data.AppVersion, data.OwnerId, data.DeptId, data.Title, data.SessionId)
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?)", m.table, aiThreadRowsExpectAutoSet)
+		return conn.ExecCtx(ctx, query, data.AppId, data.AppVersion, data.OwnerId, data.DeptId, data.Title, data.SessionId, data.UpstreamUser)
 	}, gozeroAdminAiThreadIdKey)
 	return ret, err
 }
@@ -99,7 +100,7 @@ func (m *defaultAiThreadModel) Update(ctx context.Context, data *AiThread) error
 	gozeroAdminAiThreadIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminAiThreadIdPrefix, data.Id)
 	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, aiThreadRowsWithPlaceHolder)
-		return conn.ExecCtx(ctx, query, data.AppId, data.AppVersion, data.OwnerId, data.DeptId, data.Title, data.SessionId, data.Id)
+		return conn.ExecCtx(ctx, query, data.AppId, data.AppVersion, data.OwnerId, data.DeptId, data.Title, data.SessionId, data.UpstreamUser, data.Id)
 	}, gozeroAdminAiThreadIdKey)
 	return err
 }

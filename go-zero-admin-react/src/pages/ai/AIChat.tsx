@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Alert, App, Button, Drawer, Dropdown, Empty, Grid, Input, Space, Tag, Tooltip } from 'antd';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, App, Button, Drawer, Dropdown, Empty, Form, Grid, Input, Space, Tag, Tooltip } from 'antd';
 import {
   ArrowDownOutlined, ArrowUpOutlined, DownOutlined, FullscreenExitOutlined, FullscreenOutlined,
   MenuOutlined, MessageOutlined, PaperClipOutlined, PlusOutlined, ReloadOutlined, StopOutlined,
@@ -10,6 +10,8 @@ import type { AiApp, AiMessage, AiThread, PageResult } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
 import { queryKeys } from '../../utils/queryKeys';
 import { AiAccess, AppIcon } from './AiShared';
+import { AiFields } from './AiFields';
+import { exceedsInputLimit, messageInputs } from './inputValues';
 import { kinds, platforms } from './aiLabels';
 import { useAiSend } from './useAiSend';
 import { useChatScroll } from './useChatScroll';
@@ -66,6 +68,18 @@ function Workspace() {
   // 只在当前工作台保留未发送的输入。身份切换时 AiAccess 会卸载整个工作台。
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const workspace = useQuery({ queryKey: [queryKeys.aiWorkspace], queryFn: fetchAiWorkspace, staleTime: 0, gcTime: 0 });
+  useEffect(() => {
+    if (!workspace.data) return;
+    // 原目标停用或换版时销毁旧草稿，不把旧输入转交给新上游。
+    const current = new Set(workspace.data.list.map(app => app.id + ':' + app.version));
+    setDrafts(previous => {
+      const stale = Object.keys(previous).filter(key => !current.has(key.slice(0, key.lastIndexOf(':'))));
+      if (!stale.length) return previous;
+      const next = { ...previous };
+      for (const key of stale) delete next[key];
+      return next;
+    });
+  }, [workspace.data]);
   if (!workspace.isSuccess) return <QueryState isPending={workspace.isPending} error={workspace.error} onRetry={() => workspace.refetch()} />;
   const apps = workspace.data.list;
   const current = selection.appId ? apps.find(a => a.id === selection.appId) : apps[0];
@@ -107,7 +121,7 @@ function Workspace() {
             icon={wide ? <FullscreenExitOutlined /> : <FullscreenOutlined />} />
         </Space>
       </header>
-      <ChatPanel key={current.id + ':' + selection.revision} app={current} threadId={selection.threadId}
+      <ChatPanel key={[current.id, current.version, selection.revision].join(':')} app={current} threadId={selection.threadId}
         draft={drafts[draftKey] ?? ''} setDraft={value => setDrafts(prev => {
           const next = { ...prev };
           if (value) next[draftKey] = value;
@@ -129,6 +143,8 @@ interface ChatPanelProps {
 function ChatPanel({ app, threadId, draft, setDraft, onThread, onNew, onChangeBusy }: ChatPanelProps) {
   const [last, setLast] = useState<AiMessage>();
   const [reading, setReading] = useState(false);
+  const [form] = Form.useForm<{ values?: string[] }>();
+  const workflow = app.kind === 'workflow' && app.synced;
   const fileInput = useRef<HTMLInputElement>(null);
   const { message } = App.useApp();
   const send = useAiSend({
@@ -149,11 +165,12 @@ function ChatPanel({ app, threadId, draft, setDraft, onThread, onNew, onChangeBu
   const disabled = !!send.pending || send.busy || reading || (!!threadId && (!history.isSuccess || history.isFetching));
   const latest = entries.at(-1);
   const blocked = latest?.status === 'running';
-  function submit() {
-    const question = draft.trim();
+  function submit({ values = [] }: { values?: string[] }) {
+    const { question, inputs } = messageInputs(app, draft, values);
     if (disabled || blocked || readOnly || !question) return;
     if (Array.from(question).length > 16000) { message.warning('问题最多 16000 字'); return; }
-    send.send({ app_id: app.id, thread_id: threadId, question, request_id: crypto.randomUUID() });
+    if (inputs && exceedsInputLimit(inputs)) { message.warning('最多填写 32 项参数，合计不能超过 16000 字'); return; }
+    send.send({ app_id: app.id, app_version: app.version, thread_id: threadId, question, inputs, request_id: crypto.randomUUID() });
     setDraft('');
   }
   async function attach(file: File) {
@@ -179,7 +196,7 @@ function ChatPanel({ app, threadId, draft, setDraft, onThread, onNew, onChangeBu
         }}>查看更早的消息</Button>}
         {!threadId && !send.pending && <div className={styles.welcome}>
           <AppIcon app={app} /><h2>{app.name}</h2>
-          <span>{app.kind === 'retrieval' ? '输入关键词，检索已授权的资料' : app.kind === 'workflow' ? '输入任务内容，运行工作流' : '今天想了解什么？'}</span>
+          <span>{workflow ? '确认参数后运行工作流' : app.kind === 'retrieval' ? '输入关键词，检索已授权的资料' : app.kind === 'workflow' ? '输入任务内容，运行工作流' : '今天想了解什么？'}</span>
         </div>}
         {entries.map(entry => <Turn key={entry.id} app={app} question={entry.question} answer={entry.answer} entry={entry} />)}
         {send.pending && <Turn app={app} question={send.pending.request.question} answer={send.pending.answer} />}
@@ -195,27 +212,33 @@ function ChatPanel({ app, threadId, draft, setDraft, onThread, onNew, onChangeBu
         action={<Button type="primary" onClick={onNew}>新建对话</Button>} />
         : blocked ? <Alert type="info" title="上一条请求仍在处理中。"
           action={<Button loading={history.isFetching} onClick={() => void history.refetch()}>刷新结果</Button>} />
-        : <div className={styles.composer}>
-          <Input.TextArea variant="borderless" placeholder={'输入问题，向' + app.name + '提问…'} value={draft} disabled={disabled}
+        : <Form form={form} layout="vertical" onFinish={submit} disabled={disabled} scrollToFirstError>
+          {!!app.fields?.length && <div className={styles.parameters}>
+            <AiFields fields={app.fields} workflow={workflow} />
+          </div>}
+          <div className={styles.composer}>
+          {!workflow && <Input.TextArea variant="borderless" placeholder={'输入问题，向' + app.name + '提问…'} value={draft} disabled={disabled}
             onChange={event => setDraft(event.target.value)} autoSize={{ minRows: 2, maxRows: 7 }}
             onPressEnter={event => {
-              if (!event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); }
-            }} />
+              if (!event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); form.submit(); }
+            }} />}
           <div>
             <input hidden ref={fileInput} type="file" accept=".txt,.md" onChange={event => {
               const file = event.target.files?.[0];
               if (file) void attach(file);
               event.target.value = '';
             }} />
-            <Tooltip title="将 TXT 或 Markdown 文本插入问题，确认后再发送">
+            {!workflow && <Tooltip title="将 TXT 或 Markdown 文本插入问题，确认后再发送">
               <Button type="text" aria-label="插入文本附件" icon={<PaperClipOutlined />} disabled={disabled} onClick={() => fileInput.current?.click()} />
-            </Tooltip>
-            <small>{app.kind !== 'chat' && kinds[app.kind] + ' · '}Enter 发送</small>
+            </Tooltip>}
+            <small>{workflow ? '参数不会保存到会话' : (app.kind !== 'chat' ? kinds[app.kind] + ' · ' : '') + 'Enter 发送'}</small>
             {send.busy && send.pending && !send.pending.notice
-              ? <Button type="primary" aria-label="停止生成" icon={<StopOutlined />} onClick={send.cancel} />
-              : <Button type="primary" aria-label="发送" icon={<ArrowUpOutlined />} disabled={disabled || !draft.trim()} onClick={submit} />}
+              ? <Button type="primary" aria-label="停止生成" disabled={false} icon={<StopOutlined />} onClick={send.cancel} />
+              : <Button type="primary" aria-label={workflow ? '运行工作流' : '发送'} icon={<ArrowUpOutlined />}
+                disabled={disabled || (!workflow && !draft.trim())} htmlType="submit">{workflow && '运行工作流'}</Button>}
           </div>
-        </div>}
+          </div>
+        </Form>}
       <small>内容由 AI 生成，请核实重要信息</small>
     </footer>
   </>;

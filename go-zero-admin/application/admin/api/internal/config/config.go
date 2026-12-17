@@ -14,6 +14,7 @@ type Config struct {
 	AdminRpc           zrpc.RpcClientConf
 	FileRpc            *zrpc.RpcClientConf `json:",optional"`
 	DisableFileService bool                `json:",optional,env=GOZERO_DISABLE_FILE_SERVICE"`
+	DisableAiService   bool                `json:",optional,env=GOZERO_DISABLE_AI_SERVICE"`
 	TenantRpc          *zrpc.RpcClientConf `json:",optional"`
 	AppRpc             *zrpc.RpcClientConf `json:",optional"`
 	AiRpc              *zrpc.RpcClientConf `json:",optional"`

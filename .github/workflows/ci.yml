@@ -142,7 +142,7 @@ jobs:
           cache-dependency-path: go-zero-admin/go.sum
 
       - name: 验证设备示例注册、重复发布保护、镜像摘要和资源测量
-        run: node --test examples/device/create.test.mjs .github/scripts/quickstart-release.test.mjs .github/scripts/quickstart-measure.test.mjs
+        run: node --test examples/device/create.test.mjs .github/scripts/quickstart-*.test.mjs
 
       - name: 在隔离 MySQL 和 Redis 中验证生成模型、迁移及 AI 等业务行为
         run: |
@@ -154,7 +154,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/quickstart-browser" --no-package-lock --ignore-scripts playwright-core@1.56.1
           node "$RUNNER_TEMP/quickstart-browser/node_modules/playwright-core/cli.js" install --with-deps --only-shell chromium
 
-      - name: 验证基础版、文件版、资源缓存和数据持久化
+      - name: 验证基础版、文件与 AI 扩展、资源缓存和数据持久化
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/quickstart-browser/node_modules/playwright-core
         run: node .github/scripts/docker-quickstart.mjs --module-example --measure
@@ -200,14 +200,14 @@ jobs:
           export DOCKER_CONFIG
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
-          for target in core web migrate files; do
+          for target in core web migrate files ai; do
             docker buildx build --push --metadata-file "$RUNNER_TEMP/$target.json" \
               -f go-zero-admin/docker/quickstart/Dockerfile --target "$target" \
               --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
               -t "$prefix/$target:$CANDIDATE" .
           done
-          digests=$(jq -cen '[inputs."containerimage.digest"] | {core:.[0],web:.[1],migrate:.[2],files:.[3]}' "$RUNNER_TEMP"/{core,web,migrate,files}.json)
+          digests=$(jq -cen '[inputs."containerimage.digest"] | {core:.[0],web:.[1],migrate:.[2],files:.[3],ai:.[4]}' "$RUNNER_TEMP"/{core,web,migrate,files,ai}.json)
           echo "digests=$digests" >> "$GITHUB_OUTPUT"
 
   release:
@@ -236,7 +236,7 @@ jobs:
           echo "DOCKER_CONFIG=$DOCKER_CONFIG" >> "$GITHUB_ENV"
           node .github/scripts/package-quickstart.mjs "ghcr.io/${GITHUB_REPOSITORY,,}" "$GITHUB_REF_NAME" "$DIGESTS"
 
-      - name: 从两个部署包分别验收基础版和文件版
+      - name: 从两个部署包分别验收基础版、文件与 AI 扩展
         shell: bash
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/quickstart-browser/node_modules/playwright-core
@@ -250,11 +250,11 @@ jobs:
             tar -xzf "go-zero-admin-$package-$GITHUB_REF_NAME.tar.gz" -C "$package"
             cd "$package"
             if [[ "$package" == compose ]]; then
-              docker compose -f compose.yaml -f compose.files.yaml --profile migrate pull api web migrate file-rpc
+              docker compose -f compose.yaml -f compose.files.yaml -f compose.ai.yaml --profile migrate pull api web migrate file-rpc ai-rpc
             else
               # 仅移除本轮打包创建的本地别名，避免已有镜像掩盖归档遗漏。
               mapfile -t images < <(jq -r '.services[].image' go-zero-admin/docker/quickstart/images.yaml)
-              [[ ${#images[@]} == 4 ]]
+              [[ ${#images[@]} == 5 ]]
               before=$(docker image inspect --format '{{.Id}}' "${images[@]}")
               docker image rm "${images[@]}"
               docker load -i images.tar

@@ -13,7 +13,7 @@ export function projectFiles(cwd) {
   const under = (dir, ...paths) => paths.map(path => dir + '/' + path);
   const templates = list('--cached', '--recurse-submodules', '--',
     '.ai-context/go-zero', '.ai-context/zero-skills', '.gitignore', 'AGENTS.md', 'README.md', 'LICENSE',
-    'compose.yaml', 'compose.files.yaml', ...under('ai_document/screenshots', '*.jpg', '*.gif', '*.png'),
+    ...under('ai_document/screenshots', '*.jpg', '*.gif', '*.png'),
     ...under('go-zero-admin', 'AGENTS.md', 'go.mod', 'go.sum', '.env.local.example', 'data/api/generated/admin.json',
       'data/db/init/mysql-all.sql', 'docker-compose.yml', 'docker-compose.observability.yml',
       'application/admin/api/etc/admin.yaml', 'pkg/cmd/migrate/etc/migrate.yaml',
@@ -31,7 +31,7 @@ export function projectFiles(cwd) {
       'public/*.svg', 'public/*.png', 'public/*.riv', 'scripts/seed-test-data.sql', 'scripts/seed-full-test-data.sql', 'scripts/seed-test-data.ps1'));
   // 新增但尚未暂存的源码也要参与组装，避免只复制组件、遗漏样式或迁移。
   const sources = list('--cached', '--others', '--exclude-standard', '--',
-    '.github/scripts/*.mjs', 'ai_document/*.md',
+    'compose.yaml', 'compose.files.yaml', 'compose.ai.yaml', '.github/scripts/*.mjs', 'ai_document/*.md',
     ...under('go-zero-admin', 'application/*.go', 'application/*.api', 'application/*.proto', 'pkg/*.go',
       'test/*.go', 'test/*.ps1', 'data/scripts/*.ps1', 'data/db/business/README.md',
       'data/db/migrations/README.md', 'data/db/migrations/*.up.sql', 'data/db/migrations/*.down.sql'),

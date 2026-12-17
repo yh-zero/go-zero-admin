@@ -17,6 +17,62 @@ type (
 		Name string `json:"name"`
 		Platform string `json:"platform"`
 	}
+	AiConnectionInfo {
+		AiConnection
+		Id int64 `json:"id"`
+		BaseUrl string `json:"base_url"`
+		Protocol string `json:"protocol"`
+		Enabled bool `json:"enabled"`
+		Version int64 `json:"version"`
+	}
+	AiConnectionsResp {
+		Editable bool `json:"editable"`
+		AllowedBases []string `json:"allowed_bases"`
+		List []AiConnectionInfo `json:"list"`
+	}
+	AiCreateConnectionReq {
+		Name string `json:"name" validate:"required,max=64"`
+		Platform string `json:"platform" validate:"required,oneof=dify ragflow"`
+		BaseUrl string `json:"base_url" validate:"required,max=512"`
+		Protocol string `json:"protocol" validate:"required,oneof=dify auto legacy v1"`
+		ApiKey string `json:"api_key" validate:"required,max=2048"`
+		Enabled bool `json:"enabled"`
+	}
+	AiUpdateConnectionReq {
+		Id int64 `path:"id" validate:"min=1"`
+		Version int64 `json:"version" validate:"min=1"`
+		Protocol string `json:"protocol" validate:"required,oneof=dify auto legacy v1"`
+		ApiKey string `json:"api_key,optional" validate:"omitempty,max=2048"`
+		Enabled bool `json:"enabled"`
+	}
+	AiResourcesReq {
+		ConnectionName string `form:"connection_name" validate:"required,max=64"`
+		Kind string `form:"kind,optional" validate:"omitempty,oneof=chat retrieval"`
+		Page int64 `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
+		PageSize int64 `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	}
+	AiField {
+		Name string `json:"name"`
+		Label string `json:"label"`
+		Type string `json:"type"`
+		Required bool `json:"required"`
+		Options []string `json:"options"`
+		Default string `json:"default"`
+		MaxLength int64 `json:"max_length"`
+	}
+	AiResource {
+		Id string `json:"id"`
+		Name string `json:"name"`
+		Kind string `json:"kind"`
+		Fields []AiField `json:"fields"`
+	}
+	AiResourcesResp {
+		ConnectionId int64 `json:"connection_id"`
+		ConnectionVersion int64 `json:"connection_version"`
+		Protocol string `json:"protocol"`
+		HasMore bool `json:"has_more"`
+		List []AiResource `json:"list"`
+	}
 	AiOptionsResp {
 		Connections []AiConnection `json:"connections"`
 		Roles []AiOption `json:"roles"`
@@ -27,6 +83,8 @@ type (
 		Platform string `json:"platform"`
 		Kind string `json:"kind"`
 		Version int64 `json:"version"`
+		Fields []AiField `json:"fields"`
+		Synced bool `json:"synced"`
 	}
 	AiWorkspaceResp {
 		List []AiApp `json:"list"`
@@ -37,6 +95,7 @@ type (
 		ExternalId string `json:"external_id"`
 		Enabled bool `json:"enabled"`
 		RoleIds []int64 `json:"role_ids"`
+		Constants map[string]string `json:"constants"`
 	}
 	AiAppsReq {
 		Page int64 `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
@@ -56,6 +115,10 @@ type (
 		ExternalId string `json:"external_id,optional" validate:"omitempty,max=128"`
 		Enabled bool `json:"enabled"`
 		Version int64 `json:"version,optional" validate:"omitempty,min=1"`
+		SyncFields bool `json:"sync_fields,optional"`
+		ConnectionId int64 `json:"connection_id,optional" validate:"omitempty,min=1"`
+		ConnectionVersion int64 `json:"connection_version,optional" validate:"omitempty,min=1"`
+		Constants map[string]string `json:"constants,optional" validate:"omitempty,max=32,dive,max=16000"`
 	}
 	AiUpdateAppReq {
 		Id int64 `path:"id" validate:"min=1"`
@@ -123,8 +186,10 @@ type (
 	AiSendMessageReq {
 		RequestId string `json:"request_id" validate:"required,uuid"`
 		AppId int64 `json:"app_id" validate:"min=1"`
+		AppVersion int64 `json:"app_version,optional" validate:"omitempty,min=1"`
 		ThreadId int64 `json:"thread_id,optional" validate:"omitempty,min=1"`
 		Question string `json:"question" validate:"required,max=16000"`
+		Inputs map[string]string `json:"inputs,optional" validate:"omitempty,max=32,dive,max=16000"`
 	}
 	AiCallsReq {
 		Page int64 `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
@@ -188,11 +253,17 @@ service admin {
 	@handler getOptions
 	get /options returns (AiOptionsResp)
 
-	@handler createApp
-	post /apps (AiSaveAppReq) returns (AiSaveAppResp)
+	@handler listConnections
+	get /connections returns (AiConnectionsResp)
 
-	@handler updateApp
-	put /apps/:id (AiUpdateAppReq) returns (AiSaveAppResp)
+	@handler createConnection
+	post /connections (AiCreateConnectionReq) returns (EmptyResp)
+
+	@handler updateConnection
+	put /connections/:id (AiUpdateConnectionReq) returns (EmptyResp)
+
+	@handler deleteConnection
+	delete /connections/:id (AiDeleteAppReq) returns (EmptyResp)
 
 	@handler deleteApp
 	delete /apps/:id (AiDeleteAppReq) returns (EmptyResp)
@@ -200,11 +271,27 @@ service admin {
 	@handler grantRoles
 	put /apps/:id/roles (AiGrantReq) returns (EmptyResp)
 
-	@handler testApp
-	post /apps/:id/test (AiIdReq) returns (EmptyResp)
-
 	@handler listCalls
 	get /calls (AiCallsReq) returns (AiCallsResp)
+}
+
+@server (
+	prefix: v1/sys/ai
+	group: ai
+	timeout: 12s
+)
+service admin {
+	@handler listResources
+	get /resources (AiResourcesReq) returns (AiResourcesResp)
+
+	@handler createApp
+	post /apps (AiSaveAppReq) returns (AiSaveAppResp)
+
+	@handler updateApp
+	put /apps/:id (AiUpdateAppReq) returns (AiSaveAppResp)
+
+	@handler testApp
+	post /apps/:id/test (AiIdReq) returns (EmptyResp)
 }
 
 @server (

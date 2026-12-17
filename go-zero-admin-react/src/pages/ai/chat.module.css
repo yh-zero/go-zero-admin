@@ -51,6 +51,7 @@
 .latest { position: absolute; bottom: 180px; left: 50%; transform: translateX(-50%); }
 .footer { display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; color: var(--app-muted); }
 .footer > small { text-align: center; }
+.parameters { max-height: min(28dvh, 250px); overflow-y: auto; padding: 4px; margin-bottom: 10px; }
 .composer { padding: 10px 14px 12px; border: 1px solid #cbd7ec; border-radius: 17px; background: white; box-shadow: 0 4px 14px #284a9010; }
 .composer:focus-within { border-color: #7f9ff8; box-shadow: 0 0 0 3px #3c60e91a; }
 .composer textarea { resize: none; font-size: 15px; padding-inline: 6px; }

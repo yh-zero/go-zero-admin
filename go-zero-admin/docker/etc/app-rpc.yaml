@@ -29,7 +29,7 @@ EmailVerificationRequired: true
 SMTP:
   Host: smtp.163.com
   Port: 465
-  # 凭据：直接填真实值即可生效；保持 ${...} 占位符则从环境变量读取（compose 经 env_file 注入 .env.local）
+  # Compose 用 --env-file .env.local 选取邮件变量。
   Username: ${APP_SMTP_USERNAME}
   Password: ${APP_SMTP_PASSWORD}
   From: ${APP_SMTP_FROM}

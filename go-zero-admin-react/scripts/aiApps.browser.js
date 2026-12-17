@@ -121,6 +121,7 @@ async page => {
       await text(answer).waitFor();
     }
     check(writes.length === 2 && lookups.length === 1 && lookups[0] === writes[1].body.request_id, '断流应按原标识只查询，不重发');
+    check(writes.every(w => w.body.app_version === app.version), '必须携带发起时工作台所见的应用版本');
     const sent = tab.waitForRequest(request => request.url().endsWith('/ai/messages/stream'));
     await ask.fill('取消这次请求');
     await ask.press('Enter');
@@ -166,7 +167,7 @@ async page => {
     await tab.evaluate(() => window.dispatchEvent(new Event('online')));
     await row().getByText('测试连接').click();
     await text('连接测试成功').waitFor();
-    await text('新增应用').click();
+    await text('手动新增应用').click();
     const dialog = tab.getByRole('dialog');
     await dialog.getByPlaceholder('例如 企业知识助手').fill('测试助手');
     await dialog.locator('.ant-select').first().click();
@@ -213,7 +214,8 @@ async page => {
       await tab.goto(origin + '/ai/apps');
       await text('示例用户').waitFor();
       await text('产品资料助手').waitFor();
-      check(!await text('新增应用').count() && !await text('操作').count()
+      check(!await text('手动新增应用').count() && !await text('接入应用').count()
+        && (admin || !await text('平台连接').count()) && !await text('操作').count()
         && !await tab.locator('tbody button').count(), '只读用户不应有管理按钮');
     }
     check(!failures.length, failures.join(', '));

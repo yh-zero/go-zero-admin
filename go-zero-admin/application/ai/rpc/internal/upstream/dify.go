@@ -21,13 +21,11 @@ type difyEvent struct {
 	Data json.RawMessage
 }
 
-func (c *Client) dify(ctx context.Context, app App, in Input, result *Result, answer *answerBuffer) error {
-	inputs := map[string]string{}
+func (c *Client) dify(ctx context.Context, app App, in Input, inputs map[string]any, result *Result, answer *answerBuffer) error {
 	payload := map[string]any{"inputs": inputs, "user": in.User, "response_mode": "streaming"}
 	path := "/chat-messages"
 	if app.Kind == "workflow" {
 		path = "/workflows/run"
-		inputs["query"] = in.Query
 	} else {
 		payload["query"] = in.Query
 		payload["conversation_id"] = in.SessionId

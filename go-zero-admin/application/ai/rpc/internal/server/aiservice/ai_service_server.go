@@ -38,6 +38,26 @@ func (s *AiServiceServer) GetOptions(ctx context.Context, in *aipb.Actor) (*aipb
 	return l.GetOptions(in)
 }
 
+func (s *AiServiceServer) ListConnections(ctx context.Context, in *aipb.Actor) (*aipb.ConnectionsResponse, error) {
+	l := aiservicelogic.NewListConnectionsLogic(ctx, s.svcCtx)
+	return l.ListConnections(in)
+}
+
+func (s *AiServiceServer) SaveConnection(ctx context.Context, in *aipb.SaveConnectionRequest) (*aipb.EmptyResponse, error) {
+	l := aiservicelogic.NewSaveConnectionLogic(ctx, s.svcCtx)
+	return l.SaveConnection(in)
+}
+
+func (s *AiServiceServer) DeleteConnection(ctx context.Context, in *aipb.AppRequest) (*aipb.EmptyResponse, error) {
+	l := aiservicelogic.NewDeleteConnectionLogic(ctx, s.svcCtx)
+	return l.DeleteConnection(in)
+}
+
+func (s *AiServiceServer) ListResources(ctx context.Context, in *aipb.ResourcesRequest) (*aipb.ResourcesResponse, error) {
+	l := aiservicelogic.NewListResourcesLogic(ctx, s.svcCtx)
+	return l.ListResources(in)
+}
+
 func (s *AiServiceServer) SaveApp(ctx context.Context, in *aipb.SaveAppRequest) (*aipb.SaveAppResponse, error) {
 	l := aiservicelogic.NewSaveAppLogic(ctx, s.svcCtx)
 	return l.SaveApp(in)

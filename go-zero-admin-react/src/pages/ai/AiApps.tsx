@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { App, Badge, Button, Card, Dropdown, Form, Input, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd';
+import { App, Badge, Button, Card, Dropdown, Form, Input, Modal, Popconfirm, Segmented, Select, Space, Table, Tag, Typography } from 'antd';
 import { AppstoreOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteAiApp, fetchAiApps, fetchAiOptions, saveAiApp, testAiApp } from '../../api/ai';
+import { deleteAiApp, fetchAiApps, fetchAiConnections, fetchAiOptions, saveAiApp, testAiApp } from '../../api/ai';
 import { fetchProfile } from '../../api/profile';
 import type { AiManagedApp, AiAppsQuery } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
@@ -14,6 +14,8 @@ import { captureQueryIdentity, invalidateAiApps, isCurrentIdentity } from '../..
 import { AiAccess, AppIcon, Heading } from './AiShared';
 import { kinds, platforms } from './aiLabels';
 import { AppEditor, type AppEditorTarget } from './AppEditor';
+import { AppWizard } from './AppWizard';
+import { Connections, deploymentGuide } from './Connections';
 import styles from './ai.module.css';
 
 type RowAction = { action: 'delete' | 'toggle' | 'test'; app: AiManagedApp };
@@ -25,6 +27,8 @@ export default function AiApps() {
 function Applications() {
   const [filters, setFilters] = useState<AiAppsQuery>({ page: 1, page_size: 20 });
   const [editor, setEditor] = useState<AppEditorTarget>();
+  const [manage, setManage] = useState(false);
+  const [wizard, setWizard] = useState(false);
   const [form] = Form.useForm<AiAppsQuery>();
   const { message } = App.useApp();
   const client = useQueryClient();
@@ -32,6 +36,8 @@ function Applications() {
   const permissions = useAuthStore(s => s.permCodes);
   // 应用跨部门共享，部门操作码不能单独授予全局管理权。
   const admin = profile.isSuccess && !profile.isFetching && profile.data.is_super_admin === true;
+  const connections = useQuery({ queryKey: [queryKeys.aiConnections], queryFn: fetchAiConnections,
+    enabled: admin && (manage || wizard), gcTime: 0, staleTime: 0 });
   const query = usePagedQuery({ params: filters, setParams: setFilters, staleTime: 0, gcTime: 0,
     queryKey: [queryKeys.aiApps, filters], queryFn: () => fetchAiApps(filters) });
   const options = useQuery({ queryKey: [queryKeys.aiOptions], queryFn: fetchAiOptions, staleTime: 0, gcTime: 0 });
@@ -63,6 +69,7 @@ function Applications() {
   const canConfirm = confirm?.action === 'delete' ? canDelete : canEdit;
   const busy = change.isPending || query.isFetching;
   const ready = options.isSuccess && !options.isFetching;
+  const first = canEdit && query.isSuccess && !query.data.total && !filters.keyword && !filters.platform && filters.enabled === undefined;
   const actions = (app: AiManagedApp) => <Space>
     {canEdit && <Button type="link" size="small" disabled={busy || !ready}
       onClick={() => setEditor({ mode: 'edit', app })}>编辑</Button>}
@@ -89,8 +96,19 @@ function Applications() {
   </Space>;
   return <div className="page-stack">
     <Heading icon={<AppstoreOutlined />} title="应用管理" description="配置 AI 应用，管理接入与角色授权"
-      actions={canEdit && <Button type="primary" icon={<PlusOutlined />} disabled={!ready || busy}
-        onClick={() => setEditor({ mode: 'new' })}>新增应用</Button>} />
+      actions={admin && <Segmented value={manage ? 'connections' : 'apps'} className={styles.period}
+        options={[{ label: '已接入应用', value: 'apps' }, { label: '平台连接', value: 'connections' }]}
+        onChange={value => setManage(value === 'connections')} />} />
+    {admin && manage ? <>
+      <QueryState isPending={connections.isPending} error={connections.error} onRetry={() => connections.refetch()} />
+      {connections.isSuccess && <Connections data={connections.data} canEdit={canEdit} canDelete={canDelete}
+        refreshing={connections.isFetching} onRefresh={() => void connections.refetch()} />}
+    </> : <>
+    {first && <Card><div className={styles.guide}>
+      <div><h2>接入第一个 AI 应用</h2><p>连接 Dify 或 RAGFlow，选择应用并为使用者授权。</p></div>
+      <Space wrap><Button type="primary" disabled={!ready || busy} onClick={() => setWizard(true)}>已有平台，开始接入</Button>
+        <Button href={deploymentGuide} target="_blank" rel="noopener noreferrer">查看部署指南</Button></Space>
+    </div></Card>}
     <Card className="filter-card">
       <Form form={form} layout="vertical" className={styles.filters + ' ' + styles.appFilters}
         onFinish={values => setFilters({ ...values, keyword: values.keyword?.trim(), page: 1, page_size: filters.page_size })}>
@@ -104,8 +122,12 @@ function Applications() {
       </Form>
     </Card>
     <Card className="data-card" title={<Space>应用列表<span className={styles.count}>{query.data?.total ?? '—'}</span></Space>}
-      extra={<Button type="text" aria-label="刷新应用列表" icon={<ReloadOutlined />} loading={query.isFetching || options.isFetching}
-        onClick={() => { void query.refetch(); void options.refetch(); }} />}>
+      extra={<Space wrap><Button type="text" aria-label="刷新应用列表" icon={<ReloadOutlined />} loading={query.isFetching || options.isFetching}
+        onClick={() => { void query.refetch(); void options.refetch(); }} />
+        {canEdit && <Button disabled={!ready || busy} onClick={() => setEditor({ mode: 'new' })}>手动新增应用</Button>}
+        {canEdit && !first && <Button type="primary" icon={<PlusOutlined />} disabled={!ready || busy}
+          onClick={() => setWizard(true)}>接入应用</Button>}
+      </Space>}>
       <QueryState isPending={query.isPending || options.isPending} error={query.error ?? options.error}
         onRetry={() => { void query.refetch(); void options.refetch(); }} />
       {query.isSuccess && options.isSuccess && <Table<AiManagedApp> rowKey="id" dataSource={query.data.list} scroll={{ x: 1000 }}
@@ -126,5 +148,11 @@ function Applications() {
     </Card>
     {editor && options.data && (editor.mode === 'grant' ? canGrant : canEdit)
       && <AppEditor target={editor} options={options.data} onClose={() => setEditor(undefined)} />}
+    {wizard && canEdit && options.data && (connections.isSuccess
+      ? <AppWizard connections={connections.data} roles={options.data.roles} canGrant={canGrant} onClose={() => setWizard(false)} />
+      : <Modal open title="接入应用" footer={null} onCancel={() => setWizard(false)}>
+        <QueryState isPending={connections.isPending} error={connections.error} onRetry={() => connections.refetch()} />
+      </Modal>)}
+    </>}
   </div>;
 }

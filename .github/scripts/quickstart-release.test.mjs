@@ -37,9 +37,9 @@ test('部分失败后重跑或同名标签重推都产生独立候选，长版�
   assert(long.endsWith('-ci-123-1'));
 });
 
-test('基础、前端、迁移和文件镜像分别锁定摘要，完整包的本地标签按仓库和内容隔离', () => {
+test('基础、前端、迁移、文件和 AI 镜像分别锁定摘要，完整包的本地标签按仓库和内容隔离', () => {
   const digests = { core: 'sha256:' + 'a'.repeat(64), web: 'sha256:' + 'b'.repeat(64),
-    migrate: 'sha256:' + 'c'.repeat(64), files: 'sha256:' + 'd'.repeat(64) };
+    migrate: 'sha256:' + 'c'.repeat(64), files: 'sha256:' + 'd'.repeat(64), ai: 'sha256:' + 'e'.repeat(64) };
   const prefix = 'ghcr.io/demo/project';
   const images = releaseImages(prefix, digests);
   assert.deepEqual(images.map(image => image.name), Object.keys(digests));

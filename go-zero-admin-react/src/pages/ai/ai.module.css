@@ -12,6 +12,18 @@
 .period :global(.ant-segmented-item-selected), .period :global(.ant-segmented-thumb) { background: var(--app-primary); color: white; }
 .appName { font-weight: 550; overflow-wrap: anywhere; line-height: 1.5; gap: 10px; }
 .count { display: inline-block; background: #edf2ff; font-size: 13px; color: #355293; padding: 1px 10px; font-weight: 500; border-radius: 12px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 14px; }
+.fields :global(.ant-form-item) { margin: 0; min-width: 0; }
+.hint { font-size: 13px; color: var(--app-muted); margin-block: 0 12px; line-height: 1.7; }
+.fields { margin-bottom: 18px; }
+.guide { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+.guide h2 { font-size: 19px; color: var(--app-text); margin-block: 0 8px; }
+.guide p { margin: 0; color: var(--app-muted); }
+.step { margin-top: 22px; display: flex; flex-direction: column; gap: 16px; }
+.choices { max-height: 32dvh; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.choices :global(.ant-radio-wrapper) { margin: 0; padding: 12px 14px; border: 1px solid var(--app-border); border-radius: 9px; }
+.choices :global(.ant-radio-wrapper-checked) { border-color: #91a7ff; background: #f5f8ff; }
+.choices small { display: block; color: var(--app-muted); overflow-wrap: anywhere; }
 .filters :global(.ant-form-item) { margin: 0; min-width: 146px; flex: 1; }
 .filters :global(.ant-form-item):last-child { min-width: 0; flex: none; }
 .filters :global(.ant-form-item):first-child { flex: 1.4; min-width: 175px; }

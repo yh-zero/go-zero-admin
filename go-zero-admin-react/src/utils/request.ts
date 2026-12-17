@@ -100,7 +100,11 @@ request.interceptors.response.use(async (response) => {
 }, async (error: unknown) => {
   if (axios.isAxiosError(error)) releaseRequest(error.config?.signal);
   if (error instanceof ApiError) return rejectRequest(error);
-  if (axios.isCancel(error)) return Promise.reject(error);
+  if (axios.isCancel(error)) {
+    // Axios 取消异常可能携带请求体和认证头，不让它们随错误进入 Mutation 缓存。
+    if (axios.isAxiosError(error) && error.config) throw new axios.CanceledError('请求已取消');
+    throw error;
+  }
   if (!axios.isAxiosError(error)) return rejectRequest(new ApiError(500, '请求未完成，请重试'));
   const config = error.config as AuthRequestConfig | undefined;
   assertCurrentSession(config);
@@ -163,6 +167,10 @@ async function handleFailure(error: ApiError, config?: AuthRequestConfig): Promi
   } catch (refreshError) {
     if (refreshError instanceof ApiError) return rejectRequest(refreshError, config);
     throw refreshError;
+  }
+  // 连接密钥和多步接入操作只提交一次，凭证刷新后由用户核对状态。
+  if (config.url?.startsWith('/sys/ai/') && config.method !== 'get') {
+    return rejectRequest(new ApiError(409, '会话已更新，请核对操作结果后再继续'), config);
   }
   config.authRetried = true;
   return request(config);

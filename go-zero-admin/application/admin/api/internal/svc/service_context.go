@@ -165,7 +165,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		svcCtx.AppAuthRpc = appauthserviceclient.NewAppAuthService(client)
 		svcCtx.AppAdminRpc = appadminserviceclient.NewAppAdminService(client)
 	}
-	if c.AiRpc != nil {
+	if c.AiRpc != nil && !c.DisableAiService {
 		ignoreRPCContent(aipb.File_application_ai_rpc_desc_ai_proto)
 		svcCtx.AiRpc = aiserviceclient.NewAiService(zrpc.MustNewClient(*c.AiRpc))
 	}

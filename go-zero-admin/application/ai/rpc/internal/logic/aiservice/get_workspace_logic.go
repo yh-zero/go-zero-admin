@@ -33,9 +33,18 @@ func (l *GetWorkspaceLogic) GetWorkspace(in *aipb.Actor) (*aipb.AppsResponse, er
 	}
 	out := &aipb.AppsResponse{}
 	for _, a := range apps {
-		if conn, ok := l.svcCtx.Connections[a.ConnectionName]; ok && conn.Platform == a.Platform {
-			out.List = append(out.List, appInfo(a))
+		if a.ConnectionId == 0 {
+			if conn, ok := l.svcCtx.Connections[a.ConnectionName]; !ok || conn.Platform != a.Platform {
+				continue
+			}
+		} else if !l.svcCtx.Allowed(a.ConnectionName, a.BaseUrl) || a.Protocol == "auto" {
+			continue
 		}
+		item, err := appInfo(a.AiApp, false)
+		if err != nil {
+			return nil, storeError(l.ctx, err)
+		}
+		out.List = append(out.List, item)
 	}
 	out.Total = int64(len(out.List))
 	return out, nil

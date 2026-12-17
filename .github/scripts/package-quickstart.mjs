@@ -40,12 +40,12 @@ async function configureImages(offline) {
   const path = join(staging, 'go-zero-admin/docker/quickstart/images.yaml');
   await writeFile(path, JSON.stringify({ services }, null, 2) + '\n');
   const config = JSON.parse(execFileSync('docker', ['compose', '-f', 'compose.yaml', '-f', 'compose.files.yaml',
-    '--profile', 'migrate', 'config', '--format', 'json'], { cwd: staging, encoding: 'utf8' }));
+    '-f', 'compose.ai.yaml', '--profile', 'migrate', 'config', '--format', 'json'], { cwd: staging, encoding: 'utf8' }));
   for (const [name, service] of Object.entries(config.services)) {
     assert(service.image && !service.build, `${name} 仍需构建`);
   }
   for (const [name, target] of Object.entries({
-    api: 'core', 'admin-rpc': 'core', 'file-rpc': 'files', migrate: 'migrate', web: 'web',
+    api: 'core', 'admin-rpc': 'core', 'file-rpc': 'files', 'ai-rpc': 'ai', migrate: 'migrate', web: 'web',
   })) {
     assert.equal(config.services[name].image, services[target].image);
     if (offline) assert.equal(config.services[name].pull_policy, 'never');
@@ -58,8 +58,8 @@ try {
   const sql = (await readdir(migrations)).filter(name => /^\d+_[a-z0-9_]+\.(up|down)\.sql$/.test(name));
   assert(sql.some(name => name.endsWith('.up.sql')), '未找到迁移脚本');
   for (const path of [
-    'LICENSE', 'compose.yaml', 'compose.files.yaml', 'go-zero-admin/data/db/init/mysql-all.sql',
-    'go-zero-admin/docker/etc/admin-rpc.yaml', 'go-zero-admin/docker/etc/migrate.yaml',
+    'LICENSE', 'compose.yaml', 'compose.files.yaml', 'compose.ai.yaml', 'go-zero-admin/data/db/init/mysql-all.sql',
+    'go-zero-admin/docker/etc/admin-rpc.yaml', 'go-zero-admin/docker/etc/ai-rpc.yaml', 'go-zero-admin/docker/etc/migrate.yaml',
     'go-zero-admin/docker/quickstart/admin-api.yaml', 'go-zero-admin/docker/quickstart/file-rpc.yaml',
     'go-zero-admin/docker/quickstart/init-buckets.sh', ...sql.map(name => migrations + '/' + name),
   ]) {
@@ -75,6 +75,7 @@ try {
 
 - 基础后台运行 \`docker compose up -d --wait\`
 - 启用文件和头像运行 \`docker compose -f compose.yaml -f compose.files.yaml up -d --wait\`
+- [配置 Dify 或 RAGFlow](${docs}/ai_document/dev-guide.md#ai-与邮件) 后运行 \`docker compose -f compose.yaml -f compose.ai.yaml up -d --wait\`。需要文件时在 up 前追加 \`-f compose.files.yaml\`。上游平台需独立部署。
 
 访问 http://127.0.0.1:18080 ，演示登录信息见[快速开始](${docs}#快速开始)。演示凭据公开，请勿直接对外开放。使用相同的 Compose 文件组合执行 \`down\` 即可停止并保留数据卷。
 `);

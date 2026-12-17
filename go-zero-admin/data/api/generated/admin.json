@@ -892,20 +892,70 @@
                       "platform",
                       "kind",
                       "version",
+                      "fields",
+                      "synced",
                       "connection_name",
                       "external_id",
                       "enabled",
-                      "role_ids"
+                      "role_ids",
+                      "constants"
                     ],
                     "properties": {
                       "connection_name": {
                         "type": "string"
+                      },
+                      "constants": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        }
                       },
                       "enabled": {
                         "type": "boolean"
                       },
                       "external_id": {
                         "type": "string"
+                      },
+                      "fields": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "label",
+                            "type",
+                            "required",
+                            "options",
+                            "default",
+                            "max_length"
+                          ],
+                          "properties": {
+                            "default": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "max_length": {
+                              "type": "integer"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "required": {
+                              "type": "boolean"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        }
                       },
                       "id": {
                         "type": "integer"
@@ -924,6 +974,9 @@
                         "items": {
                           "type": "integer"
                         }
+                      },
+                      "synced": {
+                        "type": "boolean"
                       },
                       "version": {
                         "type": "integer"
@@ -965,8 +1018,20 @@
                 "enabled"
               ],
               "properties": {
+                "connection_id": {
+                  "type": "integer"
+                },
                 "connection_name": {
                   "type": "string"
+                },
+                "connection_version": {
+                  "type": "integer"
+                },
+                "constants": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 },
                 "enabled": {
                   "type": "boolean"
@@ -979,6 +1044,9 @@
                 },
                 "name": {
                   "type": "string"
+                },
+                "sync_fields": {
+                  "type": "boolean"
                 },
                 "version": {
                   "type": "integer"
@@ -1035,8 +1103,20 @@
                 "enabled"
               ],
               "properties": {
+                "connection_id": {
+                  "type": "integer"
+                },
                 "connection_name": {
                   "type": "string"
+                },
+                "connection_version": {
+                  "type": "integer"
+                },
+                "constants": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 },
                 "enabled": {
                   "type": "boolean"
@@ -1049,6 +1129,9 @@
                 },
                 "name": {
                   "type": "string"
+                },
+                "sync_fields": {
+                  "type": "boolean"
                 },
                 "version": {
                   "type": "integer"
@@ -1384,6 +1467,227 @@
         }
       }
     },
+    "/v1/sys/ai/connections": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "listConnections",
+        "operationId": "aiListConnections",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "allowed_bases": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "editable": {
+                  "type": "boolean"
+                },
+                "list": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "platform",
+                      "id",
+                      "base_url",
+                      "protocol",
+                      "enabled",
+                      "version"
+                    ],
+                    "properties": {
+                      "base_url": {
+                        "type": "string"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "id": {
+                        "type": "integer"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "platform": {
+                        "type": "string"
+                      },
+                      "protocol": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "createConnection",
+        "operationId": "aiCreateConnection",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "name",
+                "platform",
+                "base_url",
+                "protocol",
+                "api_key",
+                "enabled"
+              ],
+              "properties": {
+                "api_key": {
+                  "type": "string"
+                },
+                "base_url": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "platform": {
+                  "type": "string"
+                },
+                "protocol": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/v1/sys/ai/connections/{id}": {
+      "put": {
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "updateConnection",
+        "operationId": "aiUpdateConnection",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "version",
+                "protocol",
+                "enabled"
+              ],
+              "properties": {
+                "api_key": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "protocol": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "delete": {
+        "consumes": [
+          "application/x-www-form-urlencoded"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "deleteConnection",
+        "operationId": "aiDeleteConnection",
+        "parameters": [
+          {
+            "type": "integer",
+            "name": "id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "name": "version",
+            "in": "formData",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
     "/v1/sys/ai/messages/stream": {
       "post": {
         "consumes": [
@@ -1412,6 +1716,15 @@
               "properties": {
                 "app_id": {
                   "type": "integer"
+                },
+                "app_version": {
+                  "type": "integer"
+                },
+                "inputs": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
                 },
                 "question": {
                   "type": "string"
@@ -1635,6 +1948,130 @@
                       "type": "integer"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sys/ai/resources": {
+      "get": {
+        "produces": [
+          "application/json"
+        ],
+        "schemes": [
+          "https"
+        ],
+        "summary": "listResources",
+        "operationId": "aiListResources",
+        "parameters": [
+          {
+            "type": "string",
+            "name": "connection_name",
+            "in": "query",
+            "required": true
+          },
+          {
+            "type": "string",
+            "name": "kind",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "page",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "page_size",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "connection_id": {
+                  "type": "integer"
+                },
+                "connection_version": {
+                  "type": "integer"
+                },
+                "has_more": {
+                  "type": "boolean"
+                },
+                "list": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "kind",
+                      "fields"
+                    ],
+                    "properties": {
+                      "fields": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "label",
+                            "type",
+                            "required",
+                            "options",
+                            "default",
+                            "max_length"
+                          ],
+                          "properties": {
+                            "default": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "max_length": {
+                              "type": "integer"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "required": {
+                              "type": "boolean"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "protocol": {
+                  "type": "string"
                 }
               }
             }
@@ -1875,9 +2312,52 @@
                       "name",
                       "platform",
                       "kind",
-                      "version"
+                      "version",
+                      "fields",
+                      "synced"
                     ],
                     "properties": {
+                      "fields": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "label",
+                            "type",
+                            "required",
+                            "options",
+                            "default",
+                            "max_length"
+                          ],
+                          "properties": {
+                            "default": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "max_length": {
+                              "type": "integer"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "required": {
+                              "type": "boolean"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
                       "id": {
                         "type": "integer"
                       },
@@ -1889,6 +2369,9 @@
                       },
                       "platform": {
                         "type": "string"
+                      },
+                      "synced": {
+                        "type": "boolean"
                       },
                       "version": {
                         "type": "integer"
@@ -8909,7 +9392,7 @@
       }
     }
   },
-  "x-date": "2026-12-17 17:39:50",
+  "x-date": "2026-12-17 20:39:53",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

@@ -38,16 +38,6 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: ai.ListAppsHandler(serverCtx),
 			},
 			{
-				Method:  http.MethodPost,
-				Path:    "/apps",
-				Handler: ai.CreateAppHandler(serverCtx),
-			},
-			{
-				Method:  http.MethodPut,
-				Path:    "/apps/:id",
-				Handler: ai.UpdateAppHandler(serverCtx),
-			},
-			{
 				Method:  http.MethodDelete,
 				Path:    "/apps/:id",
 				Handler: ai.DeleteAppHandler(serverCtx),
@@ -58,14 +48,29 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: ai.GrantRolesHandler(serverCtx),
 			},
 			{
-				Method:  http.MethodPost,
-				Path:    "/apps/:id/test",
-				Handler: ai.TestAppHandler(serverCtx),
-			},
-			{
 				Method:  http.MethodGet,
 				Path:    "/calls",
 				Handler: ai.ListCallsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/connections",
+				Handler: ai.ListConnectionsHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/connections",
+				Handler: ai.CreateConnectionHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPut,
+				Path:    "/connections/:id",
+				Handler: ai.UpdateConnectionHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodDelete,
+				Path:    "/connections/:id",
+				Handler: ai.DeleteConnectionHandler(serverCtx),
 			},
 			{
 				Method:  http.MethodGet,
@@ -94,6 +99,33 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			},
 		},
 		rest.WithPrefix("/v1/sys/ai"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				Method:  http.MethodPost,
+				Path:    "/apps",
+				Handler: ai.CreateAppHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPut,
+				Path:    "/apps/:id",
+				Handler: ai.UpdateAppHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodPost,
+				Path:    "/apps/:id/test",
+				Handler: ai.TestAppHandler(serverCtx),
+			},
+			{
+				Method:  http.MethodGet,
+				Path:    "/resources",
+				Handler: ai.ListResourcesHandler(serverCtx),
+			},
+		},
+		rest.WithPrefix("/v1/sys/ai"),
+		rest.WithTimeout(12000*time.Millisecond),
 	)
 
 	server.AddRoutes(

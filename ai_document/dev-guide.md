@@ -11,13 +11,78 @@
 
 ### AI 与邮件
 
-- 完整平台通过 ai-rpc 调用已有 Dify 或 RAGFlow。先在 [环境文件](../go-zero-admin/.env.local.example) 配置服务端可访问的地址与密钥。Dify 填 `AI_DIFY_URL`、`AI_DIFY_KEY`，RAGFlow 填 `AI_RAGFLOW_URL`、`AI_RAGFLOW_KEY`。仅填域名时分别补上 `/v1`、`/api/v1`，带路径时填完整 API 前缀。生产使用 HTTPS。两项都留空则跳过该连接，未接入时工作台显示空状态。
-- 本机独立部署可参考 [Dify Compose](https://github.com/langgenius/dify/blob/1.21.0/docker/README.md) 和 [RAGFlow Compose](https://github.com/infiniflow/ragflow/tree/v1.1.0/docker)。各自使用独立卷，管理端只绑定回环地址。容器内的 `127.0.0.1` 指向容器自身，可用独立 Docker 网络连接 ai-rpc 与对应服务入口。重建时先启动上游，再带原有本地覆盖文件重建 ai-rpc。保留私有配置、应用密钥和数据卷。
-- [容器配置](../go-zero-admin/docker/etc/ai-rpc.yaml)与[宿主配置](../go-zero-admin/application/ai/rpc/etc/ai.yaml)中的 `Connections` 支持多组不同名称和环境变量。一个 Dify 应用对应一把应用密钥，工作流使用字符串输入 `query`。RAGFlow 对话填助手 ID，检索填数据集 ID，1.x 默认使用新接口，0.x 需显式设 `Legacy: true`。连接名称只用于同一上游，轮换密钥可保留名称，切换应用或知识库请新设连接名并在后台重新授权。已有租户使用独立配置，不共享平台密钥。
-- 修改环境后重新创建 ai-rpc。超级管理员在「AI 应用 → 应用管理」新增、测试连接、启用并授权。测试只读取元信息。普通角色还需要工作台菜单及使用权限。配置和授权在本平台全局生效，非超管获得应用管理列表权限后仅能查看。应用版本改变后旧会话只读，变更连接、类型或外部 ID 会清空原授权。调用记录不含问答正文，未知用量单独统计。[接口契约](api-contract.md#ai-应用)
-- 真实验收可在 Dify 同一会话追问虚构代号，在 RAGFlow 上传含另一代号的测试文档，核对检索、问答引用和调用记录。若向量化提示域名解析到非公网地址，检查容器 DNS 和本机代理的 Fake IP 设置，让模型域名解析到真实公网地址，保留地址安全检查和证书校验。
-- SMTP 使用 `.env.local` 中的账号、授权码和发件地址，默认 `smtp.163.com:465` 隐式 TLS。修改后重新创建 app-rpc。
-- 模型和真实邮件可能产生费用或外部副作用，必须按任务授权执行；未配置时使用降级或返回不可用，不伪造成功。
+演示栈将 AI 变量写入**仓库根目录或部署包目录**的 `.env`，按[扩展启动方式](#基础后台演示)启用 ai-rpc。完整平台默认包含 ai-rpc，继续使用 [`go-zero-admin/.env.local`](../go-zero-admin/.env.local.example)。修改配置后带原来的 Compose 文件重新执行 `up -d --wait`，仅 `restart` 不会重新加载环境。未配置上游时工作台为空。租户有独立配置，不共享平台密钥。
+
+#### 后台管理连接
+
+运维先为 ai-rpc 配置以下三项。已有库先按[迁移说明](../go-zero-admin/data/db/migrations/README.md)升级。
+
+| 变量 | 设置方式 |
+|---|---|
+| `AI_CONNECTION_KEY` | 随机生成 32 字节，以标准 Base64 编码。用于加密保存上游密钥，须与数据库分开安全备份。已有库恢复时使用原值 |
+| `AI_INSTANCE_ID` | 1–64 字符的稳定部署标识，建议首次部署时生成 UUID。同一部署的所有副本共用，恢复时保留原值。更换标识后无法解密原连接 |
+| `AI_ALLOWED_BASES` | 用英文逗号分隔的完整 API 前缀，例如 `https://dify.example.test/v1,https://ragflow.example.test/api/v1`。去掉末尾斜杠后精确匹配。优先使用 HTTPS，HTTP 仅限显式信任的内网入口 |
+
+首次配置可用以下 Node.js 示例在**演示栈根目录**生成私有文件。完整平台把文件名改为 `.env.local`，在后端目录运行。文件已存在会拒绝覆盖。将地址改为 ai-rpc 可达的上游，只保留实际使用的地址。已部署环境请通过密钥管理工具合并所需变量，避免覆盖已有密钥。
+
+```sh
+node -e "
+const { randomBytes, randomUUID } = require('node:crypto')
+const lines = [
+  'AI_CONNECTION_KEY=' + randomBytes(32).toString('base64'),
+  'AI_INSTANCE_ID=' + randomUUID(),
+  'AI_ALLOWED_BASES=https://dify.example.test/v1', ''
+]
+require('node:fs').writeFileSync('.env', lines.join('\n'), { flag: 'wx', mode: 0o600 })
+"
+```
+
+1. 全局超级管理员进入「AI 应用 → 应用管理 → 平台连接」，选择运维允许的地址并填上游 API 密钥。Dify 每个应用使用独立应用密钥。RAGFlow 可选 `auto` 探测，绑定前需确认协议，1.x 选 `v1`，旧接口选 `legacy`。
+2. 在「已接入应用」选择应用并测试。Dify 支持对话和工作流，工作流的 `query` 来自用户问题。上游表单改变后重新同步，固定参数只填非敏感值。RAGFlow 对话选择助手，检索选择数据集。
+3. 启用并授权角色，普通用户还需工作台菜单和使用权限。测试连接只读元信息。可用虚构问题验证多轮追问与文档引用，再核对调用记录。模型调用可能产生费用。
+4. 更换后台保存的 API 密钥时无法证明上游应用身份未变。换密钥或切换协议后，相关应用会停用、清空角色，旧会话只读。请核实上游、重新启用并授权。详见[接口契约](api-contract.md#ai-应用)。
+
+#### 兼容静态连接和邮件
+
+- 只使用环境变量时，以上三项可全部留空。Dify 同时设置 `AI_DIFY_URL` 和 `AI_DIFY_KEY`，RAGFlow 同时设置 `AI_RAGFLOW_URL` 和 `AI_RAGFLOW_KEY`。只填域名时分别补上 `/v1` 和 `/api/v1`，有路径时需填写完整前缀。静态连接在后台只读，切换上游请另建连接并重新授权。
+- [容器](../go-zero-admin/docker/etc/ai-rpc.yaml)和[宿主](../go-zero-admin/application/ai/rpc/etc/ai.yaml)的 `Connections` 可增加不同名称的连接。使用旧版 RAGFlow 时设 `Legacy: true`。演示栈增加自定义变量需在本机覆盖文件中显式传给 ai-rpc。
+- 完整平台仍从 `.env.local` 给 ai-rpc 加载自定义连接。app-rpc 只接收三项邮件变量。使用 SMTP 时请按[平台命令](#完整平台开发栈)带上 `--env-file .env.local`，或在进程中设置 `APP_SMTP_USERNAME`、`APP_SMTP_PASSWORD`、`APP_SMTP_FROM`。默认使用 `smtp.163.com:465` 隐式 TLS。更新后重建 app-rpc，真实发信前确认授权。
+
+#### 独立部署 Dify 或 RAGFlow
+
+已有可访问的 HTTPS 地址可以跳过本节。新部署只选需要的平台，按对应版本官方说明安装在仓库外，使用独立 Compose 项目名、卷和凭据。先检查占用的端口及上游各服务的对外映射，本机管理入口只绑定回环地址。上游版本对 Compose 和资源的要求可能高于本项目。
+
+| 上游示例 | 安装后准备 | API 前缀示例 |
+|---|---|---|
+| [Dify 1.21.0](https://github.com/langgenius/dify/blob/1.21.0/docker/README.md) | 完成 `/install`，配置模型，发布应用并创建应用 API 密钥 | `https://dify.example.test/v1` |
+| [RAGFlow v1.1.0](https://github.com/infiniflow/ragflow/blob/v1.1.0/README.md#-docker-deployment-prerequisites) | 确认 `/api/v1/system/healthz` 正常，配置嵌入和对话模型，创建数据集、助手与 API 密钥 | `https://ragflow.example.test/api/v1` |
+
+在同一 Docker 主机上，容器内的 `127.0.0.1` 指向容器自身。可用独立网络仅连接信任的上游入口和 ai-rpc，避免将平台数据库或其他 RPC 加入上游网络。以下以 Dify 为例，先创建专用网络 `docker network create gozero-dify`，在 Dify 的 `docker/` 目录新建 `compose.link.local.yaml`。
+
+```yaml
+services:
+  nginx:
+    networks:
+      default: {}
+      link:
+        aliases: [dify-entry]
+networks:
+  link: { external: true, name: gozero-dify }
+```
+
+Dify 启动命令在 `up` 前指定 `-f docker-compose.yaml -f compose.link.local.yaml`。在本项目的演示栈根目录或完整平台后端目录另建 `compose.link.local.yaml`。
+
+```yaml
+services:
+  ai-rpc:
+    networks: [default, link]
+networks:
+  link: { external: true, name: gozero-dify }
+```
+
+在原启动命令的 `up` 前追加 `-f compose.link.local.yaml`，将连接前缀设置为 `http://dify-entry/v1`。若接入 [RAGFlow CPU 版](https://github.com/infiniflow/ragflow/blob/v1.1.0/docker/docker-compose.yml)，同理改用独立网络 `gozero-ragflow`，上游文件为 `docker-compose.yml`，服务为 `ragflow-cpu`，保留其原网络 `ragflow`，别名用 `ragflow-entry`，前缀为 `http://ragflow-entry:9380/api/v1`。两个上游同时使用时给网络分别命名。
+
+升级前备份各平台自己的数据和配置，保留项目名、覆盖文件与数据卷。先验证上游，再测试本系统的连接和应用。若向量化提示非公网地址，核对容器 DNS 和代理的 Fake IP 设置，保留地址和证书校验。
 
 ### 数据初始化
 
@@ -73,7 +138,9 @@ services:
 在**发布包解压目录**或**仓库根目录**按[快速开始](../README.md#快速开始)启动。两者默认使用同一个项目名 `gozero-quickstart`，更换目录不会隔离数据。首次启动会在空卷中导入初始化 SQL。已有卷须先按[数据库版本化迁移](#数据库版本化迁移)升级。不要将两个版本同时连接到同一卷。
 
 - [基础版](../compose.yaml)启动 Web、API、admin-rpc、MySQL、Redis。源码模式用 `docker compose up -d --build --wait`，发布包去掉 `--build`。
-- 需要文件管理、头像时，所有命令均使用 `docker compose -f compose.yaml -f compose.files.yaml`。这会同时启用 API 与 admin-rpc 的文件客户端、file-rpc、RustFS 及一次性存储初始化。已有文件和头像随原卷保留。切回基础版前，用这两个文件执行 `down`，不要加 `-v`，再用基础版命令启动并刷新浏览器。旧版默认启用了文件服务，升级时若要继续使用，须带上第二个文件。
+- [文件扩展](../compose.files.yaml)增加 file-rpc、RustFS 和一次性存储初始化，启用文件管理与头像，已有文件随原卷保留。启动命令为 `docker compose -f compose.yaml -f compose.files.yaml up -d --build --wait`。
+- [AI 扩展](../compose.ai.yaml)只增加 ai-rpc，使用现有 MySQL。按[配置说明](#ai-与邮件)准备连接，执行 `docker compose -f compose.yaml -f compose.ai.yaml up -d --build --wait`。同时启用文件请在 `up` 前追加 `-f compose.files.yaml`。基础版默认设置 `GOZERO_DISABLE_AI_SERVICE=true`，隐藏 AI 菜单并拒绝 AI 请求。
+- 后续命令沿用同一组文件。移除扩展前，使用原始组合执行 `down`，不要加 `-v`，再按新组合启动并刷新浏览器。
 - 独立部署时在 API 和 admin-rpc 同时省略 `FileRpc` 或设置 `GOZERO_DISABLE_FILE_SERVICE=true`。关闭后只隐藏头像绑定，仍可修改其他资料，删除已绑定头像的用户需重新启用文件服务。完整平台和租户栈仍默认配置文件服务。
 
 [演示 Web](../go-zero-admin/docker/quickstart/nginx.conf) 对带哈希的静态产物缓存一年，入口 HTML 和未版本化资源每次重新验证。大于等于 1 KiB 的 JS、CSS、WASM 等按请求启用 gzip。API 和流式响应不使用这组规则。
@@ -85,18 +152,18 @@ services:
 | `GOZERO_DEMO_BUFFER_POOL` | `128M` | MySQL InnoDB 缓冲池。缩小前先测大表查询和导出时的磁盘读取及延迟 |
 | `GOZERO_MYSQL_MAX_OPEN_CONNS` / `GOZERO_MYSQL_MAX_IDLE_CONNS` | `32` / `32` | admin-rpc 的 MySQL 最大连接和空闲连接。空闲数不能超过最大值，两项均为 0 时沿用 go-zero 默认值。调大时给 file-rpc、迁移和健康检查保留余量 |
 | `GOZERO_DEMO_REDIS_IDLE` | `32` | API 与 admin-rpc 各自的会话 Redis 空闲连接上限，设置为 0 恢复客户端默认值。会话有效期和活跃连接策略不变 |
-| `GOZERO_DEMO_API_MEMORY` / `GOZERO_DEMO_RPC_MEMORY` / `GOZERO_DEMO_FILE_MEMORY` | `96MiB` / `128MiB` / `128MiB` | 各进程的 Go 运行时软内存限制 `GOMEMLIMIT`，容器总用量可能更高。并发导出或上传时若 GC 开销上升可调大或设为 `off` |
+| `GOZERO_DEMO_API_MEMORY` / `GOZERO_DEMO_RPC_MEMORY` / `GOZERO_DEMO_FILE_MEMORY` / `GOZERO_DEMO_AI_MEMORY` | API 为 `96MiB`，三个 RPC 各为 `128MiB` | 各进程的 Go 运行时软内存限制 `GOMEMLIMIT`，容器总用量可能更高。并发导出或上传时若 GC 开销上升可调大或设为 `off` |
 
 打开 <http://127.0.0.1:18080/ready>，确认 `code=200` 且 `result.ready=true`，再按[快速开始](../README.md#快速开始)登录。端口冲突时设置 `GOZERO_DEMO_PORT` 或 `GOZERO_DEMO_STORAGE_PORT` 后重新启动。`docker compose stop` 保留数据卷。
 
 ### 发布免编译部署包
 
-[CI](../.github/workflows/ci.yml) 在推送 `v主版本.次版本.修订号` 标签时运行发布任务，也支持 `-rc.1` 等预发行后缀。同一标签串行执行。CI 在推送镜像前和创建 Release 前核对标签指向、正式发布和草稿，拒绝覆盖已有版本。每次构建分别给 core、web、migrate、files 使用带运行编号和重试次数的候选标签。基础版启动只需要 core、web 两个应用镜像，启用文件服务后再使用 files。
+[CI](../.github/workflows/ci.yml) 在推送 `v主版本.次版本.修订号` 标签时运行发布任务，也支持 `-rc.1` 等预发行后缀。同一标签串行执行。CI 在推送镜像前和创建 Release 前核对标签指向、正式发布和草稿，拒绝覆盖已有版本。每次构建分别给 core、web、migrate、files、ai 使用带运行编号和重试次数的候选标签。基础版启动只需要 core、web 两个应用镜像，文件与 AI 扩展分别使用 files 与 ai。
 
-独立运行器以匿名身份按摘要从 GHCR 拉取镜像，核对校验值，分别解压两种部署包并验证基础版与文件版，全部通过后才创建 Release。若首次推送的镜像包为私有，发布会中止，确认四个包可公开后将可见性设为公开再重跑。失败重跑会生成新候选，清理历史候选前确认没有已发布的部署包引用对应摘要。
+独立运行器以匿名身份按摘要从 GHCR 拉取镜像，核对校验值，分别解压两种部署包并验证基础版、文件和 AI 扩展，全部通过后才创建 Release。若首次推送的镜像包为私有，发布会中止，确认五个包可公开后将可见性设为公开再重跑。失败重跑会生成新候选，清理历史候选前确认没有已发布的部署包引用对应摘要。
 
 - `go-zero-admin-compose-*.tar.gz` 只含运行配置、初始化及迁移 SQL 和固定摘要的镜像引用，需要能拉取对应的 GHCR 镜像。
-- `go-zero-admin-linux-amd64-*.tar.gz` 另含同一批应用镜像，须先执行 `docker load -i images.tar`。四个应用镜像只从本地加载，不访问 GHCR。两种方式均需预备或拉取 MySQL、Redis 和可选的 RustFS。
+- `go-zero-admin-linux-amd64-*.tar.gz` 另含同一批应用镜像，须先执行 `docker load -i images.tar`。五个应用镜像只从本地加载，不访问 GHCR。两种方式均需预备或拉取 MySQL、Redis 和可选的 RustFS。Dify 和 RAGFlow 独立部署。
 
 ### 完整平台开发栈
 

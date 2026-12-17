@@ -36,7 +36,10 @@ func (l *TestAppLogic) TestApp(in *aipb.AppRequest) (*aipb.EmptyResponse, error)
 	if err != nil {
 		return nil, storeError(l.ctx, err)
 	}
-	conn := l.svcCtx.Connections[a.ConnectionName]
+	conn, err := connection(l.ctx, l.svcCtx, a.ConnectionName)
+	if err != nil {
+		return nil, err
+	}
 	if !validApp(a, conn) {
 		return nil, unavailable()
 	}

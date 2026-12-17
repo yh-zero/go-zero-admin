@@ -31,6 +31,6 @@ func (l *SendMessageStreamLogic) SendMessageStream(req *types.AiSendMessageReq) 
 		return nil, err
 	}
 	return l.svcCtx.AiRpc.SendMessageStream(l.ctx, &aipb.SendMessageRequest{
-		Actor: actor, RequestId: req.RequestId, AppId: req.AppId, ThreadId: req.ThreadId, Question: req.Question,
+		Actor: actor, RequestId: req.RequestId, AppId: req.AppId, AppVersion: req.AppVersion, ThreadId: req.ThreadId, Question: req.Question, Inputs: req.Inputs,
 	})
 }

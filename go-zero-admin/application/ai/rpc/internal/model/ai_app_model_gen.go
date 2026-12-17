@@ -41,17 +41,19 @@ type (
 	}
 
 	AiApp struct {
-		Id             int64     `db:"id"`
-		Name           string    `db:"name"`
-		ConnectionName string    `db:"connection_name"` // 运维预设连接名，不保存地址和密钥
-		Platform       string    `db:"platform"`
-		Kind           string    `db:"kind"`
-		ExternalId     string    `db:"external_id"`
-		Enabled        int64     `db:"enabled"`
-		Version        int64     `db:"version"`
-		Deleted        int64     `db:"deleted"`
-		CreatedAt      time.Time `db:"created_at"`
-		UpdatedAt      time.Time `db:"updated_at"`
+		Id             int64          `db:"id"`
+		Name           string         `db:"name"`
+		ConnectionName string         `db:"connection_name"` // 运维预设连接名，不保存地址和密钥
+		ConnectionId   int64          `db:"connection_id"`   // 0 为静态连接
+		InputConfig    sql.NullString `db:"input_config"`    // Dify 参数定义和固定值
+		Platform       string         `db:"platform"`
+		Kind           string         `db:"kind"`
+		ExternalId     string         `db:"external_id"`
+		Enabled        int64          `db:"enabled"`
+		Version        int64          `db:"version"`
+		Deleted        int64          `db:"deleted"`
+		CreatedAt      time.Time      `db:"created_at"`
+		UpdatedAt      time.Time      `db:"updated_at"`
 	}
 )
 
@@ -91,8 +93,8 @@ func (m *defaultAiAppModel) FindOne(ctx context.Context, id int64) (*AiApp, erro
 func (m *defaultAiAppModel) Insert(ctx context.Context, data *AiApp) (sql.Result, error) {
 	gozeroAdminAiAppIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminAiAppIdPrefix, data.Id)
 	ret, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
-		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?)", m.table, aiAppRowsExpectAutoSet)
-		return conn.ExecCtx(ctx, query, data.Name, data.ConnectionName, data.Platform, data.Kind, data.ExternalId, data.Enabled, data.Version, data.Deleted)
+		query := fmt.Sprintf("insert into %s (%s) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", m.table, aiAppRowsExpectAutoSet)
+		return conn.ExecCtx(ctx, query, data.Name, data.ConnectionName, data.ConnectionId, data.InputConfig, data.Platform, data.Kind, data.ExternalId, data.Enabled, data.Version, data.Deleted)
 	}, gozeroAdminAiAppIdKey)
 	return ret, err
 }
@@ -101,7 +103,7 @@ func (m *defaultAiAppModel) Update(ctx context.Context, data *AiApp) error {
 	gozeroAdminAiAppIdKey := fmt.Sprintf("%s%v", cacheGozeroAdminAiAppIdPrefix, data.Id)
 	_, err := m.ExecCtx(ctx, func(ctx context.Context, conn sqlx.SqlConn) (result sql.Result, err error) {
 		query := fmt.Sprintf("update %s set %s where `id` = ?", m.table, aiAppRowsWithPlaceHolder)
-		return conn.ExecCtx(ctx, query, data.Name, data.ConnectionName, data.Platform, data.Kind, data.ExternalId, data.Enabled, data.Version, data.Deleted, data.Id)
+		return conn.ExecCtx(ctx, query, data.Name, data.ConnectionName, data.ConnectionId, data.InputConfig, data.Platform, data.Kind, data.ExternalId, data.Enabled, data.Version, data.Deleted, data.Id)
 	}, gozeroAdminAiAppIdKey)
 	return err
 }

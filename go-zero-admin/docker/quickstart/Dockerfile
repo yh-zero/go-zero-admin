@@ -19,6 +19,10 @@ FROM go-source AS file-build
 RUN --mount=type=cache,target=/root/.cache/go-build \
     go build -mod=readonly -tags=no_k8s -p 1 -trimpath -ldflags="-s -w" -o /out/file-rpc ./application/file/rpc
 
+FROM go-source AS ai-build
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    go build -mod=readonly -tags=no_k8s -p 1 -trimpath -ldflags="-s -w" -o /out/ai-rpc ./application/ai/rpc
+
 FROM go-source AS migrate-build
 RUN --mount=type=cache,target=/root/.cache/go-build \
     go build -mod=readonly -p 1 -trimpath -ldflags="-s -w" -o /out/migrate ./pkg/cmd/migrate
@@ -34,6 +38,9 @@ COPY --from=go-build /out/ ./
 
 FROM runtime AS files
 COPY --from=file-build /out/file-rpc ./
+
+FROM runtime AS ai
+COPY --from=ai-build /out/ai-rpc ./
 
 FROM runtime AS migrate
 COPY --from=migrate-build /out/migrate ./

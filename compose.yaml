@@ -35,6 +35,7 @@ services:
       GOMEMLIMIT: ${GOZERO_DEMO_API_MEMORY:-96MiB}
       GOZERO_SESSION_REDIS_MAX_IDLE_CONNS: ${GOZERO_DEMO_REDIS_IDLE:-32}
       GOZERO_DISABLE_FILE_SERVICE: "true"
+      GOZERO_DISABLE_AI_SERVICE: "true"
     command: ["/app/api", "-f", "/app/etc/admin.yaml"]
     volumes:
       - ./go-zero-admin/docker/quickstart/admin-api.yaml:/app/etc/admin.yaml:ro

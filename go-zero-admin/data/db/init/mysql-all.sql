@@ -30,14 +30,31 @@ CREATE TABLE `schema_migrations` (
   `version` bigint NOT NULL PRIMARY KEY,
   `dirty` boolean NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (15,1);
+INSERT INTO `schema_migrations` (`version`,`dirty`) VALUES (16,1);
 
 -- AI 应用
-DROP TABLE IF EXISTS `ai_call`, `ai_thread`, `ai_app_role`, `ai_app`;
+DROP TABLE IF EXISTS `ai_call`, `ai_thread`, `ai_app_role`, `ai_app`, `ai_connection`;
+CREATE TABLE `ai_connection` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `name` varchar(64) COLLATE utf8mb4_0900_bin NOT NULL,
+  `platform` varchar(16) NOT NULL,
+  `base_url` varchar(512) NOT NULL,
+  `api_key_encrypted` text NOT NULL,
+  `protocol` varchar(16) NOT NULL,
+  `enabled` tinyint NOT NULL DEFAULT 0,
+  `version` bigint NOT NULL DEFAULT 1,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_connection_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 平台连接';
+
 CREATE TABLE `ai_app` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `name` varchar(80) NOT NULL,
   `connection_name` varchar(64) NOT NULL COMMENT '运维预设连接名，不保存地址和密钥',
+  `connection_id` bigint NOT NULL DEFAULT 0 COMMENT '0 为静态连接',
+  `input_config` text NULL COMMENT 'Dify 参数定义和固定值',
   `platform` varchar(16) NOT NULL,
   `kind` varchar(16) NOT NULL,
   `external_id` varchar(128) NOT NULL DEFAULT '',
@@ -47,7 +64,8 @@ CREATE TABLE `ai_app` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `idx_app_status` (`deleted`,`enabled`,`id`)
+  KEY `idx_app_status` (`deleted`,`enabled`,`id`),
+  KEY `idx_app_connection` (`connection_id`,`deleted`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 应用';
 
 CREATE TABLE `ai_app_role` (
@@ -67,6 +85,7 @@ CREATE TABLE `ai_thread` (
   `dept_id` bigint NOT NULL,
   `title` varchar(120) NOT NULL DEFAULT '',
   `session_id` varchar(256) NOT NULL DEFAULT '' COMMENT '上游会话标识',
+  `upstream_user` varchar(64) NOT NULL DEFAULT '' COMMENT '创建时的上游身份摘要，旧会话为空',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -846,12 +865,18 @@ INSERT INTO `sys_api` (`id`,`group_name`,`method`,`path`,`title`) VALUES
 (209,'sys/ai','DELETE','/v1/sys/ai/apps/:id','删除应用'),
 (210,'sys/ai','PUT','/v1/sys/ai/apps/:id/roles','应用授权'),
 (211,'sys/ai','POST','/v1/sys/ai/apps/:id/test','测试连接'),
-(212,'sys/ai','GET','/v1/sys/ai/calls','调用记录');
+(212,'sys/ai','GET','/v1/sys/ai/calls','调用记录'),
+(213,'sys/ai','GET','/v1/sys/ai/connections','平台连接'),
+(214,'sys/ai','POST','/v1/sys/ai/connections','新增连接'),
+(215,'sys/ai','PUT','/v1/sys/ai/connections/:id','修改连接'),
+(216,'sys/ai','DELETE','/v1/sys/ai/connections/:id','删除连接'),
+(217,'sys/ai','GET','/v1/sys/ai/resources','发现上游资源');
 
 INSERT INTO `sys_permission` (`menu_id`,`api_id`) VALUES
 (9001500,95),(9001500,201),(9001500,202),(9001500,203),(9001500,204),
 (9001502,205),(9001502,206),(9001503,207),(9001503,208),(9001504,209),
-(9001505,210),(9001506,211),(9001508,212);
+(9001505,210),(9001506,211),(9001508,212),
+(9001502,213),(9001503,214),(9001503,215),(9001504,216),(9001502,217);
 
 -- 后台账号安全操作。
 INSERT INTO `sys_menu` (`id`,`parent_id`,`title`,`name`,`type`,`path`,`component`,`perm_code`,`icon`,`sort`,`visible`,`status`) VALUES
@@ -944,4 +969,4 @@ SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS;
 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION;
 
 -- 后续新增的表和种子必须放在此语句之前。
-UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=15 AND `dirty`=1;
+UPDATE `schema_migrations` SET `dirty`=0 WHERE `version`=16 AND `dirty`=1;

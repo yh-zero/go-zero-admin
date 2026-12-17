@@ -22,6 +22,10 @@ const (
 	AiService_GetWorkspace_FullMethodName      = "/aipb.AiService/GetWorkspace"
 	AiService_ListApps_FullMethodName          = "/aipb.AiService/ListApps"
 	AiService_GetOptions_FullMethodName        = "/aipb.AiService/GetOptions"
+	AiService_ListConnections_FullMethodName   = "/aipb.AiService/ListConnections"
+	AiService_SaveConnection_FullMethodName    = "/aipb.AiService/SaveConnection"
+	AiService_DeleteConnection_FullMethodName  = "/aipb.AiService/DeleteConnection"
+	AiService_ListResources_FullMethodName     = "/aipb.AiService/ListResources"
 	AiService_SaveApp_FullMethodName           = "/aipb.AiService/SaveApp"
 	AiService_DeleteApp_FullMethodName         = "/aipb.AiService/DeleteApp"
 	AiService_GrantRoles_FullMethodName        = "/aipb.AiService/GrantRoles"
@@ -40,6 +44,10 @@ type AiServiceClient interface {
 	GetWorkspace(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*AppsResponse, error)
 	ListApps(ctx context.Context, in *AppsRequest, opts ...grpc.CallOption) (*AppsResponse, error)
 	GetOptions(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*OptionsResponse, error)
+	ListConnections(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*ConnectionsResponse, error)
+	SaveConnection(ctx context.Context, in *SaveConnectionRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+	DeleteConnection(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+	ListResources(ctx context.Context, in *ResourcesRequest, opts ...grpc.CallOption) (*ResourcesResponse, error)
 	SaveApp(ctx context.Context, in *SaveAppRequest, opts ...grpc.CallOption) (*SaveAppResponse, error)
 	DeleteApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
 	GrantRoles(ctx context.Context, in *GrantRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
@@ -83,6 +91,46 @@ func (c *aiServiceClient) GetOptions(ctx context.Context, in *Actor, opts ...grp
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(OptionsResponse)
 	err := c.cc.Invoke(ctx, AiService_GetOptions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *aiServiceClient) ListConnections(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*ConnectionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConnectionsResponse)
+	err := c.cc.Invoke(ctx, AiService_ListConnections_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *aiServiceClient) SaveConnection(ctx context.Context, in *SaveConnectionRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyResponse)
+	err := c.cc.Invoke(ctx, AiService_SaveConnection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *aiServiceClient) DeleteConnection(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EmptyResponse)
+	err := c.cc.Invoke(ctx, AiService_DeleteConnection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *aiServiceClient) ListResources(ctx context.Context, in *ResourcesRequest, opts ...grpc.CallOption) (*ResourcesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResourcesResponse)
+	err := c.cc.Invoke(ctx, AiService_ListResources_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -195,6 +243,10 @@ type AiServiceServer interface {
 	GetWorkspace(context.Context, *Actor) (*AppsResponse, error)
 	ListApps(context.Context, *AppsRequest) (*AppsResponse, error)
 	GetOptions(context.Context, *Actor) (*OptionsResponse, error)
+	ListConnections(context.Context, *Actor) (*ConnectionsResponse, error)
+	SaveConnection(context.Context, *SaveConnectionRequest) (*EmptyResponse, error)
+	DeleteConnection(context.Context, *AppRequest) (*EmptyResponse, error)
+	ListResources(context.Context, *ResourcesRequest) (*ResourcesResponse, error)
 	SaveApp(context.Context, *SaveAppRequest) (*SaveAppResponse, error)
 	DeleteApp(context.Context, *AppRequest) (*EmptyResponse, error)
 	GrantRoles(context.Context, *GrantRequest) (*EmptyResponse, error)
@@ -222,6 +274,18 @@ func (UnimplementedAiServiceServer) ListApps(context.Context, *AppsRequest) (*Ap
 }
 func (UnimplementedAiServiceServer) GetOptions(context.Context, *Actor) (*OptionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetOptions not implemented")
+}
+func (UnimplementedAiServiceServer) ListConnections(context.Context, *Actor) (*ConnectionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListConnections not implemented")
+}
+func (UnimplementedAiServiceServer) SaveConnection(context.Context, *SaveConnectionRequest) (*EmptyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveConnection not implemented")
+}
+func (UnimplementedAiServiceServer) DeleteConnection(context.Context, *AppRequest) (*EmptyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteConnection not implemented")
+}
+func (UnimplementedAiServiceServer) ListResources(context.Context, *ResourcesRequest) (*ResourcesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListResources not implemented")
 }
 func (UnimplementedAiServiceServer) SaveApp(context.Context, *SaveAppRequest) (*SaveAppResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveApp not implemented")
@@ -321,6 +385,78 @@ func _AiService_GetOptions_Handler(srv interface{}, ctx context.Context, dec fun
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AiServiceServer).GetOptions(ctx, req.(*Actor))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AiService_ListConnections_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Actor)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AiServiceServer).ListConnections(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AiService_ListConnections_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AiServiceServer).ListConnections(ctx, req.(*Actor))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AiService_SaveConnection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveConnectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AiServiceServer).SaveConnection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AiService_SaveConnection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AiServiceServer).SaveConnection(ctx, req.(*SaveConnectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AiService_DeleteConnection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AppRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AiServiceServer).DeleteConnection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AiService_DeleteConnection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AiServiceServer).DeleteConnection(ctx, req.(*AppRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AiService_ListResources_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResourcesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AiServiceServer).ListResources(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AiService_ListResources_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AiServiceServer).ListResources(ctx, req.(*ResourcesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -498,6 +634,22 @@ var AiService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetOptions",
 			Handler:    _AiService_GetOptions_Handler,
+		},
+		{
+			MethodName: "ListConnections",
+			Handler:    _AiService_ListConnections_Handler,
+		},
+		{
+			MethodName: "SaveConnection",
+			Handler:    _AiService_SaveConnection_Handler,
+		},
+		{
+			MethodName: "DeleteConnection",
+			Handler:    _AiService_DeleteConnection_Handler,
+		},
+		{
+			MethodName: "ListResources",
+			Handler:    _AiService_ListResources_Handler,
 		},
 		{
 			MethodName: "SaveApp",

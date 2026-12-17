@@ -109,10 +109,10 @@ func (s *Store) Roles(ctx context.Context) ([]Option, error) {
 	return list, err
 }
 
-func (s *Store) Workspace(ctx context.Context, sc Scope) ([]AiApp, error) {
+func (s *Store) Workspace(ctx context.Context, sc Scope) ([]BoundApp, error) {
 	where, args := sc.visible()
-	var list []AiApp
-	err := s.db.QueryRowsPartialCtx(ctx, &list, "SELECT id,name,platform,kind,version,connection_name FROM ai_app a WHERE "+where+" ORDER BY id", args...)
+	var list []BoundApp
+	err := s.db.QueryRowsPartialCtx(ctx, &list, "SELECT "+boundColumns+boundFrom+where+" ORDER BY a.id", args...)
 	return list, err
 }
 
@@ -180,31 +180,53 @@ func changed(result sql.Result, err error) error {
 	}
 	return nil
 }
-func (s *Store) Save(ctx context.Context, a AiApp) (int64, error) {
-	if a.Id == 0 {
-		r, err := s.db.ExecCtx(ctx, "INSERT INTO ai_app(name,connection_name,platform,kind,external_id,enabled) VALUES (?,?,?,?,?,?)", a.Name, a.ConnectionName, a.Platform, a.Kind, a.ExternalId, a.Enabled)
-		if err != nil {
-			return 0, err
-		}
-		return r.LastInsertId()
-	}
+func (s *Store) Save(ctx context.Context, a AiApp, connectionVersion int64) (int64, error) {
 	err := s.db.TransactCtx(ctx, func(ctx context.Context, tx sqlx.Session) error {
+		// 元信息请求在事务外完成，在写入前复核同一版本，和删除、轮换互斥。
+		if a.ConnectionId != 0 {
+			var version int64
+			if err := tx.QueryRowCtx(ctx, &version, "SELECT version FROM ai_connection WHERE id=? AND enabled=1 FOR SHARE", a.ConnectionId); err != nil {
+				return err
+			}
+			if version != connectionVersion {
+				return ErrConflict
+			}
+		}
+		if a.Id == 0 {
+			r, err := tx.ExecCtx(ctx, `INSERT INTO ai_app(name,connection_name,connection_id,input_config,platform,kind,external_id,enabled)
+ VALUES (?,?,?,?,?,?,?,?)`, a.Name, a.ConnectionName, a.ConnectionId, a.InputConfig, a.Platform, a.Kind, a.ExternalId, a.Enabled)
+			if err != nil {
+				return err
+			}
+			a.Id, err = r.LastInsertId()
+			return err
+		}
 		var prev AiApp
 		if err := tx.QueryRowCtx(ctx, &prev, "SELECT "+aiAppRows+" FROM ai_app WHERE id=? AND deleted=0 FOR UPDATE", a.Id); err != nil {
 			return err
 		}
-		if err := changed(tx.ExecCtx(ctx, `UPDATE ai_app SET name=?,connection_name=?,platform=?,kind=?,external_id=?,enabled=?,version=version+1
- WHERE id=? AND version=?`, a.Name, a.ConnectionName, a.Platform, a.Kind, a.ExternalId, a.Enabled, a.Id, a.Version)); err != nil {
+		if err := changed(tx.ExecCtx(ctx, `UPDATE ai_app SET name=?,connection_name=?,connection_id=?,input_config=?,platform=?,kind=?,external_id=?,enabled=?,version=version+1
+ WHERE id=? AND version=?`, a.Name, a.ConnectionName, a.ConnectionId, a.InputConfig, a.Platform, a.Kind, a.ExternalId, a.Enabled, a.Id, a.Version)); err != nil {
 			return err
 		}
 		// 切换上游后须重新授权，防止旧角色自动取得另一知识库的访问权。
-		if prev.ConnectionName != a.ConnectionName || prev.Platform != a.Platform || prev.Kind != a.Kind || prev.ExternalId != a.ExternalId {
+		if !SameTarget(prev, a) {
 			_, err := tx.ExecCtx(ctx, "DELETE FROM ai_app_role WHERE app_id=?", a.Id)
 			return err
 		}
 		return nil
 	})
 	return a.Id, err
+}
+
+func SameTarget(a, b AiApp) bool {
+	return a.ConnectionId == b.ConnectionId && a.ConnectionName == b.ConnectionName && a.Platform == b.Platform && a.Kind == b.Kind && a.ExternalId == b.ExternalId
+}
+
+func (s *Store) Disable(ctx context.Context, a AiApp) error {
+	return changed(s.db.ExecCtx(ctx, `UPDATE ai_app SET enabled=0,version=version+1
+ WHERE id=? AND version=? AND deleted=0 AND name=CAST(? AS BINARY) AND connection_name=CAST(? AS BINARY)
+ AND kind=CAST(? AS BINARY) AND external_id=CAST(? AS BINARY)`, a.Id, a.Version, a.Name, a.ConnectionName, a.Kind, a.ExternalId))
 }
 
 func (s *Store) Delete(ctx context.Context, id, version int64) error {

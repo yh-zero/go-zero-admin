@@ -175,9 +175,14 @@
 AI 工作台、应用管理、调用记录对应 `/ai/chat`、`/ai/apps`、`/ai/calls`。HTTP 使用后台身份和当前部门，服务端复核接口及应用授权。授权角色为空时仅超级管理员可用。应用配置与角色授权全局生效，新增、编辑、启停、授权、删除和连接测试要求全局超级管理员身份及相应接口权限。拥有列表权限的其他角色只读。普通用户只能读自己在当前部门创建且仍有权限的会话。非超级管理员的调用记录仅限当前部门，记录接口不返回问题、答案、引用正文、外部会话标识或凭据。
 
 - `GET /workspace` 返回可用应用，`GET /threads`、`GET /threads/:id` 分页查历史和消息，消息按最近一页开始、页内正序。应用版本变更后原会话只读。每条消息包含问题、回答、来源标题与摘录、状态和可空 tokens。时间为 Unix 秒。
-- `POST /messages/stream` 接收 request_id（UUID）、app_id、可选 thread_id、question（1–16000 字）。服务端先登记请求再访问上游，重复请求号拒绝执行，同一会话仅允许一次在途请求。`GET /requests/:request_id` 只按原标识查结果，断流、超时或取消不得自动重发。
-- `GET /apps` 返回配置和角色 ID，`GET /options` 返回可选角色和运维预设的连接名称与平台。创建用 `POST /apps`，全量编辑与启停用 `PUT /apps/:id`，删除用 `DELETE /apps/:id?version=N`，替换角色用 `PUT /apps/:id/roles`（显式空数组撤销所有授权），连接检查用 `POST /apps/:id/test`。修改带原 version，冲突返回 409。Dify 按连接选择应用，支持 chat/workflow。RAGFlow 需填 external_id，支持 chat/retrieval。URL 与密钥只在服务端配置。
+- `POST /messages/stream` 接收 request_id（UUID）、app_id、可选 thread_id、question（1–16000 字）和可选 inputs（字符串键值）。服务端按保存的表单校验必填项、选项、数字和长度，拒绝未知字段及覆盖固定值。工作流的 query 取自 question。参数不另存入会话。服务端先登记请求再访问上游，重复请求号拒绝执行，同一会话仅允许一次在途请求。`GET /requests/:request_id` 只按原标识查结果，断流、超时或取消不得自动重发。
+- `GET /apps` 返回配置和角色 ID，`GET /options` 返回可选角色和可用连接名称与平台。创建用 `POST /apps`，全量编辑与启停用 `PUT /apps/:id`，删除用 `DELETE /apps/:id?version=N`，替换角色用 `PUT /apps/:id/roles`（显式空数组撤销所有授权），连接检查用 `POST /apps/:id/test`。版本初始为 1，每次编辑或授权加一，修改带原 version，冲突返回 409。Dify 按连接选择应用，支持 chat/workflow。RAGFlow 需填 external_id，支持 chat/retrieval。
+- 仅全局超级管理员及对应接口授权可管理和发现连接。`GET /connections` 返回 editable、allowed_bases、list，含只读配置（id=0）。`POST /connections` 提交 name、platform、base_url、protocol、api_key、enabled。地址必须匹配运维允许的完整 API 前缀。密钥只写，数据库加密，不返回明文或密文。`PUT /connections/:id` 传 version、enabled、protocol，可选 api_key。更换密钥或协议会停用关联应用并撤销授权。仅切换连接启停保留授权。名称、地址、平台不可更改。`DELETE /connections/:id?version=N` 仅允许删除未使用的动态连接。
+- `GET /resources` 传 connection_name，RAGFlow 另传 kind、page、page_size。返回 protocol、list、has_more。仅请求上游只读元数据。Dify 协议为 dify，RAGFlow 的 auto 仅用于探测，绑定前明确选择 v1 或 legacy。资源含 id、name、kind 和 fields（name、label、type、required、options、default、max_length）。不根据执行错误切换协议重试。
+- 资源发现同时返回 connection_id 和 connection_version，向导保存应用时带回，期间连接发生变更返回 409。静态连接两项均为 0。保存 Dify 应用时传 sync_fields=true 同步表单，可在 constants 中设非敏感固定值（字符串键值，省略保留，空对象清空，换目标不继承）。工作台返回 synced 和需要用户填写的 fields，支持 text、paragraph、select、number。上游改表单后须重新同步。旧版未同步的工作流仍只传 query。
 - `GET /calls` 按 days（1、7、30 个自然日）、keyword、app_id、dept_id、status 筛选，返回列表、汇总及筛选选项。非超级管理员的应用筛选项取当前部门在所选日期范围内最后一次调用时的应用名称。状态为 running、succeeded、failed、timeout、cancelled 或 unknown。未取得的 tokens 为 null，汇总仅累加已知值，unknown_tokens 为用量未知条数。超时未确认的记录按未知处理，不重放。
+
+新客户端发送时带上工作台返回的应用版本 app_version，避免旧草稿被发往已经变更的目标。版本不一致时在请求登记前返回 409。旧客户端可省略该字段，已有会话仍按创建时的版本和上游身份校验。
 
 ### SSE 协议
 

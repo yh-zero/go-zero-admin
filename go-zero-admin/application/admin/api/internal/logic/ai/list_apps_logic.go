@@ -10,6 +10,7 @@ import (
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/ai/rpc/aipb"
+	"google.golang.org/grpc"
 )
 
 type ListAppsLogic struct {
@@ -31,11 +32,15 @@ func (l *ListAppsLogic) ListApps(req *types.AiAppsReq) (resp *types.AiAppsResp, 
 	if err != nil {
 		return nil, err
 	}
-	out, err := l.svcCtx.AiRpc.ListApps(l.ctx, &aipb.AppsRequest{Actor: actor, Page: req.Page, PageSize: req.PageSize, Keyword: req.Keyword, Platform: req.Platform, Enabled: req.Enabled})
+	out, err := l.svcCtx.AiRpc.ListApps(l.ctx, &aipb.AppsRequest{Actor: actor, Page: req.Page, PageSize: req.PageSize, Keyword: req.Keyword, Platform: req.Platform, Enabled: req.Enabled}, grpc.MaxCallRecvMsgSize(8<<20))
 	if err != nil {
 		return nil, err
 	}
 	return &types.AiAppsResp{Total: out.Total, List: mapList(out.List, func(a *aipb.App) types.AiAppConfig {
-		return types.AiAppConfig{AiApp: mapApp(a), ConnectionName: a.ConnectionName, ExternalId: a.ExternalId, Enabled: a.Enabled, RoleIds: append([]int64{}, a.RoleIds...)}
+		constants := a.Constants
+		if constants == nil {
+			constants = map[string]string{}
+		}
+		return types.AiAppConfig{AiApp: mapApp(a), ConnectionName: a.ConnectionName, ExternalId: a.ExternalId, Enabled: a.Enabled, RoleIds: append([]int64{}, a.RoleIds...), Constants: constants}
 	})}, nil
 }

@@ -4,8 +4,11 @@ import "github.com/zeromicro/go-zero/zrpc"
 
 type Config struct {
 	zrpc.RpcServerConf
-	Mysql       struct{ DataSource string }
-	Connections []Connection `json:",optional"`
+	Mysql         struct{ DataSource string }
+	Connections   []Connection `json:",optional"`
+	ConnectionKey string       `json:",optional"`
+	AllowedBases  string       `json:",optional"`
+	InstanceId    string       `json:",optional"`
 }
 
 type Connection struct {

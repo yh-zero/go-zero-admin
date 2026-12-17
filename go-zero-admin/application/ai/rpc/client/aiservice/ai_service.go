@@ -14,36 +14,47 @@ import (
 )
 
 type (
-	Actor              = aipb.Actor
-	App                = aipb.App
-	AppRequest         = aipb.AppRequest
-	AppsRequest        = aipb.AppsRequest
-	AppsResponse       = aipb.AppsResponse
-	Call               = aipb.Call
-	CallsRequest       = aipb.CallsRequest
-	CallsResponse      = aipb.CallsResponse
-	Connection         = aipb.Connection
-	EmptyResponse      = aipb.EmptyResponse
-	GrantRequest       = aipb.GrantRequest
-	LookupRequest      = aipb.LookupRequest
-	Message            = aipb.Message
-	Option             = aipb.Option
-	OptionsResponse    = aipb.OptionsResponse
-	SaveAppRequest     = aipb.SaveAppRequest
-	SaveAppResponse    = aipb.SaveAppResponse
-	SendMessageRequest = aipb.SendMessageRequest
-	Source             = aipb.Source
-	StreamChunk        = aipb.StreamChunk
-	Thread             = aipb.Thread
-	ThreadRequest      = aipb.ThreadRequest
-	ThreadResponse     = aipb.ThreadResponse
-	ThreadsRequest     = aipb.ThreadsRequest
-	ThreadsResponse    = aipb.ThreadsResponse
+	Actor                 = aipb.Actor
+	App                   = aipb.App
+	AppRequest            = aipb.AppRequest
+	AppsRequest           = aipb.AppsRequest
+	AppsResponse          = aipb.AppsResponse
+	Call                  = aipb.Call
+	CallsRequest          = aipb.CallsRequest
+	CallsResponse         = aipb.CallsResponse
+	Connection            = aipb.Connection
+	ConnectionInfo        = aipb.ConnectionInfo
+	ConnectionsResponse   = aipb.ConnectionsResponse
+	EmptyResponse         = aipb.EmptyResponse
+	Field                 = aipb.Field
+	GrantRequest          = aipb.GrantRequest
+	LookupRequest         = aipb.LookupRequest
+	Message               = aipb.Message
+	Option                = aipb.Option
+	OptionsResponse       = aipb.OptionsResponse
+	Resource              = aipb.Resource
+	ResourcesRequest      = aipb.ResourcesRequest
+	ResourcesResponse     = aipb.ResourcesResponse
+	SaveAppRequest        = aipb.SaveAppRequest
+	SaveAppResponse       = aipb.SaveAppResponse
+	SaveConnectionRequest = aipb.SaveConnectionRequest
+	SendMessageRequest    = aipb.SendMessageRequest
+	Source                = aipb.Source
+	StreamChunk           = aipb.StreamChunk
+	Thread                = aipb.Thread
+	ThreadRequest         = aipb.ThreadRequest
+	ThreadResponse        = aipb.ThreadResponse
+	ThreadsRequest        = aipb.ThreadsRequest
+	ThreadsResponse       = aipb.ThreadsResponse
 
 	AiService interface {
 		GetWorkspace(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*AppsResponse, error)
 		ListApps(ctx context.Context, in *AppsRequest, opts ...grpc.CallOption) (*AppsResponse, error)
 		GetOptions(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*OptionsResponse, error)
+		ListConnections(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*ConnectionsResponse, error)
+		SaveConnection(ctx context.Context, in *SaveConnectionRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+		DeleteConnection(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+		ListResources(ctx context.Context, in *ResourcesRequest, opts ...grpc.CallOption) (*ResourcesResponse, error)
 		SaveApp(ctx context.Context, in *SaveAppRequest, opts ...grpc.CallOption) (*SaveAppResponse, error)
 		DeleteApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
 		GrantRoles(ctx context.Context, in *GrantRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
@@ -79,6 +90,26 @@ func (m *defaultAiService) ListApps(ctx context.Context, in *AppsRequest, opts .
 func (m *defaultAiService) GetOptions(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*OptionsResponse, error) {
 	client := aipb.NewAiServiceClient(m.cli.Conn())
 	return client.GetOptions(ctx, in, opts...)
+}
+
+func (m *defaultAiService) ListConnections(ctx context.Context, in *Actor, opts ...grpc.CallOption) (*ConnectionsResponse, error) {
+	client := aipb.NewAiServiceClient(m.cli.Conn())
+	return client.ListConnections(ctx, in, opts...)
+}
+
+func (m *defaultAiService) SaveConnection(ctx context.Context, in *SaveConnectionRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
+	client := aipb.NewAiServiceClient(m.cli.Conn())
+	return client.SaveConnection(ctx, in, opts...)
+}
+
+func (m *defaultAiService) DeleteConnection(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
+	client := aipb.NewAiServiceClient(m.cli.Conn())
+	return client.DeleteConnection(ctx, in, opts...)
+}
+
+func (m *defaultAiService) ListResources(ctx context.Context, in *ResourcesRequest, opts ...grpc.CallOption) (*ResourcesResponse, error) {
+	client := aipb.NewAiServiceClient(m.cli.Conn())
+	return client.ListResources(ctx, in, opts...)
 }
 
 func (m *defaultAiService) SaveApp(ctx context.Context, in *SaveAppRequest, opts ...grpc.CallOption) (*SaveAppResponse, error) {

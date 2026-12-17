@@ -1,4 +1,4 @@
-// Package upstream 仅对接运维预设的 AI 应用地址，不接收用户指定的 URL。
+// Package upstream 仅对接服务端已校验的 AI 应用地址。
 package upstream
 
 import (
@@ -17,9 +17,11 @@ import (
 )
 
 var (
-	ErrConfig     = errors.New("AI 连接或应用配置无效")
-	ErrUpstream   = errors.New("AI 上游请求失败")
-	ErrIncomplete = errors.New("AI 上游响应不完整")
+	ErrConfig      = errors.New("AI 连接或应用配置无效")
+	ErrInputs      = errors.New("应用参数不符合表单要求")
+	ErrUnsupported = errors.New("暂不支持该应用类型或输入表单")
+	ErrUpstream    = errors.New("AI 上游请求失败")
+	ErrIncomplete  = errors.New("AI 上游响应不完整")
 
 	validId = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
 )
@@ -46,7 +48,11 @@ func (a App) Valid(platform string) bool {
 	return false
 }
 
-type Input struct{ User, Query, SessionId string }
+type Input struct {
+	User, Query, SessionId string
+	Fields                 []Field
+	Inputs                 map[string]string
+}
 
 type Source struct {
 	Title   string `json:"title"`
@@ -131,9 +137,23 @@ func clip(s string, limit int) string {
 	return s
 }
 
-type Client struct{ cfg Config }
+type Client struct {
+	cfg      Config
+	protocol string
+}
 
 func New(cfg Config) (*Client, error) {
+	protocol := "v1"
+	if cfg.Platform == "dify" {
+		protocol = "dify"
+	} else if cfg.Legacy {
+		protocol = "legacy"
+	}
+	return NewDynamic(cfg, protocol)
+}
+
+// NewDynamic 接收已通过服务端地址白名单校验的配置。auto 只能探测，生成前必须明确协议。
+func NewDynamic(cfg Config, protocol string) (*Client, error) {
 	u, err := url.Parse(cfg.BaseURL)
 	if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") ||
 		u.RawQuery != "" || u.ForceQuery || strings.Contains(cfg.BaseURL, "#") ||
@@ -143,20 +163,24 @@ func New(cfg Config) (*Client, error) {
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
 	switch cfg.Platform {
 	case "dify":
-		if cfg.Legacy {
+		if cfg.Legacy || protocol != "dify" {
 			return nil, ErrConfig
 		}
 		if strings.Trim(u.Path, "/") == "" {
 			cfg.BaseURL += "/v1"
 		}
 	case "ragflow":
+		if protocol != "auto" && protocol != "legacy" && protocol != "v1" {
+			return nil, ErrConfig
+		}
+		cfg.Legacy = protocol == "legacy"
 		if strings.Trim(u.Path, "/") == "" {
 			cfg.BaseURL += "/api/v1"
 		}
 	default:
 		return nil, ErrConfig
 	}
-	return &Client{cfg: cfg}, nil
+	return &Client{cfg: cfg, protocol: protocol}, nil
 }
 
 // Test 只读应用或数据集元信息，不启动工作流、不调用模型。
@@ -169,29 +193,26 @@ func (c *Client) Test(ctx context.Context, app App) error {
 	if c.cfg.Platform == "ragflow" {
 		return c.testRagFlow(ctx, app)
 	}
-	var info struct{ Mode string }
+	var info difyInfo
 	if err := c.json(ctx, "/info", nil, &info); err != nil {
 		return err
 	}
-	switch info.Mode {
-	case "workflow":
-		if app.Kind == "workflow" {
-			return nil
-		}
-	case "chat", "advanced-chat", "agent-chat", "agent":
-		if app.Kind == "chat" {
-			return nil
-		}
+	if info.kind() != app.Kind {
+		return ErrUpstream
 	}
-	return ErrUpstream
+	return nil
 }
 
 // Run 仅执行一次。即使下游取消或流中断，也交回已经确认的会话与用量。
 func (c *Client) Run(ctx context.Context, app App, in Input, emit func(string) error) (Result, error) {
 	var result Result
-	if !app.Valid(c.cfg.Platform) || emit == nil || strings.TrimSpace(in.User) == "" ||
+	if c.protocol == "auto" || !app.Valid(c.cfg.Platform) || emit == nil || strings.TrimSpace(in.User) == "" ||
 		strings.TrimSpace(in.Query) == "" || result.session(in.SessionId) != nil {
 		return result, ErrConfig
+	}
+	inputs, err := buildInputs(app, in, false)
+	if err != nil {
+		return result, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
@@ -201,10 +222,9 @@ func (c *Client) Run(ctx context.Context, app App, in Input, emit func(string) e
 		}
 		return emit(delta)
 	}}
-	var err error
 	switch {
 	case c.cfg.Platform == "dify":
-		err = c.dify(ctx, app, in, &result, answer)
+		err = c.dify(ctx, app, in, inputs, &result, answer)
 	case app.Kind == "retrieval":
 		err = c.retrieve(ctx, app, in.Query, &result, answer.append)
 	default:

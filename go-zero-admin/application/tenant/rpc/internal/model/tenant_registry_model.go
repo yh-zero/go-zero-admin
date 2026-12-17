@@ -173,7 +173,7 @@ func InitializeTenantDatabase(ctx context.Context, seed io.Reader, username, pas
 	}
 	cleanup := "USE gozero_admin; SET FOREIGN_KEY_CHECKS=0;\n"
 	for _, table := range []string{
-		"ai_call", "ai_thread", "ai_app_role", "ai_app",
+		"ai_call", "ai_thread", "ai_app_role", "ai_app", "ai_connection",
 		"app_membership_grant", "app_feedback", "app_user",
 		"sys_file_reference", "sys_file", "sys_audit_log",
 	} {
