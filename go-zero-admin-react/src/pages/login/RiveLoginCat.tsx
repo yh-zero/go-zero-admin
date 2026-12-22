@@ -5,15 +5,14 @@ import type { LoginCatProps } from './LoginMascot';
 
 RuntimeLoader.setWasmUrl(wasmUrl);
 RuntimeLoader.setWasmFallbackUrl(null);
-const machine = 'Login Machine';
-const artboard = 'cat_artboard';
+const playback = { artboard: 'cat_artboard', stateMachine: 'Login Machine', autoplay: true, autoBind: true };
 
 export default function RiveLoginCat({ coverEyes, result, lookAtForm = false, onReady }: LoginCatProps) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const failed = status === 'failed';
   const { rive, canvas, RiveComponent } = useRive({
     src: `${import.meta.env.BASE_URL}mascots/login-cat.riv`,
-    artboard, stateMachine: machine, autoplay: true,
+    ...playback,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
     shouldDisableRiveListeners: true,
     onLoadError: () => setStatus('failed'),
@@ -36,21 +35,20 @@ export default function RiveLoginCat({ coverEyes, result, lookAtForm = false, on
 
   useEffect(() => {
     if (!rive || failed) return;
-    // 每次结果从统一姿态开始；重置后重新取输入，避免持有被销毁的引用。
-    rive.reset({ artboard, stateMachine: machine, autoplay: true });
-    if (result !== 'idle') rive.stateMachineInputs(machine)?.find(input => input.name === (result === 'success' ? 'success' : 'fail'))?.fire();
-    rive.play(machine);
+    // 重置姿态时同步绑定新的模型实例，旧实例的属性不能复用。
+    rive.reset(playback);
+    if (result !== 'idle') rive.viewModelInstance?.trigger(result === 'success' ? 'success' : 'fail')?.trigger();
   }, [rive, result, failed]);
 
   useEffect(() => {
     if (!rive || failed) return;
-    const hands = rive.stateMachineInputs(machine)?.find(input => input.name === 'is_hands_up');
+    const hands = rive.viewModelInstance?.boolean('is_hands_up');
     if (hands) hands.value = result === 'idle' && coverEyes;
   }, [rive, coverEyes, result, failed]);
 
   useEffect(() => {
     if (!rive || !canvas || failed) return;
-    const gaze = rive.stateMachineInputs(machine)?.find(input => input.name === 'look_direction');
+    const gaze = rive.viewModelInstance?.number('look_direction');
     if (!gaze) return;
     gaze.value = lookAtForm ? 1 : 0;
     if (lookAtForm || coverEyes || result !== 'idle' || !window.matchMedia('(pointer: fine)').matches) return;

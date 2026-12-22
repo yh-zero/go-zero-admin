@@ -8,6 +8,9 @@ async page => {
   let failAnimation = false;
   try {
     context.on('weberror', event => unexpected.push(event.error().message));
+    context.on('console', event => {
+      if (event.type() === 'warning' && event.text().includes('[Rive:')) unexpected.push('Rive 运行时警告');
+    });
     await context.route('**/*', route => {
       const url = new URL(route.request().url());
       const path = url.pathname;

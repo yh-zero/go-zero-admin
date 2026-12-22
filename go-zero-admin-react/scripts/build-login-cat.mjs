@@ -55,22 +55,36 @@ function animation(spec, width, height) {
   return result;
 }
 
+function loginModel() {
+  return [
+    object(435, s(557, 'Login')),
+    object(502, s(557, 'success')), object(502, s(557, 'fail')),
+    object(448, s(557, 'is_hands_up')), object(431, s(557, 'look_direction')),
+    object(437, s(4, 'Default'), u(566, 0)),
+    object(501, u(554, 0)), object(501, u(554, 1)), object(449, u(554, 2)), object(442, u(554, 3)),
+  ];
+}
+
+// 左侧绑定默认模型的属性，右侧按类型比较常量或本帧触发事件。
+function condition(index, bindable, target, comparator, op = 0) {
+  const path = Buffer.concat([uint(0), uint(index)]);
+  return [object(482, u(650, op)), object(bindable), object(447, u(586, target), property(588, bytes(path))),
+    object(479), comparator];
+}
+
+const trigger = index => condition(index, 503, 686, object(505));
+const handsUp = value => condition(2, 472, 634, object(481, u(647, Number(value))));
+const gaze = (op, value) => condition(3, 473, 636, object(484, f(652, value)), op);
+
 function transition(to, conditions = [], exit = false) {
   // 跨状态也要禁止整图混合。需要播放完的动作仍等待出口时间。
-  const output = [object(65, u(151, to), u(158, 0), u(152, 32 | (exit ? 12 : 0)), ...(exit ? [u(160, 100)] : []))];
-  for (const condition of conditions) {
-    if (condition.type === 'trigger') output.push(object(68, u(155, condition.input)));
-    if (condition.type === 'bool') output.push(object(71, u(155, condition.input), u(156, condition.value ? 0 : 1)));
-    if (condition.type === 'number') output.push(object(70, u(155, condition.input), u(156, condition.op), f(157, condition.value)));
-  }
-  return output;
+  return [object(65, u(151, to), u(158, 0), u(152, 32 | (exit ? 12 : 0)), ...(exit ? [u(160, 100)] : [])), ...conditions];
 }
 
 function gazeTransitions(currentState) {
-  const number = (op, value) => ({ type: 'number', input: 3, op, value });
-  const directions = [[3, [number(3, -0.25), number(2, 0.25)]], [4, [number(4, -0.25)]], [5, [number(5, 0.25)]]];
+  const directions = [[3, [...gaze(3, -0.25), ...gaze(2, 0.25)]], [4, gaze(4, -0.25)], [5, gaze(5, 0.25)]];
   return [
-    ...transition(6, [{ type: 'bool', input: 2, value: true }]),
+    ...transition(6, handsUp(true)),
     ...directions.filter(([state]) => state !== currentState).flatMap(([state, conditions]) => transition(state, conditions)),
   ];
 }
@@ -78,16 +92,15 @@ function gazeTransitions(currentState) {
 function stateMachine() {
   return [
     object(53, s(55, 'Login Machine')),
-    object(58, s(138, 'success')), object(58, s(138, 'fail')), object(59, s(138, 'is_hands_up')), object(56, s(138, 'look_direction')),
     object(57, s(138, 'Login')),
     object(63), ...transition(3),
-    object(62), ...transition(8, [{ type: 'trigger', input: 0 }]), ...transition(9, [{ type: 'trigger', input: 1 }]),
+    object(62), ...transition(8, trigger(0)), ...transition(9, trigger(1)),
     object(64),
     object(61, u(149, 0)), ...gazeTransitions(3),
     object(61, u(149, 1)), ...gazeTransitions(4),
     object(61, u(149, 2)), ...gazeTransitions(5),
-    object(61, u(149, 3)), ...transition(7, [{ type: 'bool', input: 2, value: false }]),
-    object(61, u(149, 4)), ...transition(6, [{ type: 'bool', input: 2, value: true }]), ...transition(3, [], true),
+    object(61, u(149, 3)), ...transition(7, handsUp(false)),
+    object(61, u(149, 4)), ...transition(6, handsUp(true)), ...transition(3, [], true),
     object(61, u(149, 5)), ...transition(3, [], true),
     object(61, u(149, 6)), ...transition(3, [], true),
   ];
@@ -108,7 +121,7 @@ export async function buildLoginCat(imagePaths, outputPath) {
     chunks.push(object(105, s(203, `${imageNames[index]}.png`), u(204, index + 1), f(208, width), f(207, height)));
     chunks.push(object(106, property(212, bytes(image))));
   });
-  chunks.push(object(1, s(4, 'cat_artboard'), f(7, width), f(8, height), u(236, 0)));
+  chunks.push(...loginModel(), object(1, s(4, 'cat_artboard'), f(7, width), f(8, height), u(236, 0), u(583, 0)));
   chunks.push(object(2, s(4, 'cat-root'), u(5, 0), f(13, width / 2), f(14, height / 2)));
   images.forEach((_, index) => chunks.push(object(100, s(4, imageNames[index]), u(5, 1), u(206, index), f(18, Number(index === 0)))));
   animationSpecs.forEach(spec => chunks.push(...animation(spec, width, height)));

@@ -41,9 +41,12 @@ test('登录猫咪的 Rive 状态机', async t => {
   const renderer = runtime.makeRenderer({ width: 512, height: 512, getContext: () => context });
   t.after(() => { machine.delete(); board.delete(); renderer.delete(); file.unref(); runtime.cleanup(); });
 
-  const inputs = Array.from({ length: machine.inputCount() }, (_, i) => machine.input(i));
-  const gaze = inputs.find(input => input.name === 'look_direction').asNumber();
-  const hands = inputs.find(input => input.name === 'is_hands_up').asBool();
+  assert.equal(machine.inputCount(), 0, '登录动画不再使用旧版状态机输入');
+  const model = file.defaultArtboardViewModel(board).defaultInstance();
+  machine.setViewModelInstance(model);
+  machine.bind();
+  const gaze = model.number('look_direction');
+  const hands = model.boolean('is_hands_up');
   const invalid = [];
   let frame = 0;
   function play(count) {
@@ -73,9 +76,9 @@ test('登录猫咪的 Rive 状态机', async t => {
   const covered = play(36);
   hands.value = false;
   const released = play(36);
-  inputs.find(input => input.name === 'fail').asTrigger().fire();
+  model.trigger('fail').trigger();
   const failure = play(66);
-  inputs.find(input => input.name === 'success').asTrigger().fire();
+  model.trigger('success').trigger();
   const success = play(66);
 
   await t.test('每帧只绘制一张完全不透明的图片', () => assert.deepEqual(invalid.slice(0, 3), []));
