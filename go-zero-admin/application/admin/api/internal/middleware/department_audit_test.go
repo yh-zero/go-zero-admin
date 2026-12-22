@@ -100,6 +100,48 @@ func TestRequireRoleActorRecordsSelectedDepartment(t *testing.T) {
 	}
 }
 
+func TestAuthorityProfileTrailingSlash(t *testing.T) {
+	store, token := newAuthorityTestSession(t)
+	const path = "/v1/sys/profile"
+	policy, err := svc.NewPolicy(&adminpb.ListPoliciesResponse{Revision: 1, Rules: []*adminpb.PolicyRule{
+		{Ptype: "g", V0: "user:1", V1: "member", V2: "*"},
+		{Ptype: "p", V0: "member", V1: "dept:1", V2: path, V3: "GET"},
+		{Ptype: "p", V0: "member", V1: "dept:1", V2: path, V3: "PUT"},
+		{Ptype: "p", V0: "member", V1: "dept:2", V2: path + "/", V3: "GET"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	profiles := &auditTestProfileService{response: &adminpb.GetAccessContextResponse{
+		UserId: 1, Username: "member", Status: 1, DeptId: 1, DepartmentIds: []int64{1, 2}, PolicyRevision: 1,
+	}}
+	auth := NewAuthority("audit-test-secret", store, profiles, func(context.Context, int64) (*svc.Policy, error) {
+		return policy, nil
+	})
+	for _, tc := range []struct {
+		method, url, dept string
+		allow             bool
+	}{
+		{"GET", path, "1", true},
+		{"GET", path + "/", "1", true},
+		{"PUT", path + "/", "1", true},
+		{"GET", path + "/", "2", true},
+		{"GET", path, "2", false},
+		{"PUT", path + "/", "2", false},
+		{"POST", path + "/", "1", false},
+		{"GET", path + "//", "1", false},
+	} {
+		req := httptest.NewRequest(tc.method, tc.url, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("X-Dept-Id", tc.dept)
+		allowed := false
+		auth.Handle(func(http.ResponseWriter, *http.Request) { allowed = true })(httptest.NewRecorder(), req)
+		if allowed != tc.allow {
+			t.Errorf("部门 %s %s %s 授权结果为 %v", tc.dept, tc.method, tc.url, allowed)
+		}
+	}
+}
+
 func TestAuthorityResolvedDepartment(t *testing.T) {
 	store, token := newAuthorityTestSession(t)
 	// 会话签发时主部门为 1，调岗后以身份查询的当前结果为准。

@@ -128,6 +128,10 @@ func (a *Authority) Handle(next http.HandlerFunc) http.HandlerFunc {
 		act := r.Method
 
 		ok, err := policy.Enforce(sub, dom, obj, act)
+		// 新角色按菜单保存无尾斜杠的资料路径，旧角色可能只授权了带斜杠的路径。
+		if err == nil && !ok && obj == "/v1/sys/profile/" && (act == http.MethodGet || act == http.MethodPut) {
+			ok, err = policy.Enforce(sub, dom, strings.TrimSuffix(obj, "/"), act)
+		}
 		if err != nil {
 			logx.WithContext(r.Context()).Errorf("casbin enforce error: %v", err)
 			httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(xerr.SERVER_COMMON_ERROR))
