@@ -8,6 +8,11 @@ async page => {
   const check = (ok, reason) => { if (!ok) throw new Error(reason); };
   tab.setDefaultTimeout(12000);
   tab.on('pageerror', error => failures.push(error.message));
+  tab.on('console', event => {
+    if (['warning', 'error'].includes(event.type()) && /Warning: \[antd: Tag\]|Cannot update a component|Maximum update depth exceeded/.test(event.text())) {
+      failures.push('AI 工作台出现标签弃用或 React 更新警告');
+    }
+  });
   const menus = [
     [1, 'AI 应用', 'ai', '/ai', 'robot'], [2, 'AI 工作台', 'ai_chat', '/ai/chat', 'message'],
     [3, '应用管理', 'ai_apps', '/ai/apps', 'appstore'], [4, '调用记录', 'ai_calls', '/ai/calls', 'history'],
@@ -147,6 +152,25 @@ async page => {
     await tab.getByPlaceholder('输入问题，向产品资料助手提问…').waitFor();
     check(await ask.inputValue() === '另一个助手的草稿', '切换屏幕布局应保留同一助手的草稿');
     await tab.setViewportSize({ width: 1560, height: 980 });
+    const product = apps[1];
+    product.version++;
+    product.name = '新版产品助手';
+    await button('刷新应用').click();
+    await tab.getByPlaceholder('输入问题，向新版产品助手提问…').waitFor();
+    check(!await ask.inputValue(), '应用换版不能沿用旧草稿');
+    await ask.fill('撤销授权前的草稿');
+    apps.pop();
+    await button('刷新应用').click();
+    await text('当前应用已不可用').waitFor();
+    product.name = '产品资料助手';
+    apps.push(product);
+    await tab.getByRole('button', { name: /刷新应用/ }).click();
+    await text('产品资料助手').click();
+    check(!await ask.inputValue(), '同一版本重新授权也不能恢复被清除的草稿');
+    await text(app.name).click();
+    check(await ask.inputValue() === '未收到回执', '刷新不能误删其他可用应用的草稿');
+    await text('产品资料助手').click();
+    await ask.fill('本部门的草稿');
     const department = tab.waitForResponse(response => response.url().endsWith('/ai/workspace') && response.request().headers()['x-dept-id'] === '5');
     await tab.locator('.department-switcher .ant-select').click();
     await tab.locator('.ant-select-item-option').filter({ hasText: '销售部' }).click();

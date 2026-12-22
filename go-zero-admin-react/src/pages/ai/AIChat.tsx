@@ -5,6 +5,7 @@ import {
   MenuOutlined, MessageOutlined, PaperClipOutlined, PlusOutlined, ReloadOutlined, StopOutlined,
 } from '@ant-design/icons';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { createStore, useStore, type StoreApi } from 'zustand';
 import { fetchAiThread, fetchAiThreads, fetchAiWorkspace } from '../../api/ai';
 import type { AiApp, AiMessage, AiThread, PageResult } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
@@ -59,27 +60,25 @@ function Sidebar({ apps, current, threadId, busy, onSelect }: SidebarProps) {
   </aside>;
 }
 
+type Drafts = Record<string, string>;
+
 function Workspace() {
   const mobile = Grid.useBreakpoint().lg === false;
   const [open, setOpen] = useState(false);
   const [wide, setWide] = useState(false);
   const [selection, setSelection] = useState<{ appId?: number; threadId?: number; revision: number }>({ revision: 0 });
   const [busy, setBusy] = useState(false);
-  // 只在当前工作台保留未发送的输入。身份切换时 AiAccess 会卸载整个工作台。
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // 每个工作台独享草稿，仅当前对话订阅输入。切换身份时 AiAccess 会卸载工作台。
+  const [drafts] = useState(() => createStore<Drafts>(() => ({})));
   const workspace = useQuery({ queryKey: [queryKeys.aiWorkspace], queryFn: fetchAiWorkspace, staleTime: 0, gcTime: 0 });
   useEffect(() => {
     if (!workspace.data) return;
     // 原目标停用或换版时销毁旧草稿，不把旧输入转交给新上游。
     const current = new Set(workspace.data.list.map(app => app.id + ':' + app.version));
-    setDrafts(previous => {
-      const stale = Object.keys(previous).filter(key => !current.has(key.slice(0, key.lastIndexOf(':'))));
-      if (!stale.length) return previous;
-      const next = { ...previous };
-      for (const key of stale) delete next[key];
-      return next;
-    });
-  }, [workspace.data]);
+    const entries = Object.entries(drafts.getState());
+    const kept = entries.filter(([key]) => current.has(key.slice(0, key.lastIndexOf(':'))));
+    if (kept.length !== entries.length) drafts.setState(Object.fromEntries(kept), true);
+  }, [workspace.data, drafts]);
   if (!workspace.isSuccess) return <QueryState isPending={workspace.isPending} error={workspace.error} onRetry={() => workspace.refetch()} />;
   const apps = workspace.data.list;
   const current = selection.appId ? apps.find(a => a.id === selection.appId) : apps[0];
@@ -91,7 +90,6 @@ function Workspace() {
       }}>刷新应用</Button>
     </Empty>
   </div>;
-  const draftKey = [current.id, current.version, selection.threadId ?? 0].join(':');
   const select = (appId: number, thread?: AiThread) => {
     if (busy) return;
     setOpen(false);
@@ -113,7 +111,7 @@ function Workspace() {
         }}>
           <button type="button" disabled={busy} className={styles.switcher}><strong>{current.name}</strong><DownOutlined /></button>
         </Dropdown>
-        <Tag bordered={false}>{platforms[current.platform]}</Tag>
+        <Tag variant="filled">{platforms[current.platform]}</Tag>
         <Space size={2}>
           <Tooltip title="刷新应用"><Button type="text" aria-label="刷新应用" disabled={busy} loading={workspace.isFetching}
             onClick={() => void workspace.refetch()} icon={<ReloadOutlined />} /></Tooltip>
@@ -122,12 +120,7 @@ function Workspace() {
         </Space>
       </header>
       <ChatPanel key={[current.id, current.version, selection.revision].join(':')} app={current} threadId={selection.threadId}
-        draft={drafts[draftKey] ?? ''} setDraft={value => setDrafts(prev => {
-          const next = { ...prev };
-          if (value) next[draftKey] = value;
-          else delete next[draftKey];
-          return next;
-        })}
+        drafts={drafts}
         onChangeBusy={setBusy} onNew={() => select(current.id)}
         onThread={threadId => setSelection(prev => ({ ...prev, appId: current.id, threadId }))} />
     </div>
@@ -136,11 +129,21 @@ function Workspace() {
 
 interface ChatPanelProps {
   app: AiApp; threadId?: number;
-  draft: string; setDraft: (value: string) => void;
+  drafts: StoreApi<Drafts>;
   onThread: (id: number) => void; onNew: () => void; onChangeBusy: (busy: boolean) => void;
 }
 
-function ChatPanel({ app, threadId, draft, setDraft, onThread, onNew, onChangeBusy }: ChatPanelProps) {
+function ChatPanel({ app, threadId, drafts, onThread, onNew, onChangeBusy }: ChatPanelProps) {
+  const draftKey = [app.id, app.version, threadId ?? 0].join(':');
+  const draft = useStore(drafts, state => state[draftKey] ?? '');
+  function setDraft(value: string) {
+    if (value) drafts.setState({ [draftKey]: value });
+    else {
+      const next = { ...drafts.getState() };
+      delete next[draftKey];
+      drafts.setState(next, true);
+    }
+  }
   const [last, setLast] = useState<AiMessage>();
   const [reading, setReading] = useState(false);
   const [form] = Form.useForm<{ values?: string[] }>();
@@ -180,6 +183,7 @@ function ChatPanel({ app, threadId, draft, setDraft, onThread, onNew, onChangeBu
     onChangeBusy(true);
     try {
       const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+      if (!fileInput.current) return;
       const next = [draft, content].filter(Boolean).join('\n\n');
       if (Array.from(next).length > 16000) message.warning('问题与附件合计不能超过 16000 字');
       else setDraft(next);

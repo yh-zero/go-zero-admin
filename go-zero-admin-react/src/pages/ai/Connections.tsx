@@ -63,7 +63,7 @@ export function ConnectionEditor({ data, connection, onClose, onSaved }: EditorP
   return <Modal open title={connection ? '编辑连接' : '新增连接'} onCancel={onClose} onOk={form.submit}
     confirmLoading={save.isPending} okButtonProps={{ disabled: blocked }} cancelButtonProps={{ disabled: save.isPending }}
     keyboard={!save.isPending} closable={!save.isPending} mask={{ closable: false }} okText="保存连接">
-    <Form layout="vertical" form={form} disabled={save.isPending || uncertain} clearOnDestroy
+    <Form layout="vertical" form={form} disabled={save.isPending || uncertain}
       initialValues={connection ?? { platform: 'dify', protocol: 'dify', enabled: true }}
       onFinish={() => {
         if (blocked || submitting.current) return;
@@ -87,7 +87,7 @@ export function ConnectionEditor({ data, connection, onClose, onSaved }: EditorP
       <Form.Item name="protocol" label="接口协议" hidden={platform === 'dify'}>
         <Select options={(['auto', 'v1', 'legacy'] as const).map(value => ({ value, label: protocols[value] }))} />
       </Form.Item>
-      <Form.Item name="api_key" label={connection ? '更换 API Key' : 'API Key'}
+      <Form.Item name="api_key" preserve={false} label={connection ? '更换 API Key' : 'API Key'}
         extra={platform === 'dify' ? '请使用目标应用的服务 API 密钥，每个应用对应一个连接。' : '请使用有权访问目标助手或数据集的 API 密钥。'}
         rules={[{ required: !connection, message: '请输入 API Key' }, {
           validator: (_, value) => !value || /^[!-~]{1,2048}$/.test(value) ? Promise.resolve()

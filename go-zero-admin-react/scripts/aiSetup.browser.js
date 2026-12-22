@@ -134,7 +134,8 @@ async page => {
     await key.fill('fixture-only-not-a-key');
     await button('保存连接').click();
     await text('Dify · 摘要平台').waitFor();
-    check(writes.length === 1 && writes[0].hasKey && writes[0].body.protocol === 'dify', '新连接仅提交一次');
+    check(writes.length === 1 && writes[0].hasKey && writes[0].body.platform === 'dify' &&
+      writes[0].body.protocol === 'dify' && writes[0].body.enabled, '新连接应保留默认平台、协议和启用状态且仅提交一次');
     check(await tab.evaluate(() => !JSON.stringify([localStorage, sessionStorage]).includes('fixture-only-not-a-key')), '密钥不得持久化');
     await text('下一步').click();
     await text('会议纪要').waitFor();
