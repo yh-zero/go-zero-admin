@@ -4365,6 +4365,14 @@
         ],
         "summary": "getMyDepts",
         "operationId": "deptGetMyDepts",
+        "parameters": [
+          {
+            "type": "boolean",
+            "name": "compact",
+            "in": "query",
+            "allowEmptyValue": true
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -4377,18 +4385,7 @@
                     "type": "object",
                     "required": [
                       "id",
-                      "parent_id",
-                      "name",
-                      "leader",
-                      "phone",
-                      "email",
-                      "sort",
-                      "status",
-                      "path",
-                      "created_at",
-                      "leader_user_id",
-                      "member_count",
-                      "members_visible"
+                      "name"
                     ],
                     "properties": {
                       "created_at": {
@@ -9392,7 +9389,7 @@
       }
     }
   },
-  "x-date": "2026-12-17 20:39:53",
+  "x-date": "2026-12-22 22:11:57",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

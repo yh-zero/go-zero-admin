@@ -190,7 +190,7 @@ func TestUserRolesPolicyRollbackAndCache(t *testing.T) {
 	ctx := t.Context()
 	spy := new(roleCacheSpy)
 	counter := new(userRoleSQLCounter)
-	users := &customSysUserModel{&defaultSysUserModel{CachedConn: sqlc.NewConnWithCache(roleCountingConn{conn, counter}, spy)}}
+	users := &customSysUserModel{defaultSysUserModel: &defaultSysUserModel{CachedConn: sqlc.NewConnWithCache(roleCountingConn{conn, counter}, spy)}}
 	name := fmt.Sprintf("roles_%d", time.Now().UnixNano())
 	user := &SysUser{Username: name, PasswordHash: "fixture", DeptId: sql.NullInt64{Int64: 1, Valid: true}, Status: 1}
 	result, err := db.ExecContext(ctx, "INSERT INTO sys_role(name,code) VALUES (?,?)", name, name)

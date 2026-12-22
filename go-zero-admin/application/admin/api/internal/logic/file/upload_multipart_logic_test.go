@@ -17,6 +17,7 @@ import (
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/file/rpc/client/fileservice"
 	"go-zero-admin/application/file/rpc/filepb"
+	"go-zero-admin/pkg/xerr"
 )
 
 type multipartCapture struct {
@@ -25,6 +26,7 @@ type multipartCapture struct {
 	ctx               context.Context
 	received          strings.Builder
 	failSend          bool
+	reject            error
 	closed, finalized int
 }
 
@@ -34,11 +36,26 @@ func (c *multipartCapture) UploadFileStream(ctx context.Context, _ ...grpc.CallO
 }
 
 func (c *multipartCapture) Send(chunk *filepb.UploadFileChunk) error {
+	if c.reject != nil {
+		return io.EOF
+	}
 	if len(chunk.Content) > 0 && c.failSend {
 		return errors.New("发送失败")
 	}
 	c.received.Write(chunk.Content)
 	return nil
+}
+
+func (c *multipartCapture) RecvMsg(any) error { return c.reject }
+
+func TestUploadEarlyRejection(t *testing.T) {
+	capture := &multipartCapture{reject: xerr.NewErrCode(xerr.PERMISSION_DENIED).GRPCStatus().Err()}
+	service := &svc.ServiceContext{FileRpc: capture, Validator: svc.NewValidator()}
+	ctx := context.WithValue(t.Context(), middleware.CtxKeyUserID, int64(7))
+	_, err := NewUploadMultipartLogic(ctx, service).UploadMultipart(&types.UploadMultipartReq{}, "test.txt", 4, strings.NewReader("data"))
+	if !errors.Is(err, capture.reject) || capture.finalized != 0 || capture.closed != 0 || capture.ctx.Err() != context.Canceled {
+		t.Fatal("服务端提前拒绝应保留 RPC 错误并取消上传，不能正常结束流")
+	}
 }
 
 func (c *multipartCapture) CloseSend() error {

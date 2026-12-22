@@ -8,6 +8,8 @@
 
 业务成功与常规业务错误使用 HTTP 200 信封：`{ "code": 200, "msg": "操作成功", "result": {} }`。HTTP 200 不等于业务成功；`/ready` 未就绪返回 HTTP 503。错误响应可不包含 `result`。成功由 `httpx.SetOkHandler` 包装，错误走 xerr，不另造信封。
 
+API 识别到 RPC 熔断或自适应降载时返回 HTTP 503、业务码 503。框架在 HTTP 入口直接拒绝的请求可能只有 HTTP 503。客户端保留会话，写请求先核对结果，不自动重放。普通业务拒绝仍按原业务码处理。
+
 ### 验证码与登录
 
 验证码和登录公开，刷新须提供刷新令牌，其他认证接口须有有效会话。
@@ -21,6 +23,8 @@
 ### 会话与权限
 
 - 请求头：`Authorization: Bearer <access_token>`；多部门用户可传 `X-Dept-Id`，但必须是服务端允许的部门。权限码格式为 `sys:<模块>:<动作>`，前端隐藏不能替代服务端鉴权。
+- 服务端根据当前账号、有效部门授权和策略版本确定操作部门。JWT 的 `dept_id` 仅记录签发时的主部门。显式选择无效部门返回 403，未选择时沿用主部门及原回退规则。
+- `GET /v1/sys/dept/my` 默认返回完整可选部门列表。切换器可传 `compact=true`，此时 `result.list` 每项仅含 `id` 和 `name`，可见范围和顺序不变。
 - 退出、撤销、改密或启停状态实际变化后，旧访问令牌和刷新令牌失效；重新启用不恢复旧令牌。刷新返回的 `expires_at` 不晚于会话绝对到期时间。
 - `POST /v1/sys/auth/logout` 接收 `all_devices`；`GET /v1/sys/auth/sessions` 返回设备字段 `id/device_name/ip/user_agent/created_at/last_seen_at/expires_at/is_current`，`DELETE /v1/sys/auth/sessions/:id` 仅撤销本人会话。
 - `GET /v1/sys/auth/security-events` 接收 `page/page_size/action`，仅返回本人事件：`id/action/result/ip/user_agent/detail/created_at`，`abnormal_count` 为最近 7 天异常数。

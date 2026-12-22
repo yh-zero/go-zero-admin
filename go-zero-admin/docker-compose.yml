@@ -13,6 +13,8 @@ x-platform-build: &platform-build
 services:
   nginx:
     image: nginx:1.27-alpine
+    ulimits:
+      nofile: { soft: 8192, hard: 8192 }
     # 并行重启时可能先于 api 解析域名而退出，靠重启策略自愈；on-failure 在守护进程优雅停止（退出码 0）后不会恢复
     restart: unless-stopped
     ports: ["80:80"]

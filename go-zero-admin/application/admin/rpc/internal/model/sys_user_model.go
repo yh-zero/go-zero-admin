@@ -24,6 +24,7 @@ type (
 	SysUserModel interface {
 		sysUserModel
 		ReadAccessContext(ctx context.Context, userID int64) (*AccessContext, error)
+		ResolveAccessContext(ctx context.Context, userID int64, selectedDeptID *int64) (*AccessContext, error)
 		FindCurrent(ctx context.Context, id uint64) (*SysUser, error)
 		WalkExportUsers(ctx context.Context, f UserListFilter, visit func(*UserRow) error) error
 		// ListUserPage 分页查有效用户
@@ -48,6 +49,7 @@ type (
 
 	customSysUserModel struct {
 		*defaultSysUserModel
+		allUserCount countGroup
 	}
 )
 
@@ -236,7 +238,12 @@ func (s userDataScope) clause() (string, []any) {
 		conditions, args = append(conditions, "id=?"), append(args, s.actor.UserId)
 	}
 	if s.department {
-		conditions, args = append(conditions, "COALESCE(dept_id,0)=?"), append(args, s.actor.DeptId)
+		// 保留未分配部门的 NULL/0 等价语义，普通部门可直接使用 idx_dept。
+		if s.actor.DeptId == 0 {
+			conditions = append(conditions, "dept_id IS NULL OR dept_id=0")
+		} else {
+			conditions, args = append(conditions, "dept_id=?"), append(args, s.actor.DeptId)
+		}
 	}
 	if s.descendants {
 		conditions = append(conditions, "dept_id IN (SELECT id FROM sys_dept WHERE deleted_at IS NULL AND status=1 AND path LIKE ?)")
@@ -1066,14 +1073,21 @@ func NewSysUserModel(conn sqlx.SqlConn, c cache.CacheConf, opts ...cache.Option)
 	}
 }
 
+const allUsersWhere = "deleted_at IS NULL"
+
 func userListWhere(ctx context.Context, query scopeQuery, f UserListFilter) (string, []any, error) {
 	f.Actor = f.Actor.forUserAction("read", "GET", "/v1/sys/user/list")
 	scope, err := resolveUserScope(ctx, query, f.Actor)
 	if err != nil {
 		return "", nil, err
 	}
-	condition, args := scope.clause()
-	where := "deleted_at IS NULL AND " + condition
+	where := allUsersWhere
+	var args []any
+	if !scope.all {
+		condition, values := scope.clause()
+		where += " AND " + condition
+		args = values
+	}
 	if f.Username != "" {
 		where += " AND username LIKE ?"
 		args = append(args, "%"+f.Username+"%")
@@ -1098,24 +1112,13 @@ func (m *customSysUserModel) ListUserPage(ctx context.Context, f UserListFilter,
 	if err != nil {
 		return nil, 0, err
 	}
-	var total struct {
-		Total int64 `db:"total"`
+	const columns = "id, username, nickname, real_name, email, phone, COALESCE(dept_id,0) AS dept_id, COALESCE(avatar_file_id,0) AS avatar_file_id, " +
+		"gender, status, remark, COALESCE(UNIX_TIMESTAMP(last_login_at),0) AS last_login_at, last_login_ip, failed_login_count, COALESCE(UNIX_TIMESTAMP(locked_until),0) AS locked_until, " +
+		"UNIX_TIMESTAMP(created_at) AS created_at, UNIX_TIMESTAMP(updated_at) AS updated_at"
+	// 只合并本实例已授权的全量计数。未分配部门等范围同样可能没有 SQL 参数。
+	var counts *countGroup
+	if where == allUsersWhere {
+		counts = &m.allUserCount
 	}
-	if err := m.QueryRowNoCacheCtx(ctx, &total, "SELECT COUNT(*) AS total FROM sys_user WHERE "+where, args...); err != nil {
-		return nil, 0, err
-	}
-	if page <= 0 {
-		page = 1
-	}
-	if pageSize <= 0 {
-		pageSize = 20
-	}
-	var rows []*UserRow
-	err = m.QueryRowsNoCacheCtx(ctx, &rows,
-		"SELECT id, username, nickname, real_name, email, phone, COALESCE(dept_id,0) AS dept_id, COALESCE(avatar_file_id,0) AS avatar_file_id, "+
-			"gender, status, remark, COALESCE(UNIX_TIMESTAMP(last_login_at),0) AS last_login_at, last_login_ip, failed_login_count, COALESCE(UNIX_TIMESTAMP(locked_until),0) AS locked_until, "+
-			"UNIX_TIMESTAMP(created_at) AS created_at, UNIX_TIMESTAMP(updated_at) AS updated_at "+
-			"FROM sys_user WHERE "+where+" ORDER BY id DESC LIMIT ? OFFSET ?",
-		append(args, pageSize, (page-1)*pageSize)...)
-	return rows, total.Total, err
+	return listPageByID[UserRow](ctx, m.CachedConn, columns, " FROM sys_user WHERE "+where, args, page, pageSize, counts)
 }

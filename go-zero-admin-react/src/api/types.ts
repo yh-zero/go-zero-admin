@@ -92,6 +92,7 @@ export interface DeptInfo {
   member_count: number; members_visible: boolean; phone: string; email: string;
   sort: number; status: number; path: string; created_at: number;
 }
+export type MyDeptInfo = Pick<DeptInfo, 'id' | 'name'>;
 export interface GetDepartmentDirectoryReq extends PageParams { keyword?: string }
 export interface DepartmentDirectoryMember { id: number; name: string; is_leader: boolean }
 export interface GetDepartmentDirectoryResp extends PageResult<DepartmentDirectoryMember> { dept_name: string }

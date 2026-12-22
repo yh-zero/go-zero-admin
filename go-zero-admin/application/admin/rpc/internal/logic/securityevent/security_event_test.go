@@ -4,17 +4,20 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	"go-zero-admin/application/admin/rpc/internal/model"
+	"go-zero-admin/pkg/xerr"
 )
 
 type fakeAuditModel struct {
 	model.SysAuditLogModel
-	inserted []model.SysAuditLog
-	rows     []model.AuditLogRow
+	inserted            []model.SysAuditLog
+	rows                []model.AuditLogRow
+	listErr, summaryErr error
 }
 
 func (f *fakeAuditModel) InsertEvent(_ context.Context, data *model.SysAuditLog, at int64) error {
@@ -27,7 +30,10 @@ func (f *fakeAuditModel) InsertEvent(_ context.Context, data *model.SysAuditLog,
 
 func (f *fakeAuditModel) ListAuditLogPage(_ context.Context, filter model.AuditLogListFilter, page, size int64) ([]*model.AuditLogRow, int64, error) {
 	if filter.Action == ActionAbnormalLogin {
-		return nil, 2, nil
+		return nil, 2, f.summaryErr
+	}
+	if f.listErr != nil {
+		return nil, 0, f.listErr
 	}
 	rows := make([]*model.AuditLogRow, 0, len(f.rows))
 	for i := range f.rows {
@@ -87,11 +93,25 @@ func TestListSecurityEventsIncludesAbnormalCount(t *testing.T) {
 	if err != nil || resp.AbnormalCount != 2 || len(resp.List) != 1 || resp.Page.Total != 1 {
 		t.Fatalf("unexpected response: %+v, %v", resp, err)
 	}
-	if _, err := List(context.Background(), model, 7, "INVALID-UPPERCASE", 1, 20); !errors.Is(err, ErrInvalidFilter) {
-		t.Fatalf("invalid action should be rejected: %v", err)
-	}
-	if _, err := List(context.Background(), model, 7, "", 1, 101); !errors.Is(err, ErrInvalidFilter) {
-		t.Fatalf("oversized page should be rejected: %v", err)
+}
+
+func TestListSecurityEventErrors(t *testing.T) {
+	for _, tc := range []struct {
+		audit  *fakeAuditModel
+		action string
+		size   int64
+		want   uint32
+	}{
+		{&fakeAuditModel{}, "INVALID-UPPERCASE", 20, xerr.REQUEST_PARAM_ERROR},
+		{&fakeAuditModel{}, "", 101, xerr.REQUEST_PARAM_ERROR},
+		{&fakeAuditModel{listErr: fmt.Errorf("列表: %w", context.Canceled)}, "", 20, xerr.REQUEST_CANCELED},
+		{&fakeAuditModel{summaryErr: context.DeadlineExceeded}, "", 20, xerr.REQUEST_TIMEOUT},
+		{&fakeAuditModel{summaryErr: errors.New("统计失败")}, "", 20, xerr.DB_ERROR},
+	} {
+		resp, err := List(t.Context(), tc.audit, 7, tc.action, 1, tc.size)
+		if ce, ok := xerr.AsCodeError(err); resp != nil || !ok || ce.GetErrCode() != tc.want {
+			t.Errorf("安全事件查询应返回错误码 %d，实际 %v", tc.want, err)
+		}
 	}
 }
 

@@ -204,23 +204,9 @@ func (m *customSysAuditLogModel) ListAuditLogPage(ctx context.Context, f AuditLo
 	if err != nil {
 		return nil, 0, err
 	}
-	var total int64
-	if err := m.QueryRowNoCacheCtx(ctx, &total, "SELECT COUNT(*) FROM sys_audit_log WHERE "+where, args...); err != nil {
-		return nil, 0, err
-	}
-	if page <= 0 {
-		page = 1
-	}
-	if pageSize <= 0 {
-		pageSize = 20
-	}
-	var rows []*AuditLogRow
-	err = m.QueryRowsNoCacheCtx(ctx, &rows,
-		"SELECT id, COALESCE(user_id,0) AS user_id, dept_id, username, module, action, method, path, COALESCE(params,'') AS params, "+
-			"result, error_msg, ip, user_agent, duration_ms, UNIX_TIMESTAMP(created_at) AS created_at "+
-			"FROM sys_audit_log WHERE "+where+" ORDER BY id DESC LIMIT ? OFFSET ?",
-		append(args, pageSize, (page-1)*pageSize)...)
-	return rows, total, err
+	const columns = "id, COALESCE(user_id,0) AS user_id, dept_id, username, module, action, method, path, COALESCE(params,'') AS params, " +
+		"result, error_msg, ip, user_agent, duration_ms, UNIX_TIMESTAMP(created_at) AS created_at"
+	return listPageByID[AuditLogRow](ctx, m.CachedConn, columns, " FROM sys_audit_log WHERE "+where, args, page, pageSize, nil)
 }
 
 // PurgeBefore 每批限制删除行数，由调用方控制频率，避免长事务和大批删除。

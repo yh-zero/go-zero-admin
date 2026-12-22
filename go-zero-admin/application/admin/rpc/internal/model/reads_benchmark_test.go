@@ -33,7 +33,7 @@ func BenchmarkAdminReads(b *testing.B) {
 	defer tx.Rollback()
 	conn := &accessReadCounter{SqlConn: sqlx.NewSqlConnFromSession(sqlx.NewSessionFromTx(tx))}
 	cc := sqlc.NewConnWithCache(conn, nil)
-	users := &customSysUserModel{&defaultSysUserModel{CachedConn: cc}}
+	users := &customSysUserModel{defaultSysUserModel: &defaultSysUserModel{CachedConn: cc}}
 	menus := &customSysMenuModel{&defaultSysMenuModel{CachedConn: cc}}
 	depts := &customSysDeptModel{&defaultSysDeptModel{CachedConn: cc}}
 	run := func(name string, read func() (int, error)) {
@@ -54,18 +54,14 @@ func BenchmarkAdminReads(b *testing.B) {
 		})
 	}
 	run("AccessContext", func() (int, error) {
-		access, err := users.ReadAccessContext(ctx, 1)
-		if err != nil {
+		access, err := users.ResolveAccessContext(ctx, 1, nil)
+		if err != nil || access.ResolvedDeptID == nil || *access.ResolvedDeptID != 1 || len(access.Allowed) != 0 {
 			return 0, err
 		}
-		return len(access.Allowed), nil
+		return 1, nil
 	})
 	run("MyMenus", func() (int, error) {
-		codes, err := menus.ListRoleCodesByUser(ctx, 1, 1)
-		if err != nil {
-			return 0, err
-		}
-		list, err := menus.ListMenusByRoleCodes(ctx, codes)
+		list, err := menus.ListMenusByUser(ctx, 1, 1)
 		return len(list), err
 	})
 	run("DeptTree", func() (int, error) {

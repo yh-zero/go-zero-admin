@@ -287,6 +287,20 @@ docker compose -f docker-compose.observability.yml up -d
 
 #### 告警
 
+HTTP 和一元 RPC 的 P95 使用 [自定义直方图](../go-zero-admin/pkg/observability/latency.go) `gozero_admin_request_duration_ms_bucket`。go-zero 原生 HTTP、RPC 的最大有限桶分别为 1 秒、5 秒，自定义桶扩展至 120 秒。采集沿用 go-zero 的 Prometheus 开关和 `/metrics` 入口。升级时先更新 API 和各 RPC，确认出现新指标后再更新告警规则与 Grafana 面板。
+
+| 请求分组 | P95 告警阈值 |
+| --- | --- |
+| 普通 HTTP | 3 秒 |
+| App HTTP | 5 秒 |
+| 普通上传和表单上传 | 15 秒 |
+| 租户 HTTP | 30 秒 |
+| admin-rpc、ai-rpc | 1 秒 |
+| app-rpc、file-rpc | 5 秒 |
+| tenant-rpc | 30 秒 |
+
+HTTP 按注册的路由模板分组，AI、流式和下载接口不计入普通 HTTP 告警。AI 对话流沿用独立的平均耗时告警。P95 使用最近 5 分钟数据，持续超过阈值 5 分钟触发。修改阈值时，保留对应的有限桶和更大的有限桶，并同步规则测试。
+
 改动[告警规则](../go-zero-admin/docker/observability/prometheus.rules.yml)后运行以下测试。
 
 ```powershell
@@ -294,8 +308,8 @@ $dir = (Resolve-Path 'docker/observability').Path
 docker run --rm --entrypoint promtool -v "${dir}:/work:ro" -w /work prom/prometheus:v3.16.0 test rules prometheus.rules.test.yml
 ```
 
-- 本项目业务错误统一返回 HTTP 200 + 业务码，RPC 侧统一为 gRPC `Unknown(2)`，因此**不能**用「HTTP 5xx」或「gRPC 非 0 状态码」判断业务失败。业务失败看 `gozero_admin_api_errors_total`（由 `pkg/xerr` 在统一错误出口按业务码与来源计数）。
-- 熔断/丢弃数只在日志里（go-zero `core/load` 无 Prometheus 指标），无法用规则告警。
+- 常规业务拒绝返回 HTTP 200。查看业务失败时，按 `code` 和 `source` 分组查询 `gozero_admin_api_errors_total`。API 识别出的 RPC 熔断和降载会同时计入 HTTP 503 和 `gozero_admin_api_errors_total{code="503",source="rpc_transport"}`。框架在 HTTP 入口直接返回的 503 不经过业务错误出口，具体原因需结合日志排查。
+- `RpcTransportErrorHigh` 统计一元 RPC 服务端的 gRPC 状态码 4、8、13、14。业务码 500、505 映射为 `Internal(13)`，504 映射为 `DeadlineExceeded(4)`，都会计入该告警。常规业务拒绝使用 `Unknown(2)`，请求取消使用 `Canceled(1)`，两者均不计入。
 - **默认不发送通知**。告警只在 Alertmanager 界面与 API 可见。要外发通知，将 `docker/observability/alertmanager/alertmanager.yml` 复制为同目录下已被 Git 忽略的 `alertmanager.local.yml`，配置邮件或 webhook 接收端，再执行 `docker compose -f docker-compose.observability.yml up -d --force-recreate alertmanager`。
 
 ## 3. 日常开发与验证流程

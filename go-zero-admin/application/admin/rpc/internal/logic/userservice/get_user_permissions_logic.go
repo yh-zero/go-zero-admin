@@ -27,7 +27,7 @@ func (l *GetUserPermissionsLogic) GetUserPermissions(in *adminpb.GetUserPermissi
 	actor := model.UserActor{UserId: in.GetActor().GetUserId(), DeptId: in.GetActor().GetDeptId()}
 	admin, err := l.svcCtx.SysUserModel.IsSuperAdmin(l.ctx, actor.UserId)
 	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		return nil, xerr.NewDBError(err)
 	}
 	if !admin {
 		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
@@ -42,11 +42,11 @@ func (l *GetUserPermissionsLogic) GetUserPermissions(in *adminpb.GetUserPermissi
 	}
 	targetAdmin, err := l.svcCtx.SysUserModel.IsSuperAdmin(l.ctx, in.GetUserId())
 	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		return nil, xerr.NewDBError(err)
 	}
-	depts, err := l.svcCtx.SysDeptModel.ListMyDepartments(l.ctx, in.GetUserId(), targetAdmin)
+	depts, err := l.svcCtx.SysDeptModel.ListMyDepartments(l.ctx, in.GetUserId(), targetAdmin, true)
 	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		return nil, xerr.NewDBError(err)
 	}
 	primary := target.DeptId.Int64
 	if primary == 0 {
@@ -62,7 +62,7 @@ func (l *GetUserPermissionsLogic) GetUserPermissions(in *adminpb.GetUserPermissi
 	out.DeptId = deptId
 	description, err := l.svcCtx.SysUserModel.DescribeUserScope(l.ctx, model.UserActor{UserId: in.GetUserId(), DeptId: deptId})
 	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		return nil, xerr.NewDBError(err)
 	}
 	out.DataScopes, out.VisibleUserCount = description.Scopes, description.Count
 	for _, user := range description.Users {
@@ -76,7 +76,7 @@ func (l *GetUserPermissionsLogic) GetUserPermissions(in *adminpb.GetUserPermissi
 	}
 	resources, err := l.svcCtx.SysMenuModel.ListUserPermissionResources(l.ctx, codes)
 	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		return nil, xerr.NewDBError(err)
 	}
 	for _, resource := range resources {
 		out.Resources = append(out.Resources, &adminpb.UserPermissionResource{

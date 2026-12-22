@@ -15,10 +15,12 @@ async page => {
   const csv = 'id,username\n1,fixture\n';
   const unexpected = [], writes = [], downloads = [];
   const codes = ['sys:menu:edit', 'sys:export:manage'];
-  let menuReads = 0, countReads = 0, legacyReads = 0, failMenus = false;
+  let menuReads = 0, profileReads = 0, countReads = 0, legacyReads = 0, failMenus = false;
   let menuCodes = codes, failLegacy = false;
   let unread = 7, holdCount, holdList, listReads = 0, failList = false;
   let departments = [{ id: 2, name: '测试二部' }], reply = 403, heldRequest;
+  let failDepartments = true, releaseDepartments;
+  const initialDepartments = new Promise(resolve => { releaseDepartments = resolve; });
   tab.on('download', download => downloads.push(download));
   try {
     await context.addInitScript(() => localStorage.setItem('go-zero-auth', JSON.stringify({ version: 0, state: {
@@ -31,7 +33,10 @@ async page => {
       const send = (result, code = 200, msg = '') => route.fulfill({ json: { code, msg, result } });
       if (url.origin === origin && request.method() === 'GET') {
         switch (path) {
-          case '/v1/sys/dept/my': return send({ list: departments });
+          case '/v1/sys/dept/my':
+            if (url.searchParams.get('compact') !== 'true' || request.headers()['x-dept-id']) unexpected.push('可选部门参数或请求头错误');
+            if (failDepartments) return initialDepartments.then(() => route.fulfill({ status: 503, json: { code: 503, msg: '可选部门暂不可用' } }));
+            return send({ list: departments });
           case '/v1/sys/menu/my':
             menuReads++;
             if (failMenus) return send({}, 503, '菜单暂不可用');
@@ -40,7 +45,9 @@ async page => {
             legacyReads++;
             return failLegacy ? send({}, 503, '权限码暂不可用') : send({ codes });
           case '/v1/sys/menu/tree': return send({ list: menus });
-          case '/v1/sys/profile/': return send({ user: { id: 6, username: 'fixture' } });
+          case '/v1/sys/profile/':
+            profileReads++;
+            return send({ user: { id: 6, username: 'fixture' } });
           case '/v1/sys/notification/my':
             if (url.searchParams.get('unread_count_only') === 'true') {
               countReads++;
@@ -74,16 +81,23 @@ async page => {
       unexpected.push(request.method() + ' ' + path);
       return route.abort();
     });
-    await tab.goto(origin + '/sys/menu');
+    // 默认部门下保持列表请求未完成，菜单和资料必须都能返回。
+    await Promise.all([tab.waitForRequest('**/v1/sys/dept/my?compact=true'), tab.waitForResponse('**/v1/sys/menu/my'),
+      tab.waitForResponse('**/v1/sys/profile/'), tab.goto(origin + '/sys/menu')]);
     const edit = tab.getByRole('row').filter({ hasText: '菜单管理' }).getByRole('button', { name: '编辑' });
     const dialog = tab.getByRole('dialog', { name: '编辑菜单' });
     const save = async () => {
       await dialog.getByRole('button', { name: /确\s*定/ }).click();
       await dialog.waitFor({ state: 'hidden' });
     };
+    releaseDepartments();
+    await tab.getByText('暂时无法加载数据', { exact: true }).waitFor();
+    check(await edit.count() === 0, '可选部门加载失败后仍允许编辑');
+    failDepartments = false;
+    await tab.getByRole('button', { name: '重新加载', exact: true }).click();
     await edit.waitFor();
     await tab.locator('.ant-badge-count[title="7"]').waitFor();
-    check(menuReads === 1 && countReads === 1 && !legacyReads && !listReads, '首屏菜单权限与未读数应各读取一次');
+    check(menuReads === 1 && profileReads === 1 && countReads === 1 && !legacyReads && !listReads, '首屏菜单权限、资料与未读数应各读取一次');
     failMenus = true;
     await tab.reload();
     await tab.getByText('暂时无法加载数据', { exact: true }).waitFor();
@@ -212,8 +226,14 @@ async page => {
     const oldPoll = await holdNotification(true);
     unread = 12;
     const department = tab.getByRole('combobox', { name: '切换部门' });
+    failDepartments = true;
+    const beforeSelection = [menuReads, profileReads, countReads];
     await department.click();
     await tab.getByText('测试二部', { exact: true }).click();
+    await tab.getByText('暂时无法加载数据', { exact: true }).waitFor();
+    check([menuReads, profileReads, countReads].every((count, i) => count === beforeSelection[i]), '显式部门校验前已加载菜单、资料或未读数');
+    failDepartments = false;
+    await tab.getByRole('button', { name: '重新加载', exact: true }).click();
     await tab.locator('.department-switcher').getByText('测试二部').waitFor();
     await badge(12).waitFor();
     await Promise.all([sendCount(oldList, 10), sendCount(oldPoll, 11)]);

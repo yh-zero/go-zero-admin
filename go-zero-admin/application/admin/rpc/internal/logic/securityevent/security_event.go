@@ -13,6 +13,7 @@ import (
 	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/pkg/jwtx"
 	"go-zero-admin/pkg/worker"
+	"go-zero-admin/pkg/xerr"
 )
 
 const (
@@ -29,8 +30,6 @@ const (
 	ActionDeviceRevoked      = "device_revoked"
 	ActionLogoutAll          = "logout_all"
 )
-
-var ErrInvalidFilter = errors.New("invalid security event filter")
 
 type Event struct {
 	UserID    int64
@@ -115,18 +114,18 @@ func Submit(queue *worker.AuditQueue[model.SysAuditLog], event Event) bool {
 
 func List(ctx context.Context, auditModel model.SysAuditLogModel, userID int64, action string, page, pageSize int64) (*adminpb.ListSecurityEventsResponse, error) {
 	if auditModel == nil || userID <= 0 || page < 0 || pageSize < 0 || pageSize > 100 || len(action) > 64 || !validActionFilter(action) {
-		return nil, ErrInvalidFilter
+		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
 	filter := model.AuditLogListFilter{Module: Module, UserId: userID, Action: action}
 	rows, total, err := auditModel.ListAuditLogPage(ctx, filter, page, pageSize)
 	if err != nil {
-		return nil, err
+		return nil, xerr.NewDBError(err)
 	}
 	_, abnormal, err := auditModel.ListAuditLogPage(ctx, model.AuditLogListFilter{
 		Module: Module, UserId: userID, Action: ActionAbnormalLogin, StartTime: time.Now().Add(-config.AbnormalLoginSummaryDays * 24 * time.Hour).Unix(),
 	}, 1, 1)
 	if err != nil {
-		return nil, err
+		return nil, xerr.NewDBError(err)
 	}
 	list := make([]*adminpb.SecurityEventInfo, 0, len(rows))
 	for _, row := range rows {

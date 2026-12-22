@@ -2,7 +2,6 @@ package userservicelogic
 
 import (
 	"context"
-	"errors"
 
 	"go-zero-admin/application/admin/rpc/adminpb"
 	"go-zero-admin/application/admin/rpc/internal/logic/securityevent"
@@ -35,12 +34,5 @@ func (l *ListUserSecurityEventsLogic) ListUserSecurityEvents(in *adminpb.ListUse
 	if _, err := l.svcCtx.SysUserModel.FindScopedUser(l.ctx, in.UserId, actor.WithAction("read", "GET", model.UserOperationPath(in.UserId, "/security-events"))); err != nil {
 		return nil, userMutationError(err)
 	}
-	resp, err := securityevent.List(l.ctx, l.svcCtx.SysAuditLogModel, in.UserId, in.Action, in.Page.GetPage(), in.Page.GetPageSize())
-	if errors.Is(err, securityevent.ErrInvalidFilter) {
-		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
-	}
-	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
-	}
-	return resp, nil
+	return securityevent.List(l.ctx, l.svcCtx.SysAuditLogModel, in.UserId, in.Action, in.Page.GetPage(), in.Page.GetPageSize())
 }

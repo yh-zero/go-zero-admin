@@ -11,6 +11,7 @@ import (
 	fileserviceServer "go-zero-admin/application/file/rpc/internal/server/fileservice"
 	"go-zero-admin/application/file/rpc/internal/svc"
 	"go-zero-admin/pkg/logsafe"
+	"go-zero-admin/pkg/observability"
 	"go-zero-admin/pkg/worker"
 
 	"github.com/zeromicro/go-zero/core/conf"
@@ -53,6 +54,7 @@ func main() {
 	})
 	// protobuf 字段开销留有余量；实际文件大小仍由业务校验为 10 MiB。
 	s.AddOptions(grpc.MaxRecvMsgSize(12<<20), grpc.MaxSendMsgSize(12<<20))
+	observability.InstrumentRPC(s, c.Middlewares.Prometheus)
 	defer s.Stop()
 	if ctx.Store != nil {
 		cleanup := worker.Start(context.Background(), 1, 15*time.Second, ctx.RunUploadCleanup)

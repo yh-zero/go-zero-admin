@@ -105,5 +105,5 @@ func userMutationError(err error) error {
 	if errors.Is(err, model.ErrUsernameExists) {
 		return xerr.NewErrCode(xerr.USERNAME_EXISTS)
 	}
-	return xerr.NewErrCode(xerr.DB_ERROR)
+	return xerr.NewDBError(err)
 }

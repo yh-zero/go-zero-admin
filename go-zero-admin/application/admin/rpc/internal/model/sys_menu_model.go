@@ -27,13 +27,9 @@ type (
 		ListMenuPage(ctx context.Context, parentId, menuType int64, page, pageSize int64) ([]*MenuRow, int64, error)
 		// ListMenuTree 全量查有效菜单（树用），menuType/status 为 0 时不过滤
 		ListMenuTree(ctx context.Context, menuType, status int64) ([]*MenuRow, error)
-		// ListMenusByRoleCodes 按角色码查其有效菜单（IN 在内部展开，空切片返回空）
-		ListMenusByRoleCodes(ctx context.Context, roleCodes []string) ([]*MenuRow, error)
+		ListMenusByUser(ctx context.Context, userId, deptId int64) ([]*MenuRow, error)
+		ListPermCodesByUser(ctx context.Context, userId, deptId int64) ([]string, error)
 		ListUserPermissionResources(ctx context.Context, roleCodes []string) ([]UserPermissionResource, error)
-		// ListPermCodesByRoleCodes 按角色码查按钮权限码（type=3）
-		ListPermCodesByRoleCodes(ctx context.Context, roleCodes []string) ([]string, error)
-		// ListRoleCodesByUser 查用户角色码（casbin g 规则 v0=user:N）
-		ListRoleCodesByUser(ctx context.Context, userId, deptId int64) ([]string, error)
 		// SoftDeleteSubtree 事务软删菜单子树（按 parent_id 递归），连带删 sys_role_menu 关联并清 id 缓存；返回删除行数
 		SoftDeleteSubtree(ctx context.Context, rootId uint64) (int64, error)
 	}
@@ -283,42 +279,28 @@ func (m *customSysMenuModel) ListMenuTree(ctx context.Context, menuType, status 
 	return rows, err
 }
 
-func (m *customSysMenuModel) ListMenusByRoleCodes(ctx context.Context, roleCodes []string) ([]*MenuRow, error) {
-	if len(roleCodes) == 0 {
-		return nil, nil
-	}
-	args := make([]any, 0, len(roleCodes))
-	for _, code := range roleCodes {
-		args = append(args, code)
-	}
+// 全局和当前部门的角色可能授予同一菜单，按菜单 ID 判断归属，避免对整行去重。
+const userMenuFilter = `status=1 AND deleted_at IS NULL AND id IN (
+	SELECT rm.menu_id FROM casbin_rule g
+	JOIN sys_role r ON r.code=g.v1
+	JOIN sys_role_menu rm ON rm.role_id=r.id
+	WHERE g.ptype='g' AND g.v0=? AND (g.v2=? OR g.v2='*')
+	  AND r.status=1 AND r.deleted_at IS NULL
+)`
+
+func (m *customSysMenuModel) ListMenusByUser(ctx context.Context, userId, deptId int64) ([]*MenuRow, error) {
 	var rows []*MenuRow
 	err := m.QueryRowsNoCacheCtx(ctx, &rows,
-		"SELECT DISTINCT m.id, m.parent_id, m.title, m.name, m.type, m.path, m.component, m.perm_code, m.icon, m.sort, m.visible, m.status, UNIX_TIMESTAMP(m.created_at) AS created_at "+
-			"FROM sys_menu m JOIN sys_role_menu rm ON m.id=rm.menu_id JOIN sys_role r ON rm.role_id=r.id "+
-			"WHERE r.code IN ("+inPlaceholders(len(roleCodes))+") AND m.deleted_at IS NULL AND r.deleted_at IS NULL AND m.status=1 AND r.status=1 ORDER BY m.sort, m.id",
-		args...)
+		"SELECT "+menuRowCols+" FROM sys_menu WHERE "+userMenuFilter+" ORDER BY sort, id",
+		"user:"+strconv.FormatInt(userId, 10), "dept:"+strconv.FormatInt(deptId, 10))
 	return rows, err
 }
 
-func (m *customSysMenuModel) ListPermCodesByRoleCodes(ctx context.Context, roleCodes []string) ([]string, error) {
-	if len(roleCodes) == 0 {
-		return nil, nil
-	}
-	args := make([]any, 0, len(roleCodes))
-	for _, code := range roleCodes {
-		args = append(args, code)
-	}
+func (m *customSysMenuModel) ListPermCodesByUser(ctx context.Context, userId, deptId int64) ([]string, error) {
 	codes := make([]string, 0)
-	var rows []struct {
-		Code string `db:"perm_code"`
-	}
-	err := m.QueryRowsNoCacheCtx(ctx, &rows,
-		"SELECT DISTINCT m.perm_code AS perm_code FROM sys_menu m JOIN sys_role_menu rm ON m.id=rm.menu_id JOIN sys_role r ON rm.role_id=r.id "+
-			"WHERE r.code IN ("+inPlaceholders(len(roleCodes))+") AND m.type=3 AND m.perm_code != '' AND m.deleted_at IS NULL AND m.status=1 AND r.status=1 AND r.deleted_at IS NULL",
-		args...)
-	for _, row := range rows {
-		codes = append(codes, row.Code)
-	}
+	err := m.QueryRowsNoCacheCtx(ctx, &codes,
+		"SELECT DISTINCT perm_code FROM sys_menu WHERE type=3 AND perm_code!='' AND "+userMenuFilter,
+		"user:"+strconv.FormatInt(userId, 10), "dept:"+strconv.FormatInt(deptId, 10))
 	return codes, err
 }
 
@@ -403,17 +385,4 @@ func (m *customSysMenuModel) SoftDeleteSubtree(ctx context.Context, rootId uint6
 		keys = append(keys, fmt.Sprintf("%s%d", cacheGozeroAdminSysMenuIdPrefix, id))
 	}
 	return int64(len(ids)), committedCacheError(m.DelCacheCtx(ctx, keys...))
-}
-
-func (m *customSysMenuModel) ListRoleCodesByUser(ctx context.Context, userId, deptId int64) ([]string, error) {
-	codes := make([]string, 0)
-	var rows []struct {
-		Code string `db:"code"`
-	}
-	err := m.QueryRowsNoCacheCtx(ctx, &rows,
-		"SELECT DISTINCT g.v1 AS code FROM casbin_rule g JOIN sys_role r ON r.code=g.v1 WHERE g.ptype='g' AND g.v0=? AND (g.v2=? OR g.v2='*') AND r.status=1 AND r.deleted_at IS NULL", "user:"+strconv.FormatInt(userId, 10), "dept:"+strconv.FormatInt(deptId, 10))
-	for _, row := range rows {
-		codes = append(codes, row.Code)
-	}
-	return codes, err
 }

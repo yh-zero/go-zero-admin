@@ -26,7 +26,7 @@ tests:
               summary: "api:6061 采集失败"
               description: "Prometheus 连续 2 分钟抓不到该实例，服务可能已停止或端口不可达。"
 
-  # RpcTransportErrorHigh：业务错误 Unknown(2) 不触发
+  # 常规业务拒绝使用 Unknown(2)，不触发 RpcTransportErrorHigh
   - interval: 1m
     input_series:
       - series: 'rpc_server_requests_code_total{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/Login",code="2"}'
@@ -53,26 +53,78 @@ tests:
               instance: admin-rpc:6062
               severity: warning
             exp_annotations:
-              summary: "admin-rpc:6062 RPC 传输级错误比例超过 5%"
-              description: "只统计 DeadlineExceeded(4)、ResourceExhausted(8)、Internal(13)、Unavailable(14)；业务错误为 Unknown(2)，不计入。"
+              summary: "admin-rpc:6062 RPC 服务端错误比例超过 5%"
+              description: "统计 DeadlineExceeded(4)、ResourceExhausted(8)、Internal(13)、Unavailable(14)，包括业务码 500、504、505 对应的故障。"
 
-  # HttpP95LatencyHigh：普通路径 P95 约 4.8 秒触发；流式路径被排除
+  # 每分钟 1200 次请求。每 10 分钟切换一次，阈值桶内的占比依次为 100%、95%、90%。
+  # 仅列阈值桶、相邻上界和 +Inf。各 HTTP 组使用不同实例，以发现分组串用。
   - interval: 1m
     input_series:
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="200",le="1000"}'
-        values: '0+0x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="200",le="5000"}'
-        values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/user/list",method="GET",code="200",le="+Inf"}'
-        values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/messages/stream",method="POST",code="200",le="1000"}'
-        values: '0+0x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/messages/stream",method="POST",code="200",le="5000"}'
-        values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/ai/messages/stream",method="POST",code="200",le="+Inf"}'
-        values: '0+100x10'
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api:6061",group="http_default",le="3000"}'
+        values: &within '0+1200x10 13140+1140x9 24480+1080x9'
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api:6061",group="http_default",le="5000"}'
+        values: &total '0+1200x30'
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api:6061",group="http_default",le="+Inf"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api2:6061",group="http_tenant",le="30000"}'
+        values: *within
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api2:6061",group="http_tenant",le="45000"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api2:6061",group="http_tenant",le="+Inf"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api3:6061",group="http_upload",le="15000"}'
+        values: *within
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api3:6061",group="http_upload",le="20000"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api3:6061",group="http_upload",le="+Inf"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api4:6061",group="http_app",le="5000"}'
+        values: *within
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api4:6061",group="http_app",le="10000"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api4:6061",group="http_app",le="+Inf"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="admin-rpc:6062",group="rpc",le="1000"}'
+        values: *within
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="admin-rpc:6062",group="rpc",le="2000"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="admin-rpc:6062",group="rpc",le="+Inf"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="ai-rpc:6065",group="rpc",le="1000"}'
+        values: *within
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="ai-rpc:6065",group="rpc",le="2000"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="ai-rpc:6065",group="rpc",le="+Inf"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="app-rpc:6063",group="rpc",le="5000"}'
+        values: *within
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="app-rpc:6063",group="rpc",le="10000"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="app-rpc:6063",group="rpc",le="+Inf"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="file-rpc:6064",group="rpc",le="5000"}'
+        values: *within
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="file-rpc:6064",group="rpc",le="10000"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="file-rpc:6064",group="rpc",le="+Inf"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="tenant-rpc:6066",group="rpc",le="30000"}'
+        values: *within
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="tenant-rpc:6066",group="rpc",le="45000"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="tenant-rpc:6066",group="rpc",le="+Inf"}'
+        values: *total
+      # 同一实例的 AI、流式和下载请求始终慢于 3 秒，不得混入普通 HTTP 的 P95。
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api:6061",group="http_other",le="3000"}'
+        values: '0+0x30'
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api:6061",group="http_other",le="5000"}'
+        values: *total
+      - series: 'gozero_admin_request_duration_ms_bucket{instance="api:6061",group="http_other",le="+Inf"}'
+        values: *total
     alert_rule_test:
-      - eval_time: 10m
+      - { eval_time: 10m, alertname: HttpP95LatencyHigh, exp_alerts: [] }
+      - { eval_time: 20m, alertname: HttpP95LatencyHigh, exp_alerts: [] }
+      - eval_time: 30m
         alertname: HttpP95LatencyHigh
         exp_alerts:
           - exp_labels:
@@ -81,24 +133,42 @@ tests:
             exp_annotations:
               summary: "api:6061 HTTP P95 超过 3 秒"
               description: "排除 AI、租户、App、文件上传、SSE 流式与下载等长超时路径；普通路径阈值 3000 ms。"
-
-  # RpcP95LatencyHigh：admin-rpc 与 ai-rpc 的一元请求达到告警阈值
-  - interval: 1m
-    input_series:
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/ListUsers",le="1000"}'
-        values: '0+0x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/ListUsers",le="5000"}'
-        values: '0+100x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="admin-rpc:6062",job="gozero-platform",method="/adminpb.UserService/ListUsers",le="+Inf"}'
-        values: '0+100x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/GetWorkspace",le="1000"}'
-        values: '0+0x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/GetWorkspace",le="5000"}'
-        values: '0+100x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="ai-rpc:6065",job="gozero-platform",method="/aipb.AiService/GetWorkspace",le="+Inf"}'
-        values: '0+100x10'
-    alert_rule_test:
-      - eval_time: 10m
+      - { eval_time: 10m, alertname: HttpP95LatencyHighLongTimeout, exp_alerts: [] }
+      - { eval_time: 20m, alertname: HttpP95LatencyHighLongTimeout, exp_alerts: [] }
+      - eval_time: 30m
+        alertname: HttpP95LatencyHighLongTimeout
+        exp_alerts:
+          - exp_labels:
+              instance: api2:6061
+              severity: warning
+            exp_annotations:
+              summary: "api2:6061 长超时 HTTP 路由 P95 超过 30 秒"
+              description: "租户路由超时为 120 秒，阈值 30000 ms。"
+      - { eval_time: 10m, alertname: HttpP95LatencyHighFileUpload, exp_alerts: [] }
+      - { eval_time: 20m, alertname: HttpP95LatencyHighFileUpload, exp_alerts: [] }
+      - eval_time: 30m
+        alertname: HttpP95LatencyHighFileUpload
+        exp_alerts:
+          - exp_labels:
+              instance: api3:6061
+              severity: warning
+            exp_annotations:
+              summary: "api3:6061 文件上传 P95 超过 15 秒"
+              description: "文件上传路由超时为 45 秒，阈值 15000 ms。"
+      - { eval_time: 10m, alertname: HttpP95LatencyHighApp, exp_alerts: [] }
+      - { eval_time: 20m, alertname: HttpP95LatencyHighApp, exp_alerts: [] }
+      - eval_time: 30m
+        alertname: HttpP95LatencyHighApp
+        exp_alerts:
+          - exp_labels:
+              instance: api4:6061
+              severity: warning
+            exp_annotations:
+              summary: "api4:6061 App HTTP P95 超过 5 秒"
+              description: "App 路由超时为 20 秒，阈值 5000 ms。"
+      - { eval_time: 10m, alertname: RpcP95LatencyHigh, exp_alerts: [] }
+      - { eval_time: 20m, alertname: RpcP95LatencyHigh, exp_alerts: [] }
+      - eval_time: 30m
         alertname: RpcP95LatencyHigh
         exp_alerts:
           - exp_labels:
@@ -113,9 +183,34 @@ tests:
             exp_annotations:
               summary: "ai-rpc:6065 RPC P95 超过 1 秒"
               description: "admin-rpc 和 ai-rpc 一元请求的 P95 阈值为 1000 ms。"
-      - eval_time: 10m
+      - { eval_time: 10m, alertname: RpcP95LatencyHighMediumTimeout, exp_alerts: [] }
+      - { eval_time: 20m, alertname: RpcP95LatencyHighMediumTimeout, exp_alerts: [] }
+      - eval_time: 30m
+        alertname: RpcP95LatencyHighMediumTimeout
+        exp_alerts:
+          - exp_labels:
+              instance: app-rpc:6063
+              severity: warning
+            exp_annotations:
+              summary: "app-rpc:6063 RPC P95 超过 5 秒"
+              description: "app-rpc 超时 12 秒、file-rpc 超时 35 秒，统一阈值 5000 ms。"
+          - exp_labels:
+              instance: file-rpc:6064
+              severity: warning
+            exp_annotations:
+              summary: "file-rpc:6064 RPC P95 超过 5 秒"
+              description: "app-rpc 超时 12 秒、file-rpc 超时 35 秒，统一阈值 5000 ms。"
+      - { eval_time: 10m, alertname: RpcP95LatencyHighLongTimeout, exp_alerts: [] }
+      - { eval_time: 20m, alertname: RpcP95LatencyHighLongTimeout, exp_alerts: [] }
+      - eval_time: 30m
         alertname: RpcP95LatencyHighLongTimeout
-        exp_alerts: []
+        exp_alerts:
+          - exp_labels:
+              instance: tenant-rpc:6066
+              severity: warning
+            exp_annotations:
+              summary: "tenant-rpc:6066 RPC P95 超过 30 秒"
+              description: "tenant-rpc 的超时为 120 秒，阈值单独放宽。"
 
   # ApiBusinessErrorRatioHigh：30% 触发
   - interval: 1m
@@ -230,7 +325,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: "api:6061 HTTP 5xx 比例超过 5%"
-              description: "最近 5 分钟 5xx 占比超过 5%；业务错误返回 200，不计入。"
+              description: "最近 5 分钟 HTTP 5xx 占比超过 5%，包括熔断和降载返回的 503。"
 
   - interval: 1m
     input_series:
@@ -242,104 +337,6 @@ tests:
       - eval_time: 10m
         alertname: Http5xxRatioHigh
         exp_alerts: []
-  # RpcP95LatencyHighMediumTimeout：app-rpc 约 4.8 秒不触发，file-rpc 约 9.8 秒触发
-  - interval: 1m
-    input_series:
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="app-rpc:6063",job="gozero-platform",method="/apppb.AppService/GetProfile",le="1000"}'
-        values: '0+0x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="app-rpc:6063",job="gozero-platform",method="/apppb.AppService/GetProfile",le="5000"}'
-        values: '0+100x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="app-rpc:6063",job="gozero-platform",method="/apppb.AppService/GetProfile",le="+Inf"}'
-        values: '0+100x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="file-rpc:6064",job="gozero-platform",method="/filepb.FileService/Upload",le="5000"}'
-        values: '0+0x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="file-rpc:6064",job="gozero-platform",method="/filepb.FileService/Upload",le="10000"}'
-        values: '0+100x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="file-rpc:6064",job="gozero-platform",method="/filepb.FileService/Upload",le="+Inf"}'
-        values: '0+100x10'
-    alert_rule_test:
-      - eval_time: 10m
-        alertname: RpcP95LatencyHighMediumTimeout
-        exp_alerts:
-          - exp_labels:
-              instance: file-rpc:6064
-              severity: warning
-            exp_annotations:
-              summary: "file-rpc:6064 RPC P95 超过 5 秒"
-              description: "app-rpc 超时 12 秒、file-rpc 超时 35 秒，统一阈值 5000 ms。"
-
-  # RpcP95LatencyHighLongTimeout：tenant-rpc 超过 30 秒才触发
-  - interval: 1m
-    input_series:
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="tenant-rpc:6066",job="gozero-platform",method="/tenantpb.TenantService/CreateTenant",le="30000"}'
-        values: '0+0x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="tenant-rpc:6066",job="gozero-platform",method="/tenantpb.TenantService/CreateTenant",le="60000"}'
-        values: '0+100x10'
-      - series: 'rpc_server_requests_duration_ms_bucket{instance="tenant-rpc:6066",job="gozero-platform",method="/tenantpb.TenantService/CreateTenant",le="+Inf"}'
-        values: '0+100x10'
-    alert_rule_test:
-      - eval_time: 10m
-        alertname: RpcP95LatencyHighLongTimeout
-        exp_alerts:
-          - exp_labels:
-              instance: tenant-rpc:6066
-              severity: warning
-            exp_annotations:
-              summary: "tenant-rpc:6066 RPC P95 超过 30 秒"
-              description: "tenant-rpc 的超时为 120 秒，阈值单独放宽。"
-
-  # HTTP 长超时路由：分别进入 30 秒、15 秒和 5 秒规则，不进入普通 3 秒规则
-  - interval: 1m
-    input_series:
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/tenant/create",method="POST",code="200",le="30000"}'
-        values: '0+0x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/tenant/create",method="POST",code="200",le="60000"}'
-        values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/tenant/create",method="POST",code="200",le="+Inf"}'
-        values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/file/upload",method="POST",code="200",le="15000"}'
-        values: '0+0x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/file/upload",method="POST",code="200",le="30000"}'
-        values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/sys/file/upload",method="POST",code="200",le="+Inf"}'
-        values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/app/profile",method="PUT",code="200",le="5000"}'
-        values: '0+0x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/app/profile",method="PUT",code="200",le="10000"}'
-        values: '0+100x10'
-      - series: 'http_server_requests_duration_ms_bucket{instance="api:6061",job="gozero-platform",path="/v1/app/profile",method="PUT",code="200",le="+Inf"}'
-        values: '0+100x10'
-    alert_rule_test:
-      - eval_time: 10m
-        alertname: HttpP95LatencyHigh
-        exp_alerts: []
-      - eval_time: 10m
-        alertname: HttpP95LatencyHighLongTimeout
-        exp_alerts:
-          - exp_labels:
-              instance: api:6061
-              severity: warning
-            exp_annotations:
-              summary: "api:6061 长超时 HTTP 路由 P95 超过 30 秒"
-              description: "租户路由超时为 120 秒，阈值 30000 ms。"
-      - eval_time: 10m
-        alertname: HttpP95LatencyHighFileUpload
-        exp_alerts:
-          - exp_labels:
-              instance: api:6061
-              severity: warning
-            exp_annotations:
-              summary: "api:6061 文件上传 P95 超过 15 秒"
-              description: "文件上传路由超时为 45 秒，阈值 15000 ms。"
-      - eval_time: 10m
-        alertname: HttpP95LatencyHighApp
-        exp_alerts:
-          - exp_labels:
-              instance: api:6061
-              severity: warning
-            exp_annotations:
-              summary: "api:6061 App HTTP P95 超过 5 秒"
-              description: "App 路由超时为 20 秒，阈值 5000 ms。"
 
   # 已结束的流式请求平均耗时 36 秒，其他实例的 30 秒临界值和普通应用接口不触发。
   - interval: 1m

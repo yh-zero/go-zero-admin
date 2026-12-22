@@ -10,11 +10,13 @@
 
 ## 部门授权
 
-后台 API 校验会话后，通过一次 `GetAccessContext` 获取用户名、账号状态、可用部门和策略版本。admin-rpc 用一条 SQL 读取这些字段，无需查询头像或完整资料。API 的策略版本落后时先刷新，同版并发请求共用刷新结果。版本和 Casbin 实例作为同一快照发布。请求绑定与身份版本一致的快照，入口与后续权限检查共用该实例，版本不符时拒绝本次请求。[身份查询](../go-zero-admin/application/admin/rpc/internal/model/access_context.go)
+后台 API 校验会话后，通过一次 `GetAccessContext` 获取用户名、账号状态、本次有效部门和策略版本。admin-rpc 在同一条 SQL 中验证显式选择或读取当前主部门，仅在主部门失效时按排序和 ID 选取首个可用部门。旧版 API 仍可取得完整授权列表。API 的策略版本落后时先刷新，同版并发请求共用刷新结果。版本和 Casbin 实例作为同一快照发布。请求绑定与身份版本一致的快照，入口与后续权限检查共用该实例，版本不符时拒绝本次请求。[身份查询](../go-zero-admin/application/admin/rpc/internal/model/access_context.go)
 
 Casbin 按用户、部门域、路由和 HTTP 方法作接口授权。部门域写作 `dept:<id>`，全局绑定使用 `*`。数据库保留业务角色编码，加载时映射为独立的角色标识。授权变更与策略版本在同一事务中提交。admin-rpc 从一致的数据库快照装载规则，API 获取 RPC 已验证的快照。两端收到 Redis 通知后刷新，并定期对账；仅在新版全部规则加载成功后替换当前实例。[鉴权模型](../go-zero-admin/pkg/casbinauth/enforcer.go) · [RPC 快照](../go-zero-admin/application/admin/rpc/internal/svc/service_context.go) · [API 策略加载](../go-zero-admin/application/admin/api/internal/svc/service_context.go)
 
 请求可通过 `X-Dept-Id` 选择当前用户有权使用的部门。后台用户查询、写入和导出各自合并获得相应操作授权的角色范围。角色可配置 `ALL`、`DEPT_AND_CHILDREN`、`DEPT`、`SELF`，也可按动作继承基础范围；下级部门通过物化路径计算。菜单可见、接口授权和行级访问分别检查。租户隔离由各自的服务栈及数据库承担。[用户数据范围](../go-zero-admin/application/admin/rpc/internal/model/sys_user_model.go)
+
+用户列表逐请求检查权限并查询当前页。仅当数据范围为 `ALL` 且未指定筛选条件时，同一 Model 实例内等待统计的请求可共用一次 [COUNT 查询](../go-zero-admin/application/admin/rpc/internal/model/page_total.go)。统计开始后到达的请求进入下一批，不缓存已完成的结果。列表与计数仍是两条独立查询，并发写入时可能看到不同快照。
 
 ## 后台任务与运维
 

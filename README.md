@@ -93,6 +93,6 @@ docker compose -f compose.yaml -f compose.ai.yaml up -d --build --wait
 | 核对接口、前端类型和权限 | `./dev.ps1 check all` |
 | 运行前后端自检与跨端检查 | `./dev.ps1 verify all` |
 
-[查看实测报告与复测方法](ai_document/performance.md)。本机基础版用两个独立会话轮询四个接口，10 秒内完成 2,330 次请求，P95 为 13.75 ms。测试使用初始化数据，实际容量取决于部署环境和业务负载。
+在 10 万用户、100 万条审计记录下，对照[2 核 4 GiB 实测](ai_document/performance-2c4g.md)与[4 核 8 GiB 实测](ai_document/performance-4c8g.md)，查看日常查询、极限压力和恢复表现。另见[性能测量与复测命令](ai_document/performance.md)。
 
 贡献前请阅读 [AGENTS.md](AGENTS.md)。使用 AI 编程助手时，可直接复用[任务示例和验收清单](ai_document/module-example.md#ai-辅助开发)。提交时请说明改动和验证结果。

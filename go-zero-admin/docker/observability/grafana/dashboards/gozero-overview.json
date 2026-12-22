@@ -30,7 +30,7 @@
       "title": "HTTP P95 延迟（ms）",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_duration_ms_bucket[5m])))", "legendFormat": "p95" }]
+      "targets": [{ "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(gozero_admin_request_duration_ms_bucket{group=~\"http_.*\"}[5m])))", "legendFormat": "p95" }]
     },
     {
       "id": 4,
@@ -47,8 +47,8 @@
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "refId": "A", "expr": "sum(rate(rpc_server_requests_code_total[5m]))", "legendFormat": "QPS" },
-        { "refId": "B", "expr": "histogram_quantile(0.95, sum by (le) (rate(rpc_server_requests_duration_ms_bucket[5m])))", "legendFormat": "P95 ms" }
+        { "refId": "A", "expr": "sum(rate(rpc_server_requests_code_total{instance=~\"admin-rpc.*\"}[5m]))", "legendFormat": "QPS" },
+        { "refId": "B", "expr": "histogram_quantile(0.95, sum by (le) (rate(gozero_admin_request_duration_ms_bucket{group=\"rpc\",instance=~\"admin-rpc.*\"}[5m])))", "legendFormat": "P95 ms" }
       ]
     },
     {

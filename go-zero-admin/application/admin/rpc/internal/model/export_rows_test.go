@@ -91,7 +91,7 @@ func TestExportWhileAppendingAudit(t *testing.T) {
 
 func TestExportUsersMatchesScope(t *testing.T) {
 	_, conn := permissionTestDB(t)
-	users := &customSysUserModel{&defaultSysUserModel{CachedConn: sqlc.NewConnWithCache(conn, permissionTestCache{})}}
+	users := &customSysUserModel{defaultSysUserModel: &defaultSysUserModel{CachedConn: sqlc.NewConnWithCache(conn, permissionTestCache{})}}
 	filter := UserListFilter{Actor: UserActor{UserId: 1, DeptId: 1}.WithAction("export", "POST", "/v1/sys/export/tasks"), Status: 1}
 	const pageSize = 1000
 	want, total, err := users.ListUserPage(t.Context(), filter, 1, pageSize)

@@ -81,7 +81,11 @@ func (a *Authority) Handle(next http.HandlerFunc) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(code))
 			return
 		}
-		current, err := a.profiles.GetAccessContext(r.Context(), &adminpb.GetAccessContextRequest{UserId: claims.UserID})
+		// 先让 RPC 核对账号状态。即使部门头无效，停用账号也必须撤销会话。
+		selected, validHeader := selectedDepartment(r.Header.Get("X-Dept-Id"))
+		current, err := a.profiles.GetAccessContext(r.Context(), &adminpb.GetAccessContextRequest{
+			UserId: claims.UserID, ResolveDepartment: true, SelectedDeptId: selected,
+		})
 		if err != nil {
 			httpx.ErrorCtx(r.Context(), w, err)
 			return
@@ -101,19 +105,10 @@ func (a *Authority) Handle(next http.HandlerFunc) http.HandlerFunc {
 			httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(xerr.SERVICE_UNAVAILABLE))
 			return
 		}
-		deptId := current.DeptId
-		if header := r.Header.Get("X-Dept-Id"); header != "" {
-			selected, parseErr := strconv.ParseInt(header, 10, 64)
-			if parseErr != nil || selected < 0 || (selected == 0 && current.DeptId != 0) || (selected > 0 && !slices.Contains(current.DepartmentIds, selected)) {
-				httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(xerr.PERMISSION_DENIED))
-				return
-			}
-			deptId = selected
-		} else if deptId > 0 && !slices.Contains(current.DepartmentIds, deptId) {
-			deptId = 0
-			if len(current.DepartmentIds) > 0 {
-				deptId = current.DepartmentIds[0]
-			}
+		deptId, allowed := accessDepartment(current, selected)
+		if !validHeader || !allowed {
+			httpx.ErrorCtx(r.Context(), w, xerr.NewErrCode(xerr.PERMISSION_DENIED))
+			return
 		}
 		MarkAuditIdentity(r.Context(), claims.UserID, current.Username, deptId)
 		ctx := context.WithValue(r.Context(), CtxKeyPolicy, policy)
@@ -145,6 +140,38 @@ func (a *Authority) Handle(next http.HandlerFunc) http.HandlerFunc {
 
 		next(w, r.WithContext(ctx))
 	}
+}
+
+func selectedDepartment(header string) (*int64, bool) {
+	if header == "" {
+		return nil, true
+	}
+	id, err := strconv.ParseInt(header, 10, 64)
+	if err != nil || id < 0 {
+		return nil, false
+	}
+	return &id, true
+}
+
+func accessDepartment(current *adminpb.GetAccessContextResponse, selected *int64) (int64, bool) {
+	if selected != nil && *selected == 0 && current.DeptId != 0 {
+		return 0, false
+	}
+	if id := current.ResolvedDeptId; id != nil {
+		return *id, *id >= 0 && (selected == nil || *selected == *id)
+	}
+
+	// 滚动升级期间，旧版 RPC 返回按 sort、id 排序的完整部门列表。
+	if selected != nil {
+		return *selected, *selected == 0 || slices.Contains(current.DepartmentIds, *selected)
+	}
+	if current.DeptId == 0 || slices.Contains(current.DepartmentIds, current.DeptId) {
+		return current.DeptId, true
+	}
+	if len(current.DepartmentIds) > 0 {
+		return current.DepartmentIds[0], true
+	}
+	return 0, true
 }
 
 func isOwnAccountRoute(r *http.Request) bool {

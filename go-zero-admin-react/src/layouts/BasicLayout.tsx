@@ -31,19 +31,21 @@ export default function BasicLayout() {
   const departmentVersion = useAuthStore(state => state.departmentVersion);
   const departments = useQuery({ queryKey: [queryKeys.myDepts], queryFn: fetchMyDepts });
   const departmentReady = departments.isSuccess && (selectedDeptId === null || departments.data.some(dept => dept.id === selectedDeptId));
-  const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus, enabled: departmentReady });
+  // 默认部门由服务端确定，可并行读取。显式部门先校验，页面和权限仍等部门加载成功。
+  const canLoadWorkspace = departmentReady || (selectedDeptId === null && departments.isPending);
+  const menus = useQuery({ queryKey: [queryKeys.myMenus], queryFn: fetchMyMenus, enabled: canLoadWorkspace });
+  const profile = useQuery({ queryKey: [queryKeys.profile], queryFn: fetchProfile, enabled: canLoadWorkspace });
   const navigationData = menus.isSuccess && departmentReady ? menus.data : undefined;
   // 旧接口单独查询按钮码，随菜单一起失效。查询失败仍可查看已获授权的页面。
   const needsLegacyCodes = !!navigationData && navigationData.perm_codes === undefined;
   const legacyCodes = useQuery({ queryKey: legacyPermCodesKey, queryFn: fetchMyPermCodes, enabled: needsLegacyCodes, staleTime: 0 });
   const fallback = needsLegacyCodes && legacyCodes.isSuccess && legacyCodes.fetchStatus === 'idle' ? legacyCodes.data : undefined;
   const codes = departments.fetchStatus === 'idle' && menus.fetchStatus === 'idle' ? navigationData?.perm_codes ?? fallback : undefined;
-  const profile = useQuery({ queryKey: [queryKeys.profile], queryFn: fetchProfile, enabled: departmentReady });
   useEffect(() => {
-    if (departments.isSuccess && selectedDeptId !== null && !departmentReady) {
+    if (departments.isSuccess && selectedDeptId !== null && !departmentReady && useAuthStore.getState().departmentVersion === departmentVersion) {
       void switchDepartment(null).catch(() => undefined);
     }
-  }, [departments.isSuccess, selectedDeptId, departmentReady]);
+  }, [departments.isSuccess, selectedDeptId, departmentReady, departmentVersion]);
   useEffect(() => {
     const auth = useAuthStore.getState();
     if (auth.departmentVersion !== departmentVersion) return;
@@ -73,7 +75,8 @@ export default function BasicLayout() {
     {isMobile ? <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} placement="left" size={240}
       title="导航菜单" rootClassName="navigation-drawer">{navigation}</Drawer>
       : <ResizableSidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)}>{navigation}</ResizableSidebar>}
-    <Layout className="app-workspace"><WorkspaceHeader title={title} name={profile.data?.nickname || profile.data?.username || '当前用户'} canViewProfile={accessiblePaths.has('/sys/profile')}
+    <Layout className="app-workspace"><WorkspaceHeader title={title} name={profile.data?.nickname || profile.data?.username || '当前用户'}
+      canLoadNotifications={canLoadWorkspace} canViewProfile={accessiblePaths.has('/sys/profile')}
       navigationOpen={isMobile ? mobileOpen : !collapsed} onToggle={() => isMobile ? setMobileOpen(!mobileOpen) : setCollapsed(!collapsed)} />
     <Layout.Content className="app-content">
       <div className="content-container">

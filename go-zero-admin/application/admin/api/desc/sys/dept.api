@@ -48,9 +48,27 @@ type (
 		Sort         *int32  `json:"sort,optional"`
 		Status       *int32  `json:"status,optional" validate:"omitempty,oneof=1 2"`
 	}
-	GetMyDeptsReq  {}
+	GetMyDeptsReq {
+		Compact bool `form:"compact,optional"`
+	}
+	// 切换器仅需 id 和 name。完整模式保留所有字段，包括零值。
+	MyDeptInfo {
+		Id             int64   `json:"id"`
+		Name           string  `json:"name"`
+		ParentId       *int64  `json:"parent_id,optional,omitempty"`
+		Leader         *string `json:"leader,optional,omitempty"`
+		Phone          *string `json:"phone,optional,omitempty"`
+		Email          *string `json:"email,optional,omitempty"`
+		Sort           *int32  `json:"sort,optional,omitempty"`
+		Status         *int32  `json:"status,optional,omitempty"`
+		Path           *string `json:"path,optional,omitempty"`
+		CreatedAt      *int64  `json:"created_at,optional,omitempty"`
+		LeaderUserId   *int64  `json:"leader_user_id,optional,omitempty"`
+		MemberCount    *int64  `json:"member_count,optional,omitempty"`
+		MembersVisible *bool   `json:"members_visible,optional,omitempty"`
+	}
 	GetMyDeptsResp {
-		List []*DeptInfo `json:"list"`
+		List []*MyDeptInfo `json:"list"`
 	}
 	GetDepartmentDirectoryReq {
 		Keyword string `json:"keyword,optional" form:"keyword,optional" validate:"omitempty,max=64"`

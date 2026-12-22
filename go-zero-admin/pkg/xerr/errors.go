@@ -1,6 +1,9 @@
 package xerr
 
-import "errors"
+import (
+	"context"
+	"errors"
+)
 
 // CodeError 业务错误：携带错误码和消息
 type CodeError struct {
@@ -14,6 +17,18 @@ func NewErrCode(errCode uint32) *CodeError {
 
 func NewErrCodeMsg(errCode uint32, errMsg string) *CodeError {
 	return &CodeError{errCode: errCode, errMsg: errMsg}
+}
+
+// NewDBError 保留查询超时与取消语义。记录缺失等业务结果由调用方先处理。
+func NewDBError(err error) *CodeError {
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return NewErrCode(REQUEST_TIMEOUT)
+	case errors.Is(err, context.Canceled):
+		return NewErrCode(REQUEST_CANCELED)
+	default:
+		return NewErrCode(DB_ERROR)
+	}
 }
 
 func (e *CodeError) GetErrCode() uint32 { return e.errCode }

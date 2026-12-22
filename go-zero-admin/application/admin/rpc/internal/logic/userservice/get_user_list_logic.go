@@ -27,7 +27,7 @@ func (l *GetUserListLogic) GetUserList(in *adminpb.GetUserListRequest) (*adminpb
 		Username: in.Username, Nickname: in.Nickname, DeptId: in.DeptId, Status: int64(in.Status),
 	}, in.GetPage().GetPage(), in.GetPage().GetPageSize())
 	if err != nil {
-		l.Errorf("query users error: %v", err)
+		l.Errorf("查询用户列表失败: %T", err)
 		return nil, passwordMutationError(err)
 	}
 	list := make([]*adminpb.UserInfo, 0, len(rows))
@@ -37,7 +37,7 @@ func (l *GetUserListLogic) GetUserList(in *adminpb.GetUserListRequest) (*adminpb
 	}
 	roles, err := l.svcCtx.SysUserModel.ListUserRoleIds(l.ctx, ids)
 	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		return nil, xerr.NewDBError(err)
 	}
 	for _, r := range rows {
 		list = append(list, &adminpb.UserInfo{

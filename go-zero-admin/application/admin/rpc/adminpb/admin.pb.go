@@ -4153,12 +4153,14 @@ func (x *GetProfileResponse) GetUser() *UserInfo {
 	return nil
 }
 
-// 后台鉴权只读取身份与可选部门，不加载头像和个人资料。
+// 未设置 resolve_department 的旧调用方仍读取可选部门集合。
 type GetAccessContextRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	UserId            int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	SelectedDeptId    *int64                 `protobuf:"varint,2,opt,name=selected_dept_id,json=selectedDeptId,proto3,oneof" json:"selected_dept_id,omitempty"`
+	ResolveDepartment bool                   `protobuf:"varint,3,opt,name=resolve_department,json=resolveDepartment,proto3" json:"resolve_department,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetAccessContextRequest) Reset() {
@@ -4198,6 +4200,20 @@ func (x *GetAccessContextRequest) GetUserId() int64 {
 	return 0
 }
 
+func (x *GetAccessContextRequest) GetSelectedDeptId() int64 {
+	if x != nil && x.SelectedDeptId != nil {
+		return *x.SelectedDeptId
+	}
+	return 0
+}
+
+func (x *GetAccessContextRequest) GetResolveDepartment() bool {
+	if x != nil {
+		return x.ResolveDepartment
+	}
+	return false
+}
+
 type GetAccessContextResponse struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	UserId         int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -4206,6 +4222,7 @@ type GetAccessContextResponse struct {
 	DeptId         int64                  `protobuf:"varint,4,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`
 	DepartmentIds  []int64                `protobuf:"varint,5,rep,packed,name=department_ids,json=departmentIds,proto3" json:"department_ids,omitempty"`
 	PolicyRevision int64                  `protobuf:"varint,6,opt,name=policy_revision,json=policyRevision,proto3" json:"policy_revision,omitempty"`
+	ResolvedDeptId *int64                 `protobuf:"varint,7,opt,name=resolved_dept_id,json=resolvedDeptId,proto3,oneof" json:"resolved_dept_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -4278,6 +4295,13 @@ func (x *GetAccessContextResponse) GetDepartmentIds() []int64 {
 func (x *GetAccessContextResponse) GetPolicyRevision() int64 {
 	if x != nil {
 		return x.PolicyRevision
+	}
+	return 0
+}
+
+func (x *GetAccessContextResponse) GetResolvedDeptId() int64 {
+	if x != nil && x.ResolvedDeptId != nil {
+		return *x.ResolvedDeptId
 	}
 	return 0
 }
@@ -7003,6 +7027,7 @@ func (x *UpdateDeptRequest) GetLeaderUserId() int64 {
 type GetMyDeptsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
+	Compact       bool                   `protobuf:"varint,2,opt,name=compact,proto3" json:"compact,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7042,6 +7067,13 @@ func (x *GetMyDeptsRequest) GetActor() *Actor {
 		return x.Actor
 	}
 	return nil
+}
+
+func (x *GetMyDeptsRequest) GetCompact() bool {
+	if x != nil {
+		return x.Compact
+	}
+	return false
 }
 
 type GetMyDeptsResponse struct {
@@ -9628,16 +9660,21 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"\x11GetProfileRequest\x12$\n" +
 	"\x05actor\x18\x01 \x01(\v2\x0e.adminpb.ActorR\x05actor\";\n" +
 	"\x12GetProfileResponse\x12%\n" +
-	"\x04User\x18\x01 \x01(\v2\x11.adminpb.UserInfoR\x04User\"2\n" +
+	"\x04User\x18\x01 \x01(\v2\x11.adminpb.UserInfoR\x04User\"\xa5\x01\n" +
 	"\x17GetAccessContextRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\xd0\x01\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12-\n" +
+	"\x10selected_dept_id\x18\x02 \x01(\x03H\x00R\x0eselectedDeptId\x88\x01\x01\x12-\n" +
+	"\x12resolve_department\x18\x03 \x01(\bR\x11resolveDepartmentB\x13\n" +
+	"\x11_selected_dept_id\"\x94\x02\n" +
 	"\x18GetAccessContextResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x16\n" +
 	"\x06status\x18\x03 \x01(\x05R\x06status\x12\x17\n" +
 	"\adept_id\x18\x04 \x01(\x03R\x06deptId\x12%\n" +
 	"\x0edepartment_ids\x18\x05 \x03(\x03R\rdepartmentIds\x12'\n" +
-	"\x0fpolicy_revision\x18\x06 \x01(\x03R\x0epolicyRevision\"\xca\x02\n" +
+	"\x0fpolicy_revision\x18\x06 \x01(\x03R\x0epolicyRevision\x12-\n" +
+	"\x10resolved_dept_id\x18\a \x01(\x03H\x00R\x0eresolvedDeptId\x88\x01\x01B\x13\n" +
+	"\x11_resolved_dept_id\"\xca\x02\n" +
 	"\x14UpdateProfileRequest\x12$\n" +
 	"\x05actor\x18\x01 \x01(\v2\x0e.adminpb.ActorR\x05actor\x12\x1f\n" +
 	"\bnickname\x18\x02 \x01(\tH\x00R\bnickname\x88\x01\x01\x12 \n" +
@@ -9939,9 +9976,10 @@ const file_application_admin_rpc_desc_admin_proto_rawDesc = "" +
 	"\x06_emailB\a\n" +
 	"\x05_sortB\t\n" +
 	"\a_statusB\x11\n" +
-	"\x0f_leader_user_id\"9\n" +
+	"\x0f_leader_user_id\"S\n" +
 	"\x11GetMyDeptsRequest\x12$\n" +
-	"\x05actor\x18\x01 \x01(\v2\x0e.adminpb.ActorR\x05actor\";\n" +
+	"\x05actor\x18\x01 \x01(\v2\x0e.adminpb.ActorR\x05actor\x12\x18\n" +
+	"\acompact\x18\x02 \x01(\bR\acompact\";\n" +
 	"\x12GetMyDeptsResponse\x12%\n" +
 	"\x04list\x18\x01 \x03(\v2\x11.adminpb.DeptInfoR\x04list\"\x90\x01\n" +
 	"\x1dGetDepartmentDirectoryRequest\x12$\n" +
@@ -10637,6 +10675,8 @@ func file_application_admin_rpc_desc_admin_proto_init() {
 	file_application_admin_rpc_desc_admin_proto_msgTypes[11].OneofWrappers = []any{}
 	file_application_admin_rpc_desc_admin_proto_msgTypes[43].OneofWrappers = []any{}
 	file_application_admin_rpc_desc_admin_proto_msgTypes[54].OneofWrappers = []any{}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[60].OneofWrappers = []any{}
+	file_application_admin_rpc_desc_admin_proto_msgTypes[61].OneofWrappers = []any{}
 	file_application_admin_rpc_desc_admin_proto_msgTypes[62].OneofWrappers = []any{}
 	file_application_admin_rpc_desc_admin_proto_msgTypes[70].OneofWrappers = []any{}
 	file_application_admin_rpc_desc_admin_proto_msgTypes[72].OneofWrappers = []any{}

@@ -48,7 +48,7 @@ func SendMessageStreamHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 
 		// 服务端流首次 Recv 才能确认 RPC 端是否拒绝鉴权或请求认领。
 		first, err := stream.Recv()
-		if _, _, rejected := xerr.FromGRPCError(err); rejected {
+		if _, _, rejected := xerr.FromGRPCError(err); rejected || xerr.IsRPCOverload(err) {
 			httpx.ErrorCtx(ctx, w, err)
 			return
 		}

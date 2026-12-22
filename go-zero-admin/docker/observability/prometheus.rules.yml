@@ -1,10 +1,11 @@
 # Prometheus 告警规则（gozero-observability 项目）
 # 指标来源：go-zero DevServer 暴露的 http_server_*、rpc_server_*、redis_client_*、sql_client_*、up，
-# 以及 pkg/xerr 的业务失败指标 gozero_admin_api_errors_total。
+# 以及业务失败计数 gozero_admin_api_errors_total 和请求耗时直方图 gozero_admin_request_duration_ms。
+# P95 使用自定义直方图，每条规则的阈值都对应一个有限桶，且有更大的有限桶覆盖超限请求。
 #
-# 本项目的错误模型：业务错误统一返回 HTTP 200 + 业务码；RPC 侧统一为 gRPC Unknown(2)。
-# 因此不能按「HTTP 5xx」或「gRPC 非 0 状态码」判断业务失败，业务失败只看 gozero_admin_api_errors_total。
-# go-zero 的熔断/丢弃数只在日志里（core/load 无 Prometheus 指标），无法用规则告警。
+# 常规业务拒绝返回 HTTP 200，按 gozero_admin_api_errors_total 的 code 和 source 排查。
+# API 识别出的 RPC 熔断和降载同时计入 HTTP 503 和业务码 503，来源为 rpc_transport。
+# HTTP 入口直接拒绝的请求不经过业务错误出口，具体原因需结合日志排查。
 
 groups:
   - name: gozero-platform
@@ -26,10 +27,10 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $labels.instance }} HTTP 5xx 比例超过 5%"
-          description: "最近 5 分钟 5xx 占比超过 5%；业务错误返回 200，不计入。"
+          description: "最近 5 分钟 HTTP 5xx 占比超过 5%，包括熔断和降载返回的 503。"
 
       - alert: HttpP95LatencyHigh
-        expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path!~"/v1/sys/ai/.*|/v1/sys/tenant/.*|/v1/sys/file/upload|/v1/app/.*|.*(stream|download).*"}[5m]))) > 3000
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(gozero_admin_request_duration_ms_bucket{group="http_default"}[5m]))) > 3000
         for: 5m
         labels:
           severity: warning
@@ -50,7 +51,7 @@ groups:
           description: "统计最近 5 分钟已完成的 AI 流式请求。"
 
       - alert: HttpP95LatencyHighLongTimeout
-        expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path=~"/v1/sys/tenant/.*"}[5m]))) > 30000
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(gozero_admin_request_duration_ms_bucket{group="http_tenant"}[5m]))) > 30000
         for: 5m
         labels:
           severity: warning
@@ -59,7 +60,7 @@ groups:
           description: "租户路由超时为 120 秒，阈值 30000 ms。"
 
       - alert: HttpP95LatencyHighFileUpload
-        expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path="/v1/sys/file/upload"}[5m]))) > 15000
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(gozero_admin_request_duration_ms_bucket{group="http_upload"}[5m]))) > 15000
         for: 5m
         labels:
           severity: warning
@@ -68,7 +69,7 @@ groups:
           description: "文件上传路由超时为 45 秒，阈值 15000 ms。"
 
       - alert: HttpP95LatencyHighApp
-        expr: histogram_quantile(0.95, sum by (le, instance) (rate(http_server_requests_duration_ms_bucket{path=~"/v1/app/.*"}[5m]))) > 5000
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(gozero_admin_request_duration_ms_bucket{group="http_app"}[5m]))) > 5000
         for: 5m
         labels:
           severity: warning
@@ -77,7 +78,7 @@ groups:
           description: "App 路由超时为 20 秒，阈值 5000 ms。"
 
       - alert: RpcP95LatencyHigh
-        expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"(admin-rpc|ai-rpc).*"}[5m]))) > 1000
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(gozero_admin_request_duration_ms_bucket{group="rpc",instance=~"(admin-rpc|ai-rpc).*"}[5m]))) > 1000
         for: 5m
         labels:
           severity: warning
@@ -86,7 +87,7 @@ groups:
           description: "admin-rpc 和 ai-rpc 一元请求的 P95 阈值为 1000 ms。"
 
       - alert: RpcP95LatencyHighMediumTimeout
-        expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"(app-rpc|file-rpc).*"}[5m]))) > 5000
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(gozero_admin_request_duration_ms_bucket{group="rpc",instance=~"(app-rpc|file-rpc).*"}[5m]))) > 5000
         for: 5m
         labels:
           severity: warning
@@ -95,7 +96,7 @@ groups:
           description: "app-rpc 超时 12 秒、file-rpc 超时 35 秒，统一阈值 5000 ms。"
 
       - alert: RpcP95LatencyHighLongTimeout
-        expr: histogram_quantile(0.95, sum by (le, instance) (rate(rpc_server_requests_duration_ms_bucket{instance=~"tenant-rpc.*"}[5m]))) > 30000
+        expr: histogram_quantile(0.95, sum by (le, instance) (rate(gozero_admin_request_duration_ms_bucket{group="rpc",instance=~"tenant-rpc.*"}[5m]))) > 30000
         for: 5m
         labels:
           severity: warning
@@ -109,8 +110,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.instance }} RPC 传输级错误比例超过 5%"
-          description: "只统计 DeadlineExceeded(4)、ResourceExhausted(8)、Internal(13)、Unavailable(14)；业务错误为 Unknown(2)，不计入。"
+          summary: "{{ $labels.instance }} RPC 服务端错误比例超过 5%"
+          description: "统计 DeadlineExceeded(4)、ResourceExhausted(8)、Internal(13)、Unavailable(14)，包括业务码 500、504、505 对应的故障。"
 
       - alert: ApiBusinessErrorRatioHigh
         expr: sum by (instance) (rate(gozero_admin_api_errors_total[5m])) / clamp_min(sum by (instance) (rate(http_server_requests_code_total[5m])), 0.0001) > 0.2

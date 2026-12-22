@@ -1,6 +1,6 @@
 import { matchQuery } from '@tanstack/react-query';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
-import type { DeptInfo, MyMenusResp } from '../api/types';
+import type { MyDeptInfo, MyMenusResp } from '../api/types';
 import { useAuthStore } from '../stores/auth';
 import { legacyPermCodesKey, queryKeys } from './queryKeys';
 
@@ -90,7 +90,7 @@ async function invalidateAccessData(client: QueryClient, roots: string[], identi
   // 同毫秒刷新且内容相同时，布局的 Effect 可能不会重跑。只恢复当前身份已完成刷新的权限。
   const current = useAuthStore.getState();
   if (!isCurrentIdentity(identity)) return;
-  const departments = refreshedData<DeptInfo[]>(client, [queryKeys.myDepts]);
+  const departments = refreshedData<MyDeptInfo[]>(client, [queryKeys.myDepts]);
   if (!departments || (current.selectedDeptId !== null && !departments.some(dept => dept.id === current.selectedDeptId))) return;
   const menus = refreshedData<MyMenusResp>(client, [queryKeys.myMenus]);
   if (!menus) return;

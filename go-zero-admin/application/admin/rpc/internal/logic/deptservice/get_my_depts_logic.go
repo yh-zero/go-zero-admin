@@ -2,8 +2,10 @@ package deptservicelogic
 
 import (
 	"context"
+	"errors"
 
 	"go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/xerr"
 
@@ -30,6 +32,9 @@ func (l *GetMyDeptsLogic) GetMyDepts(in *adminpb.GetMyDeptsRequest) (*adminpb.Ge
 		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
 	}
 	user, err := l.svcCtx.SysUserModel.FindCurrent(l.ctx, uint64(userId))
+	if err != nil && !errors.Is(err, model.ErrNotFound) {
+		return nil, xerr.NewDBError(err)
+	}
 	if err != nil || user.DeletedAt.Valid {
 		return nil, xerr.NewErrCode(xerr.USER_NOT_FOUND)
 	}
@@ -38,11 +43,11 @@ func (l *GetMyDeptsLogic) GetMyDepts(in *adminpb.GetMyDeptsRequest) (*adminpb.Ge
 	}
 	all, err := l.svcCtx.SysUserModel.IsSuperAdmin(l.ctx, userId)
 	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		return nil, xerr.NewDBError(err)
 	}
-	rows, err := l.svcCtx.SysDeptModel.ListMyDepartments(l.ctx, userId, all)
+	rows, err := l.svcCtx.SysDeptModel.ListMyDepartments(l.ctx, userId, all, in.Compact)
 	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		return nil, xerr.NewDBError(err)
 	}
 	list := make([]*adminpb.DeptInfo, 0, len(rows))
 	for _, r := range rows {

@@ -21,18 +21,10 @@ func NewGetMyPermCodesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Ge
 }
 
 func (l *GetMyPermCodesLogic) GetMyPermCodes(in *adminpb.GetMyPermCodesRequest) (*adminpb.GetMyPermCodesResponse, error) {
-	roleCodes, err := l.svcCtx.SysMenuModel.ListRoleCodesByUser(l.ctx, in.GetActor().GetUserId(), in.GetActor().GetDeptId())
+	codes, err := l.svcCtx.SysMenuModel.ListPermCodesByUser(l.ctx, in.GetActor().GetUserId(), in.GetActor().GetDeptId())
 	if err != nil {
-		l.Errorf("query user roles error: %v", err)
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
-	}
-	if len(roleCodes) == 0 {
-		return &adminpb.GetMyPermCodesResponse{Codes: []string{}}, nil
-	}
-	codes, err := l.svcCtx.SysMenuModel.ListPermCodesByRoleCodes(l.ctx, roleCodes)
-	if err != nil {
-		l.Errorf("query perm codes error: %v", err)
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		l.Errorf("查询按钮权限失败: %T", err)
+		return nil, xerr.NewDBError(err)
 	}
 	return &adminpb.GetMyPermCodesResponse{Codes: codes}, nil
 }

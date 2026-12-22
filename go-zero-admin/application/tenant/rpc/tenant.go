@@ -6,6 +6,7 @@ import (
 	"fmt"
 	tenantlogic "go-zero-admin/application/tenant/rpc/internal/logic/tenantservice"
 	"go-zero-admin/pkg/logsafe"
+	"go-zero-admin/pkg/observability"
 	"go-zero-admin/pkg/worker"
 	"time"
 
@@ -46,6 +47,7 @@ func main() {
 			reflection.Register(grpcServer)
 		}
 	})
+	observability.InstrumentRPC(s, c.Middlewares.Prometheus)
 	defer s.Stop()
 	defer ctx.Creations.Stop()
 	reconcile := worker.Start(context.Background(), 1, time.Minute, tenantlogic.NewCreationReconciler(ctx))

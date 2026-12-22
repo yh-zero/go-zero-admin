@@ -148,6 +148,36 @@ test('两个标签页同时过期只轮换一次，等待锁的请求采用已�
   });
 });
 
+test('本人部门只取可切换选项，新旧响应共用同一请求，部门选择留在当前标签页', async () => {
+  await withTabs(2, async ({ tabs: [first, second] }) => {
+    first.useAuthStore.getState().setSession(session());
+    second.syncAuthFromStorage(true);
+    await first.switchDepartment(2);
+    const option = { id: 2, name: '测试二部' };
+    for (const [tab, dept, list] of [
+      [first, '2', [{ id: 0, name: '未分配' }, { ...option, status: 1, parent_id: 0 }]],
+      [second, undefined, [option]],
+    ]) {
+      const { fetchMyDepts } = await tab.server.ssrLoadModule('/src/api/dept.ts');
+      const { fetchMyMenus } = await tab.server.ssrLoadModule('/src/api/auth.ts');
+      const { fetchProfile } = await tab.server.ssrLoadModule('/src/api/profile.ts');
+      const calls = [];
+      tab.request.defaults.adapter = async config => {
+        calls.push([config.url, config.params, config.headers.get('X-Dept-Id'),
+          config.headers.get('Authorization') === 'Bearer ' + session().access_token]);
+        return response(config, config.url === '/sys/dept/my' ? { list } : { list: [], user: {} });
+      };
+      const choices = await fetchMyDepts();
+      await Promise.all([fetchMyMenus(), fetchProfile()]);
+      assert.deepEqual(calls, [
+        ['/sys/dept/my', { compact: true }, undefined, true],
+        ['/sys/menu/my', undefined, dept, true], ['/sys/profile/', undefined, dept, true],
+      ]);
+      assert.deepEqual(choices, [option]);
+    }
+  });
+});
+
 test('取得清会话锁后重新核对令牌，迟到的旧401不能清除已轮换会话', async () => {
   await withTabs(1, async ({ tabs: [tab], persist, storage, onLock }) => {
     tab.useAuthStore.getState().setSession(session());

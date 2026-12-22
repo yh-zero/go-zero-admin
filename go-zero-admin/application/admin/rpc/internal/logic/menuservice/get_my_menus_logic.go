@@ -21,18 +21,10 @@ func NewGetMyMenusLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetMyM
 }
 
 func (l *GetMyMenusLogic) GetMyMenus(in *adminpb.GetMyMenusRequest) (*adminpb.GetMyMenusResponse, error) {
-	roleCodes, err := l.svcCtx.SysMenuModel.ListRoleCodesByUser(l.ctx, in.GetActor().GetUserId(), in.GetActor().GetDeptId())
+	rows, err := l.svcCtx.SysMenuModel.ListMenusByUser(l.ctx, in.GetActor().GetUserId(), in.GetActor().GetDeptId())
 	if err != nil {
-		l.Errorf("query user roles error: %v", err)
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
-	}
-	if len(roleCodes) == 0 {
-		return &adminpb.GetMyMenusResponse{List: []*adminpb.MenuInfo{}}, nil
-	}
-	rows, err := l.svcCtx.SysMenuModel.ListMenusByRoleCodes(l.ctx, roleCodes)
-	if err != nil {
-		l.Errorf("query role menus error: %v", err)
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		l.Errorf("查询用户菜单失败: %T", err)
+		return nil, xerr.NewDBError(err)
 	}
 	return &adminpb.GetMyMenusResponse{List: menuRowsToPb(rows)}, nil
 }

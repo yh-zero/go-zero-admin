@@ -55,7 +55,8 @@ COPY go-zero-admin-react/ ./
 RUN GOMAXPROCS=2 RAYON_NUM_THREADS=2 pnpm run build
 
 FROM nginx:1.27.5-alpine-slim AS web
-# 避免小型演示栈按宿主机全部逻辑 CPU 启动工作进程。
-RUN sed -i 's/^worker_processes .*auto;/worker_processes 4;/' /etc/nginx/nginx.conf
+# 限定演示栈进程数。1536 个并发代理请求可占用 3072 个连接，给分配不均和空闲连接留余量。
+RUN sed -i -e 's/^worker_processes .*auto;/worker_processes 4;/' \
+    -e 's/worker_connections[[:space:]]*[0-9]*;/worker_connections 4096;/' /etc/nginx/nginx.conf
 COPY go-zero-admin/docker/quickstart/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=web-build /src/go-zero-admin-react/dist/ /usr/share/nginx/html/

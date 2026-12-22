@@ -30,12 +30,25 @@ func (l *GetAccessContextLogic) GetAccessContext(in *adminpb.GetAccessContextReq
 	if in.GetUserId() <= 0 {
 		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
 	}
-	row, err := l.svcCtx.SysUserModel.ReadAccessContext(l.ctx, in.UserId)
+	var row *model.AccessContext
+	var err error
+	if in.ResolveDepartment {
+		row, err = l.svcCtx.SysUserModel.ResolveAccessContext(l.ctx, in.UserId, in.SelectedDeptId)
+	} else {
+		row, err = l.svcCtx.SysUserModel.ReadAccessContext(l.ctx, in.UserId)
+	}
 	if errors.Is(err, model.ErrNotFound) {
 		return nil, xerr.NewErrCode(xerr.USER_NOT_FOUND)
 	}
-	if err != nil || row.Revision <= 0 {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+	if err != nil || row == nil || row.Revision <= 0 {
+		return nil, xerr.NewDBError(err)
 	}
-	return &adminpb.GetAccessContextResponse{UserId: in.UserId, Username: row.Username, Status: row.Status, DeptId: row.DeptID, DepartmentIds: row.Allowed, PolicyRevision: row.Revision}, nil
+	// 停用状态须交由 API 撤销会话，不能被部门选择错误掩盖。
+	if in.ResolveDepartment && row.Status == 1 && row.ResolvedDeptID == nil {
+		return nil, xerr.NewErrCode(xerr.PERMISSION_DENIED)
+	}
+	return &adminpb.GetAccessContextResponse{
+		UserId: in.UserId, Username: row.Username, Status: row.Status, DeptId: row.DeptID,
+		DepartmentIds: row.Allowed, PolicyRevision: row.Revision, ResolvedDeptId: row.ResolvedDeptID,
+	}, nil
 }

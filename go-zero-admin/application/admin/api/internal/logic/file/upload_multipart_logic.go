@@ -54,7 +54,7 @@ func (l *UploadMultipartLogic) UploadMultipart(req *types.UploadMultipartReq, fi
 		Actor:        &filepb.Actor{UserID: userId, Username: username, DeptId: deptId, IP: ip, UserAgent: userAgent},
 		OriginalName: fileName, Scene: req.Scene, Visibility: req.Visibility,
 	}); err != nil {
-		return nil, err
+		return nil, uploadSendError(stream, err)
 	}
 	buffer := make([]byte, 256<<10)
 	var sent int64
@@ -69,7 +69,7 @@ func (l *UploadMultipartLogic) UploadMultipart(req *types.UploadMultipartReq, fi
 		}
 		if n > 0 {
 			if err = stream.Send(&filepb.UploadFileChunk{Content: buffer[:n]}); err != nil {
-				return nil, err
+				return nil, uploadSendError(stream, err)
 			}
 		}
 		if readErr == io.EOF {
@@ -81,4 +81,15 @@ func (l *UploadMultipartLogic) UploadMultipart(req *types.UploadMultipartReq, fi
 		return nil, err
 	}
 	return &types.UploadFileResp{File: mapFileInfo(response.File)}, nil
+}
+
+// 服务端提前拒绝时 Send 可能只返回 EOF。只读最终状态，不能通过 CloseAndRecv 发布残缺文件。
+func uploadSendError(stream filepb.FileService_UploadFileStreamClient, err error) error {
+	if err != io.EOF {
+		return err
+	}
+	if statusErr := stream.RecvMsg(&filepb.UploadFileResponse{}); statusErr != nil && statusErr != io.EOF {
+		return statusErr
+	}
+	return xerr.NewErrCode(xerr.SERVER_COMMON_ERROR)
 }

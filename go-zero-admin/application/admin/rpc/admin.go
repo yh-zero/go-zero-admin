@@ -25,6 +25,7 @@ import (
 	userserviceServer "go-zero-admin/application/admin/rpc/internal/server/userservice"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/logsafe"
+	"go-zero-admin/pkg/observability"
 
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/core/service"
@@ -92,6 +93,7 @@ func main() {
 			reflection.Register(grpcServer)
 		}
 	})
+	observability.InstrumentRPC(s, c.Middlewares.Prometheus)
 	defer s.Stop()
 
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)

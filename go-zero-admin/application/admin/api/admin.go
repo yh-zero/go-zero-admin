@@ -16,6 +16,7 @@ import (
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/rpc/adminpb"
 	"go-zero-admin/pkg/logsafe"
+	"go-zero-admin/pkg/observability"
 	"go-zero-admin/pkg/xerr"
 
 	"github.com/zeromicro/go-zero/core/conf"
@@ -56,7 +57,11 @@ func main() {
 	})
 	httpx.SetOkHandler(xerr.Success)
 
-	server := rest.MustNewServer(c.RestConf, rest.WithUnauthorizedCallback(xerr.Unauthorized))
+	server := rest.MustNewServer(c.RestConf,
+		rest.WithRouter(observability.NewHTTPRouter(c.Middlewares.Prometheus)),
+		// WithRouter 替换了已设置默认 404 处理器的路由器。
+		rest.WithNotFoundHandler(nil),
+		rest.WithUnauthorizedCallback(xerr.Unauthorized))
 	defer server.Stop()
 
 	ctx := svc.NewServiceContext(c)

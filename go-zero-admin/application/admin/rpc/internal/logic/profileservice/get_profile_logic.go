@@ -2,11 +2,13 @@ package profileservicelogic
 
 import (
 	"context"
-	userservicelogic "go-zero-admin/application/admin/rpc/internal/logic/userservice"
+	"errors"
 
 	"github.com/zeromicro/go-zero/core/logx"
 
-	adminpb "go-zero-admin/application/admin/rpc/adminpb"
+	"go-zero-admin/application/admin/rpc/adminpb"
+	userservicelogic "go-zero-admin/application/admin/rpc/internal/logic/userservice"
+	"go-zero-admin/application/admin/rpc/internal/model"
 	"go-zero-admin/application/admin/rpc/internal/svc"
 	"go-zero-admin/pkg/xerr"
 )
@@ -23,8 +25,11 @@ func NewGetProfileLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetPro
 
 func (l *GetProfileLogic) GetProfile(in *adminpb.GetProfileRequest) (*adminpb.GetProfileResponse, error) {
 	user, err := l.svcCtx.SysUserModel.FindCurrent(l.ctx, uint64(in.GetActor().GetUserId()))
-	if err != nil {
+	if errors.Is(err, model.ErrNotFound) {
 		return nil, xerr.NewErrCode(xerr.USER_NOT_FOUND)
+	}
+	if err != nil {
+		return nil, xerr.NewDBError(err)
 	}
 	if user.DeletedAt.Valid {
 		return nil, xerr.NewErrCode(xerr.USER_NOT_FOUND)
@@ -51,7 +56,7 @@ func (l *GetProfileLogic) GetProfile(in *adminpb.GetProfileRequest) (*adminpb.Ge
 	info.AvatarUrl = userservicelogic.ResolveAvatarURL(l.ctx, l.svcCtx, avatarID, in.GetActor())
 	info.IsSuperAdmin, err = l.svcCtx.SysUserModel.IsSuperAdmin(l.ctx, int64(user.Id))
 	if err != nil {
-		return nil, xerr.NewErrCode(xerr.DB_ERROR)
+		return nil, xerr.NewDBError(err)
 	}
 	if deptID > 0 {
 		dept, err := l.svcCtx.SysDeptModel.FindOne(l.ctx, uint64(deptID))

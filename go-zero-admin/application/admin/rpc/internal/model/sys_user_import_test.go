@@ -84,7 +84,7 @@ func TestUserImportRespectsScopeAndDatabaseUniqueness(t *testing.T) {
 	cleanup("DELETE FROM sys_user WHERE id=? AND username=?", reserved, prefix+"reserved")
 	cleanup("DELETE FROM sys_user WHERE username=? AND dept_id=?", prefix+"first", home)
 	userCache := &importCacheRecorder{}
-	users := &customSysUserModel{&defaultSysUserModel{CachedConn: sqlc.NewConnWithCache(sqlx.NewSqlConnFromDB(db), userCache)}}
+	users := &customSysUserModel{defaultSysUserModel: &defaultSysUserModel{CachedConn: sqlc.NewConnWithCache(sqlx.NewSqlConnFromDB(db), userCache)}}
 	actor := UserActor{UserId: adminId, DeptId: home}
 	rows := []UserImportCandidate{
 		{Row: 2, Username: prefix + "first", DeptId: home, RealName: "测试成员"},

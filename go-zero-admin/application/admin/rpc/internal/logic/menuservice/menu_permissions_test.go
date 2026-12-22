@@ -15,8 +15,8 @@ import (
 
 type permissionUser struct{ model.SysUserModel }
 
-func (permissionUser) ReadAccessContext(context.Context, int64) (*model.AccessContext, error) {
-	return &model.AccessContext{Status: 1, DeptID: 5, Allowed: []int64{5}, Revision: 1}, nil
+func (permissionUser) ResolveAccessContext(context.Context, int64, *int64) (*model.AccessContext, error) {
+	return &model.AccessContext{Status: 1, DeptID: 5, ResolvedDeptID: new(int64(5)), Revision: 1}, nil
 }
 
 type permissionPolicies struct{ model.CasbinRuleModel }

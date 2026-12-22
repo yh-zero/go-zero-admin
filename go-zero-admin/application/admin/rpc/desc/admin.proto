@@ -402,8 +402,12 @@ message GetProfileRequest {
   Actor actor = 1;
 }
 message GetProfileResponse { UserInfo User = 1; }
-// 后台鉴权只读取身份与可选部门，不加载头像和个人资料。
-message GetAccessContextRequest { int64 user_id = 1; }
+// 未设置 resolve_department 的旧调用方仍读取可选部门集合。
+message GetAccessContextRequest {
+  int64 user_id = 1;
+  optional int64 selected_dept_id = 2;
+  bool resolve_department = 3;
+}
 message GetAccessContextResponse {
   int64 user_id = 1;
   string username = 2;
@@ -411,6 +415,7 @@ message GetAccessContextResponse {
   int64 dept_id = 4;
   repeated int64 department_ids = 5;
   int64 policy_revision = 6;
+  optional int64 resolved_dept_id = 7;
 }
 message UpdateProfileRequest {
   Actor actor = 1;
@@ -695,7 +700,10 @@ message UpdateDeptRequest {
   optional int64 leader_user_id = 10;
 }
 
-message GetMyDeptsRequest { Actor actor = 1; }
+message GetMyDeptsRequest {
+  Actor actor = 1;
+  bool compact = 2;
+}
 message GetMyDeptsResponse { repeated DeptInfo list = 1; }
 message GetDepartmentDirectoryRequest {
   Actor actor = 1;

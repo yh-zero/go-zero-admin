@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
+
+test('平台和租户共用的 Nginx 为客户端和上游连接预留容量', () => {
+  const nginx = readFileSync('go-zero-admin/docker/nginx/nginx.conf', 'utf8');
+  assert.match(nginx, /events\s*\{\s*worker_connections\s+4096;/);
+  assert.match(nginx, /include\s+\/etc\/nginx\/conf\.d\/\*\.conf;/);
+});
 
 // 在临时目录解析公开模板，既不加载本机 .env，也不启动容器。
 test('基础版和可叠加扩展的服务、客户端开关与凭据隔离', t => {
@@ -28,6 +34,7 @@ test('基础版和可叠加扩展的服务、客户端开关与凭据隔离', t 
       if (files) args.push('-f', 'compose.files.yaml');
       if (ai) args.push('-f', 'compose.ai.yaml');
       const services = config(root, ...args);
+      assert(services.web.ulimits.nofile.soft > 4096);
       const names = ['web', 'api', 'admin-rpc', 'mysql', 'redis'];
       if (files) names.push('file-rpc', 'rustfs', 'storage-init');
       if (ai) names.push('ai-rpc');
@@ -47,6 +54,7 @@ test('基础版和可叠加扩展的服务、客户端开关与凭据隔离', t 
     }
   }
   const full = config(platform, '--env-file', '.env.local', '-f', 'docker-compose.yml');
+  assert(full.nginx.ulimits.nofile.soft > 4096);
   for (const [name, service] of Object.entries(full)) {
     assert.equal(Boolean(service.environment?.AI_CONNECTION_KEY), name === 'ai-rpc');
     assert.equal(Boolean(service.environment?.AI_CUSTOM_KEY), name === 'ai-rpc');

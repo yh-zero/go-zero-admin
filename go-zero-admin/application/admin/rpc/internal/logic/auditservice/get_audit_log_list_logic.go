@@ -44,7 +44,7 @@ func auditQueryError(logger logx.Logger, err error) error {
 		return xerr.NewErrCodeMsg(xerr.REQUEST_PARAM_ERROR, "审计筛选时间或耗时范围不合法")
 	}
 	logger.Errorf("查询审计日志失败: %T", err)
-	return xerr.NewErrCode(xerr.DB_ERROR)
+	return xerr.NewDBError(err)
 }
 
 func auditLogResponse(rows []*model.AuditLogRow, total int64) *adminpb.GetAuditLogListResponse {

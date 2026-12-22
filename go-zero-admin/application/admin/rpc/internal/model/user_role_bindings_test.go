@@ -12,7 +12,7 @@ import (
 
 func TestUserRoleBindingConflict(t *testing.T) {
 	db, conn := permissionTestDB(t)
-	users := &customSysUserModel{&defaultSysUserModel{CachedConn: sqlc.NewConnWithCache(conn, permissionTestCache{})}}
+	users := &customSysUserModel{defaultSysUserModel: &defaultSysUserModel{CachedConn: sqlc.NewConnWithCache(conn, permissionTestCache{})}}
 	ctx := t.Context()
 	name := fmt.Sprintf("binding_%d", time.Now().UnixNano())
 	result, err := db.ExecContext(ctx, "INSERT INTO sys_user(username,password_hash,dept_id) VALUES (?,'x',1)", name)

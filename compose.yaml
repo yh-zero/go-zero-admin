@@ -19,6 +19,8 @@ services:
 
   web:
     extends: { file: ./go-zero-admin/docker/quickstart/images.yaml, service: web }
+    ulimits:
+      nofile: { soft: 8192, hard: 8192 }
     ports:
       - "127.0.0.1:${GOZERO_DEMO_PORT:-18080}:80"
     depends_on:

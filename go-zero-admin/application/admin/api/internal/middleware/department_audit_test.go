@@ -19,32 +19,43 @@ import (
 
 type auditTestProfileService struct {
 	profileservice.ProfileService
-	calls int
+	calls    int
+	request  *adminpb.GetAccessContextRequest
+	response *adminpb.GetAccessContextResponse
 }
 
 func (s *auditTestProfileService) GetAccessContext(_ context.Context, req *adminpb.GetAccessContextRequest, _ ...grpc.CallOption) (*adminpb.GetAccessContextResponse, error) {
 	s.calls++
-	return &adminpb.GetAccessContextResponse{UserId: req.UserId, Username: "admin", Status: 1, DeptId: 1, DepartmentIds: []int64{1, 2}, PolicyRevision: 3}, nil
+	s.request = req
+	return s.response, nil
 }
 
-func TestRequireRoleActorRecordsSelectedDepartment(t *testing.T) {
+func newAuthorityTestSession(t *testing.T) (*jwtx.SessionStore, string) {
+	t.Helper()
 	address := os.Getenv("GOZERO_ADMIN_TEST_REDIS")
 	if address == "" {
 		t.Skip("需要隔离的 GOZERO_ADMIN_TEST_REDIS")
 	}
 	client := goredis.NewClient(&goredis.Options{Addr: address})
-	defer client.Close()
 	store := jwtx.NewSessionStore(client, fmt.Sprintf("middleware-audit-test-%d", time.Now().UnixNano()))
+	t.Cleanup(func() {
+		_ = store.RevokeAll(context.Background(), 1)
+		_ = store.Close()
+	})
 	ctx := t.Context()
 	session, _, err := store.Create(ctx, 1, "admin", 1, "127.0.0.1", "test", time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer store.RevokeAll(ctx, 1)
 	token, err := jwtx.GenerateSessionAccessToken("audit-test-secret", session, 3600)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return store, token
+}
+
+func TestRequireRoleActorRecordsSelectedDepartment(t *testing.T) {
+	store, token := newAuthorityTestSession(t)
 	req := httptest.NewRequest("GET", "/v1/sys/profile", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("X-Dept-Id", "2")
@@ -56,7 +67,9 @@ func TestRequireRoleActorRecordsSelectedDepartment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	profiles := &auditTestProfileService{}
+	profiles := &auditTestProfileService{response: &adminpb.GetAccessContextResponse{
+		UserId: 1, Username: "admin", Status: 1, DeptId: 1, DepartmentIds: []int64{1, 2}, PolicyRevision: 3,
+	}}
 	a := NewAuthority("audit-test-secret", store, profiles, func(_ context.Context, rev int64) (*svc.Policy, error) {
 		if rev != 3 {
 			t.Error("策略版本丢失")
@@ -84,5 +97,59 @@ func TestRequireRoleActorRecordsSelectedDepartment(t *testing.T) {
 	}
 	if got := req.Context().Value(auditContextKey).(*auditState).deptId; got != 2 {
 		t.Fatalf("审计未记录实际选择部门: %d", got)
+	}
+}
+
+func TestAuthorityResolvedDepartment(t *testing.T) {
+	store, token := newAuthorityTestSession(t)
+	// 会话签发时主部门为 1，调岗后以身份查询的当前结果为准。
+	profiles := &auditTestProfileService{response: &adminpb.GetAccessContextResponse{
+		UserId: 1, Username: "admin", Status: 1, DeptId: 2, ResolvedDeptId: new(int64(2)), PolicyRevision: 3,
+	}}
+	policy, err := svc.NewPolicy(&adminpb.ListPoliciesResponse{Revision: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := NewAuthority("audit-test-secret", store, profiles, func(_ context.Context, revision int64) (*svc.Policy, error) {
+		if revision != 3 {
+			t.Fatal("应按当前身份的策略版本获取快照")
+		}
+		return policy, nil
+	})
+	check := func(header string, wantDept int64) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "/v1/sys/menu/my", nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("X-Dept-Id", header)
+		gotDept := int64(-1)
+		before := profiles.calls
+		a.Handle(func(w http.ResponseWriter, r *http.Request) {
+			gotDept = ActorFromContext(r.Context()).DeptId
+		})(httptest.NewRecorder(), req)
+		if gotDept != wantDept || profiles.calls != before+1 || !profiles.request.ResolveDepartment || profiles.request.UserId != 1 {
+			t.Fatalf("部门头 %q 的身份解析不符，预期 %d，得到 %d，RPC 次数 %d", header, wantDept, gotDept, profiles.calls-before)
+		}
+	}
+	check("", 2)
+	if profiles.request.SelectedDeptId != nil {
+		t.Fatal("省略部门头时不得发送 JWT 中的旧部门")
+	}
+	check("2", 2)
+	if profiles.request.GetSelectedDeptId() != 2 {
+		t.Fatal("未向 RPC 传递显式选择的部门")
+	}
+	check("1", -1)
+	check("invalid", -1)
+	profiles.response.DeptId = 0
+	profiles.response.ResolvedDeptId = new(int64(0))
+	check("0", 0)
+	if profiles.request.SelectedDeptId == nil || profiles.request.GetSelectedDeptId() != 0 {
+		t.Fatal("显式选择 0 被误当作未传")
+	}
+	profiles.response.Status = 2
+	profiles.response.ResolvedDeptId = nil
+	check("invalid", -1)
+	if sessions, err := store.List(t.Context(), 1); err != nil || len(sessions) != 0 {
+		t.Fatalf("部门头无效时仍应撤销停用账号的会话，剩余 %d，错误 %v", len(sessions), err)
 	}
 }

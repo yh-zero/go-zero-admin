@@ -334,6 +334,10 @@ try {
   }
   compose(['exec', '-T', 'api', 'sh', '-ec', 'test -x /app/api && test -x /app/admin-rpc && test ! -e /app/file-rpc && test ! -e /app/ai-rpc']);
   assert.equal(compose(['ps', '--services', '--status', 'running'], undefined, true).trim().split(/\s+/).length, 5);
+  const nginx = compose(['exec', '-T', 'web', 'nginx', '-T'], undefined, true);
+  assert.match(nginx, /^\s*worker_processes\s+4;/m);
+  assert.match(nginx, /^\s*worker_connections\s+4096;/m);
+  compose(['exec', '-T', 'web', 'sh', '-ec', 'test "$(ulimit -n)" -gt 4096']);
   await checkStaticAssets();
   compose(['--profile', 'migrate', 'run', '--rm', '--no-deps', ...(prebuilt ? [] : ['--build']), 'migrate', 'status']);
   compose(['--profile', 'migrate', 'run', '--rm', '--no-deps', 'migrate', 'up']);

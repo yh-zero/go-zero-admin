@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zeromicro/go-zero/core/breaker"
 	"github.com/zeromicro/go-zero/core/conf"
 	"github.com/zeromicro/go-zero/rest"
 	resthandler "github.com/zeromicro/go-zero/rest/handler"
@@ -104,10 +105,13 @@ func TestRegisteredAIStreamPreOpenErrorsRemainJSON(t *testing.T) {
 
 func TestAIStreamRejectionBeforeReservation(t *testing.T) {
 	installRouteResponseHandlers(t)
-	for _, code := range []uint32{xerr.PERMISSION_DENIED, xerr.NOT_FOUND, 409} {
+	for _, code := range []uint32{xerr.PERMISSION_DENIED, xerr.NOT_FOUND, 409, xerr.SERVICE_UNAVAILABLE} {
 		client := &routeAIClient{send: func(ctx context.Context, _ *aipb.SendMessageRequest) (aipb.AiService_SendMessageStreamClient, error) {
 			// 服务端流建立成功后，鉴权和认领失败由首次 Recv 返回。
 			return &routeAIStream{ctx: ctx, recv: func() (*aipb.StreamChunk, error) {
+				if code == xerr.SERVICE_UNAVAILABLE {
+					return nil, status.Error(codes.Unavailable, breaker.ErrServiceUnavailable.Error())
+				}
 				return nil, xerr.NewErrCodeMsg(code, "本次请求未被受理").GRPCStatus().Err()
 			}}, nil
 		}}

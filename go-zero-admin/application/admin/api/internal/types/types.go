@@ -903,10 +903,11 @@ type GetMenuTreeResp struct {
 }
 
 type GetMyDeptsReq struct {
+	Compact bool `form:"compact,optional"`
 }
 
 type GetMyDeptsResp struct {
-	List []*DeptInfo `json:"list"`
+	List []*MyDeptInfo `json:"list"`
 }
 
 type GetMyMenusReq struct {
@@ -1157,6 +1158,22 @@ type MenuInfo struct {
 	Status    int32   `json:"status"`
 	CreatedAt int64   `json:"created_at"`
 	ApiIds    []int64 `json:"api_ids"`
+}
+
+type MyDeptInfo struct {
+	Id             int64   `json:"id"`
+	Name           string  `json:"name"`
+	ParentId       *int64  `json:"parent_id,optional,omitempty"`
+	Leader         *string `json:"leader,optional,omitempty"`
+	Phone          *string `json:"phone,optional,omitempty"`
+	Email          *string `json:"email,optional,omitempty"`
+	Sort           *int32  `json:"sort,optional,omitempty"`
+	Status         *int32  `json:"status,optional,omitempty"`
+	Path           *string `json:"path,optional,omitempty"`
+	CreatedAt      *int64  `json:"created_at,optional,omitempty"`
+	LeaderUserId   *int64  `json:"leader_user_id,optional,omitempty"`
+	MemberCount    *int64  `json:"member_count,optional,omitempty"`
+	MembersVisible *bool   `json:"members_visible,optional,omitempty"`
 }
 
 type NotificationInfo struct {

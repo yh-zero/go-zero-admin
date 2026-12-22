@@ -21,5 +21,5 @@ func notificationError(err error) error {
 	if strings.Contains(err.Error(), "无效") || strings.Contains(err.Error(), "必须") || strings.Contains(err.Error(), "不存在") || strings.Contains(err.Error(), "缺少") {
 		return xerr.NewErrCodeMsg(xerr.REQUEST_PARAM_ERROR, err.Error())
 	}
-	return xerr.NewErrCode(xerr.DB_ERROR)
+	return xerr.NewDBError(err)
 }

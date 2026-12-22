@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"go-zero-admin/pkg/logsafe"
+	"go-zero-admin/pkg/observability"
 
 	"go-zero-admin/application/app/rpc/apppb"
 	"go-zero-admin/application/app/rpc/internal/config"
@@ -48,6 +49,7 @@ func main() {
 			reflection.Register(grpcServer)
 		}
 	})
+	observability.InstrumentRPC(s, c.Middlewares.Prometheus)
 	defer s.Stop()
 
 	fmt.Printf("Starting rpc server at %s...\n", c.ListenOn)
