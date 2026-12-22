@@ -109,6 +109,19 @@ jobs:
         working-directory: go-zero-admin-react
         run: pnpm install --frozen-lockfile
 
+      - name: 安装客户端契约检查所需的 Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go-zero-admin/go.mod
+          cache-dependency-path: go-zero-admin/go.sum
+
+      - name: 对照接口定义、客户端调用和权限种子
+        working-directory: go-zero-admin-react
+        run: |
+          go -C ../go-zero-admin run -mod=readonly ./pkg/cmd/dev spec
+          node scripts/check-contract.mjs "$GITHUB_WORKSPACE/go-zero-admin/data/api/generated/client.json"
+          node scripts/check-permissions.mjs
+
       - name: 运行前端自检
         working-directory: go-zero-admin-react
         run: pnpm verify
@@ -151,6 +164,10 @@ jobs:
           go install github.com/zeromicro/go-zero/tools/goctl@v1.10.2
           node .github/scripts/test-migrations.mjs --check-models --with-ai
 
+      - name: 在隔离库验证完整备份和恢复
+        working-directory: go-zero-admin
+        run: GOZERO_DEV_DOCKER_TEST=1 go test -mod=readonly -count=1 ./pkg/cmd/dev -run '^TestBackupRoundTrip$'
+
       - name: 安装验收用 Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/quickstart-browser" --no-package-lock --ignore-scripts playwright-core@1.56.1
@@ -159,7 +176,33 @@ jobs:
       - name: 验证基础版、文件与 AI 扩展、资源缓存和数据持久化
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/quickstart-browser/node_modules/playwright-core
-        run: node .github/scripts/docker-quickstart.mjs --module-example --measure
+        run: node .github/scripts/quickstart-benchmark.mjs docker --module-example
+
+      - name: 归档本次实测数据
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: quickstart-measurements
+          path: dist/benchmarks/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: 手动验收设备模块的完整开发流程
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/quickstart-browser/node_modules/playwright-core
+        run: |
+          curl -fsSL --retry 3 https://github.com/protocolbuffers/protobuf/releases/download/v3.19.4/protoc-3.19.4-linux-x86_64.zip -o "$RUNNER_TEMP/protoc.zip"
+          echo "058d29255a08f8661c8096c92961f3676218704cbd516d3916ec468e139cbd87  $RUNNER_TEMP/protoc.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/protoc.zip" -d "$RUNNER_TEMP/protoc"
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
+          npm install --global --prefix "$RUNNER_TEMP/ci-pnpm" "$(node -p "require('./go-zero-admin-react/package.json').packageManager")"
+          export PATH="$RUNNER_TEMP/protoc/bin:$RUNNER_TEMP/ci-pnpm/bin:$(go env GOPATH)/bin:$PATH"
+          (cd go-zero-admin-react && pnpm install --frozen-lockfile)
+          sh dev.sh example device "$RUNNER_TEMP/gozero-device"
+          cd "$RUNNER_TEMP/gozero-device"
+          node .github/scripts/docker-quickstart.mjs --device
 
   release-images:
     name: 构建并推送独立候选镜像
@@ -207,6 +250,7 @@ jobs:
               -f go-zero-admin/docker/quickstart/Dockerfile --target "$target" \
               --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --label "org.opencontainers.image.version=$GITHUB_REF_NAME" \
               -t "$prefix/$target:$CANDIDATE" .
           done
           digests=$(jq -cen '[inputs."containerimage.digest"] | {core:.[0],web:.[1],migrate:.[2],files:.[3],ai:.[4]}' "$RUNNER_TEMP"/{core,web,migrate,files,ai}.json)

@@ -3,6 +3,13 @@ name: gozero-platform
 # 平台栈首次构建或源码更新时先编译后端，见 ai_document/dev-guide.md 的“完整平台开发栈”。
 # 容器使用 docker/etc/，宿主配置见手册“宿主与容器配置”。仅 MySQL 空卷自动导入完整初始化 SQL。
 
+x-platform-build: &platform-build
+  context: .
+  dockerfile: docker/Dockerfile
+  labels:
+    org.opencontainers.image.revision: "${GOZERO_BUILD_REVISION:-unknown}"
+    org.opencontainers.image.version: "${GOZERO_BUILD_VERSION:-unknown}"
+
 services:
   nginx:
     image: nginx:1.27-alpine
@@ -20,7 +27,7 @@ services:
     depends_on: [api]
 
   api:
-    build: { context: ., dockerfile: docker/Dockerfile, target: api }
+    build: { <<: *platform-build, target: api }
     ports: ["127.0.0.1:7001:7001"]
     environment:
       GOZERO_PLATFORM_PROXY_IP: "${GOZERO_PLATFORM_PROXY_IP:-172.20.0.3}"
@@ -41,7 +48,7 @@ services:
       GOZERO_AUDIT_RETENTION_DAYS:
       GOZERO_EXPORT_RETENTION_DAYS:
       GOZERO_NOTIFICATION_RETENTION_DAYS:
-    build: { context: ., dockerfile: docker/Dockerfile, target: admin-rpc }
+    build: { <<: *platform-build, target: admin-rpc }
     # Docker 守护进程重启后自动恢复；手动 stop 的容器保持停止
     restart: unless-stopped
     volumes:
@@ -51,7 +58,7 @@ services:
       redis: { condition: service_healthy }
 
   app-rpc:
-    build: { context: ., dockerfile: docker/Dockerfile, target: app-rpc }
+    build: { <<: *platform-build, target: app-rpc }
     restart: unless-stopped
     volumes:
       - ./docker/etc/app-rpc.yaml:/app/etc/app.yaml:ro
@@ -65,7 +72,7 @@ services:
       redis: { condition: service_healthy }
 
   file-rpc:
-    build: { context: ., dockerfile: docker/Dockerfile, target: file-rpc }
+    build: { <<: *platform-build, target: file-rpc }
     restart: unless-stopped
     volumes:
       - ./docker/etc/file-rpc.yaml:/app/etc/file.yaml:ro
@@ -75,7 +82,7 @@ services:
       rustfs: { condition: service_started }
 
   ai-rpc:
-    build: { context: ., dockerfile: docker/Dockerfile, target: ai-rpc }
+    build: { <<: *platform-build, target: ai-rpc }
     restart: unless-stopped
     volumes:
       - ./docker/etc/ai-rpc.yaml:/app/etc/ai.yaml:ro
@@ -91,7 +98,7 @@ services:
       mysql: { condition: service_healthy }
 
   tenant-rpc:
-    build: { context: ., dockerfile: docker/Dockerfile, target: tenant-rpc }
+    build: { <<: *platform-build, target: tenant-rpc }
     restart: unless-stopped
     environment:
       GOZERO_EDGE_PROXY_IP: "${GOZERO_EDGE_PROXY_IP:-172.21.0.2}"
@@ -128,7 +135,7 @@ services:
   # 迁移服务仅按需启动。升级前先备份并预检，见 data/db/migrations/README.md。
   migrate:
     profiles: ["migrate"]
-    build: { context: ., dockerfile: docker/Dockerfile, target: migrate }
+    build: { <<: *platform-build, target: migrate }
     command: ["status"]
     environment:
       MYSQL_DATASOURCE: "${MYSQL_DATASOURCE:-}"

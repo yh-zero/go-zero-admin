@@ -1,0 +1,83 @@
+name: 性能测量
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 测量范围
+        type: choice
+        options: [quick, database, docker, full]
+        default: quick
+      runs:
+        description: 重复轮数
+        type: choice
+        options: ['1', '3', '5']
+        default: '3'
+      levels:
+        description: Docker 并发会话档位，留空仅轻载
+        type: string
+        default: '1,2,4'
+      baseline:
+        description: 同一工作流的基线运行 ID，留空仅测量
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: go-zero-admin-react/package.json
+          package-manager-cache: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go-zero-admin/go.mod
+          cache-dependency-path: go-zero-admin/go.sum
+      - name: 验证测量脚本
+        run: node --test .github/scripts/quickstart-benchmark*.test.mjs .github/scripts/quickstart-measure.test.mjs
+      - name: 准备临时浏览器及演示栈数据镜像
+        if: inputs.mode == 'docker' || inputs.mode == 'full'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-package-lock --ignore-scripts playwright-core@1.56.1
+          node "$RUNNER_TEMP/browser/node_modules/playwright-core/cli.js" install --with-deps --only-shell chromium
+          docker compose -f compose.yaml pull mysql redis
+      - name: 测量当前检出版本
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/browser/node_modules/playwright-core
+          MODE: ${{ inputs.mode }}
+          RUNS: ${{ inputs.runs }}
+          LEVELS: ${{ inputs.levels }}
+        run: |
+          args=("$MODE" --runs "$RUNS" --out dist/benchmarks/measurement)
+          if [[ "$MODE" =~ ^(docker|full)$ && -n "$LEVELS" ]]; then
+            args+=(--concurrency "$LEVELS" --duration 10)
+          fi
+          node .github/scripts/quickstart-benchmark.mjs "${args[@]}"
+      - name: 读取已有基线产物
+        if: inputs.baseline != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: benchmark
+          path: ${{ runner.temp }}/baseline
+          run-id: ${{ inputs.baseline }}
+          github-token: ${{ github.token }}
+      - name: 核对条件并比较
+        if: inputs.baseline != ''
+        run: node .github/scripts/quickstart-benchmark.mjs compare "$RUNNER_TEMP/baseline/measurement" dist/benchmarks/measurement --out dist/benchmarks/comparison
+      - name: 归档报告与原始样本
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark
+          path: dist/benchmarks/
+          if-no-files-found: warn
+          retention-days: 30

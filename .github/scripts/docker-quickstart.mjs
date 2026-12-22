@@ -19,6 +19,38 @@ const prebuilt = process.argv.includes('--prebuilt');
 const deviceExample = process.argv.includes('--device');
 const moduleExample = process.argv.includes('--module-example') || deviceExample;
 const measure = process.argv.includes('--measure') && await import('./quickstart-measure.mjs');
+const rawPath = measure && process.env.GOZERO_BENCH_RAW;
+const results = { load: [] };
+
+async function record(name, value) {
+  if (!rawPath) return;
+  results[name] = value;
+  await writeFile(rawPath, JSON.stringify(results) + '\n');
+}
+
+// 独立浏览器上下文沿用演示栈正常登录路径，不复用令牌，不更改限流或权限。
+async function runLoad(browser, initialToken) {
+  const levels = process.env.GOZERO_BENCH_LEVELS;
+  if (!rawPath || !levels) return;
+  assert(/^[1-8](,[1-8])*$/.test(levels));
+  const tokens = [initialToken];
+  for (const sessions of levels.split(',').map(Number)) {
+    while (tokens.length < sessions) {
+      const client = await browser.newPage({ userAgent: project + '-load-' + tokens.length, viewport: { width: 1440, height: 900 } });
+      try {
+        tokens.push(await checkUserList(client));
+      } finally {
+        await client.close();
+      }
+    }
+    const sample = await measure.measureLoad(containerIds(), origin, tokens, Number(process.env.GOZERO_BENCH_DURATION));
+    results.load.push(sample);
+    await record('load', results.load);
+    console.log('基础版并发会话', sessions, JSON.stringify(sample.summary));
+    assert(sample.resources.length && sample.summary.ok > 0, '并发测试缺少有效样本');
+  }
+}
+
 assert(!moduleExample || !prebuilt, '模块示例需要源码目录内的独立业务 SQL');
 let withFiles = false;
 let withAI = false;
@@ -193,6 +225,7 @@ async function checkFileService(page, enabled) {
   console.log('文件版菜单、头像入口、列表和 RustFS 上传通过');
   if (measure) {
     const elapsed = await measure.measureUploads(origin, headers);
+    await record('uploadMs', elapsed);
     console.log(`两个 10 MiB 文件并发上传及校验通过，共 ${elapsed} ms`);
     console.log('超限 1 字节的表单文件已拒绝，10 MiB JSON 上传及校验通过');
   }
@@ -277,7 +310,27 @@ try {
   if (measure) {
     const readyMs = Math.round(performance.now() - start);
     const idleSeconds = Number(process.env.GOZERO_MEASURE_IDLE_SECONDS ?? 10);
-    console.log('基础版空卷启动测量', JSON.stringify(await measure.measureStart(containerIds(), readyMs, { idleSeconds })));
+    const startSample = await measure.measureStart(containerIds(), readyMs, { idleSeconds });
+    console.log('基础版空卷启动测量', JSON.stringify(startSample));
+    await record('start', startSample);
+    if (rawPath) {
+      // 一并核对后续扩展测量的内存参数，只保留白名单中的配置。
+      const { services } = JSON.parse(compose(['-f', 'compose.files.yaml', '-f', 'compose.ai.yaml',
+        'config', '--format', 'json'], undefined, true));
+      const settings = {};
+      for (const service of ['api', 'admin-rpc', 'file-rpc', 'ai-rpc']) {
+        for (const [key, value] of Object.entries(services[service].environment)) {
+          if (['GOMEMLIMIT', 'GOZERO_SESSION_REDIS_MAX_IDLE_CONNS', 'GOZERO_MYSQL_MAX_OPEN_CONNS', 'GOZERO_MYSQL_MAX_IDLE_CONNS'].includes(key)) {
+            assert(/^\d+(?:[KMG]i?B)?$/i.test(value));
+            settings[service + '.' + key] = value;
+          }
+        }
+        assert(settings[service + '.GOMEMLIMIT'], '缺少服务内存配置');
+      }
+      const buffer = services.mysql.command.find(arg => arg.startsWith('--innodb-buffer-pool-size='));
+      assert(/^--innodb-buffer-pool-size=\d+[KMG]?$/i.test(buffer));
+      await record('settings', { ...settings, buffer });
+    }
   }
   compose(['exec', '-T', 'api', 'sh', '-ec', 'test -x /app/api && test -x /app/admin-rpc && test ! -e /app/file-rpc && test ! -e /app/ai-rpc']);
   assert.equal(compose(['ps', '--services', '--status', 'running'], undefined, true).trim().split(/\s+/).length, 5);
@@ -303,7 +356,11 @@ try {
   if (measure) {
     // 暂停页面轮询。验证码覆盖已重建 admin-rpc，须重新获取当前容器。
     await page.goto('about:blank');
-    console.log('基础版登录后测量', JSON.stringify(await measure.measureRequests(containerIds(), origin, adminToken)));
+    const light = await measure.measureRequests(containerIds(), origin, adminToken);
+    const { batches, ...summary } = light;
+    console.log('基础版登录后测量', JSON.stringify(summary));
+    await record('light', light);
+    await runLoad(browser, adminToken);
   }
   const audit = await readLoginAudit(page);
   await checkFileService(page, false);
@@ -321,12 +378,14 @@ try {
   compose(['exec', '-T', 'file-rpc', 'sh', '-ec', 'test -x /app/file-rpc && test ! -e /app/api && test ! -e /app/admin-rpc']);
   await checkStack(true);
   await checkFileService(page, true);
+  if (rawPath) await record('files', await measure.measureExtension(containerIds(), false));
   await page.goto('about:blank');
   withAI = true;
   compose(['up', '-d', build, '--wait', 'api', 'ai-rpc']);
   compose(['exec', '-T', 'ai-rpc', 'sh', '-ec', 'test -x /app/ai-rpc && test ! -e /app/api && test ! -e /app/file-rpc']);
   await checkStack(true);
   await checkAIService(adminToken);
+  if (rawPath) await record('ai', await measure.measureExtension(containerIds(), true));
   console.log('基础版关闭 AI，组合版文件权限与 AI 工作台同时可用');
   assert.deepEqual(await readLoginAudit(page, adminToken), audit, '重启后未找到同一条登录审计记录');
   await checkRequest(page, 'POST', '/v1/sys/auth/logout', () => page.getByRole('button', { name: '退出登录' }).click());

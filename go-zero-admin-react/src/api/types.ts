@@ -45,7 +45,7 @@ export interface UpdateUserReq {
   avatar_file_id?: number; gender?: number; status?: number; remark?: string; role_ids?: number[];
   expected_role_bindings_version?: string;
 }
-export interface CreateUserReq extends UpdateUserReq { username: string; password: string }
+export interface CreateUserReq extends Omit<UpdateUserReq, 'expected_role_bindings_version'> { username: string; password: string }
 export interface GetUserListReq extends PageParams { username?: string; nickname?: string; dept_id?: number; status?: number }
 export interface UserPermissionCheck {
   key: string; label: string; ui_granted: boolean; ui_roles: string[];

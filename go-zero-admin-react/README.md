@@ -29,10 +29,16 @@ pnpm dev
 - [常规请求](src/utils/request.ts)和 [AI 流式对话](src/api/aiStream.ts)共用会话。自动刷新依赖 Web Locks，请使用本机地址或 HTTPS。
 - 新安装使用[完整初始化 SQL](../go-zero-admin/data/db/init/mysql-all.sql)中的演示数据。维护旧联调样例时，先核对[导入脚本](scripts/seed-test-data.ps1)指定的本机容器和开发库，检查两份 SQL 的固定 ID 与冲突处理，备份目标库后再导入。
 
+安装前端依赖后，从仓库根目录按改动运行跨端检查。其他终端可将 `./dev.ps1` 换成 `sh dev.sh`。
+
+- `./dev.ps1 check contract` 先核对 API 生成物，再用临时客户端说明[比对请求和显式结果类型](scripts/check-contract.mjs)，覆盖路径、参数位置、必填项和嵌套字段。SSE 和 CSV 核对请求与传输协议，事件和文件内容另做行为回归。动态调用等标为「待核对」的项目需按共享契约人工确认。
+- `./dev.ps1 check permissions` 联查后端保护路由、页面登记、隐藏页继承和[按钮、请求预检与初始化授权](scripts/check-permissions.mjs)。公开、本人和部分平台专属接口单独处理。实际角色权限、部门隔离和旧库升级仍需单独验证。
+
 在前端目录按改动选择 [scripts](scripts) 中的回归。单项检查用 `pnpm typecheck` 和 `pnpm lint`，`pnpm build` 包含类型检查。提交前运行 `pnpm verify`，全部 Node 行为测试用 `pnpm test`。浏览器回归单独执行。
 
 | 改动 | 定向回归 |
 |---|---|
+| 契约与权限检查脚本 | `node --test scripts/clientChecks.test.mjs` |
 | 请求与共用会话 | `node --test scripts/request.test.mjs scripts/aiClient.test.mjs` |
 | AI 应用 | `node --test scripts/aiClient.test.mjs scripts/chatScroll.test.mjs scripts/safeMarkdown.test.mjs`、[工作台、应用授权与调用记录](scripts/aiApps.browser.js) 和[连接、接入向导与动态表单](scripts/aiSetup.browser.js) |
 | 部门写入与缓存 | `node --test scripts/deptInvalidation.test.mjs` 和 [部门交互](scripts/deptWrites.browser.js) |

@@ -1,2 +1,3 @@
 # 容器从 Windows 检出目录挂载此脚本，POSIX shell 需要 LF。
 /go-zero-admin/docker/quickstart/init-buckets.sh text eol=lf
+/dev.sh text eol=lf

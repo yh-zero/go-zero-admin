@@ -41,6 +41,24 @@ func clientSpec(raw []byte) (object, error) {
 			if err := normalizeParameters(method, op); err != nil {
 				return nil, fmt.Errorf("%s %s: %w", method, path, err)
 			}
+			// AiDeleteAppReq 通过 URL 传版本。租户删除等其他 DELETE 保留原请求体。
+			if method == "delete" && (path == "/v1/sys/ai/apps/{id}" || path == "/v1/sys/ai/connections/{id}") {
+				params, _ := op["parameters"].([]any)
+				if len(params) != 2 {
+					return nil, fmt.Errorf("DELETE %s: 应只包含 id 和 version 参数", path)
+				}
+				id, version := params[0].(object), params[1].(object)
+				if id["name"] == "version" {
+					id, version = version, id
+				}
+				if id["name"] != "id" || id["in"] != "path" || id["type"] != "integer" || id["required"] != true ||
+					version["name"] != "version" || (version["in"] != "formData" && version["in"] != "query") ||
+					version["type"] != "integer" || version["required"] != true {
+					return nil, fmt.Errorf("DELETE %s: id 或 version 参数与契约不符", path)
+				}
+				version["in"] = "query"
+				delete(op, "consumes")
+			}
 			delete(op, "schemes")
 			switch path {
 			case "/ping", "/ready", "/v1/sys/auth/captcha", "/v1/sys/auth/login", "/v1/sys/auth/refresh",

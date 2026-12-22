@@ -14,7 +14,11 @@
 
 ## 快速开始
 
-准备 Git、支持 `linux/amd64` 容器的 Docker 和 Docker Compose 2.24+。首次构建需要联网，无需本机安装 Go 或 Node.js。已有数据卷请先看[升级说明](#已有数据库升级)。
+准备支持 `linux/amd64` 的 Docker 和 Compose 2.24+。已有数据卷请先看[升级说明](#已有数据库升级)。
+
+**直接体验**可在[最新发布页](https://github.com/yh-zero/go-zero-admin/releases/latest)下载 `go-zero-admin-compose-*.tar.gz` 和对应 `.sha256`，校验后解压到新目录，运行 `docker compose up -d --wait`。若无法拉取 GHCR，选[含应用镜像的部署包](ai_document/dev-guide.md#发布免编译部署包)，先运行 `docker load -i images.tar`。两种方式都要能获取 MySQL 和 Redis 镜像。
+
+**从源码构建**只需再安装 Git，首次构建需要联网。
 
 ```sh
 git clone --recursive https://github.com/yh-zero/go-zero-admin.git
@@ -29,7 +33,6 @@ docker compose up -d --build --wait
 | 文件管理与头像 | [启用文件扩展](ai_document/dev-guide.md#基础后台演示)，使用 RustFS 存储文件 |
 | AI 工作台 | [接入 Dify 和 RAGFlow](#接入-dify-和-ragflow)，只增加一个 `ai-rpc` 服务，复用现有 MySQL |
 | App 用户、会员和多租户 | [启动完整平台](ai_document/dev-guide.md#完整平台开发栈) |
-| 免编译部署 | 若 [Releases](https://github.com/yh-zero/go-zero-admin/releases) 提供对应版本，按[部署包说明](ai_document/dev-guide.md#发布免编译部署包)加载镜像 |
 
 ### 已有数据库升级
 
@@ -81,7 +84,15 @@ docker compose -f compose.yaml -f compose.ai.yaml up -d --build --wait
 
 想加第一个业务模块？从[可运行的设备管理示例](ai_document/module-example.md)开始，走通建表、生成接口、页面授权和 CSV 导出。
 
-- **后端**在 `go-zero-admin/` 运行 `go run ./pkg/cmd/dev doctor` 检查环境，按 [go-zero 官方规范与项目约定](go-zero-admin/AGENTS.md)使用[代码生成工具](ai_document/dev-guide.md#开发工具)。
-- **前端**按[本地开发指南](go-zero-admin-react/README.md#本地开发)安装依赖，连接基础版时运行 `pnpm dev:demo`。
+按[后端规范](go-zero-admin/AGENTS.md)准备生成工具，按[前端指南](go-zero-admin-react/README.md#本地开发)安装依赖。从根目录使用[统一开发入口](ai_document/dev-guide.md#开发工具)，在 Bash 中把 `./dev.ps1` 换成 `sh dev.sh`。
 
-贡献前请阅读 [AGENTS.md](AGENTS.md)。使用 AI 编程助手时，把[系统架构](ai_document/architecture.md)和[接口契约](ai_document/api-contract.md)一起交给它。提交时请说明改动和验证结果。
+| 目标 | 命令 |
+| --- | --- |
+| 检查环境、查看运行版本和数据库状态 | `./dev.ps1 doctor`、`./dev.ps1 status` |
+| 生成可运行的设备管理副本 | `./dev.ps1 example device ../gozero-device` |
+| 核对接口、前端类型和权限 | `./dev.ps1 check all` |
+| 运行前后端自检与跨端检查 | `./dev.ps1 verify all` |
+
+[查看实测报告与复测方法](ai_document/performance.md)。本机基础版用两个独立会话轮询四个接口，10 秒内完成 2,330 次请求，P95 为 13.75 ms。测试使用初始化数据，实际容量取决于部署环境和业务负载。
+
+贡献前请阅读 [AGENTS.md](AGENTS.md)。使用 AI 编程助手时，可直接复用[任务示例和验收清单](ai_document/module-example.md#ai-辅助开发)。提交时请说明改动和验证结果。

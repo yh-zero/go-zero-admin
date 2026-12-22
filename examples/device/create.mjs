@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const here = import.meta.dirname;
@@ -31,7 +31,7 @@ export function projectFiles(cwd) {
       'public/*.svg', 'public/*.png', 'public/*.riv', 'scripts/seed-test-data.sql', 'scripts/seed-full-test-data.sql', 'scripts/seed-test-data.ps1'));
   // 新增但尚未暂存的源码也要参与组装，避免只复制组件、遗漏样式或迁移。
   const sources = list('--cached', '--others', '--exclude-standard', '--',
-    'compose.yaml', 'compose.files.yaml', 'compose.ai.yaml', '.github/scripts/*.mjs', 'ai_document/*.md',
+    'dev.ps1', 'dev.sh', 'compose.yaml', 'compose.files.yaml', 'compose.ai.yaml', '.github/scripts/*.mjs', 'ai_document/*.md',
     ...under('go-zero-admin', 'application/*.go', 'application/*.api', 'application/*.proto', 'pkg/*.go',
       'test/*.go', 'test/*.ps1', 'data/scripts/*.ps1', 'data/db/business/README.md',
       'data/db/migrations/README.md', 'data/db/migrations/*.up.sql', 'data/db/migrations/*.down.sql'),
@@ -126,13 +126,27 @@ export async function createDeviceExample(destination, { env, history, testDatab
     '\nSET NAMES utf8mb4;', read(join(sql, '000001_device.up.sql')), read(join(sql, '000002_device_permissions.up.sql')), receipt, '',
   ].join('\n'));
   generate('model', 'admin', 'biz_device');
-  generate('rpc', 'admin');
-  generate('api');
-  generate('swagger');
+  generate('all', 'rpc:admin', 'api');
   run('go', 'build', '-mod=readonly', './application/admin/...');
   for (const pkg of ['api/internal/handler', 'api/internal/handler/device', 'api/internal/logic/device',
     'rpc/internal/logic/deviceservice', 'rpc/internal/model']) {
     await testDatabase('./application/admin/' + pkg, env, backend, ['-run', 'Device|ProtectedRoutes']);
   }
   console.log('设备示例源码与独立库验证完成', out);
+}
+
+// 只复用原仓库的开发依赖，不安装依赖或覆盖副本的 node_modules。
+if (process.argv[2] === '--typecheck' && import.meta.filename === resolve(process.argv[1])) {
+  const cwd = resolve(process.argv[3], 'go-zero-admin-react');
+  const modules = join(root, 'go-zero-admin-react/node_modules');
+  const link = join(cwd, 'node_modules');
+  symlinkSync(modules, link, 'junction');
+  try {
+    const run = (...args) => execFileSync(process.execPath, args, { cwd, windowsHide: true, stdio: 'inherit' });
+    run(join(modules, 'typescript/bin/tsc'), '--noEmit', '-p', 'tsconfig.app.json');
+    run('scripts/check-contract.mjs', resolve(cwd, '../go-zero-admin/data/api/generated/client.json'));
+    run('scripts/check-permissions.mjs');
+  } finally {
+    unlinkSync(link);
+  }
 }

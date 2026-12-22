@@ -116,6 +116,17 @@ networks:
 
 ### 数据库备份
 
+源码用户在根目录按目标选择 `demo` 或 `platform`。先停写并保留 MySQL，确认本机有 `mysql:9.7` 镜像，执行下列命令。后一条路径替换为前一条打印的文件名。
+
+```powershell
+./dev.ps1 db backup --target platform
+./dev.ps1 db verify-backup --file "<备份目录>/database.sql"
+```
+
+工具只读取已核实的本机 Compose 项目内的 `gozero_admin`，在被 Git 忽略的 `.tmp_local_db_backups/` 下新建独立目录。保存完整明文 SQL 和记录来源、UTC 时间、版本、表清单、关键行数及 SHA256 的 `manifest.json`。保管好两份文件和独立的配置备份，不要把该目录当作可清理缓存。
+
+只对可信来源的备份执行验证。校验和用于检测损坏。恢复在断网且未挂载宿主目录的临时 MySQL 内完成，对照 MySQL 版本、数据库默认排序规则、框架和业务迁移、表清单及六张关键表的行数，检查角色菜单和菜单接口关联，随后删除临时容器及匿名卷。旧清单缺少排序规则时跳过该项。该步骤不覆盖原库。租户数据库、对象存储、AI 密钥与上游数据需另行备份及验证。
+
 1. 用一致性快照导出完整运行库原始 SQL，保留历史文件，记录来源、时间和校验值；不要用初始化 SQL 代替备份。
 2. 在独立空环境恢复并核对关键表和关联，停止业务进程，避免真实邮件或模型调用。
 3. 公开交付遵守[安全基线](../AGENTS.md#7-安全基线)；恢复验证和实际推送结果分别记录。
@@ -134,6 +145,25 @@ services:
 该覆盖只用于本机开发，保留有效凭据、会话和服务端权限校验；专项验证验证码时使用标准配置。
 
 ## 2. 构建、启动与就绪检查
+
+### 从源码统一管理本机开发栈
+
+在仓库根目录使用 `./dev.ps1`，在 Linux 或 macOS 上将命令前缀换成 `sh dev.sh`。后端目录也可用 `go run ./pkg/cmd/dev`。先核对目标，再选择恢复或构建。免编译发布包沿用下文的 Compose 命令。
+
+| 命令 | 行为 |
+| --- | --- |
+| `./dev.ps1 status` | 只读检查演示和平台两栈。追加 `--target demo` 或 `--target platform` 选择一栈，`--json` 输出结构化结果 |
+| `./dev.ps1 up demo` | 恢复已有演示容器及原有扩展，保留镜像和配置，不拉取、不构建、不重建 |
+| `./dev.ps1 up demo --build --files --ai` | 显式构建并更新演示容器。首次启动基础版只需 `--build`，文件与 AI 扩展可按需添加。移除扩展见[基础后台演示](#基础后台演示) |
+| `./dev.ps1 up platform` | 恢复完整平台的容器。首次构建或更新时加 `--build`，先交叉编译后端。平台已含文件与 AI 服务，另开终端按[前端指南](../go-zero-admin-react/README.md#本地开发)启动 Vite |
+| `./dev.ps1 stop demo` 或 `./dev.ps1 stop platform` | 仅停止对应项目的容器，保留数据卷、网络、宿主 Vite 和独立上游 |
+| `./dev.ps1 upgrade plan --target platform` | 以当前检出为目标，列出运行版本、服务差异、数据库兼容性、配置与备份风险。演示库改用 `--target demo`。只读，不构建、不迁移 |
+
+工具使用本机 Docker 的 `gozero-quickstart` 和 `gozero-platform`，核对项目工作目录、已加载的 Compose 文件、实际挂载和卷归属。演示栈沿用根目录环境，平台若有 `.env.local` 会传给 Compose。已有项目沿用已识别的扩展、验证码和 `compose.link.local.yaml` 覆盖。首次启动平台会使用已存在的[本机开发覆盖](#ai-本地开发免图形验证码)。自定义项目、未知覆盖文件、同名项目来自其他目录或只剩旧数据库卷时，先按原启动参数确认工作区和卷，勿通过删除数据卷解除冲突。
+
+`up` 先检查端口，必要时单独启动 MySQL，再核对框架版本、dirty、结构标记和[业务迁移](../go-zero-admin/data/db/business/README.md)。仅空卷随 MySQL 初始化。预检失败会保留已启动的 MySQL 供排查，不启动后续应用。已有库按[升级说明](../go-zero-admin/data/db/migrations/README.md)停写、备份、验证恢复并逐库执行迁移预检。计划不会替代 SQL、授权冲突和各租户库的实际检查。
+
+状态中的源码来自当前 Git 检出，镜像 ID 和 OCI 版本标签来自实际容器。旧镜像缺少标签时显示 `unknown`，无法由源码或 `/ready` 推断版本。工具检查实际回环端口的 `/ready` 及平台宿主 `5999/ping`，后者仍需核对 Vite 代理目标。AI 仅展示网络连接，不请求上游。JSON 中的 `null` 表示对应就绪或数据库状态无法确认。
 
 ### 基础后台演示
 
@@ -272,23 +302,28 @@ docker run --rm --entrypoint promtool -v "${dir}:/work:ro" -w /work prom/prometh
 
 ### 开发工具
 
-在后端目录运行 [dev](../go-zero-admin/pkg/cmd/dev)。生成和自检仍使用项目脚本，Linux、macOS 使用 PowerShell 7（`pwsh`），Windows 可用 PowerShell 5.1。先按[业务模块示例](module-example.md)走通一个带权限、更新与导出的模块。
+在源码根目录运行 `./dev.ps1 help` 或 `sh dev.sh help`。下表省略该前缀，也可在后端目录用 `go run -mod=readonly ./pkg/cmd/dev` 调用同一[工具](../go-zero-admin/pkg/cmd/dev)。生成和自检复用项目脚本。Linux、macOS 需要 PowerShell 7（`pwsh`），Windows 可用 PowerShell 5.1，性能测量使用 `pwsh`。前端先在 `go-zero-admin-react/` 执行 `pnpm install --frozen-lockfile`。
 
 | 命令 | 用途 |
 |---|---|
-| `go run ./pkg/cmd/dev doctor` | 核对实际 go-zero 版本、工具、子模块和 API 定义。追加 `backend`、`frontend` 或 `docker` 可只查对应环境。免编译体验只需 Docker 和 Compose，可跳过此命令 |
-| `go run ./pkg/cmd/dev status` | 查看本地 Git 源码版本和平台、基础版 Compose 项目。运行中容器可能使用旧镜像，就绪以 `/ready` 为准 |
-| `go run ./pkg/cmd/dev gen api`、`gen rpc admin` | 按[生成规范](../go-zero-admin/AGENTS.md#2-生成入口与文件边界)先改定义。RPC 漏注册或重复注册会报错 |
-| `go run ./pkg/cmd/dev gen model admin sys_user` | 进程变量 `MODEL_DSN` 指向导入本版完整 SQL 的隔离开发库，库名必须为 `gozero_admin`，末尾不带查询参数。勿使用运行库 |
-| `go run ./pkg/cmd/dev check` | 在临时目录重新生成并比对 API、Swagger 与各 RPC。追加 `api` 或 `rpc` 可限定范围。单独用 `check models` 核对模型，要求上述隔离库 |
-| `go run ./pkg/cmd/dev spec` | 从当前原生 Swagger 生成本地 `data/api/generated/client.json`，补充登录与鉴权、统一响应、就绪失败、SSE、CSV 和上传。定义更新后用 `gen swagger` 同时更新两份文件 |
-| `go run ./pkg/cmd/dev build api admin-rpc` | 只编译指定的 Linux 目标到 `docker/.build/`，省略目标构建全部。不会重启服务 |
-| `go run ./pkg/cmd/dev db status` | 读取宿主迁移配置或进程 `MYSQL_DATASOURCE`，先确认目标。可换为 `preflight` 或 `audit`，业务库用 `status -business` 和 `preflight -business` |
-| `go run ./pkg/cmd/dev verify` | 运行后端提交前自检。前端在自己的目录运行 `pnpm verify` |
+| `doctor` | 核对框架、工具版本、子模块、API 定义与 Compose 配置。可限定 `backend`、`frontend` 或 `docker`。免编译体验可跳过 |
+| `example device ../gozero-device` | 生成[设备管理副本](module-example.md)，运行隔离数据库测试与前端类型检查 |
+| `gen api`、`gen rpc admin` | 按[生成规范](../go-zero-admin/AGENTS.md#2-生成入口与文件边界)先改定义。RPC 漏注册或重复注册会报错 |
+| `gen all rpc:admin api` | 校验所有参数后按指定范围依次生成 RPC、API、Swagger 和客户端说明。可指定多个 RPC，省略范围或重复指定会拒绝执行 |
+| `gen model admin sys_user` | 进程变量 `MODEL_DSN` 指向导入本版完整 SQL 的隔离开发库，库名必须为 `gozero_admin`，末尾不带查询参数。勿使用运行库 |
+| `check` | 在临时副本比对 API、Swagger 和全部 RPC。追加 `api` 或 `rpc` 可限定范围。`check models` 单独运行，要求上述隔离库 |
+| `spec` | 从 Swagger 生成本地 `data/api/generated/client.json`，补充鉴权、统一响应、就绪失败、SSE、CSV 和上传。定义更新后用 `gen swagger` 同时更新两份文件 |
+| `permissions plan product` | 预览菜单、按钮、接口和映射，未定义的模块按设备示例推演。不写 SQL 或授予角色权限 |
+| `check contract`、`check permissions` | 检查[客户端调用和权限关联](../go-zero-admin-react/README.md#参与开发)。`check all` 合并两者与生成物比对，不连接数据库 |
+| `build api admin-rpc` | 编译指定 Linux 服务到 `docker/.build/`，省略目标构建全部，不重启服务 |
+| `db status` | 读取宿主迁移配置或进程 `MYSQL_DATASOURCE`，先确认目标。可换为 `preflight` 或 `audit`，业务库用 `status -business` 和 `preflight -business` |
+| `verify`、`verify all` | 前者运行后端自检，后者追加 `pnpm verify`、前端行为测试与 `check all`。全量 Go 测试和 Docker 验收另行执行 |
 
 从旧缓存命名升级时，先暂停旧版写入实例，更新 admin-rpc 和使用相同缓存键的租户管理服务后再恢复写入。新版只读写新键，相关数据变更同时失效旧键。框架迁移前用 `preflight` 检查历史固定 ID 占用，已有库可运行 `audit` 复核；二次开发表按[独立业务迁移](../go-zero-admin/data/db/business/README.md)维护。
 
 ### 验证与性能基准
+
+在根目录用 `./dev.ps1 bench quick` 开始。`database` 使用隔离数据库，`docker` 测整栈，`full` 串联数据库与整栈。输出及比较命令见[实测报告](performance.md)。下面是底层基准及造数方式。
 
 在后端目录用 PowerShell 7 运行 `./data/scripts/benchmark.ps1 -Samples 50` 测内存授权和本机 HTTP。追加 `-Database` 会创建临时 MySQL 和 Redis，测并发登录、会话拒绝、身份、菜单、部门、用户分页、带数据范围的详情、用户主键缓存命中、审计写入与批量读取，并单独测 1 万行 CSV 编码。脚本结束时清理容器及匿名卷。
 

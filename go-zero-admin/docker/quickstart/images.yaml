@@ -2,6 +2,9 @@
 x-build: &build
   context: ../../..
   dockerfile: go-zero-admin/docker/quickstart/Dockerfile
+  labels:
+    org.opencontainers.image.revision: "${GOZERO_BUILD_REVISION:-unknown}"
+    org.opencontainers.image.version: "${GOZERO_BUILD_VERSION:-unknown}"
 services:
   core:
     build: { <<: *build, target: core }

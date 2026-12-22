@@ -47,11 +47,32 @@ func TestClientRequestParameters(t *testing.T) {
 				if method == "get" && p["in"] == "body" || path == "/v1/sys/audit/export" && p["in"] == "formData" {
 					continue
 				}
+				if method == "delete" && (path == "/v1/sys/ai/apps/{id}" || path == "/v1/sys/ai/connections/{id}") && p["name"] == "version" {
+					p["in"] = "query"
+				}
 				key := p["in"].(string) + ":" + p["name"].(string)
 				if !reflect.DeepEqual(actual[key], p) {
 					t.Errorf("%s %s 参数 %s 丢失或被更改", method, path, key)
 				}
 			}
+		}
+	}
+}
+
+func TestClientDeleteVersion(t *testing.T) {
+	const path = "/v1/sys/ai/apps/{id}"
+	const id = `{"name":"id","in":"path","type":"integer","required":true}`
+	const version = `{"name":"version","in":"formData","type":"integer","required":true}`
+	for _, params := range []string{
+		id, version, id + "," + id, version + "," + version,
+		strings.Replace(id, "integer", "string", 1) + "," + version,
+		id + "," + strings.Replace(version, "true", "false", 1),
+		id + "," + strings.Replace(version, "integer", "string", 1),
+		id + "," + strings.Replace(version, "formData", "body", 1),
+	} {
+		raw := `{"paths":{"` + path + `":{"delete":{"parameters":[` + params + `],"responses":{"200":{}}}}}}`
+		if _, err := clientSpec([]byte(raw)); err == nil || !strings.Contains(err.Error(), path) {
+			t.Errorf("未识别错误的删除参数 %s：%v", params, err)
 		}
 	}
 }

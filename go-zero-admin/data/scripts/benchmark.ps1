@@ -98,7 +98,9 @@ try {
             $info = Invoke-BenchmarkDocker @('exec',$redis.Id,'redis-cli','INFO','server') -Probe
             $redisReady = $info -match '(?m)^redis_version:(8\.\d+\.\d+)\s*$'
         } until ($mysqlReady -and $redisReady)
-        Write-Host "从创建容器至就绪 $($timer.ElapsedMilliseconds) ms，MySQL $version，Redis $($Matches[1])。"
+        $readyMs = $timer.ElapsedMilliseconds
+        $redisVersion = $Matches[1]
+        Write-Host "从创建容器至就绪 $readyMs ms，MySQL $version，Redis $redisVersion。"
         if ($info -notmatch '(?m)^run_id:([a-f0-9]{40})\s*$') { throw '未识别隔离 Redis 实例。' }
         $env:GOZERO_BENCH_REDIS_ID = $Matches[1]
         $env:GOZERO_BENCH_NAME = $name
@@ -126,6 +128,16 @@ try {
     if ($Database) {
         $after = [long](Invoke-BenchmarkSQL $space)
         Write-Host "InnoDB 表空间字节数 初始 $before，造数后 $seeded，基准后 $after，共增长 $($after-$before)。"
+        # 只输出测量白名单，避免归档连接串或容器环境变量。
+        $summary = [ordered]@{
+            mysql = $version; redis = $redisVersion; readyMs = $readyMs
+            mysqlImage = Invoke-BenchmarkDocker @('inspect', '--format', '{{.Image}}', $mysql.Id)
+            redisImage = Invoke-BenchmarkDocker @('inspect', '--format', '{{.Image}}', $redis.Id)
+            storage = if ($scaled) { 'volume' } else { 'tmpfs' }
+            users = $Users; departments = $Departments; auditRows = $AuditRows
+            beforeBytes = $before; seededBytes = $seeded; afterBytes = $after
+        }
+        Write-Host ('BENCH_DB ' + ($summary | ConvertTo-Json -Compress))
     }
 } finally {
     Pop-Location

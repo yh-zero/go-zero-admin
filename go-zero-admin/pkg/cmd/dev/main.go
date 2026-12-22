@@ -16,16 +16,27 @@ import (
 	"time"
 )
 
-const usage = `go run ./pkg/cmd/dev <命令>
+const usage = `仓库根目录 ./dev.ps1 或 sh dev.sh，后端目录 go run ./pkg/cmd/dev <命令>
   doctor [backend|frontend|docker]   检查工具与版本，不安装依赖
+  example device <新目录>             在独立目录生成并验证设备示例
   gen api|swagger|rpc <模块>|model <模块> <表>  运行 gen.ps1，model 使用 MODEL_DSN
+  gen all api [rpc:admin ...]         生成指定范围，api 同步生成 Swagger
   check [api|rpc|models]             在临时副本比对生成物，models 需隔离库
+  check contract|permissions|all     前后端契约、权限关联或全部静态检查
+  permissions plan <模块>            预览注册草稿，不写入数据库
   spec                               从已生成的 Swagger 输出客户端说明
-  verify                             后端提交前自检
+  verify [all]                       后端自检，all 增加前端与跨端检查
   build [api admin-rpc ...]          构建指定 Linux 服务，省略时构建全部
   db status|preflight [-business]    只读查看版本或预检
   db audit                          只读核对框架菜单与授权
-  status                             查看本仓库的 Compose 服务状态`
+  db backup --target demo|platform   完整备份到本机忽略目录
+  db verify-backup --file <SQL>       在临时 MySQL 中验证备份
+  status [--target demo|platform] [--json]
+  up demo [--build] [--files] [--ai] | up platform [--build]
+  stop demo|platform                 停止对应开发栈，保留数据卷
+  upgrade plan --target demo|platform 只读评估当前检出版本
+  bench quick|database|docker|full [选项]
+  bench compare <基线> <候选> [选项]`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -47,17 +58,27 @@ func run(args []string) error {
 	case "doctor":
 		return doctor(args)
 	case "status":
-		if len(args) != 0 {
-			break
+		return statusCommand(args)
+	case "up", "stop":
+		return stackCommand(op, args)
+	case "upgrade":
+		if len(args) > 0 && args[0] == "plan" {
+			return upgradePlan(args[1:])
 		}
-		if _, err := os.Stat("../.git"); err == nil {
-			fmt.Print("当前源码 ")
-			if err = command(".", "git", "describe", "--tags", "--always", "--dirty"); err != nil {
-				return err
-			}
+	case "example":
+		if len(args) == 2 && args[0] == "device" {
+			return createExample(args[1])
 		}
-		return command(".", "docker", "compose", "ls", "--filter", "name=^gozero-(quickstart|platform)$")
+	case "permissions":
+		if len(args) == 2 && args[0] == "plan" {
+			return permissionPlan(args[1])
+		}
+	case "bench":
+		return benchmarkCommand(args)
 	case "verify", "build":
+		if op == "verify" && len(args) == 1 && args[0] == "all" {
+			return verifyAll()
+		}
 		if op == "verify" && len(args) > 0 {
 			break
 		}
@@ -66,6 +87,9 @@ func run(args []string) error {
 		}
 		return script(".", op, args...)
 	case "db":
+		if len(args) > 0 && (args[0] == "backup" || args[0] == "verify-backup") {
+			return backupCommand(args)
+		}
 		if len(args) == 0 {
 			args = []string{"status"}
 		}
@@ -80,6 +104,9 @@ func run(args []string) error {
 		if len(args) == 0 {
 			break
 		}
+		if args[0] == "all" {
+			return generateScope(args[1:])
+		}
 		if err := script(".", "gen", args...); err != nil {
 			return err
 		}
@@ -92,6 +119,9 @@ func run(args []string) error {
 			return writeSpec()
 		}
 	case "check":
+		if len(args) == 1 && (args[0] == "contract" || args[0] == "permissions" || args[0] == "all") {
+			return checkIntegration(args[0])
+		}
 		if len(args) == 1 && args[0] == "models" {
 			return script(".", "gen", "check-models")
 		}
@@ -127,7 +157,7 @@ func command(dir, name string, args ...string) error {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if dir != "." {
+	if dir != "." && name == shell() {
 		tmp := filepath.Join(dir, ".tmp")
 		if err := os.MkdirAll(tmp, 0700); err != nil {
 			return err
@@ -141,11 +171,14 @@ func command(dir, name string, args ...string) error {
 }
 
 func doctor(args []string) error {
+	if len(args) > 1 {
+		return errors.New(usage)
+	}
 	group := ""
 	if len(args) > 0 {
 		group = args[0]
 	}
-	if len(args) > 1 || group != "" && group != "backend" && group != "frontend" && group != "docker" {
+	if group != "" && group != "backend" && group != "frontend" && group != "docker" {
 		return errors.New(usage)
 	}
 	var missing []string
@@ -229,11 +262,17 @@ func doctor(args []string) error {
 		}
 		check(front, "node", pkg.Engines.Node, "--version")
 		check(front, "pnpm", strings.TrimPrefix(pkg.PackageManager, "pnpm@"), "--version")
+		if _, err := os.Stat(filepath.Join(front, "node_modules", "typescript", "package.json")); err != nil {
+			missing = append(missing, "前端依赖，请在 go-zero-admin-react 中执行 pnpm install --frozen-lockfile")
+		}
 	}
 	if group == "" || group == "docker" {
 		check(".", "docker", "可用", "version", "--format", "{{.Server.Version}}")
 		check(".", "docker", ">=2.24", "compose", "version", "--short")
 		check("..", "docker", "admin-rpc", "compose", "-f", "compose.yaml", "config", "--services")
+		if err := checkComposeVariants(); err != nil {
+			missing = append(missing, err.Error())
+		}
 	}
 	if len(missing) > 0 {
 		return fmt.Errorf("请检查 %s", strings.Join(missing, ", "))
