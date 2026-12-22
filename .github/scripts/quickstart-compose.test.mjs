@@ -21,10 +21,23 @@ test('基础版和可叠加扩展的服务、客户端开关与凭据隔离', t 
     copyFileSync(path, join(root, path));
   }
   const platform = join(root, 'go-zero-admin');
-  const fixture = 'AI_CONNECTION_KEY=fixture\nAI_CUSTOM_KEY=custom\nAPP_SMTP_PASSWORD=mail\n';
+  const fixture = 'AI_CONNECTION_KEY=fixture\nAI_CUSTOM_KEY=custom\nAPP_SMTP_PASSWORD=mail\n' +
+    'GOZERO_AI_USER_CONCURRENT=2\nGOZERO_AI_APP_CONCURRENT=10\nGOZERO_AI_USER_DAILY=50\n' +
+    'GOZERO_AI_CONTENT_RETENTION_DAYS=90\nGOZERO_AI_CALL_RETENTION_DAYS=365\n' +
+    'GOZERO_TENANT_AI_ALLOWED_BASES=https://dify.example.test/v1\nGOZERO_TENANT_AI_USER_CONCURRENT=3\n';
   writeFileSync(join(root, '.env'), fixture);
   writeFileSync(join(platform, '.env.local'), fixture);
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(AI_|APP_SMTP_|COMPOSE_)/i.test(key)));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(AI_|GOZERO_(TENANT_)?AI_|APP_SMTP_|COMPOSE_)/i.test(key)));
+  const checkAiConfig = services => {
+    assert.equal(services['admin-rpc'].environment.GOZERO_AI_CONTENT_RETENTION_DAYS, '90');
+    assert.equal(services['admin-rpc'].environment.GOZERO_AI_CALL_RETENTION_DAYS, '365');
+    if (services['ai-rpc']) {
+      const limits = services['ai-rpc'].environment;
+      assert.equal(limits.GOZERO_AI_USER_CONCURRENT, '2');
+      assert.equal(limits.GOZERO_AI_APP_CONCURRENT, '10');
+      assert.equal(limits.GOZERO_AI_USER_DAILY, '50');
+    }
+  };
   const config = (cwd, ...args) => JSON.parse(execFileSync('docker', [
     'compose', ...args, 'config', '--format', 'json',
   ], { cwd, env, encoding: 'utf8' })).services;
@@ -34,6 +47,7 @@ test('基础版和可叠加扩展的服务、客户端开关与凭据隔离', t 
       if (files) args.push('-f', 'compose.files.yaml');
       if (ai) args.push('-f', 'compose.ai.yaml');
       const services = config(root, ...args);
+      checkAiConfig(services);
       assert(services.web.ulimits.nofile.soft > 4096);
       const names = ['web', 'api', 'admin-rpc', 'mysql', 'redis'];
       if (files) names.push('file-rpc', 'rustfs', 'storage-init');
@@ -54,6 +68,9 @@ test('基础版和可叠加扩展的服务、客户端开关与凭据隔离', t 
     }
   }
   const full = config(platform, '--env-file', '.env.local', '-f', 'docker-compose.yml');
+  checkAiConfig(full);
+  assert.equal(full['tenant-rpc'].environment.GOZERO_TENANT_AI_USER_CONCURRENT, '3');
+  assert.equal(full['tenant-rpc'].environment.GOZERO_TENANT_AI_ALLOWED_BASES, 'https://dify.example.test/v1');
   assert(full.nginx.ulimits.nofile.soft > 4096);
   for (const [name, service] of Object.entries(full)) {
     assert.equal(Boolean(service.environment?.AI_CONNECTION_KEY), name === 'ai-rpc');

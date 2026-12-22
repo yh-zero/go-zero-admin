@@ -41,6 +41,7 @@ type (
 	SendMessageRequest    = aipb.SendMessageRequest
 	Source                = aipb.Source
 	StreamChunk           = aipb.StreamChunk
+	TestAppResponse       = aipb.TestAppResponse
 	Thread                = aipb.Thread
 	ThreadRequest         = aipb.ThreadRequest
 	ThreadResponse        = aipb.ThreadResponse
@@ -58,7 +59,7 @@ type (
 		SaveApp(ctx context.Context, in *SaveAppRequest, opts ...grpc.CallOption) (*SaveAppResponse, error)
 		DeleteApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
 		GrantRoles(ctx context.Context, in *GrantRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
-		TestApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+		TestApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*TestAppResponse, error)
 		ListThreads(ctx context.Context, in *ThreadsRequest, opts ...grpc.CallOption) (*ThreadsResponse, error)
 		GetThread(ctx context.Context, in *ThreadRequest, opts ...grpc.CallOption) (*ThreadResponse, error)
 		GetRequest(ctx context.Context, in *LookupRequest, opts ...grpc.CallOption) (*Message, error)
@@ -127,7 +128,7 @@ func (m *defaultAiService) GrantRoles(ctx context.Context, in *GrantRequest, opt
 	return client.GrantRoles(ctx, in, opts...)
 }
 
-func (m *defaultAiService) TestApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
+func (m *defaultAiService) TestApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*TestAppResponse, error) {
 	client := aipb.NewAiServiceClient(m.cli.Conn())
 	return client.TestApp(ctx, in, opts...)
 }

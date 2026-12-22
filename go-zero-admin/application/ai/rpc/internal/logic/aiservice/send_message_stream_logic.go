@@ -28,6 +28,7 @@ func NewSendMessageStreamLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 }
 
 func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, stream aipb.AiService_SendMessageStreamServer) error {
+	received := time.Now()
 	scope, err := authorize(l.ctx, l.svcCtx, in.Actor, "POST", "/messages/stream")
 	if err != nil {
 		return err
@@ -38,6 +39,17 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 	var input upstream.Input
 	if in.AppVersion < 0 {
 		return invalid()
+	}
+	sent := false
+	if limiter := l.svcCtx.Limiter; limiter != nil {
+		if err := l.svcCtx.Store.CheckTarget(l.ctx, scope, in.AppId, in.AppVersion); err != nil {
+			return storeError(l.ctx, err)
+		}
+		release, err := limiter.Acquire(l.ctx, scope.UserId, in.AppId)
+		if err != nil {
+			return err
+		}
+		defer func() { release(sent) }()
 	}
 	var conn svc.Connection
 	var identity string
@@ -68,16 +80,29 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 	}
 	started := time.Now()
 	call := r.Call
+	aiInflight.Inc()
+	saved := false
+	defer func() { recordCall(received, call, saved) }()
 	var result upstream.Result
 	err = stream.Send(&aipb.StreamChunk{Type: "meta", RequestId: call.RequestId, ThreadId: call.ThreadId})
+	if err == nil {
+		err = l.ctx.Err()
+	}
 	if err == nil {
 		input.User = r.Thread.UpstreamUser
 		if input.User == "" {
 			input.User = upstreamUser("", scope.UserId, scope.DeptId, r.App.Id)
 		}
 		input.SessionId = r.Thread.SessionId
+		sent = true
+		first := true
 		result, err = conn.Client.Run(l.ctx, upstream.App{Kind: r.App.Kind, ExternalId: r.App.ExternalId}, input, func(text string) error {
-			return stream.Send(&aipb.StreamChunk{Type: "delta", Text: text})
+			err := stream.Send(&aipb.StreamChunk{Type: "delta", Text: text})
+			if err == nil && first && text != "" {
+				aiDuration.Observe(time.Since(received).Milliseconds(), "first")
+				first = false
+			}
+			return err
 		})
 	}
 	call.LatencyMs = time.Since(started).Milliseconds()
@@ -96,6 +121,7 @@ func (l *SendMessageStreamLogic) SendMessageStream(in *aipb.SendMessageRequest, 
 	if saveErr := l.svcCtx.Store.Finish(finishCtx, call, result.SessionId); saveErr != nil {
 		return storeError(finishCtx, saveErr)
 	}
+	saved = true
 	if err != nil {
 		if l.ctx.Err() != nil {
 			return l.ctx.Err()

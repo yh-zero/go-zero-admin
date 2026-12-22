@@ -83,10 +83,14 @@ func parseFields(form []map[string]json.RawMessage) ([]Field, error) {
 	return fields, nil
 }
 
+func (f Field) inputSize(s string) (int64, bool) {
+	n := int64(utf8.RuneCountInString(s))
+	return n, n <= maxInputRunes && (f.MaxLength == 0 || n <= f.MaxLength) &&
+		utf8.ValidString(s) && !strings.ContainsRune(s, 0) && (!f.Required || strings.TrimSpace(s) != "")
+}
+
 func (f Field) value(s string) (any, error) {
-	n := utf8.RuneCountInString(s)
-	if n > maxInputRunes || (f.MaxLength > 0 && int64(n) > f.MaxLength) || !utf8.ValidString(s) ||
-		strings.ContainsRune(s, 0) || (f.Required && strings.TrimSpace(s) == "") {
+	if _, ok := f.inputSize(s); !ok {
 		return nil, ErrInputs
 	}
 	switch f.Type {
@@ -106,10 +110,54 @@ func (f Field) value(s string) (any, error) {
 	return nil, ErrInputs
 }
 
-// ValidateConstants 保存应用时只校验显式指定的固定值，其他必填项由工作台提供。
+// RemainingInputRunes 仅向工作台提供剩余字符数，不暴露固定参数。
+func RemainingInputRunes(constants map[string]string) int64 {
+	var remaining int64 = maxInputRunes
+	for _, value := range constants {
+		remaining -= int64(utf8.RuneCountInString(value))
+	}
+	return max(0, remaining)
+}
+
+// ValidateConstants 同时确保工作台至少能构造出一组合法参数。
 func ValidateConstants(app App, fields []Field, values map[string]string) error {
-	_, err := buildInputs(app, Input{Fields: fields, Inputs: values}, true)
-	return err
+	if _, err := buildInputs(app, Input{Fields: fields, Inputs: values}, true); err != nil {
+		return err
+	}
+	remaining := RemainingInputRunes(values)
+	for _, f := range fields {
+		query := app.Kind == "workflow" && f.Name == "query"
+		if _, fixed := values[f.Name]; fixed || (!query && !f.Required && f.Default == "") {
+			continue
+		}
+		// 工作流 query 单独计数，但也必须有有效取值。
+		minimum := f.minimumRunes()
+		if minimum > maxInputRunes {
+			return ErrInputs
+		}
+		if !query {
+			remaining -= minimum
+		}
+	}
+	if remaining < 0 {
+		return ErrInputs
+	}
+	return nil
+}
+
+func (f Field) minimumRunes() int64 {
+	if f.Type != "select" {
+		return 1 // 文本可填单字，数字可填 0。
+	}
+	// 工作台会忽略空白值。选项已来自当前字段，无须逐项再次搜索整个选项列表。
+	f.Required = true
+	minimum := int64(maxInputRunes + 1)
+	for _, option := range f.Options {
+		if n, ok := f.inputSize(option); ok {
+			minimum = min(minimum, n)
+		}
+	}
+	return minimum
 }
 
 // ValidateInputs 在认领调用前校验固定值与用户输入的合并结果，不额外查询上游。

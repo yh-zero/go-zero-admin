@@ -16,6 +16,7 @@ async page => {
   const menus = [
     [1, 'AI 应用', 'ai', '/ai', 'robot'], [2, 'AI 工作台', 'ai_chat', '/ai/chat', 'message'],
     [3, '应用管理', 'ai_apps', '/ai/apps', 'appstore'], [4, '调用记录', 'ai_calls', '/ai/calls', 'history'],
+    [5, '用户管理', 'user', '/sys/user', 'user'],
   ].map(([id, title, name, path, icon]) => ({ id, title, name, path, icon, type: id === 1 ? 1 : 2,
     component: name, status: 1, visible: true, parent_id: id === 1 ? 0 : 1, sort: id, api_ids: [] }));
   const permissions = ['ai:chat:use', 'ai:app:list', 'ai:app:grant', 'ai:app:test', 'ai:app:delete', 'ai:app:save', 'ai:call:list'];
@@ -30,10 +31,11 @@ async page => {
   const calls = [{ id: 22, request_id: message.request_id, thread_id: 31, app_id: 15, app_name: app.name,
     platform: 'dify', username: '张明', dept_name: '销售部', status: 'timeout', latency_ms: 30000, tokens: null,
     error_code: 'TIMEOUT', created_at: message.created_at }];
-  let limited = false, superAdmin = true, connectionFail = true, releaseStream, missingId;
+  let limited = false, superAdmin = true, connectionFail = true, releaseStream, missingId, chatOnly = false;
+  let holdWorkspace = false, failWorkspace;
   try {
     await context.addInitScript(() => localStorage.setItem('go-zero-auth', JSON.stringify({ version: 0, state: {
-      token: 'fixture-access', refreshToken: 'fixture-refresh', sessionId: 'fixture-session',
+      token: 'fixture-access', refreshToken: 'fixture-refresh', sessionId: sessionStorage.getItem('fixture-session') ?? 'fixture-session',
       expiresAt: Date.now() / 1000 + 3600, refreshExpiresAt: Date.now() / 1000 + 7200,
     } })));
     await context.route('**/*', route => {
@@ -44,11 +46,19 @@ async page => {
       if (request.method() === 'GET') {
         switch (path) {
           case '/v1/sys/dept/my': return send({ list: [{ id: 5, name: '销售部' }] });
-          case '/v1/sys/menu/my': return send({ list: menus, perm_codes: limited ? ['ai:app:list'] : permissions });
+          case '/v1/sys/menu/my': return send({ list: menus, perm_codes: limited ? ['ai:app:list'] : chatOnly ? ['ai:chat:use'] : permissions });
+          case '/v1/sys/user/list':
+            if (url.searchParams.get('status') !== '1') failures.push('只应查询启用成员');
+            return send({ list: [{ id: 81, username: 'member01', real_name: '张明' }], total: 1 });
           case '/v1/sys/profile/': return send({ user: { id: 6, username: '示例用户', is_super_admin: superAdmin } });
           case '/v1/sys/notification/my': return send({ list: [], total: 0, unread_count: 0 });
           case '/v1/sys/auth/security-events': return send({ list: [], total: 0, abnormal_count: 0 });
-          case '/v1/sys/ai/workspace': return send({ list: apps });
+          case '/v1/sys/ai/workspace':
+            if (holdWorkspace) {
+              holdWorkspace = false;
+              return new Promise(resolve => { failWorkspace = () => resolve(send({}, 500, '模拟应用刷新失败')); });
+            }
+            return send({ list: apps });
           case '/v1/sys/ai/threads': return send({ list: [thread], total: 1 });
           case '/v1/sys/ai/threads/31': return send({ thread, list: entries, total: entries.length });
           case '/v1/sys/ai/apps': return send({ list: apps, total: apps.length });
@@ -69,12 +79,19 @@ async page => {
         const body = request.postDataJSON();
         writes.push({ path, body, method: request.method(), version: url.searchParams.get('version') });
         if (path === '/v1/sys/ai/messages/stream') {
+          if (body.question === '额度已用完') return send({}, 429, '样例额度不足');
+          if (body.question === '限额服务不可用') return send({}, 503, '暂时无法确认 AI 调用额度');
+          if (body.question === '网关故障') {
+            missingId = body.request_id;
+            return route.fulfill({ status: 503, json: { code: 503, msg: '服务不可用' } });
+          }
           if (body.question === '未收到回执') {
             missingId = body.request_id;
             return route.abort();
           }
-          if (body.question === '取消这次请求') {
-            entries.push({ ...message, id: entries.length + 1, request_id: body.request_id, question: body.question,
+          if (body.question === '取消这次请求' || body.question === '刷新时断流') {
+            if (body.question === '刷新时断流') missingId = body.request_id;
+            else entries.push({ ...message, id: entries.length + 1, request_id: body.request_id, question: body.question,
               answer: '', sources: [], status: 'cancelled' });
             return new Promise(resolve => { releaseStream = () => resolve(route.abort().catch(() => undefined)); });
           }
@@ -87,6 +104,11 @@ async page => {
             (entries.length === 2 ? frame('done', { message: entry }) : '') });
         }
         if (path === '/v1/sys/ai/apps/15/test') {
+          if (body?.diagnose) {
+            if (body.user_id && body.user_id !== 81) failures.push('成员错误');
+            return send({ enabled: true, protocol: 'dify', connection: 'ok', schema: 'changed', granted: true,
+              member_checked: !!body.user_id, menu: true, workspace: true, stream: body.dept_id === 5, visible: true });
+          }
           if (connectionFail) { connectionFail = false; return send({}, 503, '连接不可用'); }
           return send({});
         }
@@ -142,6 +164,12 @@ async page => {
     await ask.fill('未收到回执');
     await ask.press('Enter');
     await text('取回问题').waitFor();
+    await text('产品资料助手').click();
+    await tab.getByPlaceholder('输入问题，向产品资料助手提问…').waitFor();
+    check(!await text('重查结果').count(), '切换应用不得显示另一应用的结果');
+    await tab.getByRole('button', { name: /待核对 · 企业知识助手/ }).click();
+    await text(missingId).waitFor();
+    check(await ask.isDisabled(), '恢复待确认请求后不能再次直接发送');
     await text('重查结果').click();
     await text('取回问题').click();
     check(await ask.inputValue() === '未收到回执' && await ask.isEnabled(), '未查到请求时应允许手动取回原问题');
@@ -182,6 +210,91 @@ async page => {
     await text(thread.title).click();
     await text('应用已更新，此会话仅供查看。').waitFor();
     check(!await ask.count(), '旧版本会话不能继续提交');
+    await text('复制请求标识').waitFor();
+    await text('查看调用记录').click();
+    await tab.locator('tbody').getByText('未知', { exact: true }).waitFor();
+    const requestInput = tab.getByPlaceholder('精确匹配请求标识');
+    const cancelledId = entries.at(-1).request_id;
+    check(await requestInput.inputValue() === cancelledId && filters.at(-1).get('request_id') === cancelledId
+      && filters.at(-1).get('days') === '30', '失败对话应精确定位近 30 天的请求');
+    check(await tab.evaluate(id => !JSON.stringify(history.state).includes(id), cancelledId), '浏览器历史不保存请求标识');
+    const refreshed = tab.waitForResponse(response => response.url().includes('/ai/calls?') && !response.url().includes('request_id='));
+    await tab.getByRole('button', { name: /重\s*置/ }).click();
+    await refreshed;
+    check(!await requestInput.inputValue(), '重置应清空请求标识输入框');
+    const count = filters.length;
+    await requestInput.fill('请求标识不完整');
+    await tab.getByRole('button', { name: /查\s*询/ }).click();
+    await text('请输入完整的 UUID').waitFor();
+    check(filters.length === count, '无效请求标识不发送');
+    const switchedCalls = tab.waitForResponse(response => response.url().includes('/ai/calls?')
+      && !response.request().headers()['x-dept-id']);
+    await tab.locator('.department-switcher .ant-select').click();
+    await tab.locator('.ant-select-item-option').filter({ hasText: '默认部门' }).click();
+    await switchedCalls;
+    check(!await requestInput.inputValue() && !filters.at(-1).has('request_id'), '切换部门不得带入原请求标识');
+    await tab.evaluate(() => sessionStorage.setItem('fixture-session', 'new-fixture-session'));
+    await tab.reload();
+    await tab.locator('tbody').getByText('未知', { exact: true }).waitFor();
+    check(!await requestInput.inputValue() && !filters.at(-1).has('request_id'), '新会话重载不得重新使用之前跳转的请求标识');
+    chatOnly = true;
+    await tab.goto(origin + '/ai/chat');
+    await text(thread.title).click();
+    await text('复制请求标识').waitFor();
+    check(!await text('查看调用记录').count(), '仅有工作台权限时不能跳转调用记录');
+    await text('新建对话').click();
+    await ask.fill('额度已用完');
+    await ask.press('Enter');
+    await text('样例额度不足').waitFor();
+    check(await ask.inputValue() === '额度已用完' && writes.length === 5 && lookups.length === 4,
+      '登记前限额拒绝应恢复输入，不能自动重查或重放');
+    await ask.fill('限额服务不可用');
+    await ask.press('Enter');
+    await text('暂时无法确认 AI 调用额度').waitFor();
+    check(await ask.inputValue() === '限额服务不可用' && writes.length === 6 && lookups.length === 4,
+      '明确的 503 业务拒绝应恢复输入');
+    await ask.fill('网关故障');
+    await ask.press('Enter');
+    await text('取回问题').waitFor();
+    check(await ask.isDisabled() && lookups.at(-1) === missingId, '网关 503 应按原请求标识核对');
+    await text('取回问题').click();
+    holdWorkspace = true;
+    const refresh = tab.waitForRequest(request => request.url().endsWith('/ai/workspace'));
+    await button('刷新应用').click();
+    await refresh;
+    await ask.fill('刷新时断流');
+    const sending = tab.waitForRequest(request => request.url().endsWith('/ai/messages/stream'));
+    await ask.press('Enter');
+    await sending;
+    await button('停止生成').waitFor();
+    failWorkspace();
+    await text('暂时无法加载数据').waitFor();
+    releaseStream();
+    await text('重新加载').click();
+    await text('重查结果').waitFor();
+    check(await ask.isDisabled(), '刷新中断发送后须先确认原请求');
+    await text('重查结果').click();
+    await text('取回问题').click();
+    check(await ask.inputValue() === '刷新时断流' && writes.length === 8 && lookups.at(-1) === missingId,
+      '恢复面板后应能核对原请求且不自动重发');
+    await ask.fill('未收到回执');
+    await ask.press('Enter');
+    await text('取回问题').waitFor();
+    const oldRequest = missingId;
+    check(await tab.evaluate(id => !JSON.stringify([localStorage, sessionStorage]).includes(id), oldRequest),
+      '待确认请求不写入持久存储');
+    apps.shift();
+    await button('刷新应用').click();
+    await text('当前应用已不可用').waitFor();
+    await tab.getByRole('button', { name: /刷新应用/ }).click();
+    await tab.getByPlaceholder('输入问题，向产品资料助手提问…').waitFor();
+    apps.unshift(app);
+    await button('刷新应用').click();
+    await text(app.name).click();
+    check(!await text(oldRequest).count() && !await text('重查结果').count() && !await ask.inputValue(),
+      '撤权后即使原版重新开放也不应恢复待确认请求');
+    chatOnly = false;
+    const streamCount = writes.filter(w => w.path.endsWith('/stream')).length;
     await tab.goto(origin + '/ai/apps');
     await row().waitFor();
     // 模拟浏览器离线事件，禁止在网络恢复时才发起之前的管理操作。
@@ -191,6 +304,28 @@ async page => {
     await tab.evaluate(() => window.dispatchEvent(new Event('online')));
     await row().getByText('测试连接').click();
     await text('连接测试成功').waitFor();
+    await row().getByText('接入诊断').click();
+    await text('元数据可访问').waitFor();
+    const report = tab.getByRole('dialog');
+    check(writes.at(-1).body.diagnose && !('user_id' in writes.at(-1).body), '初次诊断不代入成员身份');
+    await report.locator('.ant-select').first().click();
+    await tab.locator('.ant-select-item-option').filter({ hasText: 'member01' }).click();
+    await report.locator('.ant-select').last().click();
+    await tab.locator('.ant-select-item-option').filter({ hasText: '无部门' }).click();
+    await text('检查成员权限').click();
+    await text('发送消息 · 缺少').waitFor();
+    check(writes.at(-1).body.user_id === 81 && writes.at(-1).body.dept_id === 0, '须显式提交无部门');
+    await report.locator('.ant-select').last().click();
+    await tab.locator('.ant-select-item-option:visible').filter({ hasText: '销售部' }).click();
+    await text('发送消息 · 缺少').waitFor({ state: 'hidden' });
+    await text('检查成员权限').click();
+    await text('成员权限检查通过').waitFor();
+    check(writes.at(-1).body.dept_id === 5 && writes.filter(w => w.path.endsWith('/stream')).length === streamCount,
+      '成员诊断应核对指定部门且不调用模型');
+    await text('前往编辑').click();
+    await text('重新识别参数').waitFor();
+    await report.getByRole('button', { name: /取\s*消/ }).click();
+    await report.waitFor({ state: 'hidden' });
     await text('手动新增应用').click();
     const dialog = tab.getByRole('dialog');
     await dialog.getByPlaceholder('例如 企业知识助手').fill('测试助手');
@@ -212,6 +347,7 @@ async page => {
     await text('企业资料库').waitFor();
     check(writes.at(-1).body.version === 2 && writes.at(-1).body.external_id === '', '编辑须提交原版本和 Dify 空标识');
     await row().getByText(/授\s*权/).click();
+    await text('保存变更后，所有旧会话将只读。').waitFor();
     await dialog.locator('.ant-select-selection-item-remove').click();
     await dialog.getByRole('button', { name: /保\s*存/ }).click();
     await row().getByText('仅超级管理员').waitFor();
@@ -227,11 +363,13 @@ async page => {
     await tab.goto(origin + '/ai/calls');
     await tab.locator('tbody').getByText('未知', { exact: true }).waitFor();
     await text('近 7 天').click();
+    await requestInput.fill(' ' + message.request_id + ' ');
     await tab.getByPlaceholder('搜索用户').fill('张明');
     await tab.getByRole('button', { name: /查\s*询/ }).click();
     await tab.locator('tbody').getByText(/详\s*情/).click();
     await text('TIMEOUT').waitFor();
-    check(filters.at(-1).get('days') === '7' && filters.at(-1).get('keyword') === '张明', '调用筛选条件未正确传递');
+    check(filters.at(-1).get('days') === '7' && filters.at(-1).get('keyword') === '张明'
+      && filters.at(-1).get('request_id') === message.request_id, '调用筛选条件未正确传递');
     for (const admin of [true, false]) {
       superAdmin = admin;
       limited = admin; // 超管仅有查看码，普通用户持有全部操作码。

@@ -11,7 +11,7 @@ import { ApiError } from '../../utils/response';
 import { AiFields } from './AiFields';
 import { kinds, platforms, protocols } from './aiLabels';
 import { ConnectionEditor, deploymentGuide } from './Connections';
-import { configurableFields, exceedsInputLimit, fieldValues } from './inputValues';
+import { configurableFields, fieldValues, fixedInputError } from './inputValues';
 import styles from './ai.module.css';
 
 interface Selected extends AiResource { connection_id: number; connection_version: number }
@@ -93,7 +93,7 @@ function Resources({ connection, editable, onBack, onSelected }: ResourceProps) 
 }
 
 interface Props {
-  connections: AiConnections; roles: AiOption[]; canGrant: boolean; onClose: () => void;
+  connections: AiConnections; roles: AiOption[]; canGrant: boolean; onClose: (created?: AiOption) => void;
 }
 interface Settings { name: string; role_ids?: number[]; enabled: boolean; values?: string[] }
 
@@ -129,9 +129,10 @@ export function AppWizard({ connections, roles, canGrant, onClose }: Props) {
         const { name, connection_name, kind, external_id } = config;
         await saveAiApp({ name, connection_name, kind, external_id, enabled, version }, id);
       }
+      return { id, name: config.name };
     },
-    onSuccess: (_, _args, identity) => {
-      if (isCurrentIdentity(identity)) { message.success('应用已接入'); onClose(); }
+    onSuccess: (created, _args, identity) => {
+      if (isCurrentIdentity(identity)) { message.success('应用已接入'); onClose(created); }
     },
     onError: (error, _args, identity) => {
       if (!identity || !isCurrentIdentity(identity)) return;
@@ -149,7 +150,8 @@ export function AppWizard({ connections, roles, canGrant, onClose }: Props) {
     if (!resource || !connection || progress.current || partial || busy) return;
     const dify = connection.platform === 'dify';
     const constants = fieldValues(fields, settings.values);
-    if (exceedsInputLimit(constants)) { message.warning('固定值最多 32 项，合计不能超过 16000 字'); return; }
+    const invalid = fixedInputError(resource.fields, constants, resource.kind);
+    if (invalid) { message.warning(invalid); return; }
     progress.current = 'create';
     install.mutate({ enabled: settings.enabled, roleIds: canGrant ? settings.role_ids ?? [] : [], config: {
       name: settings.name.trim(), kind: resource.kind, connection_name: connection.name, version: 0, enabled: false,
@@ -159,7 +161,7 @@ export function AppWizard({ connections, roles, canGrant, onClose }: Props) {
   };
   if (adding) return <ConnectionEditor data={connections} onClose={() => setAdding(false)}
     onSaved={selected => { setName(selected); setAdding(false); }} />;
-  return <Modal open title="接入应用" width={620} footer={null} mask={{ closable: false }} closable={!busy} keyboard={!busy} onCancel={onClose}>
+  return <Modal open title="接入应用" width={620} footer={null} mask={{ closable: false }} closable={!busy} keyboard={!busy} onCancel={() => onClose()}>
     <Steps size="small" current={step} items={[{ title: '选择连接' }, { title: '发现资源' }, { title: '应用设置' }]} />
     <div className={styles.step}>
       {step === 0 && <>
@@ -176,14 +178,14 @@ export function AppWizard({ connections, roles, canGrant, onClose }: Props) {
       {step === 1 && connection && <Resources connection={connection} editable={connections.editable} onBack={() => setStep(0)}
         onSelected={selected => { setResource(selected); setStep(2); }} />}
       {step === 2 && connection && resource && (partial ? <Alert type="warning" showIcon title={partial}
-        action={<Button onClick={onClose}>查看应用</Button>} /> :
+        action={<Button onClick={() => onClose()}>查看应用</Button>} /> :
         <Form<Settings> layout="vertical" initialValues={{ name: resource.name || connection.name, enabled: true }} onFinish={create} disabled={busy}>
           <p className={styles.hint}>{connection.name} · {platforms[connection.platform]} · {kinds[resource.kind]}</p>
           <Form.Item name="name" label="应用名称" rules={[{ required: true, whitespace: true, max: 80, message: '请输入 1 至 80 字的名称' }]}>
             <Input maxLength={80} allowClear />
           </Form.Item>
           <AiFields fields={fields} constants={{}} />
-          {canGrant && <Form.Item name="role_ids" label="授权角色" extra="未选择时仅超级管理员可用。角色还需拥有工作台权限。">
+          {canGrant && <Form.Item name="role_ids" label="授权角色" extra="授权在所有部门生效。未选择时仅超级管理员可用。成员还需工作台菜单和使用权限。">
             <Select mode="multiple" maxCount={500} allowClear placeholder="选择角色" showSearch={{ optionFilterProp: 'label' }}
               options={roles.map(role => ({ value: role.id, label: role.name }))} />
           </Form.Item>}

@@ -62,4 +62,12 @@ type Config struct {
 		CleanupIntervalSeconds int `json:",default=3600"`
 		CleanupBatchSize       int `json:",default=100"`
 	}
+
+	// AI 会话正文和调用记录独立保留，任一项为 0 时不清理该项。
+	AiRetention struct {
+		ContentDays            int `json:",default=0,env=GOZERO_AI_CONTENT_RETENTION_DAYS"`
+		CallDays               int `json:",default=0,env=GOZERO_AI_CALL_RETENTION_DAYS"`
+		CleanupIntervalSeconds int `json:",default=3600"`
+		CleanupBatchSize       int `json:",default=50"`
+	}
 }

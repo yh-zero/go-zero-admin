@@ -12,6 +12,10 @@ export interface AiStreamHandlers {
 
 const streamUrl = '/sys/ai/messages/stream';
 const protocolError = () => new ApiError(500, '流式响应不完整或标识不一致，请重查本次结果');
+const rejectionCodes = new Set([400, 401, 402, 403, 404, 409, 429]);
+
+// 只有开流前可明确判定的拒绝才允许直接恢复输入。传输失败仍须按原请求号查询。
+export class AiSendRejected extends ApiError {}
 
 // 流式增量只用于显示，完整终帧或按原请求号查询才能确认最终结果。
 export async function sendAiMessageStream(data: AiSendMessageReq, handlers: AiStreamHandlers, signal?: AbortSignal): Promise<AiMessage> {
@@ -137,8 +141,17 @@ async function readEnvelopeError(response: Response): Promise<ApiError> {
   try {
     const envelope = await response.json() as { code?: unknown; msg?: unknown };
     if (typeof envelope?.code === 'number' && envelope.code !== 200) {
-      return new ApiError(envelope.code, typeof envelope.msg === 'string' ? envelope.msg : '请求失败');
+      const { code, msg } = envelope;
+      const message = typeof msg === 'string' && msg.trim() ? msg : undefined;
+      // 已确认的限额服务或连接配置拒绝走 HTTP 200 业务信封，网关 HTTP 503 不能证明未执行。
+      if ((rejectionCodes.has(code) && (response.status === 200 || response.status === code)) ||
+        (response.status === 200 && code === 503 && message)) {
+        return new AiSendRejected(code, message ?? '请求失败');
+      }
+      return new ApiError(code, message ?? '请求失败');
     }
   } catch { /* 非信封响应按HTTP状态处理。 */ }
-  return new ApiError(response.ok ? 500 : response.status || 500, '请求失败（HTTP ' + response.status + '）');
+  const message = '请求失败（HTTP ' + response.status + '）';
+  if (rejectionCodes.has(response.status)) return new AiSendRejected(response.status, message);
+  return new ApiError(response.ok ? 500 : response.status || 500, message);
 }

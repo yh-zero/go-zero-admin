@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 import axios from 'axios';
 import { requiredWritePermission } from '../src/utils/permissions.ts';
-import { configurableFields, exceedsInputLimit, fieldError, fieldValues, messageInputs } from '../src/pages/ai/inputValues.ts';
+import { configurableFields, exceedsInputLimit, fieldError, fieldValues, fixedInputError, inputBudgetError, messageInputs } from '../src/pages/ai/inputValues.ts';
 const storage = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }; };
 const frame = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 
@@ -42,6 +42,31 @@ test('工作流的 query 由问题提供，常量、用户参数和旧版本互�
   assert.equal(exceedsInputLimit({ a: '字'.repeat(16000) }), false);
 });
 
+test('固定值预留必填项的最短有效输入，工作流问题单独计数', () => {
+  const fields = [
+    { name: 'query', required: true, type: 'paragraph' },
+    { name: 'team', required: true, type: 'select', max_length: 2, options: ['   ', '无效选项', '𠮷林'] },
+    { name: 'qty', required: true, type: 'number' },
+    { name: 'note', type: 'text' },
+  ];
+  const fixed = { note: '𠮷'.repeat(15997) };
+  assert.equal(fixedInputError(fields, fixed, 'workflow'), undefined);
+  assert.match(fixedInputError(fields, fixed, 'chat'), /至少预留 4 字/);
+  assert.match(fixedInputError(fields, { ...fixed, note: fixed.note + '字' }, 'workflow'), /至少预留 3 字/);
+  assert.match(fixedInputError([{ ...fields[1], name: 'query', required: false, options: [' ', '无效选项'] }], {}, 'workflow'), /没有有效选项/);
+  assert.match(fixedInputError([{ ...fields[1], required: false, default: '𠮷林' }], { note: '字'.repeat(15999) }, 'chat'), /至少预留 2 字/);
+  assert.equal(fixedInputError([{ ...fields[1], name: 'constructor' }], { constructor: '𠮷林' }, 'chat'), undefined);
+});
+
+test('参数额度兼容旧服务，保留零额度，用户清空可选默认值仍按服务端规则计数', () => {
+  const app = { kind: 'workflow', fields: [{ name: 'query', default: '单独计数' }, { name: 'note', default: '简洁' }] };
+  assert.equal(inputBudgetError(app, { note: '甲'.repeat(16000) }), undefined);
+  assert.ok(inputBudgetError({ ...app, input_remaining: 0 }, { note: '𠮷' }));
+  assert.ok(inputBudgetError({ ...app, input_remaining: 1 }));
+  assert.equal(inputBudgetError({ ...app, input_remaining: 1 }, { note: '𠮷' }), undefined);
+  assert.equal(inputBudgetError({ kind: 'workflow', fields: [app.fields[0]], input_remaining: 0 }), undefined);
+});
+
 test('工作流 query 保留已验证的选项原值，纯空白问题不会被当作有效输入', () => {
   const selected = ' 简体中文 ';
   const query = { name: 'query', type: 'select', options: [selected], required: true };
@@ -68,7 +93,7 @@ test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持
   try {
     const { request, apiPost } = await server.ssrLoadModule('/src/utils/request.ts');
     const { useAuthStore } = await server.ssrLoadModule('/src/stores/auth.ts');
-    const { sendAiMessageStream } = await server.ssrLoadModule('/src/api/aiStream.ts');
+    const { sendAiMessageStream, AiSendRejected } = await server.ssrLoadModule('/src/api/aiStream.ts');
     useAuthStore.getState().setSession({ access_token: 'test-access', refresh_token: 'test-refresh', expires_at: Date.now() / 1000 + 3600, refresh_expires_at: Date.now() / 1000 + 7200, session_id: 'test-session' });
     useAuthStore.getState().setPermCodes(['ai:chat:use']);
     let captured;
@@ -171,6 +196,16 @@ test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持
     }
     globalThis.fetch = async () => new Response(JSON.stringify({ code: 403, msg: '授权已撤回' }));
     await assert.rejects(sendAiMessageStream(input, {}), { code: 403, message: '授权已撤回' });
+    for (const [status, code, msg, rejected] of [
+      [200, 503, '暂时无法确认 AI 调用额度', true], [200, 503, ' ', false], [200, 429, '额度不足', true],
+      [503, 503, '服务不可用', false], [503, 429, '服务不可用', false], [200, 500, '结果不确定', false],
+    ]) {
+      globalThis.fetch = async () => Response.json({ code, msg }, { status });
+      await assert.rejects(sendAiMessageStream(input, {}), error =>
+        error.code === code && (error instanceof AiSendRejected) === rejected);
+    }
+    globalThis.fetch = async () => new Response('Service Unavailable', { status: 503 });
+    await assert.rejects(sendAiMessageStream(input, {}), error => error.code === 503 && !(error instanceof AiSendRejected));
     let cancelled = 0;
     globalThis.fetch = async () => new Response(new ReadableStream({
       start(stream) { stream.enqueue(new TextEncoder().encode(meta + delta + done)); },

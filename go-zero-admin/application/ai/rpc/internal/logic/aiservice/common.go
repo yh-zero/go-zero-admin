@@ -94,7 +94,8 @@ func appInfo(a model.AiApp, admin bool) (*aipb.App, error) {
 	if err != nil {
 		return nil, err
 	}
-	item := &aipb.App{Id: a.Id, Name: a.Name, Platform: a.Platform, Kind: a.Kind, Version: a.Version, Synced: cfg.Fields != nil}
+	remaining := upstream.RemainingInputRunes(cfg.Constants)
+	item := &aipb.App{Id: a.Id, Name: a.Name, Platform: a.Platform, Kind: a.Kind, Version: a.Version, Synced: cfg.Fields != nil, InputRemaining: &remaining}
 	if admin {
 		item.Constants = cfg.Constants
 		item.Fields = fieldsInfo(cfg.Fields, nil)

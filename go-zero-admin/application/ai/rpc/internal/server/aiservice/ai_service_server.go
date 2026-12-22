@@ -73,7 +73,7 @@ func (s *AiServiceServer) GrantRoles(ctx context.Context, in *aipb.GrantRequest)
 	return l.GrantRoles(in)
 }
 
-func (s *AiServiceServer) TestApp(ctx context.Context, in *aipb.AppRequest) (*aipb.EmptyResponse, error) {
+func (s *AiServiceServer) TestApp(ctx context.Context, in *aipb.AppRequest) (*aipb.TestAppResponse, error) {
 	l := aiservicelogic.NewTestAppLogic(ctx, s.svcCtx)
 	return l.TestApp(in)
 }

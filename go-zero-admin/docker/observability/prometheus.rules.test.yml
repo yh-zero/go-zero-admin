@@ -338,6 +338,49 @@ tests:
         alertname: Http5xxRatioHigh
         exp_alerts: []
 
+  # 首字与完整耗时独立。业务异常包含结果未知，排除主动取消和低流量。
+  - interval: 1m
+    input_series:
+      - series: 'gozero_admin_ai_duration_ms_bucket{instance="ai",phase="first",le="5000"}'
+        values: '0+4x10'
+      - series: 'gozero_admin_ai_duration_ms_bucket{instance="ai",phase="first",le="10000"}'
+        values: '0+5x10'
+      - series: 'gozero_admin_ai_duration_ms_bucket{instance="ai",phase="first",le="+Inf"}'
+        values: '0+5x10'
+      - series: 'gozero_admin_ai_duration_ms_count{instance="ai",phase="first"}'
+        values: '0+5x10'
+      - series: 'gozero_admin_ai_calls_total{instance="ai",status="unknown"}'
+        values: '0+1x10'
+      - series: 'gozero_admin_ai_calls_total{instance="ai",status="succeeded"}'
+        values: '0+4x10'
+      - series: 'gozero_admin_ai_calls_total{instance="ai",status="cancelled"}'
+        values: '0+30x10'
+      - series: 'gozero_admin_ai_calls_total{instance="idle",status="failed"}'
+        values: '0+1x10'
+      - series: 'gozero_admin_ai_calls_total{instance="normal",status="succeeded"}'
+        values: '0+20x10'
+      - series: 'gozero_admin_ai_calls_total{instance="normal",status="timeout"}'
+        values: '0+1x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: AiFirstContentSlow
+        exp_alerts:
+          - exp_labels:
+              instance: ai
+              severity: warning
+            exp_annotations:
+              summary: "ai AI 首字 P95 超过 5 秒"
+              description: "最近 5 分钟至少 10 次返回正文。请检查模型排队和上游检索耗时。"
+      - eval_time: 10m
+        alertname: AiCallFailureRatioHigh
+        exp_alerts:
+          - exp_labels:
+              instance: ai
+              severity: warning
+            exp_annotations:
+              summary: "ai AI 业务异常率超过 10%"
+              description: "排除主动取消，检查最近 5 分钟失败、超时和结果未知的调用。"
+
   # 已结束的流式请求平均耗时 36 秒，其他实例的 30 秒临界值和普通应用接口不触发。
   - interval: 1m
     input_series:

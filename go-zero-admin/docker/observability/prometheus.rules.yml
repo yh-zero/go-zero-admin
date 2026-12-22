@@ -50,6 +50,29 @@ groups:
           summary: "{{ $labels.instance }} AI 流式请求平均耗时超过 30 秒"
           description: "统计最近 5 分钟已完成的 AI 流式请求。"
 
+      - alert: AiFirstContentSlow
+        expr: |
+          histogram_quantile(0.95, sum by (instance, le) (rate(gozero_admin_ai_duration_ms_bucket{phase="first"}[5m]))) > 5000
+          and on(instance) sum by (instance) (increase(gozero_admin_ai_duration_ms_count{phase="first"}[5m])) >= 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} AI 首字 P95 超过 5 秒"
+          description: "最近 5 分钟至少 10 次返回正文。请检查模型排队和上游检索耗时。"
+
+      - alert: AiCallFailureRatioHigh
+        expr: |
+          sum by (instance) (rate(gozero_admin_ai_calls_total{status=~"failed|timeout|unknown"}[5m]))
+          > 0.1 * sum by (instance) (rate(gozero_admin_ai_calls_total{status!="cancelled"}[5m]))
+          and on(instance) sum by (instance) (increase(gozero_admin_ai_calls_total{status!="cancelled"}[5m])) >= 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} AI 业务异常率超过 10%"
+          description: "排除主动取消，检查最近 5 分钟失败、超时和结果未知的调用。"
+
       - alert: HttpP95LatencyHighLongTimeout
         expr: histogram_quantile(0.95, sum by (le, instance) (rate(gozero_admin_request_duration_ms_bucket{group="http_tenant"}[5m]))) > 30000
         for: 5m

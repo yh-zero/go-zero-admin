@@ -1,9 +1,7 @@
-import { useState } from 'react';
-import type { ReactNode } from 'react';
-import { App, Button, Empty, Form, Input, InputNumber, Modal, Select, Space, TreeSelect, Typography } from 'antd';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { App, Form, Input, InputNumber, Modal, Select, TreeSelect } from 'antd';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createDept, updateDept } from '../../api/dept';
-import { fetchUsers } from '../../api/user';
+import { ActiveUserSelect, type ActiveUserChoice } from '../../components/ActiveUserSelect';
 import type { CreateDeptReq, DeptInfo, UpdateDeptReq } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
 import { useFormDraft } from '../../hooks/useFormDraft';
@@ -24,8 +22,7 @@ interface DeptFormProps {
   onCancel: () => void;
   onSaved: () => void;
 }
-interface LeaderChoice { value: number; label: ReactNode }
-type DeptFormValues = Omit<CreateDeptReq, 'leader' | 'leader_user_id'> & { leader_selection?: LeaderChoice };
+type DeptFormValues = Omit<CreateDeptReq, 'leader' | 'leader_user_id'> & { leader_selection?: ActiveUserChoice };
 
 function allowedParents(departments: DeptInfo[], currentId?: number) {
   const excluded = new Set<number>(currentId === undefined ? [] : [currentId]);
@@ -37,34 +34,6 @@ function allowedParents(departments: DeptInfo[], currentId?: number) {
     }
   }
   return departments.filter(item => !excluded.has(item.id));
-}
-
-interface LeaderSelectProps {
-  id?: string;
-  enabled: boolean;
-  disabled?: boolean;
-  value?: LeaderChoice;
-  onChange?: (value?: LeaderChoice) => void;
-}
-
-function LeaderSelect({ id, enabled, disabled, value, onChange }: LeaderSelectProps) {
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const params = { username: search, status: 1, page, page_size: 20 };
-  const users = useQuery({ queryKey: [queryKeys.users, 'dept-leader-options', params], queryFn: () => fetchUsers(params), enabled });
-  return <Select id={id} labelInValue allowClear showSearch={{ filterOption: false, onSearch: keyword => { setSearch(keyword); setPage(1); } }}
-    value={value} onChange={onChange} disabled={disabled || !enabled ? true : undefined} loading={users.isFetching}
-    placeholder={enabled ? '输入用户名搜索并选择负责人' : '需要用户查询权限'}
-    options={users.isError ? [] : users.data?.list.map(user => ({ value: user.id, label: user.id === value?.value ? value.label
-      : `${user.real_name || user.nickname || user.username}（${user.username}）` }))}
-    notFoundContent={users.isError ? <QueryState error={users.error} onRetry={() => void users.refetch()} />
-      : users.isPending ? '正在加载…' : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有可选用户" />}
-    popupRender={menu => <>{menu}<div className="dept-leader-paging" onMouseDown={event => event.preventDefault()}>
-      <Typography.Text type="secondary">第 {page} 页</Typography.Text><Space size="small">
-        <Button size="small" disabled={page <= 1 || users.isFetching} onClick={() => setPage(current => current - 1)}>上一页</Button>
-        <Button size="small" disabled={!users.isSuccess || page * 20 >= users.data.total || users.isFetching}
-          onClick={() => setPage(current => current + 1)}>下一页</Button>
-      </Space></div></>} />;
 }
 
 export default function DeptForm({ open, dept, initialParentId = 0, canReadUsers, departments, departmentsPending,
@@ -114,7 +83,7 @@ export default function DeptForm({ open, dept, initialParentId = 0, canReadUsers
       <Form.Item name="name" label="部门名称" rules={[{ required: true, whitespace: true, message: '请输入部门名称' }]}><Input maxLength={64} /></Form.Item>
       <Form.Item name="leader_selection" label="负责人" extra={!canReadUsers ? '无用户查询权限，负责人保持不变。'
         : dept?.leader && !dept.leader_user_id ? `原负责人：${dept.leader}；选择用户后关联账号，不自动授权。` : '仅关联负责人账号，不自动授予管理权限。'}>
-        <LeaderSelect enabled={open && canReadUsers} />
+        <ActiveUserSelect enabled={open && canReadUsers} cacheKey="dept-leader-options" placeholder="输入用户名搜索并选择负责人" />
       </Form.Item>
       <Form.Item name="phone" label="联系电话"><Input maxLength={20} /></Form.Item>
       <Form.Item name="email" label="邮箱" rules={[{ type: 'email', message: '请输入有效邮箱' }]}><Input maxLength={128} /></Form.Item>

@@ -82,7 +82,6 @@
 .dept-member-contact-line .anticon { color: #b0bbcb; font-size: 12px; }
 .dept-member-contact-empty { color: #bcc5d2; }
 .dept-members .ant-pagination { padding-top: 4px; }
-.dept-leader-paging { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid #edf0f5; }
 @media (max-width: 1399px) {
   .dept-workspace { grid-template-columns: 290px minmax(0, 1fr); gap: 18px; }
   .dept-tree-filters { grid-template-columns: minmax(0, 1fr); }

@@ -1,24 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchAiRequest } from '../../api/ai';
-import { checkAiMessage, sendAiMessageStream } from '../../api/aiStream';
+import { AiSendRejected, checkAiMessage, sendAiMessageStream } from '../../api/aiStream';
 import type { AiMessage, AiSendMessageReq } from '../../api/types';
 import { syncAuthFromStorage, useAuthStore } from '../../stores/auth';
 import { captureQueryIdentity, invalidateData, isCurrentIdentity } from '../../utils/queryInvalidation';
 import { queryKeys } from '../../utils/queryKeys';
 import { ApiError } from '../../utils/response';
 
-interface Pending { request: AiSendMessageReq; threadId?: number; answer: string; notice?: string; missing?: boolean }
-interface SendOptions { onChangeBusy: (busy: boolean) => void; onSaved: (message: AiMessage) => void; onRejected: (question: string, text?: string) => void }
+export interface Pending { request: AiSendMessageReq; threadId?: number; answer: string; notice?: string; missing?: boolean }
+const unconfirmed = '结果尚未确认，已保留问题。请重新查询，避免重复发送。';
+interface SendOptions {
+  pending?: Pending;
+  setPending: (value?: Pending) => void;
+  onChangeBusy: (busy: boolean) => void;
+  onSaved: (message: AiMessage) => void;
+  onRejected: (request: AiSendMessageReq, text?: string) => void;
+}
 
-export function useAiSend({ onSaved, onRejected, onChangeBusy }: SendOptions) {
+export function useAiSend({ pending, setPending, onSaved, onRejected, onChangeBusy }: SendOptions) {
   const client = useQueryClient();
-  const [pending, setPending] = useState<Pending>();
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => {
     active.current?.abort();
     active.current = null;
   }, []);
+  // 应用列表刷新失败会卸载对话面板。恢复同一版应用时，原流已取消，保留原请求供核对。
+  useEffect(() => {
+    if (pending && !pending.notice && !active.current) setPending({ ...pending, notice: unconfirmed });
+  }, [pending, setPending]);
   function current(identity: ReturnType<typeof captureQueryIdentity>, controller: AbortController) {
     const auth = useAuthStore.getState();
     return active.current === controller && isCurrentIdentity(identity)
@@ -51,9 +61,9 @@ export function useAiSend({ onSaved, onRejected, onChangeBusy }: SendOptions) {
           }, controller.signal);
         } catch (error) {
           if (!current(identity, controller)) return;
-          if (!dispatched || (!attempt.threadId && error instanceof ApiError && [400, 401, 402, 403, 404, 409, 429].includes(error.code))) {
+          if (!dispatched || (!attempt.threadId && error instanceof AiSendRejected)) {
             setPending(undefined);
-            onRejected(request.question, error instanceof ApiError ? error.message : '请求未发送，已恢复输入');
+            onRejected(request, error instanceof ApiError ? error.message : '请求未发送，已恢复输入');
             if (error instanceof ApiError && [403, 404, 409].includes(error.code)) {
               await invalidateData(client, [queryKeys.aiWorkspace, queryKeys.aiThreads, queryKeys.aiMessages], { identity });
             }
@@ -75,7 +85,7 @@ export function useAiSend({ onSaved, onRejected, onChangeBusy }: SendOptions) {
           const missing = error instanceof ApiError && error.code === 404;
           if (current(identity, controller)) setPending({ ...attempt, missing, notice: missing
             ? '暂未查到请求，建议先重查。取回后再次发送可能重复执行。'
-            : '结果尚未确认，已保留问题。请重新查询，避免重复发送。' });
+            : unconfirmed });
           return;
         }
       }
@@ -106,7 +116,7 @@ export function useAiSend({ onSaved, onRejected, onChangeBusy }: SendOptions) {
     recover: () => {
       if (!pending?.missing || active.current) return;
       setPending(undefined);
-      onRejected(pending.request.question);
+      onRejected(pending.request);
     },
   };
 }

@@ -3,8 +3,10 @@ package upstream
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -57,7 +59,7 @@ func (c *Client) discoverDify(ctx context.Context) (Discovery, error) {
 	}
 	resource := Resource{Name: strings.TrimSpace(info.Name), Kind: info.kind()}
 	if info.Mode == "" || resource.Name == "" {
-		return Discovery{}, ErrUpstream
+		return Discovery{}, errProtocol
 	}
 	if resource.Kind == "" {
 		return Discovery{}, ErrUnsupported
@@ -69,7 +71,7 @@ func (c *Client) discoverDify(ctx context.Context) (Discovery, error) {
 		return Discovery{}, err
 	}
 	if params.Form == nil {
-		return Discovery{}, ErrUpstream
+		return Discovery{}, errProtocol
 	}
 	fields, err := parseFields(params.Form)
 	if err != nil {
@@ -89,13 +91,16 @@ func (c *Client) discoverRagFlow(ctx context.Context, kind string, page, size in
 		return Discovery{}, err
 	}
 	items, total, err := response.resources(kind)
-	if err != nil || int64(len(items)) > size {
-		return Discovery{}, ErrUpstream
+	if err != nil {
+		return Discovery{}, err
+	}
+	if int64(len(items)) > size {
+		return Discovery{}, errProtocol
 	}
 	out := Discovery{Protocol: c.protocol, List: make([]Resource, 0, len(items))}
 	for _, item := range items {
 		if !validId.MatchString(item.Id) {
-			return Discovery{}, ErrUpstream
+			return Discovery{}, errProtocol
 		}
 		name := strings.TrimSpace(item.Name)
 		if name == "" {
@@ -121,20 +126,71 @@ func (c *Client) detectRagFlow(ctx context.Context) string {
 	// 版本探测是可选步骤，超时后保留已获取的资源供手动选择协议。
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	var response ragResponse
-	if c.json(ctx, "/system/version", nil, &response) != nil {
+	protocol, err := c.ragFlowProtocol(ctx)
+	if err != nil {
 		return "auto"
 	}
+	return protocol
+}
+
+func (c *Client) ragFlowProtocol(ctx context.Context) (string, error) {
+	var response ragResponse
+	if err := c.json(ctx, "/system/version", nil, &response); err != nil {
+		return "", err
+	}
 	var info struct{ Version string }
-	if response.decode(&info) != nil && response.decode(&info.Version) != nil {
-		return "auto"
+	if err := response.decode(&info); err != nil && response.decode(&info.Version) != nil {
+		return "", err
 	}
 	match := ragVersion.FindStringSubmatch(strings.TrimSpace(info.Version))
 	if match == nil {
-		return "auto"
+		return "", errProtocol
 	}
 	if match[1] == "0" {
-		return "legacy"
+		return "legacy", nil
 	}
-	return "v1"
+	return "v1", nil
+}
+
+// Diagnose 只读检查已绑定应用。多个元数据请求共用预算，不修改表单或切换协议。
+func (c *Client) Diagnose(ctx context.Context, app App, fields []Field) (schema string, err error) {
+	if !app.Valid(c.cfg.Platform) {
+		return "none", ErrConfig
+	}
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	if c.cfg.Platform == "ragflow" {
+		if err := c.testRagFlow(ctx, app); err != nil {
+			return "none", err
+		}
+		protocol, err := c.ragFlowProtocol(ctx)
+		if err != nil {
+			return "none", err
+		}
+		if protocol != c.protocol {
+			return "none", errProtocol
+		}
+		return "none", nil
+	}
+	info, err := c.discoverDify(ctx)
+	if errors.Is(err, ErrUnsupported) {
+		return "unsupported", err
+	}
+	if err != nil {
+		return "none", err
+	}
+	resource := info.List[0]
+	if resource.Kind != app.Kind {
+		return "changed", errSchema
+	}
+	if fields == nil {
+		return "unsynced", nil
+	}
+	if !slices.EqualFunc(fields, resource.Fields, func(a, b Field) bool {
+		return a.Name == b.Name && a.Label == b.Label && a.Type == b.Type && a.Required == b.Required &&
+			a.MaxLength == b.MaxLength && a.Default == b.Default && slices.Equal(a.Options, b.Options)
+	}) {
+		return "changed", nil
+	}
+	return "current", nil
 }

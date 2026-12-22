@@ -35,6 +35,7 @@ message App {
   int64 id = 1; string name = 2; string platform = 3; string kind = 4; int64 version = 5;
   string connection_name = 6; string external_id = 7; bool enabled = 8; repeated int64 role_ids = 9;
   repeated Field fields = 10; map<string,string> constants = 11; bool synced = 12;
+  optional int64 input_remaining = 13;
 }
 message AppsRequest {
   Actor actor = 1; int64 page = 2; int64 page_size = 3;
@@ -48,7 +49,15 @@ message SaveAppRequest {
   int64 connection_id = 12; int64 connection_version = 13;
 }
 message SaveAppResponse { int64 id = 1; }
-message AppRequest { Actor actor = 1; int64 id = 2; int64 version = 3; }
+message AppRequest {
+  Actor actor = 1; int64 id = 2; int64 version = 3;
+  bool diagnose = 4; int64 user_id = 5; optional int64 dept_id = 6;
+}
+message TestAppResponse {
+  bool enabled = 1; string protocol = 2; string connection = 3; string schema = 4;
+  bool granted = 5; bool member_checked = 6; bool menu = 7; bool workspace = 8;
+  bool stream = 9; bool visible = 10;
+}
 message GrantRequest { Actor actor = 1; int64 id = 2; int64 version = 3; repeated int64 role_ids = 4; }
 
 message ThreadsRequest { Actor actor = 1; int64 page = 2; int64 page_size = 3; string keyword = 4; }
@@ -76,6 +85,7 @@ message StreamChunk {
 message CallsRequest {
   Actor actor = 1; int64 page = 2; int64 page_size = 3; int64 days = 4; string keyword = 5;
   int64 app_id = 6; int64 dept_id = 7; string status = 8;
+  string request_id = 9;
 }
 message Call {
   int64 id = 1; string request_id = 2; int64 thread_id = 3; int64 app_id = 4; string app_name = 5;
@@ -98,7 +108,7 @@ service AiService {
   rpc SaveApp(SaveAppRequest) returns (SaveAppResponse);
   rpc DeleteApp(AppRequest) returns (EmptyResponse);
   rpc GrantRoles(GrantRequest) returns (EmptyResponse);
-  rpc TestApp(AppRequest) returns (EmptyResponse);
+  rpc TestApp(AppRequest) returns (TestAppResponse);
   rpc ListThreads(ThreadsRequest) returns (ThreadsResponse);
   rpc GetThread(ThreadRequest) returns (ThreadResponse);
   rpc GetRequest(LookupRequest) returns (Message);

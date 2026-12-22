@@ -9,7 +9,7 @@ import (
 
 type CallFilter struct {
 	DeptId, AppId, Days, Offset, Limit int64
-	Keyword, Status                    string
+	Keyword, Status, RequestId         string
 	AllDepartments                     bool
 }
 type CallRow struct {
@@ -42,8 +42,12 @@ type Calls struct {
 
 func (s *Store) Calls(ctx context.Context, f CallFilter) (Calls, error) {
 	var out Calls
-	where := " WHERE c.created_at>=CURDATE()-INTERVAL ? DAY"
+	where := " WHERE c.created_at>=CURDATE()-INTERVAL ? DAY AND c.app_name<>''"
 	args := []any{f.Days - 1}
+	if f.RequestId != "" {
+		where += " AND c.request_id=?"
+		args = append(args, f.RequestId)
+	}
 	if !f.AllDepartments || f.DeptId != 0 {
 		where += " AND c.dept_id=?"
 		args = append(args, f.DeptId)
@@ -88,7 +92,7 @@ func (s *Store) Calls(ctx context.Context, f CallFilter) (Calls, error) {
 		}
 		// 应用可能已改名并转授其他部门。筛选项只取本部门时间窗内最后登记的调用快照。
 		return tx.QueryRowsCtx(ctx, &out.Apps, `SELECT c.app_id AS id,c.app_name AS name FROM ai_call c
- JOIN (SELECT MAX(id) AS last_id FROM ai_call WHERE dept_id=? AND created_at>=CURDATE()-INTERVAL ? DAY GROUP BY app_id) recent
+ JOIN (SELECT MAX(id) AS last_id FROM ai_call WHERE dept_id=? AND created_at>=CURDATE()-INTERVAL ? DAY AND app_name<>'' GROUP BY app_id) recent
  ON c.id=recent.last_id ORDER BY c.app_id`, f.DeptId, f.Days-1)
 	})
 	return out, err

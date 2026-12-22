@@ -851,6 +851,7 @@ type App struct {
 	Fields         []*Field               `protobuf:"bytes,10,rep,name=fields,proto3" json:"fields,omitempty"`
 	Constants      map[string]string      `protobuf:"bytes,11,rep,name=constants,proto3" json:"constants,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	Synced         bool                   `protobuf:"varint,12,opt,name=synced,proto3" json:"synced,omitempty"`
+	InputRemaining *int64                 `protobuf:"varint,13,opt,name=input_remaining,json=inputRemaining,proto3,oneof" json:"input_remaining,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -967,6 +968,13 @@ func (x *App) GetSynced() bool {
 		return x.Synced
 	}
 	return false
+}
+
+func (x *App) GetInputRemaining() int64 {
+	if x != nil && x.InputRemaining != nil {
+		return *x.InputRemaining
+	}
+	return 0
 }
 
 type AppsRequest struct {
@@ -1294,6 +1302,9 @@ type AppRequest struct {
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
 	Id            int64                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
 	Version       int64                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	Diagnose      bool                   `protobuf:"varint,4,opt,name=diagnose,proto3" json:"diagnose,omitempty"`
+	UserId        int64                  `protobuf:"varint,5,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	DeptId        *int64                 `protobuf:"varint,6,opt,name=dept_id,json=deptId,proto3,oneof" json:"dept_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1349,6 +1360,143 @@ func (x *AppRequest) GetVersion() int64 {
 	return 0
 }
 
+func (x *AppRequest) GetDiagnose() bool {
+	if x != nil {
+		return x.Diagnose
+	}
+	return false
+}
+
+func (x *AppRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *AppRequest) GetDeptId() int64 {
+	if x != nil && x.DeptId != nil {
+		return *x.DeptId
+	}
+	return 0
+}
+
+type TestAppResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Enabled       bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Protocol      string                 `protobuf:"bytes,2,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	Connection    string                 `protobuf:"bytes,3,opt,name=connection,proto3" json:"connection,omitempty"`
+	Schema        string                 `protobuf:"bytes,4,opt,name=schema,proto3" json:"schema,omitempty"`
+	Granted       bool                   `protobuf:"varint,5,opt,name=granted,proto3" json:"granted,omitempty"`
+	MemberChecked bool                   `protobuf:"varint,6,opt,name=member_checked,json=memberChecked,proto3" json:"member_checked,omitempty"`
+	Menu          bool                   `protobuf:"varint,7,opt,name=menu,proto3" json:"menu,omitempty"`
+	Workspace     bool                   `protobuf:"varint,8,opt,name=workspace,proto3" json:"workspace,omitempty"`
+	Stream        bool                   `protobuf:"varint,9,opt,name=stream,proto3" json:"stream,omitempty"`
+	Visible       bool                   `protobuf:"varint,10,opt,name=visible,proto3" json:"visible,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TestAppResponse) Reset() {
+	*x = TestAppResponse{}
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TestAppResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TestAppResponse) ProtoMessage() {}
+
+func (x *TestAppResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TestAppResponse.ProtoReflect.Descriptor instead.
+func (*TestAppResponse) Descriptor() ([]byte, []int) {
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *TestAppResponse) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *TestAppResponse) GetProtocol() string {
+	if x != nil {
+		return x.Protocol
+	}
+	return ""
+}
+
+func (x *TestAppResponse) GetConnection() string {
+	if x != nil {
+		return x.Connection
+	}
+	return ""
+}
+
+func (x *TestAppResponse) GetSchema() string {
+	if x != nil {
+		return x.Schema
+	}
+	return ""
+}
+
+func (x *TestAppResponse) GetGranted() bool {
+	if x != nil {
+		return x.Granted
+	}
+	return false
+}
+
+func (x *TestAppResponse) GetMemberChecked() bool {
+	if x != nil {
+		return x.MemberChecked
+	}
+	return false
+}
+
+func (x *TestAppResponse) GetMenu() bool {
+	if x != nil {
+		return x.Menu
+	}
+	return false
+}
+
+func (x *TestAppResponse) GetWorkspace() bool {
+	if x != nil {
+		return x.Workspace
+	}
+	return false
+}
+
+func (x *TestAppResponse) GetStream() bool {
+	if x != nil {
+		return x.Stream
+	}
+	return false
+}
+
+func (x *TestAppResponse) GetVisible() bool {
+	if x != nil {
+		return x.Visible
+	}
+	return false
+}
+
 type GrantRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
@@ -1361,7 +1509,7 @@ type GrantRequest struct {
 
 func (x *GrantRequest) Reset() {
 	*x = GrantRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[18]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1373,7 +1521,7 @@ func (x *GrantRequest) String() string {
 func (*GrantRequest) ProtoMessage() {}
 
 func (x *GrantRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[18]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1386,7 +1534,7 @@ func (x *GrantRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantRequest.ProtoReflect.Descriptor instead.
 func (*GrantRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{18}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GrantRequest) GetActor() *Actor {
@@ -1429,7 +1577,7 @@ type ThreadsRequest struct {
 
 func (x *ThreadsRequest) Reset() {
 	*x = ThreadsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[19]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1441,7 +1589,7 @@ func (x *ThreadsRequest) String() string {
 func (*ThreadsRequest) ProtoMessage() {}
 
 func (x *ThreadsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[19]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1454,7 +1602,7 @@ func (x *ThreadsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThreadsRequest.ProtoReflect.Descriptor instead.
 func (*ThreadsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{19}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ThreadsRequest) GetActor() *Actor {
@@ -1497,7 +1645,7 @@ type ThreadRequest struct {
 
 func (x *ThreadRequest) Reset() {
 	*x = ThreadRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[20]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1509,7 +1657,7 @@ func (x *ThreadRequest) String() string {
 func (*ThreadRequest) ProtoMessage() {}
 
 func (x *ThreadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[20]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1522,7 +1670,7 @@ func (x *ThreadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThreadRequest.ProtoReflect.Descriptor instead.
 func (*ThreadRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{20}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ThreadRequest) GetActor() *Actor {
@@ -1566,7 +1714,7 @@ type Thread struct {
 
 func (x *Thread) Reset() {
 	*x = Thread{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[21]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1578,7 +1726,7 @@ func (x *Thread) String() string {
 func (*Thread) ProtoMessage() {}
 
 func (x *Thread) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[21]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1591,7 +1739,7 @@ func (x *Thread) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Thread.ProtoReflect.Descriptor instead.
 func (*Thread) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{21}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Thread) GetId() int64 {
@@ -1639,7 +1787,7 @@ type ThreadsResponse struct {
 
 func (x *ThreadsResponse) Reset() {
 	*x = ThreadsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[22]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1651,7 +1799,7 @@ func (x *ThreadsResponse) String() string {
 func (*ThreadsResponse) ProtoMessage() {}
 
 func (x *ThreadsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[22]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1664,7 +1812,7 @@ func (x *ThreadsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThreadsResponse.ProtoReflect.Descriptor instead.
 func (*ThreadsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{22}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ThreadsResponse) GetList() []*Thread {
@@ -1691,7 +1839,7 @@ type Source struct {
 
 func (x *Source) Reset() {
 	*x = Source{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[23]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1703,7 +1851,7 @@ func (x *Source) String() string {
 func (*Source) ProtoMessage() {}
 
 func (x *Source) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[23]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1716,7 +1864,7 @@ func (x *Source) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Source.ProtoReflect.Descriptor instead.
 func (*Source) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{23}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *Source) GetTitle() string {
@@ -1750,7 +1898,7 @@ type Message struct {
 
 func (x *Message) Reset() {
 	*x = Message{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[24]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1762,7 +1910,7 @@ func (x *Message) String() string {
 func (*Message) ProtoMessage() {}
 
 func (x *Message) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[24]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1775,7 +1923,7 @@ func (x *Message) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Message.ProtoReflect.Descriptor instead.
 func (*Message) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{24}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Message) GetId() int64 {
@@ -1852,7 +2000,7 @@ type ThreadResponse struct {
 
 func (x *ThreadResponse) Reset() {
 	*x = ThreadResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[25]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1864,7 +2012,7 @@ func (x *ThreadResponse) String() string {
 func (*ThreadResponse) ProtoMessage() {}
 
 func (x *ThreadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[25]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1877,7 +2025,7 @@ func (x *ThreadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThreadResponse.ProtoReflect.Descriptor instead.
 func (*ThreadResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{25}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ThreadResponse) GetThread() *Thread {
@@ -1911,7 +2059,7 @@ type LookupRequest struct {
 
 func (x *LookupRequest) Reset() {
 	*x = LookupRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[26]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1923,7 +2071,7 @@ func (x *LookupRequest) String() string {
 func (*LookupRequest) ProtoMessage() {}
 
 func (x *LookupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[26]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1936,7 +2084,7 @@ func (x *LookupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LookupRequest.ProtoReflect.Descriptor instead.
 func (*LookupRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{26}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *LookupRequest) GetActor() *Actor {
@@ -1968,7 +2116,7 @@ type SendMessageRequest struct {
 
 func (x *SendMessageRequest) Reset() {
 	*x = SendMessageRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[27]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1980,7 +2128,7 @@ func (x *SendMessageRequest) String() string {
 func (*SendMessageRequest) ProtoMessage() {}
 
 func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[27]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1993,7 +2141,7 @@ func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendMessageRequest.ProtoReflect.Descriptor instead.
 func (*SendMessageRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{27}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SendMessageRequest) GetActor() *Actor {
@@ -2058,7 +2206,7 @@ type StreamChunk struct {
 
 func (x *StreamChunk) Reset() {
 	*x = StreamChunk{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[28]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2070,7 +2218,7 @@ func (x *StreamChunk) String() string {
 func (*StreamChunk) ProtoMessage() {}
 
 func (x *StreamChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[28]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2083,7 +2231,7 @@ func (x *StreamChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamChunk.ProtoReflect.Descriptor instead.
 func (*StreamChunk) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{28}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *StreamChunk) GetType() string {
@@ -2131,13 +2279,14 @@ type CallsRequest struct {
 	AppId         int64                  `protobuf:"varint,6,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	DeptId        int64                  `protobuf:"varint,7,opt,name=dept_id,json=deptId,proto3" json:"dept_id,omitempty"`
 	Status        string                 `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
+	RequestId     string                 `protobuf:"bytes,9,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CallsRequest) Reset() {
 	*x = CallsRequest{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[29]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2149,7 +2298,7 @@ func (x *CallsRequest) String() string {
 func (*CallsRequest) ProtoMessage() {}
 
 func (x *CallsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[29]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2162,7 +2311,7 @@ func (x *CallsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallsRequest.ProtoReflect.Descriptor instead.
 func (*CallsRequest) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{29}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CallsRequest) GetActor() *Actor {
@@ -2221,6 +2370,13 @@ func (x *CallsRequest) GetStatus() string {
 	return ""
 }
 
+func (x *CallsRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
 type Call struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -2242,7 +2398,7 @@ type Call struct {
 
 func (x *Call) Reset() {
 	*x = Call{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[30]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2254,7 +2410,7 @@ func (x *Call) String() string {
 func (*Call) ProtoMessage() {}
 
 func (x *Call) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[30]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2267,7 +2423,7 @@ func (x *Call) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Call.ProtoReflect.Descriptor instead.
 func (*Call) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{30}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *Call) GetId() int64 {
@@ -2377,7 +2533,7 @@ type CallsResponse struct {
 
 func (x *CallsResponse) Reset() {
 	*x = CallsResponse{}
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[31]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2389,7 +2545,7 @@ func (x *CallsResponse) String() string {
 func (*CallsResponse) ProtoMessage() {}
 
 func (x *CallsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[31]
+	mi := &file_application_ai_rpc_desc_ai_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2402,7 +2558,7 @@ func (x *CallsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallsResponse.ProtoReflect.Descriptor instead.
 func (*CallsResponse) Descriptor() ([]byte, []int) {
-	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{31}
+	return file_application_ai_rpc_desc_ai_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CallsResponse) GetList() []*Call {
@@ -2527,7 +2683,7 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\x12connection_version\x18\x05 \x01(\x03R\x11connectionVersion\"i\n" +
 	"\x0fOptionsResponse\x122\n" +
 	"\vconnections\x18\x01 \x03(\v2\x10.aipb.ConnectionR\vconnections\x12\"\n" +
-	"\x05roles\x18\x02 \x03(\v2\f.aipb.OptionR\x05roles\"\xa5\x03\n" +
+	"\x05roles\x18\x02 \x03(\v2\f.aipb.OptionR\x05roles\"\xe7\x03\n" +
 	"\x03App\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -2542,10 +2698,12 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\x06fields\x18\n" +
 	" \x03(\v2\v.aipb.FieldR\x06fields\x126\n" +
 	"\tconstants\x18\v \x03(\v2\x18.aipb.App.ConstantsEntryR\tconstants\x12\x16\n" +
-	"\x06synced\x18\f \x01(\bR\x06synced\x1a<\n" +
+	"\x06synced\x18\f \x01(\bR\x06synced\x12,\n" +
+	"\x0finput_remaining\x18\r \x01(\x03H\x00R\x0einputRemaining\x88\x01\x01\x1a<\n" +
 	"\x0eConstantsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb1\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x12\n" +
+	"\x10_input_remaining\"\xb1\x01\n" +
 	"\vAppsRequest\x12!\n" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x03R\x04page\x12\x1b\n" +
@@ -2577,12 +2735,31 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"!\n" +
 	"\x0fSaveAppResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id\"Y\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\"\xb8\x01\n" +
 	"\n" +
 	"AppRequest\x12!\n" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x18\n" +
-	"\aversion\x18\x03 \x01(\x03R\aversion\"v\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\x12\x1a\n" +
+	"\bdiagnose\x18\x04 \x01(\bR\bdiagnose\x12\x17\n" +
+	"\auser_id\x18\x05 \x01(\x03R\x06userId\x12\x1c\n" +
+	"\adept_id\x18\x06 \x01(\x03H\x00R\x06deptId\x88\x01\x01B\n" +
+	"\n" +
+	"\b_dept_id\"\xa4\x02\n" +
+	"\x0fTestAppResponse\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x1a\n" +
+	"\bprotocol\x18\x02 \x01(\tR\bprotocol\x12\x1e\n" +
+	"\n" +
+	"connection\x18\x03 \x01(\tR\n" +
+	"connection\x12\x16\n" +
+	"\x06schema\x18\x04 \x01(\tR\x06schema\x12\x18\n" +
+	"\agranted\x18\x05 \x01(\bR\agranted\x12%\n" +
+	"\x0emember_checked\x18\x06 \x01(\bR\rmemberChecked\x12\x12\n" +
+	"\x04menu\x18\a \x01(\bR\x04menu\x12\x1c\n" +
+	"\tworkspace\x18\b \x01(\bR\tworkspace\x12\x16\n" +
+	"\x06stream\x18\t \x01(\bR\x06stream\x12\x18\n" +
+	"\avisible\x18\n" +
+	" \x01(\bR\avisible\"v\n" +
 	"\fGrantRequest\x12!\n" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x18\n" +
@@ -2652,7 +2829,7 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"request_id\x18\x14 \x01(\tR\trequestId\x12\x1b\n" +
 	"\tthread_id\x18\x15 \x01(\x03R\bthreadId\x12\x12\n" +
 	"\x04text\x18\x16 \x01(\tR\x04text\x12'\n" +
-	"\amessage\x18\x17 \x01(\v2\r.aipb.MessageR\amessage\"\xd8\x01\n" +
+	"\amessage\x18\x17 \x01(\v2\r.aipb.MessageR\amessage\"\xf7\x01\n" +
 	"\fCallsRequest\x12!\n" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x03R\x04page\x12\x1b\n" +
@@ -2661,7 +2838,9 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\akeyword\x18\x05 \x01(\tR\akeyword\x12\x15\n" +
 	"\x06app_id\x18\x06 \x01(\x03R\x05appId\x12\x17\n" +
 	"\adept_id\x18\a \x01(\x03R\x06deptId\x12\x16\n" +
-	"\x06status\x18\b \x01(\tR\x06status\"\xf6\x02\n" +
+	"\x06status\x18\b \x01(\tR\x06status\x12\x1d\n" +
+	"\n" +
+	"request_id\x18\t \x01(\tR\trequestId\"\xf6\x02\n" +
 	"\x04Call\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +
@@ -2691,7 +2870,7 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\x06tokens\x18\x05 \x01(\x03R\x06tokens\x12%\n" +
 	"\x0eunknown_tokens\x18\x06 \x01(\x03R\runknownTokens\x12 \n" +
 	"\x04apps\x18\a \x03(\v2\f.aipb.OptionR\x04apps\x12.\n" +
-	"\vdepartments\x18\b \x03(\v2\f.aipb.OptionR\vdepartments2\x92\a\n" +
+	"\vdepartments\x18\b \x03(\v2\f.aipb.OptionR\vdepartments2\x94\a\n" +
 	"\tAiService\x12/\n" +
 	"\fGetWorkspace\x12\v.aipb.Actor\x1a\x12.aipb.AppsResponse\x121\n" +
 	"\bListApps\x12\x11.aipb.AppsRequest\x1a\x12.aipb.AppsResponse\x120\n" +
@@ -2704,8 +2883,8 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\aSaveApp\x12\x14.aipb.SaveAppRequest\x1a\x15.aipb.SaveAppResponse\x122\n" +
 	"\tDeleteApp\x12\x10.aipb.AppRequest\x1a\x13.aipb.EmptyResponse\x125\n" +
 	"\n" +
-	"GrantRoles\x12\x12.aipb.GrantRequest\x1a\x13.aipb.EmptyResponse\x120\n" +
-	"\aTestApp\x12\x10.aipb.AppRequest\x1a\x13.aipb.EmptyResponse\x12:\n" +
+	"GrantRoles\x12\x12.aipb.GrantRequest\x1a\x13.aipb.EmptyResponse\x122\n" +
+	"\aTestApp\x12\x10.aipb.AppRequest\x1a\x15.aipb.TestAppResponse\x12:\n" +
 	"\vListThreads\x12\x14.aipb.ThreadsRequest\x1a\x15.aipb.ThreadsResponse\x126\n" +
 	"\tGetThread\x12\x13.aipb.ThreadRequest\x1a\x14.aipb.ThreadResponse\x120\n" +
 	"\n" +
@@ -2725,7 +2904,7 @@ func file_application_ai_rpc_desc_ai_proto_rawDescGZIP() []byte {
 	return file_application_ai_rpc_desc_ai_proto_rawDescData
 }
 
-var file_application_ai_rpc_desc_ai_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_application_ai_rpc_desc_ai_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_application_ai_rpc_desc_ai_proto_goTypes = []any{
 	(*Actor)(nil),                 // 0: aipb.Actor
 	(*EmptyResponse)(nil),         // 1: aipb.EmptyResponse
@@ -2745,23 +2924,24 @@ var file_application_ai_rpc_desc_ai_proto_goTypes = []any{
 	(*SaveAppRequest)(nil),        // 15: aipb.SaveAppRequest
 	(*SaveAppResponse)(nil),       // 16: aipb.SaveAppResponse
 	(*AppRequest)(nil),            // 17: aipb.AppRequest
-	(*GrantRequest)(nil),          // 18: aipb.GrantRequest
-	(*ThreadsRequest)(nil),        // 19: aipb.ThreadsRequest
-	(*ThreadRequest)(nil),         // 20: aipb.ThreadRequest
-	(*Thread)(nil),                // 21: aipb.Thread
-	(*ThreadsResponse)(nil),       // 22: aipb.ThreadsResponse
-	(*Source)(nil),                // 23: aipb.Source
-	(*Message)(nil),               // 24: aipb.Message
-	(*ThreadResponse)(nil),        // 25: aipb.ThreadResponse
-	(*LookupRequest)(nil),         // 26: aipb.LookupRequest
-	(*SendMessageRequest)(nil),    // 27: aipb.SendMessageRequest
-	(*StreamChunk)(nil),           // 28: aipb.StreamChunk
-	(*CallsRequest)(nil),          // 29: aipb.CallsRequest
-	(*Call)(nil),                  // 30: aipb.Call
-	(*CallsResponse)(nil),         // 31: aipb.CallsResponse
-	nil,                           // 32: aipb.App.ConstantsEntry
-	nil,                           // 33: aipb.SaveAppRequest.ConstantsEntry
-	nil,                           // 34: aipb.SendMessageRequest.InputsEntry
+	(*TestAppResponse)(nil),       // 18: aipb.TestAppResponse
+	(*GrantRequest)(nil),          // 19: aipb.GrantRequest
+	(*ThreadsRequest)(nil),        // 20: aipb.ThreadsRequest
+	(*ThreadRequest)(nil),         // 21: aipb.ThreadRequest
+	(*Thread)(nil),                // 22: aipb.Thread
+	(*ThreadsResponse)(nil),       // 23: aipb.ThreadsResponse
+	(*Source)(nil),                // 24: aipb.Source
+	(*Message)(nil),               // 25: aipb.Message
+	(*ThreadResponse)(nil),        // 26: aipb.ThreadResponse
+	(*LookupRequest)(nil),         // 27: aipb.LookupRequest
+	(*SendMessageRequest)(nil),    // 28: aipb.SendMessageRequest
+	(*StreamChunk)(nil),           // 29: aipb.StreamChunk
+	(*CallsRequest)(nil),          // 30: aipb.CallsRequest
+	(*Call)(nil),                  // 31: aipb.Call
+	(*CallsResponse)(nil),         // 32: aipb.CallsResponse
+	nil,                           // 33: aipb.App.ConstantsEntry
+	nil,                           // 34: aipb.SaveAppRequest.ConstantsEntry
+	nil,                           // 35: aipb.SendMessageRequest.InputsEntry
 }
 var file_application_ai_rpc_desc_ai_proto_depIdxs = []int32{
 	4,  // 0: aipb.ConnectionsResponse.list:type_name -> aipb.ConnectionInfo
@@ -2772,25 +2952,25 @@ var file_application_ai_rpc_desc_ai_proto_depIdxs = []int32{
 	3,  // 5: aipb.OptionsResponse.connections:type_name -> aipb.Connection
 	2,  // 6: aipb.OptionsResponse.roles:type_name -> aipb.Option
 	8,  // 7: aipb.App.fields:type_name -> aipb.Field
-	32, // 8: aipb.App.constants:type_name -> aipb.App.ConstantsEntry
+	33, // 8: aipb.App.constants:type_name -> aipb.App.ConstantsEntry
 	0,  // 9: aipb.AppsRequest.actor:type_name -> aipb.Actor
 	12, // 10: aipb.AppsResponse.list:type_name -> aipb.App
 	0,  // 11: aipb.SaveAppRequest.actor:type_name -> aipb.Actor
-	33, // 12: aipb.SaveAppRequest.constants:type_name -> aipb.SaveAppRequest.ConstantsEntry
+	34, // 12: aipb.SaveAppRequest.constants:type_name -> aipb.SaveAppRequest.ConstantsEntry
 	0,  // 13: aipb.AppRequest.actor:type_name -> aipb.Actor
 	0,  // 14: aipb.GrantRequest.actor:type_name -> aipb.Actor
 	0,  // 15: aipb.ThreadsRequest.actor:type_name -> aipb.Actor
 	0,  // 16: aipb.ThreadRequest.actor:type_name -> aipb.Actor
-	21, // 17: aipb.ThreadsResponse.list:type_name -> aipb.Thread
-	23, // 18: aipb.Message.sources:type_name -> aipb.Source
-	21, // 19: aipb.ThreadResponse.thread:type_name -> aipb.Thread
-	24, // 20: aipb.ThreadResponse.list:type_name -> aipb.Message
+	22, // 17: aipb.ThreadsResponse.list:type_name -> aipb.Thread
+	24, // 18: aipb.Message.sources:type_name -> aipb.Source
+	22, // 19: aipb.ThreadResponse.thread:type_name -> aipb.Thread
+	25, // 20: aipb.ThreadResponse.list:type_name -> aipb.Message
 	0,  // 21: aipb.LookupRequest.actor:type_name -> aipb.Actor
 	0,  // 22: aipb.SendMessageRequest.actor:type_name -> aipb.Actor
-	34, // 23: aipb.SendMessageRequest.inputs:type_name -> aipb.SendMessageRequest.InputsEntry
-	24, // 24: aipb.StreamChunk.message:type_name -> aipb.Message
+	35, // 23: aipb.SendMessageRequest.inputs:type_name -> aipb.SendMessageRequest.InputsEntry
+	25, // 24: aipb.StreamChunk.message:type_name -> aipb.Message
 	0,  // 25: aipb.CallsRequest.actor:type_name -> aipb.Actor
-	30, // 26: aipb.CallsResponse.list:type_name -> aipb.Call
+	31, // 26: aipb.CallsResponse.list:type_name -> aipb.Call
 	2,  // 27: aipb.CallsResponse.apps:type_name -> aipb.Option
 	2,  // 28: aipb.CallsResponse.departments:type_name -> aipb.Option
 	0,  // 29: aipb.AiService.GetWorkspace:input_type -> aipb.Actor
@@ -2802,13 +2982,13 @@ var file_application_ai_rpc_desc_ai_proto_depIdxs = []int32{
 	7,  // 35: aipb.AiService.ListResources:input_type -> aipb.ResourcesRequest
 	15, // 36: aipb.AiService.SaveApp:input_type -> aipb.SaveAppRequest
 	17, // 37: aipb.AiService.DeleteApp:input_type -> aipb.AppRequest
-	18, // 38: aipb.AiService.GrantRoles:input_type -> aipb.GrantRequest
+	19, // 38: aipb.AiService.GrantRoles:input_type -> aipb.GrantRequest
 	17, // 39: aipb.AiService.TestApp:input_type -> aipb.AppRequest
-	19, // 40: aipb.AiService.ListThreads:input_type -> aipb.ThreadsRequest
-	20, // 41: aipb.AiService.GetThread:input_type -> aipb.ThreadRequest
-	26, // 42: aipb.AiService.GetRequest:input_type -> aipb.LookupRequest
-	27, // 43: aipb.AiService.SendMessageStream:input_type -> aipb.SendMessageRequest
-	29, // 44: aipb.AiService.ListCalls:input_type -> aipb.CallsRequest
+	20, // 40: aipb.AiService.ListThreads:input_type -> aipb.ThreadsRequest
+	21, // 41: aipb.AiService.GetThread:input_type -> aipb.ThreadRequest
+	27, // 42: aipb.AiService.GetRequest:input_type -> aipb.LookupRequest
+	28, // 43: aipb.AiService.SendMessageStream:input_type -> aipb.SendMessageRequest
+	30, // 44: aipb.AiService.ListCalls:input_type -> aipb.CallsRequest
 	14, // 45: aipb.AiService.GetWorkspace:output_type -> aipb.AppsResponse
 	14, // 46: aipb.AiService.ListApps:output_type -> aipb.AppsResponse
 	11, // 47: aipb.AiService.GetOptions:output_type -> aipb.OptionsResponse
@@ -2819,12 +2999,12 @@ var file_application_ai_rpc_desc_ai_proto_depIdxs = []int32{
 	16, // 52: aipb.AiService.SaveApp:output_type -> aipb.SaveAppResponse
 	1,  // 53: aipb.AiService.DeleteApp:output_type -> aipb.EmptyResponse
 	1,  // 54: aipb.AiService.GrantRoles:output_type -> aipb.EmptyResponse
-	1,  // 55: aipb.AiService.TestApp:output_type -> aipb.EmptyResponse
-	22, // 56: aipb.AiService.ListThreads:output_type -> aipb.ThreadsResponse
-	25, // 57: aipb.AiService.GetThread:output_type -> aipb.ThreadResponse
-	24, // 58: aipb.AiService.GetRequest:output_type -> aipb.Message
-	28, // 59: aipb.AiService.SendMessageStream:output_type -> aipb.StreamChunk
-	31, // 60: aipb.AiService.ListCalls:output_type -> aipb.CallsResponse
+	18, // 55: aipb.AiService.TestApp:output_type -> aipb.TestAppResponse
+	23, // 56: aipb.AiService.ListThreads:output_type -> aipb.ThreadsResponse
+	26, // 57: aipb.AiService.GetThread:output_type -> aipb.ThreadResponse
+	25, // 58: aipb.AiService.GetRequest:output_type -> aipb.Message
+	29, // 59: aipb.AiService.SendMessageStream:output_type -> aipb.StreamChunk
+	32, // 60: aipb.AiService.ListCalls:output_type -> aipb.CallsResponse
 	45, // [45:61] is the sub-list for method output_type
 	29, // [29:45] is the sub-list for method input_type
 	29, // [29:29] is the sub-list for extension type_name
@@ -2837,15 +3017,17 @@ func file_application_ai_rpc_desc_ai_proto_init() {
 	if File_application_ai_rpc_desc_ai_proto != nil {
 		return
 	}
-	file_application_ai_rpc_desc_ai_proto_msgTypes[24].OneofWrappers = []any{}
-	file_application_ai_rpc_desc_ai_proto_msgTypes[30].OneofWrappers = []any{}
+	file_application_ai_rpc_desc_ai_proto_msgTypes[12].OneofWrappers = []any{}
+	file_application_ai_rpc_desc_ai_proto_msgTypes[17].OneofWrappers = []any{}
+	file_application_ai_rpc_desc_ai_proto_msgTypes[25].OneofWrappers = []any{}
+	file_application_ai_rpc_desc_ai_proto_msgTypes[31].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_application_ai_rpc_desc_ai_proto_rawDesc), len(file_application_ai_rpc_desc_ai_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   35,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -24,6 +24,7 @@ type ServiceContext struct {
 	Connections  map[string]Connection
 	InstanceId   string
 	AllowedBases []string
+	Limiter      *CallLimiter
 	keys         cipher.AEAD
 	mu           sync.Mutex
 	clients      map[int64]Connection
@@ -32,6 +33,7 @@ type ServiceContext struct {
 func NewServiceContext(c config.Config) *ServiceContext {
 	s := &ServiceContext{Store: model.NewStore(sqlx.NewMysql(c.Mysql.DataSource)), Connections: make(map[string]Connection)}
 	s.configureKeys(c)
+	s.Limiter = newCallLimiter(c.Limits, s.InstanceId)
 	for _, entry := range c.Connections {
 		if entry.BaseUrl == "" && entry.ApiKey == "" {
 			continue

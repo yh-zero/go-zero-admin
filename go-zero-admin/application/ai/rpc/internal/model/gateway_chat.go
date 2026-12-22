@@ -57,7 +57,7 @@ func (s *Store) Lookup(ctx context.Context, sc Scope, requestId string) (AiCall,
 	var msg AiCall
 	where, args := sc.visible()
 	err := s.db.QueryRowPartialCtx(ctx, &msg, "SELECT "+messageColumns+" FROM ai_call c JOIN ai_app a ON c.app_id=a.id WHERE "+where+
-		" AND c.request_id=? AND c.owner_id=? AND c.dept_id=?", append(args, requestId, sc.UserId, sc.DeptId)...)
+		" AND c.request_id=? AND c.owner_id=? AND c.dept_id=? AND c.thread_id>0", append(args, requestId, sc.UserId, sc.DeptId)...)
 	return msg, err
 }
 

@@ -39,8 +39,22 @@ require('node:fs').writeFileSync('.env', lines.join('\n'), { flag: 'wx', mode: 0
 
 1. 全局超级管理员进入「AI 应用 → 应用管理 → 平台连接」，选择运维允许的地址并填上游 API 密钥。Dify 每个应用使用独立应用密钥。RAGFlow 可选 `auto` 探测，绑定前需确认协议，1.x 选 `v1`，旧接口选 `legacy`。
 2. 在「已接入应用」选择应用并测试。Dify 支持对话和工作流，工作流的 `query` 来自用户问题。上游表单改变后重新同步，固定参数只填非敏感值。RAGFlow 对话选择助手，检索选择数据集。
-3. 启用并授权角色，普通用户还需工作台菜单和使用权限。测试连接只读元信息。可用虚构问题验证多轮追问与文档引用，再核对调用记录。模型调用可能产生费用。
+3. 启用并授权角色，普通用户还需工作台菜单和使用权限。接入诊断只读上游元信息，可选成员和部门预检权限。表单变化时先核对固定参数，再手动同步。试用在自己的工作台提交，可能产生费用。用虚构问题验证追问与引用，失败时复制请求号，在授权范围内按日期和请求号查记录。断流后先重查原请求。
 4. 更换后台保存的 API 密钥时无法证明上游应用身份未变。换密钥或切换协议后，相关应用会停用、清空角色，旧会话只读。请核实上游、重新启用并授权。详见[接口契约](api-contract.md#ai-应用)。
+
+#### 可选调用限额与租户配置
+
+在 ai-rpc 上设置下列环境变量，默认 0 关闭。可先试用每用户并发 2、每应用并发 10，再根据上游容量调整。
+
+| 环境变量 | YAML | 作用 |
+|---|---|---|
+| `GOZERO_AI_USER_CONCURRENT` | `Limits.UserConcurrent` | 同一用户跨会话和部门的并发数 |
+| `GOZERO_AI_APP_CONCURRENT` | `Limits.AppConcurrent` | 同一应用跨用户的并发数 |
+| `GOZERO_AI_USER_DAILY` | `Limits.UserDaily` | 同一用户每天发起的上游调用次数，北京时间零点重置 |
+
+全部关闭时不连接 Redis。启用时所有副本使用同一个稳定的 `AI_INSTANCE_ID` 和 Redis，不同部署不得共用同一标识和 Redis。宿主默认 `127.0.0.1:6379`，容器默认 `redis:6379`，可通过 `GOZERO_AI_REDIS_HOST` 和 `GOZERO_AI_REDIS_PASS` 覆盖。Redis 异常时拒绝新调用。请求在发送前失败会退还次数，已发出的请求即使取消或失败仍计数。异常退出的并发占用最多约 125 秒后失效。日限额依赖 Redis 保存计数，不用于财务结算。
+
+通过 tenant-rpc 的 `GOZERO_TENANT_AI_ALLOWED_BASES` 预设新租户允许的地址，格式同平台。仅白名单非空时为新租户独立生成连接主密钥，备份时保留其配置快照。新租户的可选限额分别用 `GOZERO_TENANT_AI_USER_CONCURRENT`、`GOZERO_TENANT_AI_APP_CONCURRENT`、`GOZERO_TENANT_AI_USER_DAILY` 设置。已有租户快照不会自动更新。备份后按租户单独设置 `AllowedBases`、`Limits`，只为缺失项补独立 `ConnectionKey` 和 `InstanceId`，重建该租户的 ai-rpc 后做接入诊断，不覆盖已有密钥或标识。
 
 #### 兼容静态连接和邮件
 
@@ -107,6 +121,10 @@ networks:
 | `GOZERO_AUDIT_RETENTION_DAYS` | `Audit.RetentionDays` | 按事件时间清理审计记录（含安全事件） | 1000 条 |
 | `GOZERO_EXPORT_RETENTION_DAYS` | `Export.RetentionDays` | 按完成时间清理成功、失败的导出任务和 CSV 正文，过期即不可见 | 10 条 |
 | `GOZERO_NOTIFICATION_RETENTION_DAYS` | `Notification.RetentionDays` | 清理已过期或已下线的通知及其已读记录 | 100 行 |
+| `GOZERO_AI_CONTENT_RETENTION_DAYS` | `AiRetention.ContentDays` | 按调用时间清除本地问题、回答和引用，更新标题或移除空会话 | 50 条 |
+| `GOZERO_AI_CALL_RETENTION_DAYS` | `AiRetention.CallDays` | 按调用时间清除调用明细，保留尚未到期的消息所需字段 | 50 条 |
+
+AI 两个保留期独立设置，如正文 90 天、调用明细 365 天。均到期后只保留主键和请求号用于防止重复执行。清理只影响本地，外部平台的会话和数据保留须单独配置。先升级全部 ai-rpc 再启用清理。`AiRetention.CleanupIntervalSeconds` 默认 3600，`CleanupBatchSize` 最大 100。日志的 scanned 表示按时间和主键续查的行数，离线回填早期数据后重启 admin-rpc 以重新扫描。
 
 审计表同时提供登录检测历史。正数保留期必须至少为 `Security.AbnormalLoginLookbackDays`（默认 30 天）和 7 天提醒窗口中的较大值，否则 admin-rpc 在启动清理前报错。升级前检查已有的短保留期设置。导出保留期独立设置，按完成时间从旧到新清理。
 
@@ -300,6 +318,8 @@ HTTP 和一元 RPC 的 P95 使用 [自定义直方图](../go-zero-admin/pkg/obse
 | tenant-rpc | 30 秒 |
 
 HTTP 按注册的路由模板分组，AI、流式和下载接口不计入普通 HTTP 告警。AI 对话流沿用独立的平均耗时告警。P95 使用最近 5 分钟数据，持续超过阈值 5 分钟触发。修改阈值时，保留对应的有限桶和更大的有限桶，并同步规则测试。
+
+ai-rpc 的 `gozero_admin_ai_duration_ms` 从 RPC 收到请求计时，first 统计首段非空正文成功发出，complete 统计已认领请求完成结算的耗时。`gozero_admin_ai_calls_total` 按业务结果统计，`gozero_admin_ai_inflight` 表示当前在途数，`gozero_admin_ai_tokens_total` 只累计已知用量。每个实例最近 5 分钟至少 10 个对应样本且持续 5 分钟满足条件时，首字 P95 超过 5 秒或异常率超过 10% 会告警。异常包含失败、超时与未知，分母排除主动取消。
 
 改动[告警规则](../go-zero-admin/docker/observability/prometheus.rules.yml)后运行以下测试。
 

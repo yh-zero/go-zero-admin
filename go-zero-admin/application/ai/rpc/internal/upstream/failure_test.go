@@ -49,7 +49,7 @@ func TestIncompleteAndFailedStreams(t *testing.T) {
 				}
 				return nil
 			})
-			if err != tt.expected || requests.Load() != 1 || result.Answer != "" {
+			if !errors.Is(err, tt.expected) || requests.Load() != 1 || result.Answer != "" {
 				t.Fatalf("错误类别或调用次数不符，err=%v", err)
 			}
 			if tt.name == "运行失败" && (result.Tokens == nil || *result.Tokens != 7) {

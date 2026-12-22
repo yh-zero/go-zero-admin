@@ -116,7 +116,7 @@ export function invalidateAppData(client: QueryClient): Promise<void> {
 
 export function invalidateAiApps(client: QueryClient, identity: QueryIdentity) {
   return invalidateData(client, [
-    queryKeys.aiApps, queryKeys.aiOptions, queryKeys.aiWorkspace, queryKeys.aiThreads, queryKeys.aiMessages, queryKeys.aiCalls,
+    queryKeys.aiApps, queryKeys.aiOptions, queryKeys.aiDiagnosis, queryKeys.aiWorkspace, queryKeys.aiThreads, queryKeys.aiMessages, queryKeys.aiCalls,
   ], { identity });
 }
 

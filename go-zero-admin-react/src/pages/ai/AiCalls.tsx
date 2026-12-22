@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Card, Descriptions, Drawer, Form, Input, Segmented, Select, Space, Table, Tag, Tooltip, Typography } from 'antd';
 import { CheckCircleOutlined, ClockCircleOutlined, CloudServerOutlined, HistoryOutlined, LineChartOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocation } from 'react-router-dom';
 import { fetchAiCalls } from '../../api/ai';
 import type { AiCall, AiCallsQuery, AiCallsResp } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
@@ -9,8 +10,9 @@ import { correctPageParams } from '../../hooks/usePagedQuery';
 import { useTablePagination } from '../../hooks/useTablePagination';
 import { formatTime } from '../../utils/format';
 import { queryKeys } from '../../utils/queryKeys';
+import { captureQueryIdentity } from '../../utils/queryInvalidation';
 import { AiAccess, AppIcon, Heading } from './AiShared';
-import { platforms, statuses } from './aiLabels';
+import { errorHint, platforms, requestIdPattern, statuses } from './aiLabels';
 import styles from './ai.module.css';
 
 const colors = { succeeded: 'success', failed: 'error', timeout: 'warning', running: 'processing', cancelled: 'default', unknown: 'warning' };
@@ -27,7 +29,7 @@ function Metrics({ data }: { data?: AiCallsResp }) {
   return <div className={styles.metrics}>
     <div className={styles.summary}><div>调用次数<strong>{total?.toLocaleString() ?? '—'} <small>次</small></strong></div>
       <span className={styles.icon}><LineChartOutlined /></span></div>
-    <div className={styles.summary}><div>成功率<strong>{summary && total ? (summary.succeeded * 100 / total).toFixed(1) + '%' : '—'}</strong></div>
+    <div className={styles.summary}><div>业务成功率<strong>{summary && total ? (summary.succeeded * 100 / total).toFixed(1) + '%' : '—'}</strong></div>
       <span className={styles.icon}><CheckCircleOutlined /></span></div>
     <div className={styles.summary}><div>平均耗时<strong>{summary && total ? seconds(summary.avg_latency_ms) : '—'} <small>s</small></strong></div>
       <span className={styles.icon}><ClockCircleOutlined /></span></div>
@@ -40,7 +42,18 @@ function Metrics({ data }: { data?: AiCallsResp }) {
 }
 
 function Calls() {
-  const [filters, setFilters] = useState<AiCallsQuery>({ page: 1, page_size: 20, days: 1 });
+  const { state } = useLocation();
+  const client = useQueryClient();
+  const [selection] = useState(() => {
+    if (typeof state?.selection !== 'string') return;
+    const key = [queryKeys.aiCallSelection, state.selection, captureQueryIdentity()];
+    return { key, id: client.getQueryData<string>(key) };
+  });
+  useEffect(() => {
+    if (selection) client.removeQueries({ queryKey: selection.key, exact: true });
+  }, [client, selection]);
+  const requestId = selection?.id;
+  const [filters, setFilters] = useState<AiCallsQuery>({ page: 1, page_size: 20, days: requestId ? 30 : 1, request_id: requestId });
   const [form] = Form.useForm<AiCallsQuery>();
   const [detailId, setDetailId] = useState<number>();
   const query = useQuery({ queryKey: [queryKeys.aiCalls, filters], queryFn: () => fetchAiCalls(filters), staleTime: 0, gcTime: 0 });
@@ -58,8 +71,12 @@ function Calls() {
     } />
     <Metrics data={data} />
     <Card className={'data-card ' + styles.calls}>
-      <Form form={form} className={styles.filters + ' ' + styles.callFilters}
-        onFinish={values => setFilters({ ...values, keyword: values.keyword?.trim(), days: filters.days, page: 1, page_size: filters.page_size })}>
+      <Form form={form} className={styles.filters + ' ' + styles.callFilters} initialValues={{ request_id: requestId }}
+        onFinish={values => setFilters({ ...values, request_id: values.request_id?.trim() || undefined,
+          keyword: values.keyword?.trim(), days: filters.days, page: 1, page_size: filters.page_size })}>
+        <Form.Item name="request_id" rules={[{ pattern: requestIdPattern, transform: value => value?.trim(), message: '请输入完整的 UUID' }]}>
+          <Input allowClear placeholder="精确匹配请求标识" prefix={<SearchOutlined />} />
+        </Form.Item>
         <Form.Item name="keyword"><Input allowClear placeholder="搜索用户" maxLength={64} prefix={<SearchOutlined />} /></Form.Item>
         <Form.Item name="app_id"><Select allowClear placeholder="全部应用" showSearch={{ optionFilterProp: 'label' }}
           options={data?.apps.map(app => ({ label: app.name, value: app.id }))} /></Form.Item>
@@ -68,11 +85,16 @@ function Calls() {
         <Form.Item name="status"><Select allowClear placeholder="全部状态"
           options={Object.entries(statuses).map(([value, label]) => ({ value, label }))} /></Form.Item>
         <Form.Item><Space><Button htmlType="submit" type="primary">查询</Button>
-          <Button onClick={() => { form.resetFields(); setFilters({ page: 1, page_size: 20, days: filters.days }); }}>重置</Button>
+          <Button onClick={() => {
+            form.resetFields();
+            form.setFieldValue('request_id', '');
+            setFilters({ page: 1, page_size: 20, days: filters.days });
+          }}>重置</Button>
           <Button type="text" aria-label="刷新记录" icon={<ReloadOutlined />} loading={query.isFetching}
             onClick={() => void query.refetch()} /></Space></Form.Item>
       </Form>
       <QueryState isPending={query.isPending} error={query.error} onRetry={() => query.refetch()} />
+      {filters.request_id && data?.total === 0 && <p className={styles.hint}>在当前日期、部门和其他筛选条件内未找到此请求。可核对筛选条件或联系管理员。</p>}
       {data && <Table<AiCall> rowKey="id" dataSource={data.list} scroll={{ x: 1030 }}
         pagination={{ ...pagination, showTotal: count => '共 ' + count.toLocaleString() + ' 条' }}
         columns={[
@@ -99,6 +121,7 @@ function Calls() {
         { label: '耗时', children: detail.latency_ms + ' ms' },
         { label: 'Token 用量', children: renderTokens(detail.tokens) },
         { label: '状态', children: statuses[detail.status] }, { label: '错误码', children: detail.error_code || '—' },
+        ...(detail.error_code ? [{ label: '排查建议', children: errorHint(detail.error_code) }] : []),
       ]} />}
     </Drawer>
   </div>;

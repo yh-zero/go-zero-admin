@@ -36,6 +36,10 @@
 .question > span { background: #e7efff; color: #315cf5; flex-shrink: 0; }
 .question > div { border-radius: 16px 4px 16px 16px; padding: 12px 17px; background: #e8efff; max-width: 80%; }
 .question > div, .partial, .excerpt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.requestInfo { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; color: var(--app-muted); overflow-wrap: anywhere; }
+.waiting { display: flex; flex-direction: column; gap: 5px; max-height: 20%; overflow-y: auto; }
+.waiting button { flex: none; overflow: hidden; justify-content: start; }
+.waiting button span { overflow: hidden; text-overflow: ellipsis; }
 .excerpt { max-height: 56dvh; overflow-y: auto; }
 .answer > div { min-width: 0; }
 .answer > div > strong { display: inline-block; margin: 5px 12px 10px 0; overflow-wrap: anywhere; }

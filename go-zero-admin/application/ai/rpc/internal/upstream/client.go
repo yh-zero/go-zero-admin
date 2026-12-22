@@ -27,8 +27,9 @@ var (
 )
 
 const (
-	maxFrame  = 1 << 20
-	maxAnswer = 256 << 10
+	maxFrame   = 1 << 20
+	maxAnswer  = 256 << 10
+	maxSources = 10
 )
 
 type Config struct {
@@ -110,18 +111,19 @@ func (r *Result) session(id string) error {
 	return nil
 }
 
-func (r *Result) source(title, content string) {
-	if len(r.Sources) >= 10 {
-		return
-	}
-	title, content = strings.TrimSpace(title), strings.TrimSpace(content)
-	if title == "" && content == "" {
-		return
-	}
+func clippedSource(title, content string) Source {
+	title = strings.TrimSpace(title)
 	if title == "" {
 		title = "参考资料"
 	}
-	src := Source{clip(title, 200), clip(content, 1000)}
+	return Source{clip(title, 200), clip(strings.TrimSpace(content), 1000)}
+}
+
+func (r *Result) source(title, content string) {
+	if len(r.Sources) >= maxSources || (strings.TrimSpace(title) == "" && strings.TrimSpace(content) == "") {
+		return
+	}
+	src := clippedSource(title, content)
 	if !slices.Contains(r.Sources, src) {
 		r.Sources = append(r.Sources, src)
 	}
@@ -236,7 +238,7 @@ func (c *Client) Run(ctx context.Context, app App, in Input, emit func(string) e
 	if err != nil {
 		return result, err
 	}
-	if answer.text.Len() == 0 || (app.Kind == "chat" && result.SessionId == "") {
+	if strings.TrimSpace(answer.text.String()) == "" || (app.Kind == "chat" && result.SessionId == "") {
 		return result, ErrIncomplete
 	}
 	result.Answer = answer.text.String()
@@ -275,11 +277,11 @@ func (c *Client) request(ctx context.Context, path string, payload any) (io.Read
 			return nil, ErrIncomplete
 		}
 		// net/http 的错误包含地址，不透传至日志或调用方。
-		return nil, ErrUpstream
+		return nil, errConnection
 	}
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
-		return nil, ErrUpstream
+		return nil, statusError(resp.StatusCode)
 	}
 	return resp.Body, nil
 }
@@ -297,8 +299,11 @@ func (c *Client) json(ctx context.Context, path string, payload, dest any) error
 	if err != nil && payload != nil {
 		return ErrIncomplete
 	}
-	if err != nil || len(data) > maxFrame || json.Unmarshal(data, dest) != nil {
+	if err != nil || len(data) > maxFrame {
 		return ErrUpstream
+	}
+	if json.Unmarshal(data, dest) != nil {
+		return errProtocol
 	}
 	return nil
 }

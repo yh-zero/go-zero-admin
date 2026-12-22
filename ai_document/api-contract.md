@@ -184,7 +184,10 @@ AI 工作台、应用管理、调用记录对应 `/ai/chat`、`/ai/apps`、`/ai/
 - 仅全局超级管理员及对应接口授权可管理和发现连接。`GET /connections` 返回 editable、allowed_bases、list，含只读配置（id=0）。`POST /connections` 提交 name、platform、base_url、protocol、api_key、enabled。地址必须匹配运维允许的完整 API 前缀。密钥只写，数据库加密，不返回明文或密文。`PUT /connections/:id` 传 version、enabled、protocol，可选 api_key。更换密钥或协议会停用关联应用并撤销授权。仅切换连接启停保留授权。名称、地址、平台不可更改。`DELETE /connections/:id?version=N` 仅允许删除未使用的动态连接。
 - `GET /resources` 传 connection_name，RAGFlow 另传 kind、page、page_size。返回 protocol、list、has_more。仅请求上游只读元数据。Dify 协议为 dify，RAGFlow 的 auto 仅用于探测，绑定前明确选择 v1 或 legacy。资源含 id、name、kind 和 fields（name、label、type、required、options、default、max_length）。不根据执行错误切换协议重试。
 - 资源发现同时返回 connection_id 和 connection_version，向导保存应用时带回，期间连接发生变更返回 409。静态连接两项均为 0。保存 Dify 应用时传 sync_fields=true 同步表单，可在 constants 中设非敏感固定值（字符串键值，省略保留，空对象清空，换目标不继承）。工作台返回 synced 和需要用户填写的 fields，支持 text、paragraph、select、number。上游改表单后须重新同步。旧版未同步的工作流仍只传 query。
-- `GET /calls` 按 days（1、7、30 个自然日）、keyword、app_id、dept_id、status 筛选，返回列表、汇总及筛选选项。非超级管理员的应用筛选项取当前部门在所选日期范围内最后一次调用时的应用名称。状态为 running、succeeded、failed、timeout、cancelled 或 unknown。未取得的 tokens 为 null，汇总仅累加已知值，unknown_tokens 为用量未知条数。超时未确认的记录按未知处理，不重放。
+- 应用返回 input_remaining，表示 16000 字扣除固定值后可由用户填写的参数字数，工作流 query 单独计算。保存时为其余必填项预留最短有效输入。query 会保存为问题，首问也用于生成会话标题。
+- `POST /apps/:id/test` 不传参沿用原连接测试。传 JSON `{"diagnose":true}` 进行只读诊断，返回 enabled、protocol、connection（ok 或安全错误码）、schema（none、current、changed、unsynced、unsupported）、granted（已分配角色）。可同时传 user_id 和 dept_id（0 为无部门），member_checked 为 true 时 menu、workspace、stream、visible 分别表示工作台页面及使用按钮、工作台读取接口、发送接口、应用角色授权。诊断不修改授权、不代替成员调用模型，所有实际调用仍重新校验。
+- `GET /calls` 按 days（1、7、30 个自然日）、keyword、request_id（UUID 精确匹配）、app_id、dept_id、status 组合筛选，返回列表、汇总及筛选选项。非超级管理员的应用筛选项取当前部门在所选日期范围内最后一次调用时的应用名称。状态为 running、succeeded、failed、timeout、cancelled 或 unknown。未取得的 tokens 为 null，汇总仅累加已知值，unknown_tokens 为用量未知条数。超时未确认的记录按未知处理，不重放。
+- 调用记录的 error_code 只含分类，如 auth、rate_limit、not_found、schema、protocol、connection、upstream、deadline、cancelled、incomplete。并发或额度限制在请求登记前拒绝，返回 429，不会代为重试。
 
 新客户端发送时带上工作台返回的应用版本 app_version，避免旧草稿被发往已经变更的目标。版本不一致时在请求登记前返回 409。旧客户端可省略该字段，已有会话仍按创建时的版本和上游身份校验。
 

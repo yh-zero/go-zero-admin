@@ -26,14 +26,16 @@ func NewTestAppLogic(ctx context.Context, svcCtx *svc.ServiceContext) *TestAppLo
 	}
 }
 
-func (l *TestAppLogic) TestApp(req *types.AiIdReq) (resp *types.EmptyResp, err error) {
+func (l *TestAppLogic) TestApp(req *types.AiIdReq) (resp *types.AiTestResp, err error) {
 	actor, err := checkedActor(l.ctx, l.svcCtx, req)
 	if err != nil {
 		return nil, err
 	}
-	_, err = l.svcCtx.AiRpc.TestApp(l.ctx, &aipb.AppRequest{Actor: actor, Id: req.Id})
+	out, err := l.svcCtx.AiRpc.TestApp(l.ctx, &aipb.AppRequest{Actor: actor, Id: req.Id,
+		Diagnose: req.Diagnose, UserId: req.UserId, DeptId: req.DeptId})
 	if err != nil {
 		return nil, err
 	}
-	return &types.EmptyResp{}, nil
+	return &types.AiTestResp{Enabled: out.Enabled, Protocol: out.Protocol, Connection: out.Connection, Schema: out.Schema, Granted: out.Granted,
+		MemberChecked: out.MemberChecked, Menu: out.Menu, Workspace: out.Workspace, Stream: out.Stream, Visible: out.Visible}, nil
 }

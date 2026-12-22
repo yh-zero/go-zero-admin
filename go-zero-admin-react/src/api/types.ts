@@ -247,6 +247,13 @@ export interface AiResourceQuery { connection_name: string; kind?: 'chat' | 'ret
 export type AiStatus = 'running' | 'succeeded' | 'failed' | 'timeout' | 'cancelled' | 'unknown';
 export interface AiApp {
   id: number; name: string; platform: AiPlatform; kind: AiKind; version: number; fields: AiField[]; synced: boolean;
+  input_remaining: number;
+}
+export interface AiTestAppReq { diagnose?: boolean; user_id?: number; dept_id?: number }
+export interface AiTestAppResp {
+  enabled: boolean; protocol: string; connection: string; granted: boolean;
+  schema: 'none' | 'current' | 'changed' | 'unsynced' | 'unsupported';
+  member_checked: boolean; menu: boolean; workspace: boolean; stream: boolean; visible: boolean;
 }
 export interface AiManagedApp extends AiApp {
   connection_name: string; external_id: string; enabled: boolean; role_ids: number[]; constants: Record<string, string>;
@@ -276,7 +283,7 @@ export interface AiCall {
   latency_ms: number; tokens: number | null; error_code: string; created_at: number;
 }
 export interface AiCallsQuery extends PageParams {
-  days: 1 | 7 | 30; keyword?: string; app_id?: number; dept_id?: number; status?: AiStatus;
+  days: 1 | 7 | 30; keyword?: string; request_id?: string; app_id?: number; dept_id?: number; status?: AiStatus;
 }
 export interface AiCallsResp extends PageResult<AiCall> {
   summary: { succeeded: number; avg_latency_ms: number; tokens: number; unknown_tokens: number };

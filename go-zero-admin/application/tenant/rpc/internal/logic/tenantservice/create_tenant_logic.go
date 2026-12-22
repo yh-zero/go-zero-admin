@@ -70,6 +70,9 @@ func (l *CreateTenantLogic) CreateTenant(in *tenantpb.CreateTenantRequest) (*ten
 	if len(password) < 8 || len(password) > 72 {
 		return nil, xerr.NewErrCodeMsg(400, "管理员密码须为 8-72 字节")
 	}
+	if _, err := tenantAIBases(l.svcCtx.Config.Tenant.AiAllowedBases); err != nil {
+		return nil, xerr.NewErrCodeMsg(xerr.SERVER_COMMON_ERROR, "租户 AI 地址配置无效")
+	}
 	parent, done, ok := l.svcCtx.Creations.Reserve()
 	if !ok {
 		return nil, xerr.NewErrCodeMsg(400, "租户创建任务繁忙，请稍后重试")
@@ -260,9 +263,9 @@ func renderTenantEnv(s *svc.ServiceContext, t *model.TenantRegistry, storage obj
 	file["Timeout"] = 35000
 	file["Storage"] = storage
 	ai := rpc("ai-rpc", 6004)
-	ai["InstanceId"] = t.InstanceId
-	ai["Timeout"] = 120000
-	delete(ai, "CacheRedis")
+	if err := configureTenantAI(ai, s.Config, t.InstanceId, cache[0]); err != nil {
+		return err
+	}
 	api := map[string]any{"Name": "admin-api", "Host": "0.0.0.0", "Port": 7001,
 		"AdminRpc":       map[string]any{"Endpoints": []string{t.Slug + "-admin-rpc:6001"}},
 		"FileRpc":        map[string]any{"Endpoints": []string{t.Slug + "-file-rpc:6003"}, "Timeout": 40000},

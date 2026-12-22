@@ -7,16 +7,19 @@ interface Props {
   fields: AiField[];
   constants?: Record<string, string>;
   workflow?: boolean;
+  remaining?: number;
 }
 
-export function AiFields({ fields, constants, workflow }: Props) {
+export function AiFields({ fields, constants, workflow, remaining = 16000 }: Props) {
   if (!fields.length) return null;
   const fixed = constants !== undefined;
   const query = workflow && fields.find(field => field.name === 'query');
   return <>
     <p className={styles.hint}>
-      {fixed && '固定值由所有授权用户共用，请勿填写密钥。留空由用户填写。'}
-      {query ? '「' + (query.label || 'query') + '」为工作流提问，必填且单独计数。其他参数' : '应用参数'}与固定值合计最多 16000 字。
+      {fixed ? '固定值由所有授权用户共用，请勿填写密钥。留空由用户填写。固定值与用户参数合计最多 16000 字。' : <>
+        {query && <>「{query.label || 'query'}」必填且单独计数，将作为问题保存。首问还会用于生成会话标题。</>}
+        {fields.length > (query ? 1 : 0) && <>{query ? '其他参数' : '可填写参数'}含默认值合计最多 {remaining} 字。</>}
+      </>}
     </p>
     <div className={styles.fields}>{fields.map((field, index) => {
       const label = field.label || field.name;

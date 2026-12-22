@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"fmt"
 
 	"go-zero-admin/application/ai/rpc/internal/upstream"
@@ -32,18 +31,23 @@ func encodeSources(sources []upstream.Source) string {
 }
 
 func outcome(err error) (string, string) {
-	switch {
-	case err == nil:
+	switch status.Code(err) {
+	case codes.DeadlineExceeded:
+		err = context.DeadlineExceeded
+	case codes.Canceled:
+		err = context.Canceled
+	}
+	code := upstream.ErrorCode(err)
+	switch code {
+	case "":
 		return "succeeded", ""
-	case errors.Is(err, context.DeadlineExceeded) || status.Code(err) == codes.DeadlineExceeded:
-		return "timeout", "deadline"
-	case errors.Is(err, context.Canceled) || status.Code(err) == codes.Canceled:
-		return "cancelled", "cancelled"
-	case errors.Is(err, upstream.ErrIncomplete):
-		return "unknown", "incomplete"
-	case errors.Is(err, upstream.ErrConfig):
-		return "failed", "connection"
+	case "deadline":
+		return "timeout", code
+	case "cancelled":
+		return "cancelled", code
+	case "incomplete":
+		return "unknown", code
 	default:
-		return "failed", "upstream"
+		return "failed", code
 	}
 }

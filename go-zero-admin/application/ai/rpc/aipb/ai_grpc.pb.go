@@ -51,7 +51,7 @@ type AiServiceClient interface {
 	SaveApp(ctx context.Context, in *SaveAppRequest, opts ...grpc.CallOption) (*SaveAppResponse, error)
 	DeleteApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
 	GrantRoles(ctx context.Context, in *GrantRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
-	TestApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error)
+	TestApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*TestAppResponse, error)
 	ListThreads(ctx context.Context, in *ThreadsRequest, opts ...grpc.CallOption) (*ThreadsResponse, error)
 	GetThread(ctx context.Context, in *ThreadRequest, opts ...grpc.CallOption) (*ThreadResponse, error)
 	GetRequest(ctx context.Context, in *LookupRequest, opts ...grpc.CallOption) (*Message, error)
@@ -167,9 +167,9 @@ func (c *aiServiceClient) GrantRoles(ctx context.Context, in *GrantRequest, opts
 	return out, nil
 }
 
-func (c *aiServiceClient) TestApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*EmptyResponse, error) {
+func (c *aiServiceClient) TestApp(ctx context.Context, in *AppRequest, opts ...grpc.CallOption) (*TestAppResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(EmptyResponse)
+	out := new(TestAppResponse)
 	err := c.cc.Invoke(ctx, AiService_TestApp_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -250,7 +250,7 @@ type AiServiceServer interface {
 	SaveApp(context.Context, *SaveAppRequest) (*SaveAppResponse, error)
 	DeleteApp(context.Context, *AppRequest) (*EmptyResponse, error)
 	GrantRoles(context.Context, *GrantRequest) (*EmptyResponse, error)
-	TestApp(context.Context, *AppRequest) (*EmptyResponse, error)
+	TestApp(context.Context, *AppRequest) (*TestAppResponse, error)
 	ListThreads(context.Context, *ThreadsRequest) (*ThreadsResponse, error)
 	GetThread(context.Context, *ThreadRequest) (*ThreadResponse, error)
 	GetRequest(context.Context, *LookupRequest) (*Message, error)
@@ -296,7 +296,7 @@ func (UnimplementedAiServiceServer) DeleteApp(context.Context, *AppRequest) (*Em
 func (UnimplementedAiServiceServer) GrantRoles(context.Context, *GrantRequest) (*EmptyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GrantRoles not implemented")
 }
-func (UnimplementedAiServiceServer) TestApp(context.Context, *AppRequest) (*EmptyResponse, error) {
+func (UnimplementedAiServiceServer) TestApp(context.Context, *AppRequest) (*TestAppResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method TestApp not implemented")
 }
 func (UnimplementedAiServiceServer) ListThreads(context.Context, *ThreadsRequest) (*ThreadsResponse, error) {

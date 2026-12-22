@@ -69,7 +69,7 @@ func TestConnectionChecksUseMetadataOnly(t *testing.T) {
 			io.WriteString(w, tt.body)
 		})
 		err := c.Test(t.Context(), tt.app)
-		if (err == nil) != tt.ok || (err != nil && err != ErrUpstream) {
+		if (err == nil) != tt.ok || (err != nil && !errors.Is(err, ErrUpstream)) {
 			t.Errorf("%s %s 返回 %v", tt.platform, tt.app.Kind, err)
 		}
 	}

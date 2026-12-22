@@ -9,6 +9,15 @@ type Config struct {
 	ConnectionKey string       `json:",optional"`
 	AllowedBases  string       `json:",optional"`
 	InstanceId    string       `json:",optional"`
+	Limits        Limits
+}
+
+type Limits struct {
+	RedisHost      string `json:",optional,env=GOZERO_AI_REDIS_HOST"`
+	RedisPass      string `json:",optional,env=GOZERO_AI_REDIS_PASS"`
+	UserConcurrent int    `json:",default=0,range=[0:100000],env=GOZERO_AI_USER_CONCURRENT"`
+	AppConcurrent  int    `json:",default=0,range=[0:100000],env=GOZERO_AI_APP_CONCURRENT"`
+	UserDaily      int    `json:",default=0,range=[0:100000000],env=GOZERO_AI_USER_DAILY"`
 }
 
 type Connection struct {

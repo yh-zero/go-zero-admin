@@ -112,7 +112,10 @@ async function run() {
     GOZERO_ADMIN_TEST_DSN: testDSN, GOZERO_ADMIN_TEST_REDIS: redis.address,
     GOZERO_TENANT_TEST_DSN: testDSN, GOZERO_TENANT_TEST_REDIS: redis.address,
     GOZERO_APP_TEST_DSN: testDSN, GOZERO_APP_TEST_REDIS: redis.address, FILE_CLEANUP_TEST_MYSQL_DSN: testDSN };
-  if (extended) env.GOZERO_AI_TEST_DSN = testDSN;
+  if (extended) {
+    env.GOZERO_AI_TEST_DSN = testDSN;
+    env.GOZERO_AI_TEST_REDIS = redis.address;
+  }
   // 共用一套临时库，逐包串行运行全部测试，避免新增回归因漏登记测试名而跳过。
   for (const pkg of [
     './pkg/cmd/migrate',
@@ -126,7 +129,8 @@ async function run() {
     './application/app/rpc/internal/model',
     './application/file/rpc/internal/model',
     './application/tenant/rpc/internal/logic/tenantservice',
-    ...(extended ? ['./application/ai/rpc/internal/logic/aiservice'] : []),
+    ...(extended ? ['./application/ai/rpc/internal/svc', './application/ai/rpc/internal/logic/aiservice',
+      './application/admin/api/internal/handler'] : []),
   ]) {
     await testDatabase(pkg, env);
   }

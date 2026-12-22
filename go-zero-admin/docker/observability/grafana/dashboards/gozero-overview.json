@@ -58,6 +58,45 @@
       "gridPos": { "h": 8, "w": 24, "x": 0, "y": 22 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [{ "refId": "A", "expr": "go_memstats_heap_inuse_bytes", "legendFormat": "{{instance}}" }]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "AI 首字与完成耗时 P95（毫秒）",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(gozero_admin_ai_duration_ms_bucket{phase=\"first\"}[5m])))", "legendFormat": "首字" },
+        { "refId": "B", "expr": "histogram_quantile(0.95, sum by (le) (rate(gozero_admin_ai_duration_ms_bucket{phase=\"complete\"}[5m])))", "legendFormat": "完整调用" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "AI 调用状态（近 5 分钟）与当前并发",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 30 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "sum by (status) (increase(gozero_admin_ai_calls_total[5m]))", "legendFormat": "{{status}}" },
+        { "refId": "B", "expr": "sum(gozero_admin_ai_inflight)", "legendFormat": "当前并发" }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "AI 已结束调用占比（含取消）",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 38 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 } },
+      "targets": [{ "refId": "A", "expr": "sum by (status) (rate(gozero_admin_ai_calls_total[5m])) / scalar(sum(rate(gozero_admin_ai_calls_total[5m])))", "legendFormat": "{{status}}" }]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "AI 已知 Token 用量（近 5 分钟）",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 38 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(increase(gozero_admin_ai_tokens_total[5m]))", "legendFormat": "已知 Token" }]
     }
   ]
 }

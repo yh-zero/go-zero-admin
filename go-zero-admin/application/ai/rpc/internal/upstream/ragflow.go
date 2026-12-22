@@ -14,8 +14,14 @@ type ragResponse struct {
 }
 
 func (r ragResponse) decode(dest any) error {
-	if r.Code == nil || *r.Code != 0 || string(r.Data) == "null" || (dest != nil && json.Unmarshal(r.Data, dest) != nil) {
-		return ErrUpstream
+	if r.Code == nil {
+		return errProtocol
+	}
+	if *r.Code != 0 {
+		return statusError(*r.Code)
+	}
+	if string(r.Data) == "null" || (dest != nil && json.Unmarshal(r.Data, dest) != nil) {
+		return errProtocol
 	}
 	return nil
 }
@@ -42,7 +48,7 @@ func (r ragResponse) resources(kind string) ([]ragResource, *int64, error) {
 		return nil, nil, err
 	}
 	if items == nil || (total != nil && *total < 0) {
-		return nil, nil, ErrUpstream
+		return nil, nil, errProtocol
 	}
 	return items, total, nil
 }
@@ -57,8 +63,11 @@ func (c *Client) testRagFlow(ctx context.Context, app App) error {
 		return err
 	}
 	items, _, err := response.resources(app.Kind)
-	if err != nil || len(items) != 1 || items[0].Id != app.ExternalId {
-		return ErrUpstream
+	if err != nil {
+		return err
+	}
+	if len(items) != 1 || items[0].Id != app.ExternalId {
+		return errNotFound
 	}
 	return nil
 }
@@ -69,12 +78,28 @@ type ragChunk struct {
 	Content         string
 }
 
-func (chunk ragChunk) source(result *Result) {
-	name := chunk.DocumentName
-	if name == "" {
-		name = chunk.DocumentKeyword
+func (chunk ragChunk) title() string {
+	if strings.TrimSpace(chunk.DocumentName) == "" {
+		return chunk.DocumentKeyword
 	}
-	result.source(name, chunk.Content)
+	return chunk.DocumentName
+}
+
+// 对话中的 [n] 对应本帧快照的第 n 项。重复和空片段也占序号，截断只移除尾部。
+// 未给出 reference 时沿用最近快照，显式空值则撤回先前的来源。
+func (r *Result) replaceRagSources(raw json.RawMessage) error {
+	if raw == nil {
+		return nil
+	}
+	var ref struct{ Chunks []ragChunk }
+	if json.Unmarshal(raw, &ref) != nil {
+		return errProtocol
+	}
+	r.Sources = nil
+	for _, chunk := range ref.Chunks[:min(len(ref.Chunks), maxSources)] {
+		r.Sources = append(r.Sources, clippedSource(chunk.title(), chunk.Content))
+	}
+	return nil
 }
 
 func (c *Client) retrieve(ctx context.Context, app App, query string, result *Result, emit func(string) error) error {
@@ -84,11 +109,14 @@ func (c *Client) retrieve(ctx context.Context, app App, query string, result *Re
 		return err
 	}
 	var data struct{ Chunks []ragChunk }
-	if response.decode(&data) != nil || data.Chunks == nil {
-		return ErrUpstream
+	if err := response.decode(&data); err != nil {
+		return err
+	}
+	if data.Chunks == nil {
+		return errProtocol
 	}
 	for _, chunk := range data.Chunks {
-		chunk.source(result)
+		result.source(chunk.title(), chunk.Content)
 	}
 	if len(result.Sources) == 0 {
 		return emit("未检索到相关资料。")
@@ -112,8 +140,11 @@ func (c *Client) ragChat(ctx context.Context, app App, in Input, result *Result,
 				return err
 			}
 			var session struct{ Id string }
-			if response.decode(&session) != nil || session.Id == "" || result.session(session.Id) != nil {
-				return ErrUpstream
+			if err := response.decode(&session); err != nil {
+				return err
+			}
+			if session.Id == "" || result.session(session.Id) != nil {
+				return errProtocol
 			}
 		}
 		path = base + "/completions"
@@ -128,7 +159,7 @@ func (c *Client) ragChat(ctx context.Context, app App, in Input, result *Result,
 	return c.stream(ctx, path, payload, func(data []byte) (bool, error) {
 		var response ragResponse
 		if json.Unmarshal(data, &response) != nil {
-			return false, ErrUpstream
+			return false, errProtocol
 		}
 		if string(response.Data) == "true" {
 			return !thinking, response.decode(nil)
@@ -140,18 +171,21 @@ func (c *Client) ragChat(ctx context.Context, app App, in Input, result *Result,
 			Final     *bool
 			Start     bool `json:"start_to_think"`
 			End       bool `json:"end_to_think"`
-			Reference struct{ Chunks []ragChunk }
+			Reference json.RawMessage
 			Usage     struct {
 				TotalTokens *int64 `json:"total_tokens"`
 			}
 		}
-		if response.decode(&chunk) != nil || (chunk.ChatId != "" && chunk.ChatId != app.ExternalId) ||
+		if err := response.decode(&chunk); err != nil {
+			return false, err
+		}
+		if (chunk.ChatId != "" && chunk.ChatId != app.ExternalId) ||
 			result.session(chunk.SessionId) != nil {
-			return false, ErrUpstream
+			return false, errProtocol
 		}
 		result.usage(chunk.Usage.TotalTokens)
-		for _, src := range chunk.Reference.Chunks {
-			src.source(result)
+		if err := result.replaceRagSources(chunk.Reference); err != nil {
+			return false, err
 		}
 		// 1.1 的模型异常也可能封装在 code=0 的普通回答帧中，后面还会跟成功结束帧。
 		if strings.Contains(chunk.Answer, "**ERROR**") {

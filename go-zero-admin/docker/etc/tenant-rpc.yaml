@@ -18,6 +18,11 @@ CacheRedis:
 
 # 租户 provisioning 配置（容器内路径，由 compose 卷挂载）
 Tenant:
+  # 只用于新租户的快照。非空时按租户生成独立的 AI 连接主密钥。
+  AiAllowedBases: ""
+  AiUserConcurrent: 0
+  AiAppConcurrent: 0
+  AiUserDaily: 0
   StateDir: /app/tenant-state
   InitSQLPath: /app/init.sql
   StorageConfigPath: /app/file-storage.yaml

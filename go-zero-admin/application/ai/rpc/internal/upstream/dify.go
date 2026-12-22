@@ -3,10 +3,12 @@ package upstream
 import (
 	"context"
 	"encoding/json"
+	"strings"
 )
 
 type difyEvent struct {
 	Event          string
+	Status         json.RawMessage
 	Answer         string
 	ConversationId string `json:"conversation_id"`
 	Metadata       struct {
@@ -36,7 +38,7 @@ func (c *Client) dify(ctx context.Context, app App, in Input, inputs map[string]
 	return c.stream(ctx, path, payload, func(data []byte) (bool, error) {
 		var e difyEvent
 		if json.Unmarshal(data, &e) != nil || e.Event == "" || result.session(e.ConversationId) != nil {
-			return false, ErrUpstream
+			return false, errProtocol
 		}
 		switch e.Event {
 		case "message", "agent_message", "message_replace":
@@ -68,7 +70,7 @@ func (c *Client) dify(ctx context.Context, app App, in Input, inputs map[string]
 				TotalTokens *int64 `json:"total_tokens"`
 			}
 			if json.Unmarshal(e.Data, &run) != nil {
-				return false, ErrUpstream
+				return false, errProtocol
 			}
 			result.usage(run.TotalTokens)
 			if run.Status != "succeeded" {
@@ -79,7 +81,13 @@ func (c *Client) dify(ctx context.Context, app App, in Input, inputs map[string]
 			}
 			running = false
 			return messageEnd, nil
-		case "error", "workflow_paused":
+		case "error":
+			var status int
+			if json.Unmarshal(e.Status, &status) != nil {
+				return false, ErrUpstream
+			}
+			return false, statusError(status)
+		case "workflow_paused":
 			return false, ErrUpstream
 		}
 		return false, nil
@@ -93,9 +101,15 @@ func workflowOutput(data json.RawMessage) string {
 	}
 	for _, field := range []string{"text", "result", "answer"} {
 		var value string
-		if json.Unmarshal(outputs[field], &value) == nil && value != "" {
-			return value
+		if json.Unmarshal(outputs[field], &value) == nil {
+			if strings.TrimSpace(value) != "" {
+				return value
+			}
+			delete(outputs, field)
 		}
+	}
+	if len(outputs) == 0 {
+		return ""
 	}
 	// 只展示工作流显式声明的输出，不回传节点、模型提示词等执行细节。
 	return string(data)

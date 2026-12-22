@@ -36,4 +36,10 @@ Security:
 Notification:
   RetentionDays: 0 # 正值按过期或下线时间分批清理通知及其已读记录
 
+AiRetention:
+  ContentDays: 0
+  CallDays: 0
+  CleanupIntervalSeconds: 3600
+  CleanupBatchSize: 50
+
 DefaultUserPassword: Admin@123456

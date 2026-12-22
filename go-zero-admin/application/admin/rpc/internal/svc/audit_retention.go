@@ -35,6 +35,12 @@ func (s *ServiceContext) StartRetentionWorkers(ctx context.Context) (func(), err
 	if err := validateRetention("Notification", n.RetentionDays, n.CleanupIntervalSeconds, n.CleanupBatchSize, model.MaxNotificationCleanupBatch); err != nil {
 		return nil, err
 	}
+	ai := s.Config.AiRetention
+	for _, days := range []int{ai.ContentDays, ai.CallDays} {
+		if err := validateRetention("AiRetention", days, ai.CleanupIntervalSeconds, ai.CleanupBatchSize, model.MaxAiCleanupBatch); err != nil {
+			return nil, err
+		}
+	}
 	var pools []*worker.Pool
 	if a.RetentionDays > 0 {
 		pools = append(pools, startRetention(ctx, "audit", a.CleanupIntervalSeconds, a.CleanupBatchSize, func(ctx context.Context) (int64, error) {
@@ -56,6 +62,14 @@ func (s *ServiceContext) StartRetentionWorkers(ctx context.Context) (func(), err
 			return s.NotificationModel.PurgeInactive(ctx, n.RetentionDays, n.CleanupBatchSize)
 		}))
 	}
+	if ai.ContentDays > 0 {
+		policy := model.AiRetention{DB: s.DB, Days: ai.ContentDays, Batch: ai.CleanupBatchSize, Content: true}
+		pools = append(pools, startRetention(ctx, "ai_content", ai.CleanupIntervalSeconds, ai.CleanupBatchSize, policy.Purge))
+	}
+	if ai.CallDays > 0 {
+		policy := model.AiRetention{DB: s.DB, Days: ai.CallDays, Batch: ai.CleanupBatchSize}
+		pools = append(pools, startRetention(ctx, "ai_calls", ai.CleanupIntervalSeconds, ai.CleanupBatchSize, policy.Purge))
+	}
 	return func() {
 		for _, p := range pools {
 			p.Stop()
@@ -65,6 +79,10 @@ func (s *ServiceContext) StartRetentionWorkers(ctx context.Context) (func(), err
 
 // 每个策略独立串行运行。满批时短暂停顿继续追赶，未满批时才等待完整间隔。
 func startRetention(ctx context.Context, name string, interval, batch int, purge func(context.Context) (int64, error)) *worker.Pool {
+	counter := "deleted"
+	if name == "ai_content" || name == "ai_calls" {
+		counter = "scanned"
+	}
 	return worker.Start(ctx, 1, time.Duration(interval)*time.Second, func(ctx context.Context) bool {
 		batchCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		n, err := purge(batchCtx)
@@ -77,7 +95,7 @@ func startRetention(ctx context.Context, name string, interval, batch int, purge
 		}
 		full := n == int64(batch)
 		if n > 0 {
-			logx.Infof("%s retention deleted=%d full_batch=%t", name, n, full)
+			logx.Infof("%s retention %s=%d full_batch=%t", name, counter, n, full)
 		}
 		if !full {
 			return false

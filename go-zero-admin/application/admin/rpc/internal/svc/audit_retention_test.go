@@ -107,6 +107,20 @@ func TestRetentionWorkers(t *testing.T) {
 		}
 		check(0)
 		s.Config.Notification.CleanupBatchSize = 100
+		s.Config.AiRetention.CleanupIntervalSeconds = 3600
+		s.Config.AiRetention.CleanupBatchSize = model.MaxAiCleanupBatch + 1
+		s.Config.AiRetention.ContentDays = 7
+		if _, err := s.StartRetentionWorkers(t.Context()); err == nil {
+			t.Fatal("AI 清理批量无效时不得启动任何清理")
+		}
+		s.Config.AiRetention.CleanupBatchSize = 10
+		s.Config.AiRetention.CallDays = -1
+		if _, err := s.StartRetentionWorkers(t.Context()); err == nil {
+			t.Fatal("AI 调用保留天数无效时不得启动任何清理")
+		}
+		check(0)
+		s.Config.AiRetention.ContentDays = 0
+		s.Config.AiRetention.CallDays = 0
 		stop, err = s.StartRetentionWorkers(t.Context())
 		if err != nil {
 			t.Fatal(err)

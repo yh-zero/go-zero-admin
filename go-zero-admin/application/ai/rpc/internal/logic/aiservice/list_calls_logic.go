@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
 	"go-zero-admin/application/ai/rpc/aipb"
 	"go-zero-admin/application/ai/rpc/internal/model"
@@ -34,6 +35,9 @@ func (l *ListCallsLogic) ListCalls(in *aipb.CallsRequest) (*aipb.CallsResponse, 
 	if err != nil {
 		return nil, err
 	}
+	if in.RequestId != "" && (len(in.RequestId) != 36 || uuid.Validate(in.RequestId) != nil) {
+		return nil, invalid()
+	}
 	if !slices.Contains([]int64{1, 7, 30}, in.Days) || in.AppId < 0 || in.DeptId < 0 || !validText(in.Keyword, 64) ||
 		!slices.Contains([]string{"", "running", "succeeded", "failed", "timeout", "cancelled", "unknown"}, in.Status) {
 		return nil, invalid()
@@ -45,7 +49,7 @@ func (l *ListCallsLogic) ListCalls(in *aipb.CallsRequest) (*aipb.CallsResponse, 
 		}
 		dept = scope.DeptId
 	}
-	rows, err := l.svcCtx.Store.Calls(l.ctx, model.CallFilter{Offset: offset, Limit: limit, Days: in.Days, Keyword: strings.TrimSpace(in.Keyword), AppId: in.AppId, DeptId: dept, Status: in.Status, AllDepartments: scope.Admin})
+	rows, err := l.svcCtx.Store.Calls(l.ctx, model.CallFilter{Offset: offset, Limit: limit, Days: in.Days, Keyword: strings.TrimSpace(in.Keyword), AppId: in.AppId, DeptId: dept, Status: in.Status, RequestId: in.RequestId, AllDepartments: scope.Admin})
 	if err != nil {
 		return nil, storeError(l.ctx, err)
 	}

@@ -37,7 +37,7 @@ async page => {
       const send = (result, code = 200, msg = '') => route.fulfill({ json: { result, code, msg } });
       if (request.method() === 'GET') {
         switch (path) {
-          case '/v1/sys/menu/my': return send({ list: menus, perm_codes: ['ai:chat:use', 'ai:app:list', 'ai:app:save', 'ai:app:grant', 'ai:app:delete'] });
+          case '/v1/sys/menu/my': return send({ list: menus, perm_codes: ['ai:chat:use', 'ai:app:list', 'ai:app:save', 'ai:app:grant', 'ai:app:delete', 'ai:app:test'] });
           case '/v1/sys/dept/my': return send({ list: [] });
           case '/v1/sys/profile/': return send({ user: { id: 2, username: '示例', is_super_admin: true } });
           case '/v1/sys/notification/my': return send({ list: [], total: 0, unread_count: 0 });
@@ -63,7 +63,8 @@ async page => {
           }
           case '/v1/sys/ai/workspace':
             return send({ list: apps.filter(app => app.enabled).map(app => ({ id: app.id, name: app.name, version: app.version,
-              platform: app.platform, kind: app.kind, synced: app.synced, fields: app.fields.filter(f => !app.constants[f.name]) })) });
+              platform: app.platform, kind: app.kind, synced: app.synced, input_remaining: 3,
+              fields: app.fields.filter(f => !app.constants[f.name]) })) });
           case '/v1/sys/ai/threads': return send({ list: [], total: 0 });
         }
       } else {
@@ -86,6 +87,10 @@ async page => {
             fields: body.sync_fields ? fields : [], constants: body.constants ?? {}, synced: !!body.sync_fields });
           return send({ id });
         }
+        if (path === '/v1/sys/ai/apps/21/test' && body.diagnose) return send({
+          enabled: true, protocol: 'dify', connection: 'ok', schema: 'current', granted: true,
+          member_checked: false, menu: false, workspace: false, stream: false, visible: false,
+        });
         const app = apps.find(item => path === '/v1/sys/ai/apps/' + item.id || path === '/v1/sys/ai/apps/' + item.id + '/roles');
         if (app) {
           if (body.version !== app.version) failures.push('应用版本');
@@ -140,6 +145,10 @@ async page => {
     await text('下一步').click();
     await text('会议纪要').waitFor();
     await text('下一步').click();
+    await dialog.getByLabel('区域').fill('甲'.repeat(15998));
+    await text('完成接入').click();
+    await text('请缩短固定值，为其余必填或带默认值的参数至少预留 3 字').waitFor();
+    check(writes.length === 1, '固定值挤占必填项时不能创建');
     await dialog.getByLabel('区域').fill('华东');
     check(!await text('摘要内容').count(), '工作流 query 不可设置为常量');
     await choose(dialog.locator('.ant-select').last(), '财务人员');
@@ -150,7 +159,13 @@ async page => {
       && create.body.connection_id === 9 && create.body.connection_version === 1
       && create.body.sync_fields && grant.body.role_ids[0] === 7 && grant.body.version === 1
       && enable.body.version === 2 && enable.body.enabled && !('constants' in enable.body), '创建、授权、启用顺序与常量');
-    await tab.goto(origin + '/ai/chat');
+    await text('检查接入结果').click();
+    await text('与上游一致').waitFor();
+    await text('需要用户查询权限才能选择成员。').waitFor();
+    await text('前往工作台试用').click();
+    await tab.waitForURL(origin + '/ai/chat?app_id=21');
+    await tab.getByText(/首问还会用于生成会话标题/).waitFor();
+    check(!userRequest, '前往试用不应自动发送');
     await button('运行工作流').click();
     await text('请填写摘要内容').waitFor();
     check(!userRequest && !await text('区域').count(), '缺少必填项不发送，常量不外露');
@@ -158,6 +173,10 @@ async page => {
     await tab.getByLabel('篇幅').fill('0x10');
     await button('运行工作流').click();
     await text('请输入有效数字').waitFor();
+    await tab.getByLabel('篇幅').fill('10');
+    await button('运行工作流').click();
+    await text('参数最多 32 项，含默认值合计不能超过 3 字').waitFor();
+    check(!userRequest, '超过剩余参数额度不应发送');
     await tab.getByLabel('篇幅').fill('0');
     await button('运行工作流').click();
     await text('样本拒绝请求').waitFor();

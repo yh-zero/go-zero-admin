@@ -894,6 +894,7 @@
                       "version",
                       "fields",
                       "synced",
+                      "input_remaining",
                       "connection_name",
                       "external_id",
                       "enabled",
@@ -958,6 +959,9 @@
                         }
                       },
                       "id": {
+                        "type": "integer"
+                      },
+                      "input_remaining": {
                         "type": "integer"
                       },
                       "kind": {
@@ -1247,7 +1251,7 @@
     "/v1/sys/ai/apps/{id}/test": {
       "post": {
         "consumes": [
-          "application/x-www-form-urlencoded"
+          "application/json"
         ],
         "produces": [
           "application/json"
@@ -1263,13 +1267,64 @@
             "name": "id",
             "in": "path",
             "required": true
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "dept_id": {
+                  "type": "integer"
+                },
+                "diagnose": {
+                  "type": "boolean"
+                },
+                "user_id": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "",
             "schema": {
-              "type": "object"
+              "type": "object",
+              "properties": {
+                "connection": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "granted": {
+                  "type": "boolean"
+                },
+                "member_checked": {
+                  "type": "boolean"
+                },
+                "menu": {
+                  "type": "boolean"
+                },
+                "protocol": {
+                  "type": "string"
+                },
+                "schema": {
+                  "type": "string"
+                },
+                "stream": {
+                  "type": "boolean"
+                },
+                "visible": {
+                  "type": "boolean"
+                },
+                "workspace": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -1286,6 +1341,12 @@
         "summary": "listCalls",
         "operationId": "aiListCalls",
         "parameters": [
+          {
+            "type": "string",
+            "name": "request_id",
+            "in": "query",
+            "allowEmptyValue": true
+          },
           {
             "type": "integer",
             "name": "page",
@@ -2314,7 +2375,8 @@
                       "kind",
                       "version",
                       "fields",
-                      "synced"
+                      "synced",
+                      "input_remaining"
                     ],
                     "properties": {
                       "fields": {
@@ -2359,6 +2421,9 @@
                         }
                       },
                       "id": {
+                        "type": "integer"
+                      },
+                      "input_remaining": {
                         "type": "integer"
                       },
                       "kind": {
@@ -9389,7 +9454,7 @@
       }
     }
   },
-  "x-date": "2026-12-22 22:11:57",
+  "x-date": "2026-12-22 21:28:24",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

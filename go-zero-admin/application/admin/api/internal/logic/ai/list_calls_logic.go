@@ -31,7 +31,7 @@ func (l *ListCallsLogic) ListCalls(req *types.AiCallsReq) (resp *types.AiCallsRe
 	if err != nil {
 		return nil, err
 	}
-	out, err := l.svcCtx.AiRpc.ListCalls(l.ctx, &aipb.CallsRequest{Actor: actor, Page: req.Page, PageSize: req.PageSize, Days: req.Days, Keyword: req.Keyword, AppId: req.AppId, DeptId: req.DeptId, Status: req.Status})
+	out, err := l.svcCtx.AiRpc.ListCalls(l.ctx, &aipb.CallsRequest{Actor: actor, Page: req.Page, PageSize: req.PageSize, Days: req.Days, Keyword: req.Keyword, AppId: req.AppId, DeptId: req.DeptId, Status: req.Status, RequestId: req.RequestId})
 	if err != nil {
 		return nil, err
 	}

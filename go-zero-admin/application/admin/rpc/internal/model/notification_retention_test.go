@@ -109,22 +109,27 @@ func TestNotificationRetentionScopeAndBatch(t *testing.T) {
 	batch(0, kept, "4,6,9,10")
 }
 
-// 不同会话无法共享临时表。仅复制隔离测试库的表结构，并在结束时删除本次创建的库。
 func notificationTestDB(t *testing.T) (*sql.DB, sqlx.SqlConn) {
+	t.Helper()
+	return retentionTestDB(t, "sys_notification", "sys_notification_read", "sys_role", "casbin_rule")
+}
+
+// 不同会话无法共享临时表。仅复制隔离测试库的表结构，并在结束时删除本次创建的库。
+func retentionTestDB(t *testing.T, tables ...string) (*sql.DB, sqlx.SqlConn) {
 	t.Helper()
 	root, conn := permissionTestDB(t)
 	cfg, err := mysql.ParseDSN(os.Getenv("GOZERO_ADMIN_TEST_DSN"))
 	if err != nil {
 		t.Fatal("隔离库连接参数无效")
 	}
-	name := fmt.Sprintf("notification_retention_%d", time.Now().UnixNano())
+	name := fmt.Sprintf("gozero_retention_%d", time.Now().UnixNano())
 	execNotificationSQL(t, conn, "CREATE DATABASE "+name)
 	t.Cleanup(func() {
 		if _, err := root.Exec("DROP DATABASE " + name); err != nil {
 			t.Errorf("清理临时库 %s 失败 %v", name, err)
 		}
 	})
-	for _, table := range []string{"schema_migrations", "ai_connection", "sys_notification", "sys_notification_read", "sys_role", "casbin_rule"} {
+	for _, table := range append([]string{"schema_migrations", "ai_connection"}, tables...) {
 		execNotificationSQL(t, conn, "CREATE TABLE "+name+"."+table+" LIKE "+table)
 	}
 	cfg.DBName = name

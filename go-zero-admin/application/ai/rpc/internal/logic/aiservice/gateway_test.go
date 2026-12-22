@@ -29,6 +29,16 @@ type capture struct {
 
 func (s *capture) Send(c *aipb.StreamChunk) error { s.frames = append(s.frames, c); return nil }
 
+type cancelOnMeta struct {
+	grpc.ServerStream
+	cancel context.CancelFunc
+}
+
+func (s *cancelOnMeta) Send(*aipb.StreamChunk) error {
+	s.cancel()
+	return nil
+}
+
 func requireCode(t *testing.T, err error, code uint32) {
 	t.Helper()
 	ce, ok := xerr.AsCodeError(err)
@@ -63,7 +73,11 @@ func TestGateway(t *testing.T) {
 	var legacyUser atomic.Value
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v1/info" {
-			fmt.Fprint(w, `{"mode":"chat"}`)
+			fmt.Fprint(w, `{"mode":"chat","name":"测试助手"}`)
+			return
+		}
+		if r.URL.Path == "/v1/parameters" {
+			fmt.Fprint(w, `{"user_input_form":[]}`)
 			return
 		}
 		if r.URL.Path != "/v1/chat-messages" {
@@ -166,8 +180,24 @@ func TestGateway(t *testing.T) {
 		if found != want {
 			t.Fatalf("应用可见性应为 %t", want)
 		}
+		diag, err := NewTestAppLogic(ctx, s).TestApp(&aipb.AppRequest{Actor: admin, Id: app.Id, Diagnose: true, UserId: other.UserId, DeptId: &other.DeptId})
+		if err != nil || !diag.MemberChecked || diag.Visible != want || !diag.Workspace || diag.Connection != "ok" || diag.Schema != "unsynced" || diag.Granted != want {
+			t.Fatalf("诊断与工作台授权不一致 %v", err)
+		}
 	}
 	checkAccess(false)
+	testApp := NewTestAppLogic(ctx, s)
+	_, err = testApp.TestApp(&aipb.AppRequest{Actor: admin, Id: app.Id, Diagnose: true, UserId: 2})
+	requireCode(t, err, 400)
+	diag, err := testApp.TestApp(&aipb.AppRequest{Actor: admin, Id: app.Id, Diagnose: true, UserId: 1, DeptId: &admin.DeptId})
+	if err != nil || !diag.Menu || !diag.Stream || !diag.Visible || diag.Granted || hits.Load() != 0 {
+		t.Fatalf("全局管理员预检失败或调用了模型 %v", err)
+	}
+	var noDept int64
+	diag, err = testApp.TestApp(&aipb.AppRequest{Actor: admin, Id: app.Id, Diagnose: true, UserId: admin.UserId, DeptId: &noDept})
+	if err != nil || !diag.MemberChecked || diag.Workspace || diag.Menu || diag.Stream || diag.Visible {
+		t.Fatalf("显式无部门预检不能绕过主部门 %v", err)
+	}
 	grant := NewGrantRolesLogic(ctx, s)
 	// 即使部门角色被授予全部 AI 接口，也不能修改全局配置或给自己授权。
 	if _, err := conn.ExecCtx(ctx, "INSERT INTO casbin_rule(ptype,v0,v1,v2,v3) VALUES ('p',?,'dept:2','/v1/sys/ai/*','*')", role); err != nil {
@@ -199,6 +229,8 @@ func TestGateway(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkAccess(true)
+	_, err = testApp.TestApp(&aipb.AppRequest{Actor: other, Id: app.Id, Diagnose: true, UserId: 1, DeptId: &admin.DeptId})
+	requireCode(t, err, 403)
 	// 附加部门由另一角色提供资格，当前用户仍继承全局绑定的应用授权。
 	member := role + "_member"
 	if _, err := conn.ExecCtx(ctx, "INSERT INTO sys_role(name,code,status) VALUES(?,?,1)", member, member); err != nil {
@@ -296,6 +328,19 @@ func TestGateway(t *testing.T) {
 		t.Fatalf("汇总异常 %v", err)
 	}
 	filter.Actor = other
+	exact := &aipb.CallsRequest{Actor: admin, Days: 7, RequestId: done.RequestId}
+	found, err := calls.ListCalls(exact)
+	if err != nil || found.Total != 1 || len(found.List) != 1 || found.List[0].RequestId != done.RequestId {
+		t.Fatalf("精确查找请求失败 %v", err)
+	}
+	exact.Actor = other
+	found, err = calls.ListCalls(exact)
+	if err != nil || found.Total != 0 || len(found.List) != 0 {
+		t.Fatalf("按号查询越过部门边界 %v", err)
+	}
+	exact.RequestId = "bad"
+	_, err = calls.ListCalls(exact)
+	requireCode(t, err, 400)
 	stats, err = calls.ListCalls(filter)
 	if err != nil || stats.Total != 0 {
 		t.Fatalf("跨部门记录泄露 %v", err)
@@ -325,6 +370,55 @@ func TestGateway(t *testing.T) {
 	saved, err = lookup.GetRequest(&aipb.LookupRequest{Actor: admin, RequestId: pending.Call.RequestId})
 	if err != nil || saved.Status != "unknown" {
 		t.Fatalf("超时保护异常 %v", err)
+	}
+	// 正文和调用明细可以独立过期。仍保留的请求号只用于防重。
+	if _, err := conn.ExecCtx(ctx, "UPDATE ai_call SET thread_id=0,question='',answer='',sources='' WHERE id=?", done.Id); err != nil {
+		t.Fatal(err)
+	}
+	_, err = lookup.GetRequest(&aipb.LookupRequest{Actor: admin, RequestId: done.RequestId})
+	requireCode(t, err, 404)
+	if _, err := conn.ExecCtx(ctx, "UPDATE ai_call SET app_name='' WHERE id=?", pending.Call.Id); err != nil {
+		t.Fatal(err)
+	}
+	found, err = calls.ListCalls(&aipb.CallsRequest{Actor: admin, Days: 7, RequestId: pending.Call.RequestId})
+	if err != nil || found.Total != 0 || len(found.List) != 0 {
+		t.Fatal("已过期的明细仍可查询")
+	}
+	if _, err = lookup.GetRequest(&aipb.LookupRequest{Actor: admin, RequestId: pending.Call.RequestId}); err != nil {
+		t.Fatal("未过期的正文应可回读")
+	}
+	if host := os.Getenv("GOZERO_AI_TEST_REDIS"); host != "" {
+		ip, port, err := net.SplitHostPort(host)
+		if err != nil || ip != "127.0.0.1" || port == "6379" {
+			t.Fatal("需要独立临时 Redis")
+		}
+		c.Limits = config.Limits{RedisHost: host, UserConcurrent: 1, UserDaily: 1}
+		limited := NewSendMessageStreamLogic(ctx, svc.NewServiceContext(c))
+		request := &aipb.SendMessageRequest{Actor: admin, RequestId: done.RequestId, AppId: app.Id, Question: "额度检查"}
+		before := hits.Load()
+		requireCode(t, limited.SendMessageStream(request, new(capture)), 409)
+		cancelCtx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		request.RequestId = uuid.NewString()
+		if err := NewSendMessageStreamLogic(cancelCtx, svc.NewServiceContext(c)).SendMessageStream(request, &cancelOnMeta{cancel: cancel}); err != context.Canceled {
+			t.Fatalf("首帧后取消异常 %v", err)
+		}
+		if hits.Load() != before {
+			t.Fatal("取消后仍发送至上游")
+		}
+		request.RequestId = uuid.NewString()
+		if err := limited.SendMessageStream(request, new(capture)); err != nil {
+			t.Fatal(err)
+		}
+		request.RequestId = uuid.NewString()
+		requireCode(t, limited.SendMessageStream(request, new(capture)), 429)
+		request.AppVersion = 1
+		requireCode(t, limited.SendMessageStream(request, new(capture)), 409)
+		if hits.Load() != before+1 {
+			t.Fatal("超额或重复请求调用了上游")
+		}
+		_, err = lookup.GetRequest(&aipb.LookupRequest{Actor: admin, RequestId: request.RequestId})
+		requireCode(t, err, 404)
 	}
 	g.RoleIds = []int64{}
 	if _, err := grant.GrantRoles(g); err != nil {

@@ -7,7 +7,7 @@ import { captureQueryIdentity, invalidateAiApps, isCurrentIdentity } from '../..
 import { ApiError } from '../../utils/response';
 import { queryKeys } from '../../utils/queryKeys';
 import { AiFields } from './AiFields';
-import { configurableFields, exceedsInputLimit, fieldValues } from './inputValues';
+import { configurableFields, fieldValues, fixedInputError } from './inputValues';
 import { kinds, platforms } from './aiLabels';
 
 export type AppEditorTarget = { mode: 'new' } | { mode: 'edit' | 'grant'; app: AiManagedApp };
@@ -75,7 +75,8 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
       onFinish={values => {
         if (submitting.current || uncertain || (!grant && !connection) || missingRoles || discovery.isFetching || mismatch) return;
         const fixed = fieldValues(fields, values.values);
-        if (exceedsInputLimit(fixed)) { message.warning('固定值最多 32 项，合计不能超过 16000 字'); return; }
+        const invalid = !grant && fixedInputError(resource?.fields ?? original?.fields ?? [], fixed, values.kind);
+        if (invalid) { message.warning(invalid); return; }
         const prior = original?.constants ?? {};
         const fixedChanged = !grant && !ragflow && fields.length > 0 &&
           (Object.keys(fixed).length !== Object.keys(prior).length || Object.keys(fixed).some(key => fixed[key] !== prior[key]));
@@ -90,6 +91,9 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
         action.mutate({ ...values, sync_fields: resource ? true : undefined, constants: resource || fixedChanged ? fixed : undefined,
           connection_id: discovery.data?.connection_id, connection_version: discovery.data?.connection_version });
       }}>
+      {app && <Form.Item><Alert type="warning" showIcon title="保存变更后，所有旧会话将只读。"
+        description={grant ? '角色授权在所有部门生效。即使只增加角色，原成员也需新建对话。撤权后，失去访问权限的成员无法再查看历史。'
+          : '修改名称或重新同步参数也会更新应用版本。切换接入连接、应用类型或外部 ID 将清空角色授权。'} /></Form.Item>}
       {grant ? <>
         <Form.Item name="role_ids" label="授权角色" extra="清空选择后仅超级管理员可用。授权角色还需拥有 AI 工作台权限。">
           <Select mode="multiple" maxCount={500} placeholder="选择角色" allowClear showSearch={{ optionFilterProp: 'label' }}
@@ -97,7 +101,7 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
         </Form.Item>
         {missingRoles && <Alert type="warning" title="部分已授权角色不可用，请先移除这些角色或刷新后核对。" />}
       </> : <>
-        <Form.Item><Alert type="info" showIcon title={app ? '切换接入连接、应用类型或外部 ID 后，原角色授权将清空，请重新授权。' : '新应用仅超级管理员可用。创建后可为角色授权。'} /></Form.Item>
+        {!app && <Form.Item><Alert type="info" showIcon title="新应用仅超级管理员可用。创建后可为角色授权。" /></Form.Item>}
         <Form.Item name="name" label="应用名称" rules={[{ required: true, whitespace: true, message: '请输入应用名称' }]}>
           <Input maxLength={80} allowClear placeholder="例如 企业知识助手" />
         </Form.Item>

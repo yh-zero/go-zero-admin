@@ -1,6 +1,8 @@
 Name: ai-rpc
 ListenOn: 0.0.0.0:6004
 Timeout: 120000
+Limits:
+  RedisHost: redis:6379
 
 # 可观测性：/metrics、/healthz；容器内监听，不发布宿主端口，pprof 关闭
 DevServer:

@@ -1,8 +1,12 @@
 import { memo, useState } from 'react';
-import { Avatar, Modal, Space, Spin, Tag } from 'antd';
+import { Avatar, Button, Modal, Space, Spin, Tag } from 'antd';
+import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowUpOutlined, FilePdfOutlined, FileTextOutlined, FileWordOutlined, UserOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { AiApp, AiMessage, AiSource } from '../../api/types';
+import { captureQueryIdentity } from '../../utils/queryInvalidation';
+import { queryKeys } from '../../utils/queryKeys';
 import { AppIcon } from './AiShared';
 import { statuses } from './aiLabels';
 import { CopyTextButton, SafeMarkdown } from './SafeMarkdown';
@@ -13,9 +17,29 @@ interface TurnProps {
   question: string;
   answer: string;
   entry?: AiMessage;
+  canViewCalls?: boolean;
+  pendingRequestId?: string;
 }
 
-export const Turn = memo(function Turn({ app, question, answer, entry }: TurnProps) {
+function RequestInfo({ id, canView }: { id: string; canView?: boolean }) {
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  function viewCall() {
+    // 浏览器历史只保留随机索引。请求标识随当前身份的内存缓存清理，刷新后不再恢复。
+    const selection = crypto.randomUUID();
+    client.setQueryData([queryKeys.aiCallSelection, selection, captureQueryIdentity()], id);
+    void navigate('/ai/calls', { state: { selection } });
+  }
+  return <div className={styles.requestInfo}>
+    <span>请求标识 <code>{id}</code></span>
+    <Space wrap>
+      <CopyTextButton text={id} label="复制请求标识" />
+      {canView && <Button type="link" size="small" onClick={viewCall}>查看调用记录</Button>}
+    </Space>
+  </div>;
+}
+
+export const Turn = memo(function Turn({ app, question, answer, entry, canViewCalls, pendingRequestId }: TurnProps) {
   const [source, setSource] = useState<AiSource>();
   const sources = entry?.sources ?? [];
   return <article className={styles.turn}>
@@ -25,9 +49,13 @@ export const Turn = memo(function Turn({ app, question, answer, entry }: TurnPro
       <AppIcon app={app} />
       <div>
         <strong>{app.name}</strong>
-        {!entry ? <div className={styles.partial}>{answer || <Spin size="small" />}</div>
+        {!entry ? <div className={styles.partial}>{answer || (!pendingRequestId && <Spin size="small" />)}
+          {pendingRequestId && <RequestInfo id={pendingRequestId} />}</div>
           : <>
-            {entry.status !== 'succeeded' && <Tag color="warning">{statuses[entry.status]}</Tag>}
+            {entry.status !== 'succeeded' && <>
+              <Tag color="warning">{statuses[entry.status]}</Tag>
+              <RequestInfo id={entry.request_id} canView={canViewCalls} />
+            </>}
             <SafeMarkdown content={answer} citations={{ count: sources.length, open: i => setSource(sources[i - 1]) }} />
             {sources.length > 0 && <section className={styles.sources}>
               <div>参考来源 <span>{sources.length}</span></div>

@@ -30,6 +30,7 @@
 .filters :global(.ant-select) { width: 100%; }
 .appFilters { align-items: end; }
 .callFilters { margin: 20px 0; }
+.callFilters :global(.ant-form-item):first-child { flex: 2.25; min-width: min(100%, 230px); }
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .summary { padding: 20px; justify-content: space-between; background: white; border: 1px solid var(--app-border); border-radius: 14px; color: #52627c; }
 .summary strong { display: block; margin-top: 10px; font-size: clamp(20px, 1.65vw, 28px); color: var(--app-text); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

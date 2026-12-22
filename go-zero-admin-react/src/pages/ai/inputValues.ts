@@ -18,8 +18,44 @@ export function fieldValues(fields: AiField[], values: string[] = []) {
   return Object.fromEntries(fields.flatMap((field, i) => values[i]?.trim() ? [[field.name, values[i]]] : []));
 }
 
-export function exceedsInputLimit(values: Record<string, string>) {
-  return Object.keys(values).length > 32 || Object.values(values).reduce((n, v) => n + Array.from(v).length, 0) > 16000;
+function inputLength(values: Record<string, string>) {
+  return Object.values(values).reduce((n, v) => n + Array.from(v).length, 0);
+}
+
+export function exceedsInputLimit(values: Record<string, string>, remaining = 16000) {
+  return Object.keys(values).length > 32 || inputLength(values) > remaining;
+}
+
+// 可选项留空会使用上游默认值，需为最短有效输入预留空间。工作流 query 校验可用性但单独计数。
+export function fixedInputError(fields: AiField[], fixed: Record<string, string>, kind: AiKind) {
+  if (exceedsInputLimit(fixed)) return '固定值最多 32 项，合计不能超过 16000 字';
+  let minimum = 0;
+  for (const field of fields) {
+    const query = kind === 'workflow' && field.name === 'query';
+    if (Object.hasOwn(fixed, field.name) || (!query && !field.required && !field.default)) continue;
+    if (field.type !== 'select') { if (!query) minimum++; continue; }
+    let shortest = Infinity;
+    for (const option of field.options) {
+      const size = Array.from(option).length;
+      if (option.trim() && !option.includes('\0') && size <= (field.max_length || 16000) && size <= 16000) {
+        shortest = Math.min(shortest, size);
+      }
+    }
+    if (!Number.isFinite(shortest)) return '参数“' + (field.label || field.name) + '”没有有效选项，请检查上游表单';
+    if (!query) minimum += shortest;
+  }
+  if (inputLength(fixed) + minimum > 16000) return '请缩短固定值，为其余必填或带默认值的参数至少预留 ' + minimum + ' 字';
+}
+
+export function inputBudgetError(app: AiApp, inputs: Record<string, string> = {}) {
+  // 旧服务不返回剩余额度。显式的 0 表示固定值已用完额度。
+  const remaining = app.input_remaining ?? 16000;
+  const fields = configurableFields(app.kind, app.fields);
+  // 未填写的可选项会由服务端补齐上游默认值。
+  const defaults = fields.reduce((n, field) => n + (Object.hasOwn(inputs, field.name) ? 0 : Array.from(field.default || '').length), 0);
+  if (exceedsInputLimit(inputs, remaining - defaults)) {
+    return '参数最多 32 项，含默认值合计不能超过 ' + remaining + ' 字';
+  }
 }
 
 export function messageInputs(app: AiApp, draft: string, values: string[]) {

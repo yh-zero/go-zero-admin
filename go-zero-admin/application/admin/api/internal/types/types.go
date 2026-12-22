@@ -4,13 +4,14 @@
 package types
 
 type AiApp struct {
-	Id       int64     `json:"id"`
-	Name     string    `json:"name"`
-	Platform string    `json:"platform"`
-	Kind     string    `json:"kind"`
-	Version  int64     `json:"version"`
-	Fields   []AiField `json:"fields"`
-	Synced   bool      `json:"synced"`
+	Id             int64     `json:"id"`
+	Name           string    `json:"name"`
+	Platform       string    `json:"platform"`
+	Kind           string    `json:"kind"`
+	Version        int64     `json:"version"`
+	Fields         []AiField `json:"fields"`
+	Synced         bool      `json:"synced"`
+	InputRemaining int64     `json:"input_remaining"`
 }
 
 type AiAppConfig struct {
@@ -52,13 +53,14 @@ type AiCall struct {
 }
 
 type AiCallsReq struct {
-	Page     int64  `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
-	PageSize int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-	Days     int64  `form:"days,default=1" validate:"oneof=1 7 30"`
-	Keyword  string `form:"keyword,optional" validate:"omitempty,max=64"`
-	AppId    int64  `form:"app_id,optional" validate:"omitempty,min=1"`
-	DeptId   int64  `form:"dept_id,optional" validate:"omitempty,min=1"`
-	Status   string `form:"status,optional" validate:"omitempty,oneof=running succeeded failed timeout cancelled unknown"`
+	RequestId string `form:"request_id,optional" validate:"omitempty,uuid"`
+	Page      int64  `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
+	PageSize  int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	Days      int64  `form:"days,default=1" validate:"oneof=1 7 30"`
+	Keyword   string `form:"keyword,optional" validate:"omitempty,max=64"`
+	AppId     int64  `form:"app_id,optional" validate:"omitempty,min=1"`
+	DeptId    int64  `form:"dept_id,optional" validate:"omitempty,min=1"`
+	Status    string `form:"status,optional" validate:"omitempty,oneof=running succeeded failed timeout cancelled unknown"`
 }
 
 type AiCallsResp struct {
@@ -120,7 +122,10 @@ type AiGrantReq struct {
 }
 
 type AiIdReq struct {
-	Id int64 `path:"id" validate:"min=1"`
+	Id       int64  `path:"id" validate:"min=1"`
+	Diagnose bool   `json:"diagnose,optional"`
+	UserId   int64  `json:"user_id,optional" validate:"omitempty,min=1"`
+	DeptId   *int64 `json:"dept_id,optional" validate:"omitempty,min=0"`
 }
 
 type AiMessage struct {
@@ -211,6 +216,19 @@ type AiSummary struct {
 	AvgLatencyMs  int64 `json:"avg_latency_ms"`
 	Tokens        int64 `json:"tokens"`
 	UnknownTokens int64 `json:"unknown_tokens"`
+}
+
+type AiTestResp struct {
+	Enabled       bool   `json:"enabled"`
+	Protocol      string `json:"protocol"`
+	Connection    string `json:"connection"`
+	Schema        string `json:"schema"`
+	Granted       bool   `json:"granted"`
+	MemberChecked bool   `json:"member_checked"`
+	Menu          bool   `json:"menu"`
+	Workspace     bool   `json:"workspace"`
+	Stream        bool   `json:"stream"`
+	Visible       bool   `json:"visible"`
 }
 
 type AiThread struct {

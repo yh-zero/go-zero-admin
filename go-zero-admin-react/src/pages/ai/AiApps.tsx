@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { App, Badge, Button, Card, Dropdown, Form, Input, Modal, Popconfirm, Segmented, Select, Space, Table, Tag, Typography } from 'antd';
+import { Alert, App, Badge, Button, Card, Dropdown, Form, Grid, Input, Modal, Popconfirm, Segmented, Select, Space, Table, Tag, Typography } from 'antd';
 import { AppstoreOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteAiApp, fetchAiApps, fetchAiConnections, fetchAiOptions, saveAiApp, testAiApp } from '../../api/ai';
 import { fetchProfile } from '../../api/profile';
-import type { AiManagedApp, AiAppsQuery } from '../../api/types';
+import type { AiManagedApp, AiAppsQuery, AiOption } from '../../api/types';
 import { QueryState } from '../../components/QueryState';
 import { usePagedQuery } from '../../hooks/usePagedQuery';
 import { useTablePagination } from '../../hooks/useTablePagination';
@@ -15,6 +15,7 @@ import { AiAccess, AppIcon, Heading } from './AiShared';
 import { kinds, platforms } from './aiLabels';
 import { AppEditor, type AppEditorTarget } from './AppEditor';
 import { AppWizard } from './AppWizard';
+import { AppDiagnosis } from './AppDiagnosis';
 import { Connections, deploymentGuide } from './Connections';
 import styles from './ai.module.css';
 
@@ -25,10 +26,13 @@ export default function AiApps() {
 }
 
 function Applications() {
+  const mobile = Grid.useBreakpoint().md === false;
   const [filters, setFilters] = useState<AiAppsQuery>({ page: 1, page_size: 20 });
   const [editor, setEditor] = useState<AppEditorTarget>();
   const [manage, setManage] = useState(false);
   const [wizard, setWizard] = useState(false);
+  const [created, setCreated] = useState<AiOption>();
+  const [diagnosis, setDiagnosis] = useState<AiOption>();
   const [form] = Form.useForm<AiAppsQuery>();
   const { message } = App.useApp();
   const client = useQueryClient();
@@ -54,7 +58,9 @@ function Applications() {
       await saveAiApp({ name, version, kind, connection_name, external_id, enabled: !app.enabled }, app.id);
     },
     onSuccess: (_, { action, app }, identity) => {
-      if (isCurrentIdentity(identity)) message.success(action === 'test' ? '连接测试成功'
+      if (!isCurrentIdentity(identity)) return;
+      if (action === 'delete' && created?.id === app.id) setCreated(undefined);
+      message.success(action === 'test' ? '连接测试成功'
         : action === 'delete' ? '应用已删除' : app.enabled ? '应用已停用' : '应用已启用');
     },
     onSettled: async (_, _error, { action }, identity) => {
@@ -69,6 +75,7 @@ function Applications() {
   const canConfirm = confirm?.action === 'delete' ? canDelete : canEdit;
   const busy = change.isPending || query.isFetching;
   const ready = options.isSuccess && !options.isFetching;
+  const active = query.isSuccess && query.data.list.find(item => item.id === diagnosis?.id);
   const first = canEdit && query.isSuccess && !query.data.total && !filters.keyword && !filters.platform && filters.enabled === undefined;
   const actions = (app: AiManagedApp) => <Space>
     {canEdit && <Button type="link" size="small" disabled={busy || !ready}
@@ -76,6 +83,8 @@ function Applications() {
     {canGrant && <Button type="link" size="small" disabled={busy || !ready}
       onClick={() => setEditor({ mode: 'grant', app })}>授权</Button>}
     {canTest && <Button type="link" size="small" disabled={busy}
+      onClick={() => setDiagnosis(app)}>接入诊断</Button>}
+    {canTest && <Button type="link" size="small" disabled={busy} title="只读上游元数据，不调用模型"
       loading={change.isPending && change.variables.action === 'test' && change.variables.app.id === app.id}
       onClick={() => change.mutate({ action: 'test', app })}>测试连接</Button>}
     {(canEdit || canDelete) && <Popconfirm open={canConfirm && confirm?.app.id === app.id}
@@ -104,6 +113,11 @@ function Applications() {
       {connections.isSuccess && <Connections data={connections.data} canEdit={canEdit} canDelete={canDelete}
         refreshing={connections.isFetching} onRefresh={() => void connections.refetch()} />}
     </> : <>
+    {created && canTest && <Alert type="success" showIcon closable onClose={() => setCreated(undefined)}
+      title={'“' + created.name + '”已接入，可检查配置和成员权限。'}
+      action={<Button size="small" disabled={busy} onClick={() => {
+        setDiagnosis(created); setCreated(undefined);
+      }}>检查接入结果</Button>} />}
     {first && <Card><div className={styles.guide}>
       <div><h2>接入第一个 AI 应用</h2><p>连接 Dify 或 RAGFlow，选择应用并为使用者授权。</p></div>
       <Space wrap><Button type="primary" disabled={!ready || busy} onClick={() => setWizard(true)}>已有平台，开始接入</Button>
@@ -142,14 +156,19 @@ function Applications() {
             : <Typography.Text type="secondary">仅超级管理员</Typography.Text> },
           { title: '状态', key: 'status', width: 108, render: (_, app) =>
             <Badge status={app.enabled ? 'success' : 'default'} text={app.enabled ? '已启用' : '已停用'} /> },
-          { title: '操作', key: 'actions', width: 226, fixed: 'right', hidden: !(canEdit || canDelete || canGrant || canTest),
+          { title: '操作', key: 'actions', width: 310, fixed: mobile ? undefined : 'right', hidden: !(canEdit || canDelete || canGrant || canTest),
             render: (_, app) => actions(app) },
         ]} />}
     </Card>
     {editor && options.data && (editor.mode === 'grant' ? canGrant : canEdit)
       && <AppEditor target={editor} options={options.data} onClose={() => setEditor(undefined)} />}
+    {canTest && diagnosis && <AppDiagnosis app={diagnosis} onClose={() => setDiagnosis(undefined)}
+      onEdit={active && canEdit && ready && !busy ? () => {
+        setDiagnosis(undefined); setEditor({ mode: 'edit', app: active });
+      } : undefined} />}
     {wizard && canEdit && options.data && (connections.isSuccess
-      ? <AppWizard connections={connections.data} roles={options.data.roles} canGrant={canGrant} onClose={() => setWizard(false)} />
+      ? <AppWizard connections={connections.data} roles={options.data.roles} canGrant={canGrant}
+          onClose={installed => { setWizard(false); setCreated(installed); }} />
       : <Modal open title="接入应用" footer={null} onCancel={() => setWizard(false)}>
         <QueryState isPending={connections.isPending} error={connections.error} onRetry={() => connections.refetch()} />
       </Modal>)}

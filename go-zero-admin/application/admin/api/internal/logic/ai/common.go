@@ -38,7 +38,11 @@ func mapList[T, R any](list []T, convert func(T) R) []R {
 }
 
 func mapApp(a *aipb.App) types.AiApp {
-	return types.AiApp{Id: a.Id, Name: a.Name, Kind: a.Kind, Platform: a.Platform, Version: a.Version, Fields: mapList(a.Fields, mapField), Synced: a.Synced}
+	remaining := int64(16000)
+	if a.InputRemaining != nil {
+		remaining = a.GetInputRemaining()
+	}
+	return types.AiApp{Id: a.Id, Name: a.Name, Kind: a.Kind, Platform: a.Platform, Version: a.Version, Fields: mapList(a.Fields, mapField), Synced: a.Synced, InputRemaining: remaining}
 }
 
 func mapField(f *aipb.Field) types.AiField {

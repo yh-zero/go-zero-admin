@@ -2,7 +2,7 @@ import { apiDelete, apiGet, apiPost, apiPut } from '../utils/request';
 import type {
   AiApp, AiAppsQuery, AiCallsQuery, AiCallsResp, AiConnection, AiConnections, AiCreateConnectionReq,
   AiManagedApp, AiMessage, AiOptions, AiResourceQuery, AiResources, AiSaveAppReq, AiThread,
-  AiThreadResp, AiUpdateConnectionReq, ListResult, PageResult,
+  AiTestAppReq, AiTestAppResp, AiThreadResp, AiUpdateConnectionReq, ListResult, PageResult,
 } from './types';
 
 const base = '/sys/ai';
@@ -13,7 +13,8 @@ export const saveAiApp = (data: AiSaveAppReq, id?: number) => id
   : apiPost<{ id: number }>(base + '/apps', data);
 export const grantAiRoles = ({ id, version }: Pick<AiManagedApp, 'id' | 'version'>, role_ids: number[]) =>
   apiPut(base + '/apps/' + id + '/roles', { role_ids, version });
-export const testAiApp = (id: number) => apiPost(base + '/apps/' + id + '/test');
+export const testAiApp = (id: number, data: AiTestAppReq = {}) =>
+  apiPost<AiTestAppResp>(base + '/apps/' + id + '/test', data);
 export const deleteAiApp = ({ id, version }: AiManagedApp) => apiDelete(base + '/apps/' + id + '?version=' + version);
 export const fetchAiConnections = ({ signal }: { signal: AbortSignal }) =>
   apiGet<AiConnections>(base + '/connections', undefined, { signal });
