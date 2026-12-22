@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -228,6 +229,26 @@ func TestDevStackRefusesUnsafeTargets(t *testing.T) {
 	}
 	if len(f.mutations) != 0 {
 		t.Fatal(f.mutations)
+	}
+}
+
+func TestDevStackDockerSocketBinding(t *testing.T) {
+	const socket = "/var/run/docker.sock"
+	const proxy = "/run/host-services/docker.proxy.sock"
+	for _, tc := range []struct {
+		service, target, actual, expected string
+		want                              bool
+	}{
+		{"tenant-rpc", socket, socket, socket, true},
+		{"tenant-rpc", socket, proxy, socket, runtime.GOOS == "windows"},
+		{"api", socket, proxy, socket, false},
+		{"tenant-rpc", "/other", proxy, socket, false},
+		{"tenant-rpc", socket, proxy, "/other", false},
+		{"tenant-rpc", socket, "/tmp/docker.proxy.sock", socket, false},
+	} {
+		if got := matchesBindSource(tc.service, tc.target, tc.actual, tc.expected); got != tc.want {
+			t.Errorf("绑定路径判断错误：%+v，得到 %v", tc, got)
+		}
 	}
 }
 

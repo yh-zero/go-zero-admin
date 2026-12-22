@@ -119,6 +119,14 @@ func sameHostPath(actual, expected string) bool {
 	return filepath.Clean(actual) == filepath.Clean(expected)
 }
 
+func matchesBindSource(service, target, actual, expected string) bool {
+	// Windows 上的 Docker Desktop 可能把租户服务的套接字映射为内部代理。
+	const socket = "/var/run/docker.sock"
+	return sameHostPath(actual, expected) ||
+		(runtime.GOOS == "windows" && service == "tenant-rpc" && target == socket &&
+			expected == socket && actual == "/run/host-services/docker.proxy.sock")
+}
+
 var containerID = regexp.MustCompile("^[0-9a-f]{64}$")
 
 func localDocker(dir string) error {
@@ -283,7 +291,8 @@ func (s *composeStack) verifyContainers() error {
 				if mounted.Destination != m.Target || mounted.Type != m.Type || mounted.RW == m.ReadOnly {
 					continue
 				}
-				match = m.Type == "volume" && mounted.Name == s.config.Volumes[m.Source].Name || m.Type == "bind" && sameHostPath(mounted.Source, m.Source)
+				match = m.Type == "volume" && mounted.Name == s.config.Volumes[m.Source].Name ||
+					m.Type == "bind" && matchesBindSource(service, m.Target, mounted.Source, m.Source)
 				break
 			}
 			if !match {
