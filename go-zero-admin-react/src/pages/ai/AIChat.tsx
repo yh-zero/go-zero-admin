@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Alert, App, Button, Drawer, Dropdown, Empty, Form, Grid, Input, Space, Tag, Tooltip } from 'antd';
 import {
-  ArrowDownOutlined, ArrowUpOutlined, DownOutlined, FullscreenExitOutlined, FullscreenOutlined,
-  MenuOutlined, MessageOutlined, PaperClipOutlined, PlusOutlined, ReloadOutlined, StopOutlined,
+  ArrowDownOutlined, ArrowUpOutlined, BulbOutlined, DownOutlined, EditOutlined, FileTextOutlined,
+  FullscreenExitOutlined, FullscreenOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined,
+  MessageOutlined, OrderedListOutlined, PaperClipOutlined, PlusOutlined, ReloadOutlined, StopOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -16,7 +17,7 @@ import { queryKeys } from '../../utils/queryKeys';
 import { AiAccess, AppIcon } from './AiShared';
 import { AiFields } from './AiFields';
 import { inputBudgetError, messageInputs } from './inputValues';
-import { kinds, platforms } from './aiLabels';
+import { platforms } from './aiLabels';
 import { useAiSend, type Pending } from './useAiSend';
 import { deniesHistory, useAiMessages, useAiThreads } from './useAiHistory';
 import { useAiPages } from './useAiPages';
@@ -31,6 +32,13 @@ export default function AIChat() {
 interface Draft { text?: string; values?: string[]; pending?: Pending }
 type Drafts = Record<string, Draft>;
 
+const starters = [
+  { label: '总结提炼', icon: FileTextOutlined, text: '请总结以下内容，提炼出核心观点和关键数据。' },
+  { label: '润色文字', icon: EditOutlined, text: '请保留原意，帮我把这段文字改得更简洁、自然。' },
+  { label: '头脑风暴', icon: BulbOutlined, text: '请围绕下面的主题提出五个不同的创意，简述各自的亮点。' },
+  { label: '制定计划', icon: OrderedListOutlined, text: '请把下面的目标拆解为可执行的计划，列出步骤和时间安排。' },
+];
+
 function clearDraft(drafts: StoreApi<Drafts>, key: string) {
   if (!drafts.getState()[key]) return;
   const next = { ...drafts.getState() };
@@ -40,6 +48,7 @@ function clearDraft(drafts: StoreApi<Drafts>, key: string) {
 
 interface SidebarProps {
   apps: AiApp[]; current?: AiApp; threadId?: number; busy: boolean;
+  collapsed: boolean;
   workspaceUpdatedAt: number;
   drafts: StoreApi<Drafts>;
   onSelect: (appId: number, threadId?: number) => void;
@@ -61,8 +70,8 @@ function Sidebar(props: SidebarProps) {
   const [keyword, setKeyword] = useState('');
   const { query: history, list, readable } = useAiThreads(keyword, props.workspaceUpdatedAt);
   const target = current ?? apps[0];
-  return <aside className={styles.sidebar}>
-    <Button type="primary" icon={<PlusOutlined />} size="large" block disabled={busy || !target}
+  return <aside className={styles.sidebar} hidden={props.collapsed}>
+    <Button type="primary" className={styles.create} icon={<PlusOutlined />} block disabled={busy || !target}
       onClick={() => target && onSelect(target.id)}>新建对话</Button>
     <Input.Search allowClear maxLength={120} placeholder="搜索会话" onSearch={value => setKeyword(value.trim())} />
     <PendingRequests {...props} />
@@ -91,6 +100,7 @@ function Workspace() {
   const requestedApp = Number(params.get('app_id'));
   const mobile = Grid.useBreakpoint().lg === false;
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [wide, setWide] = useState(false);
   const [selection, setSelection] = useState<{ appId?: number; threadId?: number; revision: number }>({
     revision: 0, appId: Number.isSafeInteger(requestedApp) && requestedApp > 0 ? requestedApp : undefined,
@@ -122,14 +132,16 @@ function Workspace() {
     }
   };
   const sidebar = <Sidebar apps={apps} current={current} threadId={selection.threadId} drafts={drafts} busy={busy}
-    workspaceUpdatedAt={workspace.dataUpdatedAt} onSelect={select} />;
+    collapsed={!mobile && collapsed} workspaceUpdatedAt={workspace.dataUpdatedAt} onSelect={select} />;
+  const toggleLabel = collapsed ? '展开会话栏' : '收起会话栏';
   return <div className={styles.panel + (wide ? ' ' + styles.wide : '')}
     onKeyDown={event => { if (event.key === 'Escape') setWide(false); }}>
     {mobile ? <Drawer title="我的对话" size={300} placement="left" open={open} onClose={() => setOpen(false)}>{sidebar}</Drawer> : sidebar}
     <div className={styles.chat}>
       <header className={styles.header}>
-        {mobile && <Button type="text" icon={<MenuOutlined />} aria-label="我的对话" onClick={() => setOpen(true)} />}
-        {current && <AppIcon app={current} />}
+        {mobile ? <Button type="text" icon={<MenuOutlined />} aria-label="我的对话" onClick={() => setOpen(true)} />
+          : <Tooltip title={toggleLabel}><Button type="text" aria-label={toggleLabel} aria-expanded={!collapsed}
+            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />} onClick={() => setCollapsed(!collapsed)} /></Tooltip>}
         <Dropdown trigger={['click']} disabled={busy || !apps.length} menu={{
           items: apps.map(a => ({ key: String(a.id), label: a.name, icon: <AppIcon app={a} /> })),
           onClick: ({ key }) => select(Number(key)),
@@ -138,7 +150,7 @@ function Workspace() {
             <strong>{current?.name ?? (selection.threadId ? '历史会话' : '我的应用')}</strong>{!!apps.length && <DownOutlined />}
           </button>
         </Dropdown>
-        {current && <Tag variant="filled">{platforms[current.platform]}</Tag>}
+        {current && <Tag className={styles.platform} variant="filled">{platforms[current.platform]}</Tag>}
         <Space size={2}>
           <Tooltip title="刷新应用"><Button type="text" aria-label="刷新应用" disabled={busy} loading={workspace.isFetching}
             onClick={() => {
@@ -182,6 +194,7 @@ function ChatPanel({ app, threadId, workspaceUpdatedAt, drafts, canViewCalls, on
   const [form] = Form.useForm<{ values?: string[] }>();
   const workflow = app?.kind === 'workflow' && app.synced;
   const fileInput = useRef<HTMLInputElement>(null);
+  const editor = useRef<ComponentRef<typeof Input.TextArea>>(null);
   const { message } = App.useApp();
   const send = useAiSend({
     pending: stored?.pending, setPending: pending => setDraft(pending ? { pending } : undefined),
@@ -210,6 +223,9 @@ function ChatPanel({ app, threadId, workspaceUpdatedAt, drafts, canViewCalls, on
   const disabled = !!send.pending || send.busy || reading || (!!threadId && (!thread || !history.isSuccess || history.isFetching));
   const latest = entries.at(-1);
   const blocked = latest?.status === 'running';
+  const starting = !!app && !threadId && !send.pending;
+  const heading = workflow ? '确认参数后运行工作流' : app?.kind === 'retrieval' ? '输入关键词，检索已授权的资料'
+    : app?.kind === 'workflow' ? '输入任务内容，运行工作流' : '今天想了解什么？';
   function submit({ values = [] }: { values?: string[] }) {
     if (!app) return;
     const { question, inputs } = messageInputs(app, draft, values);
@@ -237,17 +253,13 @@ function ChatPanel({ app, threadId, workspaceUpdatedAt, drafts, canViewCalls, on
     prepareForHistory();
     try { await history.fetchNextPage(); } finally { finishHistory(); }
   }
-  return <>
+  return <div className={styles.body} data-start={starting}>
     <div className={styles.viewport} {...viewportProps} tabIndex={0} aria-label="对话内容">
       <div ref={contentRef} className={styles.entries}>
         {threadId && <QueryState isPending={history.isPending && !last} error={history.error}
           onRetry={() => history.isFetchNextPageError && readable ? loadEarlier() : history.refetch()} />}
         {history.hasNextPage && !history.isError && <Button type="link" loading={history.isFetchingNextPage}
           disabled={send.busy || history.isFetching} onClick={loadEarlier}>查看更早的消息</Button>}
-        {app && !threadId && !send.pending && <div className={styles.welcome}>
-          <AppIcon app={app} /><h2>{app.name}</h2>
-          <span>{workflow ? '确认参数后运行工作流' : app.kind === 'retrieval' ? '输入关键词，检索已授权的资料' : app.kind === 'workflow' ? '输入任务内容，运行工作流' : '今天想了解什么？'}</span>
-        </div>}
         {entries.map(entry => <Turn key={entry.id} app={app} question={entry.question} answer={entry.answer} entry={entry}
           canViewCalls={canViewCalls && !send.pending} />)}
         {readable && send.pending && !entries.some(entry => entry.request_id === send.pending?.request.request_id) &&
@@ -255,8 +267,9 @@ function ChatPanel({ app, threadId, workspaceUpdatedAt, drafts, canViewCalls, on
             pendingRequestId={send.pending.notice ? send.pending.request.request_id : undefined} />}
       </div>
     </div>
-    {showLatest && <Button className={styles.latest} onClick={scrollToLatest} icon={<ArrowDownOutlined />}>回到最新</Button>}
     <footer className={styles.footer}>
+      {starting && <h2 className={styles.welcome}>{heading}</h2>}
+      {!starting && showLatest && <Button className={styles.latest} onClick={scrollToLatest} icon={<ArrowDownOutlined />}>回到最新</Button>}
       {readable && send.pending?.notice && <Alert type="warning" title={send.pending.notice} action={<Space wrap>
         <Button size="small" loading={send.busy} onClick={send.recheck}>重查结果</Button>
         {send.pending.missing && <Button size="small" disabled={send.busy} onClick={send.recover}>取回问题</Button>}
@@ -266,36 +279,42 @@ function ChatPanel({ app, threadId, workspaceUpdatedAt, drafts, canViewCalls, on
         action={<Button type="primary" onClick={onNew}>新建对话</Button>} />
         : blocked ? <Alert type="info" title="上一条请求仍在处理中。"
           action={<Button loading={history.isFetching} onClick={() => void history.refetch()}>刷新结果</Button>} />
-        : <Form form={form} layout="vertical" onFinish={submit} disabled={disabled} scrollToFirstError
+        : <Form form={form} className={styles.composer} layout="vertical" onFinish={submit} disabled={disabled} scrollToFirstError
           onValuesChange={(_, values) => setDraft({ values: values.values?.slice() })}>
           {!!app.fields?.length && <div className={styles.parameters}>
             <AiFields fields={app.fields} workflow={workflow} remaining={app.input_remaining} draft={stored?.values} />
           </div>}
-          <div className={styles.composer}>
-          {!workflow && <Input.TextArea variant="borderless" placeholder={'输入问题，向' + app.name + '提问…'} value={draft} disabled={disabled}
+          {!workflow && <Input.TextArea ref={editor} variant="borderless" placeholder={'输入问题，向' + app.name + '提问…'} value={draft} disabled={disabled}
             onChange={event => setDraft({ text: event.target.value })} autoSize={{ minRows: 2, maxRows: 7 }}
             onPressEnter={event => {
               if (!event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); form.submit(); }
             }} />}
-          <div>
+          <div className={styles.toolbar}>
             <input hidden ref={fileInput} type="file" accept=".txt,.md" onChange={event => {
               const file = event.target.files?.[0];
               if (file) void attach(file);
               event.target.value = '';
             }} />
             {!workflow && <Tooltip title="将 TXT 或 Markdown 文本插入问题，确认后再发送">
-              <Button type="text" aria-label="插入文本附件" icon={<PaperClipOutlined />} disabled={disabled} onClick={() => fileInput.current?.click()} />
+              <Button type="text" className={styles.attach} aria-label="插入文本附件" icon={<PaperClipOutlined />}
+                disabled={disabled} onClick={() => fileInput.current?.click()}>添加附件</Button>
             </Tooltip>}
-            <small>{workflow ? (app.fields.some(field => field.name === 'query') ? '仅提问内容保存到会话' : '参数不会保存到会话')
-              : (app.kind !== 'chat' ? kinds[app.kind] + ' · ' : '') + 'Enter 发送'}</small>
+            {workflow ? <small>{app.fields.some(field => field.name === 'query') ? '仅提问内容保存到会话' : '参数不会保存到会话'}</small>
+              : <small className={styles.shortcut}>Enter 发送 · Shift + Enter 换行</small>}
             {send.busy && send.pending && !send.pending.notice
-              ? <Button type="primary" aria-label="停止生成" disabled={false} icon={<StopOutlined />} onClick={send.cancel} />
-              : <Button type="primary" aria-label={workflow ? '运行工作流' : '发送'} icon={<ArrowUpOutlined />}
+              ? <Button type="primary" className={styles.send} aria-label="停止生成" disabled={false} icon={<StopOutlined />} onClick={send.cancel} />
+              : <Button type="primary" className={workflow ? undefined : styles.send} aria-label={workflow ? '运行工作流' : '发送'} icon={<ArrowUpOutlined />}
                 disabled={disabled || (!workflow && !draft.trim())} htmlType="submit">{workflow && '运行工作流'}</Button>}
           </div>
-          </div>
         </Form>}
-      <small>内容由 AI 生成，请核实重要信息</small>
+      {starting && app.kind === 'chat' && <div className={styles.starters} data-drafting={!!draft}>
+        {starters.map(({ label, icon: Icon, text }) => <Button key={label} icon={<Icon />} disabled={disabled || !!draft}
+          onClick={() => {
+            setDraft({ text: text + '\n' });
+            requestAnimationFrame(() => editor.current?.focus({ cursor: 'end' }));
+          }}>{label}</Button>)}
+      </div>}
     </footer>
-  </>;
+    <small className={styles.disclaimer}>内容由 AI 生成，请核实重要信息</small>
+  </div>;
 }

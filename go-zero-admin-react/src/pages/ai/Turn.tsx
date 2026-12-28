@@ -2,7 +2,7 @@ import { memo, useState } from 'react';
 import { Avatar, Button, Modal, Space, Spin, Tag } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowUpOutlined, FilePdfOutlined, FileTextOutlined, FileWordOutlined, UserOutlined } from '@ant-design/icons';
+import { ArrowUpOutlined, FilePdfOutlined, FileTextOutlined, FileWordOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { AiApp, AiMessage, AiSource } from '../../api/types';
 import { captureQueryIdentity } from '../../utils/queryInvalidation';
@@ -43,12 +43,12 @@ export const Turn = memo(function Turn({ app, question, answer, entry, canViewCa
   const [source, setSource] = useState<AiSource>();
   const sources = entry?.sources ?? [];
   return <article className={styles.turn}>
-    {entry && <time>{dayjs.unix(entry.created_at).format('YYYY-MM-DD HH:mm')}</time>}
-    <div className={styles.question}><div>{question}</div><Avatar icon={<UserOutlined />} /></div>
+    <div className={styles.question}>{question}</div>
     <div className={styles.answer}>
       {app ? <AppIcon app={app} /> : <Avatar>AI</Avatar>}
       <div>
         <strong>{app?.name ?? '历史回答'}</strong>
+        {entry && <time>{dayjs.unix(entry.created_at).format('YYYY-MM-DD HH:mm')}</time>}
         {!entry ? <div className={styles.partial}>{answer || (!pendingRequestId && <Spin size="small" />)}
           {pendingRequestId && <RequestInfo id={pendingRequestId} />}</div>
           : <>

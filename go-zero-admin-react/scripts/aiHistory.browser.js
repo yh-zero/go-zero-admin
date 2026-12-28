@@ -84,6 +84,33 @@ async page => {
       await text(thread.title).click();
       await text('回答220').waitFor();
     }
+    await tab.goto(origin + '/ai/chat');
+    await text(thread.title).waitFor();
+    const starter = text('总结提炼');
+    await starter.click();
+    await tab.waitForFunction(() => document.activeElement?.matches('textarea:focus'));
+    await starter.waitFor({ state: 'hidden' });
+    const draft = await ask.inputValue();
+    check(draft.includes('总结'), '快捷提问应填入对应草稿');
+    await tab.getByRole('button', { name: '收起会话栏' }).click();
+    check(!await text(thread.title).isVisible(), '收起会话栏后应让出阅读空间');
+    await tab.getByRole('button', { name: '展开会话栏' }).click();
+    check(await text(thread.title).isVisible() && await ask.inputValue() === draft && reads.length === 1,
+      '展开会话栏保留草稿且不重复请求历史');
+    await tab.setViewportSize({ width: 390, height: 844 });
+    await tab.getByRole('button', { name: '我的对话' }).waitFor();
+    const sendButton = tab.getByRole('button', { name: '发送', exact: true });
+    check(await sendButton.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      const form = button.form.getBoundingClientRect();
+      return rect.width > 0 && rect.right <= form.right && rect.right <= innerWidth && rect.bottom <= innerHeight;
+    }), '手机发送按钮应完整显示在输入框内');
+    check(!await tab.locator('input[type=file]').isVisible(), '附件只保留一个入口');
+    const chooser = tab.waitForEvent('filechooser');
+    await tab.getByRole('button', { name: '插入文本附件' }).click();
+    await (await chooser).setFiles([]);
+    check(await ask.inputValue() === draft && posts === 0, '取消选择附件保留草稿，快捷提问和切换布局不自动发送');
+    await tab.setViewportSize({ width: 1500, height: 960 });
     for (const pages of [1, 5, 10]) {
       await openThread();
       // 另一标签页在读完首页后新增一条，下一页必须仍然以原首条消息为边界。
