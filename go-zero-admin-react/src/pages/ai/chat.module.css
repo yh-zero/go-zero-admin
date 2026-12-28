@@ -1,5 +1,5 @@
-.panel, .empty { display: flex; background: white; border: 1px solid var(--app-border); border-radius: 16px; overflow: hidden; height: calc(100dvh - 140px); min-height: 525px; }
-.empty { align-items: center; justify-content: center; }
+.panel { display: flex; background: white; border: 1px solid var(--app-border); border-radius: 16px; overflow: hidden; height: calc(100dvh - 140px); min-height: 525px; }
+.empty { display: flex; flex: 1; align-items: center; justify-content: center; }
 .wide { position: fixed; inset: 0; height: 100dvh; border-radius: 0; z-index: 20; }
 .sidebar { background: #fcfdff; width: clamp(215px, 18vw, 300px); display: flex; flex-direction: column; padding: 20px 16px; gap: 14px; border-right: 1px solid var(--app-border); flex: none; }
 .sidebar h2 { margin: 10px 3px 0; font-size: 15px; font-weight: 600; }

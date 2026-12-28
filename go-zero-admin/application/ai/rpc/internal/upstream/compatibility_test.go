@@ -8,8 +8,91 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
+
+func TestRagAnswerErrorMarker(t *testing.T) {
+	const (
+		logLine      = "Log level **ERROR** means an operation failed."
+		previewFrame = `{"answer":"预览"}`
+	)
+	for _, tc := range []struct {
+		name            string
+		legacy          bool
+		frames          []string
+		preview, answer string
+		wantErr         error
+	}{
+		{"正文加粗", false, []string{`{"answer":"` + logLine + `"}`}, logLine, logLine, nil},
+		{"行内引用", false, []string{`{"answer":"日志格式为 **ERROR**: 示例"}`}, "日志格式为 **ERROR**: 示例", "日志格式为 **ERROR**: 示例", nil},
+		{"分帧加粗", false, []string{
+			`{"answer":"Log level "}`, `{"answer":"**ER"}`, `{"answer":"ROR**"}`, `{"answer":" means an operation failed."}`,
+		}, logLine, logLine, nil},
+		{"仅加粗无冒号", false, []string{`{"answer":"**ERROR**"}`}, "**ERROR**", "**ERROR**", nil},
+		{"思考及终稿含加粗", false, []string{
+			`{"start_to_think":true,"answer":"<think>**ERROR**"}`,
+			`{"end_to_think":true,"answer":"</think>正文"}`,
+			`{"final":true,"answer":"<think>隐藏</think>` + logLine + `"}`,
+		}, "正文", logLine, nil},
+		{"终稿替换未决前缀", false, []string{`{"answer":"**ERR"}`, `{"answer":"正文","final":true}`}, "正文", "正文", nil},
+		{"累计帧覆盖未决前缀", true, []string{`{"answer":"**ERR"}`, `{"answer":"**ERROR** 表示失败"}`}, "**ERROR** 表示失败", "**ERROR** 表示失败", nil},
+		{"带空白的首行错误", false, []string{`{"answer":" \r\n\t**ERROR**: secret"}`}, "", "", ErrUpstream},
+		{"中途错误帧", false, []string{previewFrame, `{"answer":"**ERROR**: secret","final":false}`}, "预览", "", ErrUpstream},
+		{"换行后嵌入错误", false, []string{`{"answer":"预览\n**ERROR**: secret"}`}, "", "", ErrUpstream},
+		{"分帧嵌入错误", false, []string{
+			previewFrame, `{"answer":"**ER"}`, `{"answer":"ROR**"}`, `{"answer":": secret"}`,
+		}, "预览", "", ErrUpstream},
+		{"思考时分帧错误", false, []string{
+			`{"start_to_think":true,"answer":"<think>**ERR"}`,
+			`{"answer":"OR**: secret"}`,
+			`{"end_to_think":true,"answer":"</think>正文"}`,
+		}, "", "", ErrUpstream},
+		{"思考未结束", false, []string{previewFrame, `{"start_to_think":true,"answer":"<think>**ERROR**"}`}, "预览", "", ErrIncomplete},
+		{"思考结束同帧错误", false, []string{
+			`{"start_to_think":true}`, `{"end_to_think":true,"answer":"</think>**ERROR**: secret"}`,
+		}, "", "", ErrUpstream},
+		{"终稿错误", false, []string{previewFrame, `{"answer":"<think>隐藏</think>**ERROR**: secret","final":true}`}, "预览", "", ErrUpstream},
+		{"累计帧嵌入错误", true, []string{previewFrame, `{"answer":"预览\n**ERROR**: secret"}`}, "预览", "", ErrUpstream},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var requests atomic.Int32
+			c := localClient(t, "ragflow", tc.legacy, func(w http.ResponseWriter, r *http.Request) {
+				requests.Add(1)
+				io.WriteString(w, `data: {"code":0,"data":{"usage":{"total_tokens":7}}}`+"\n\n")
+				for _, frame := range tc.frames {
+					fmt.Fprintf(w, "data: {\"code\":0,\"data\":%s}\n\n", frame)
+				}
+				io.WriteString(w, `data: {"code":0,"data":true}`+"\n\n")
+			})
+			var preview strings.Builder
+			result, err := c.Run(t.Context(), App{"chat", "a"}, Input{User: "actor", Query: "问题", SessionId: "s"}, func(text string) error {
+				preview.WriteString(text)
+				return nil
+			})
+			if err != tc.wantErr || result.Answer != tc.answer || preview.String() != tc.preview {
+				t.Fatal("错误分类、预览或终稿不符")
+			}
+			if requests.Load() != 1 || result.SessionId != "s" || result.Tokens == nil || *result.Tokens != 7 {
+				t.Fatal("调用次数、会话或已知用量不符")
+			}
+		})
+	}
+}
+
+func TestRagErrorMarkerSplitPositions(t *testing.T) {
+	const marker = "**ERROR**:"
+	for i := 1; i < len(marker); i++ {
+		safe, pending, err := splitRagDelta("", "正文\r\n"+marker[:i])
+		if err != nil || safe != "正文\r\n" || pending != marker[:i] {
+			t.Fatalf("断点 %d 未及时交付正文或提前输出错误标记", i)
+		}
+		safe, pending, err = splitRagDelta(pending, marker[i:]+" secret")
+		if err != ErrUpstream || safe != "" || pending != "" {
+			t.Fatalf("断点 %d 未屏蔽上游错误", i)
+		}
+	}
+}
 
 func TestRagReferenceSnapshots(t *testing.T) {
 	const first = `"reference":{"chunks":[{"document_name":"旧稿"}]}`

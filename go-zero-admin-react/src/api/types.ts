@@ -267,12 +267,15 @@ export interface AiAppsQuery extends PageParams { keyword?: string; platform?: A
 export interface AiOption { id: number; name: string }
 export interface AiOptions { connections: { name: string; platform: AiPlatform }[]; roles: AiOption[] }
 export interface AiThread { id: number; app_id: number; app_version: number; title: string; updated_at: number }
+export interface AiThreadsQuery extends PageParams { keyword?: string; before_updated_at?: number; before_id?: number }
+export interface AiThreadQuery extends PageParams { before_id?: number }
+export interface AiThreadsResp extends PageResult<AiThread> { has_more: boolean }
 export interface AiSource { title: string; content: string }
 export interface AiMessage {
   id: number; request_id: string; thread_id: number; question: string; answer: string;
   sources: AiSource[]; status: AiStatus; tokens: number | null; created_at: number;
 }
-export interface AiThreadResp extends PageResult<AiMessage> { thread: AiThread }
+export interface AiThreadResp extends PageResult<AiMessage> { thread: AiThread; has_more: boolean }
 export interface AiSendMessageReq {
   request_id: string; app_id: number; app_version: number; thread_id?: number; question: string; inputs?: Record<string, string>;
 }

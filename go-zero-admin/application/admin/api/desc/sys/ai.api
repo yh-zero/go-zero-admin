@@ -156,6 +156,8 @@ type (
 		Page int64 `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
 		PageSize int64 `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
 		Keyword string `form:"keyword,optional" validate:"omitempty,max=120"`
+		BeforeUpdatedAt *int64 `form:"before_updated_at,optional" validate:"omitempty,min=1,max=253402271999"`
+		BeforeId *int64 `form:"before_id,optional" validate:"omitempty,min=1"`
 	}
 	AiThread {
 		Id int64 `json:"id"`
@@ -167,11 +169,13 @@ type (
 	AiThreadsResp {
 		List []AiThread `json:"list"`
 		Total int64 `json:"total"`
+		HasMore bool `json:"has_more"`
 	}
 	AiThreadReq {
 		Id int64 `path:"id" validate:"min=1"`
 		Page int64 `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
 		PageSize int64 `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+		BeforeId *int64 `form:"before_id,optional" validate:"omitempty,min=1"`
 	}
 	AiSource {
 		Title string `json:"title"`
@@ -192,6 +196,7 @@ type (
 		Thread AiThread `json:"thread"`
 		List []AiMessage `json:"list"`
 		Total int64 `json:"total"`
+		HasMore bool `json:"has_more"`
 	}
 	AiRequestReq {
 		RequestId string `path:"request_id" validate:"required,uuid"`

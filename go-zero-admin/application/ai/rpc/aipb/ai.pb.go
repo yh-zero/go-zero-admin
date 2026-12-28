@@ -1566,13 +1566,15 @@ func (x *GrantRequest) GetRoleIds() []int64 {
 }
 
 type ThreadsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
-	Page          int64                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
-	PageSize      int64                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	Keyword       string                 `protobuf:"bytes,4,opt,name=keyword,proto3" json:"keyword,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Actor           *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
+	Page            int64                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize        int64                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Keyword         string                 `protobuf:"bytes,4,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	BeforeUpdatedAt *int64                 `protobuf:"varint,5,opt,name=before_updated_at,json=beforeUpdatedAt,proto3,oneof" json:"before_updated_at,omitempty"`
+	BeforeId        *int64                 `protobuf:"varint,6,opt,name=before_id,json=beforeId,proto3,oneof" json:"before_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ThreadsRequest) Reset() {
@@ -1633,12 +1635,27 @@ func (x *ThreadsRequest) GetKeyword() string {
 	return ""
 }
 
+func (x *ThreadsRequest) GetBeforeUpdatedAt() int64 {
+	if x != nil && x.BeforeUpdatedAt != nil {
+		return *x.BeforeUpdatedAt
+	}
+	return 0
+}
+
+func (x *ThreadsRequest) GetBeforeId() int64 {
+	if x != nil && x.BeforeId != nil {
+		return *x.BeforeId
+	}
+	return 0
+}
+
 type ThreadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Actor         *Actor                 `protobuf:"bytes,1,opt,name=actor,proto3" json:"actor,omitempty"`
 	Id            int64                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
 	Page          int64                  `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int64                  `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	BeforeId      *int64                 `protobuf:"varint,5,opt,name=before_id,json=beforeId,proto3,oneof" json:"before_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1697,6 +1714,13 @@ func (x *ThreadRequest) GetPage() int64 {
 func (x *ThreadRequest) GetPageSize() int64 {
 	if x != nil {
 		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ThreadRequest) GetBeforeId() int64 {
+	if x != nil && x.BeforeId != nil {
+		return *x.BeforeId
 	}
 	return 0
 }
@@ -1781,6 +1805,7 @@ type ThreadsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	List          []*Thread              `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
 	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	HasMore       bool                   `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1827,6 +1852,13 @@ func (x *ThreadsResponse) GetTotal() int64 {
 		return x.Total
 	}
 	return 0
+}
+
+func (x *ThreadsResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
 }
 
 type Source struct {
@@ -1994,6 +2026,7 @@ type ThreadResponse struct {
 	Thread        *Thread                `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
 	List          []*Message             `protobuf:"bytes,2,rep,name=list,proto3" json:"list,omitempty"`
 	Total         int64                  `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
+	HasMore       bool                   `protobuf:"varint,4,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2047,6 +2080,13 @@ func (x *ThreadResponse) GetTotal() int64 {
 		return x.Total
 	}
 	return 0
+}
+
+func (x *ThreadResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
 }
 
 type LookupRequest struct {
@@ -2764,17 +2804,25 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x18\n" +
 	"\aversion\x18\x03 \x01(\x03R\aversion\x12\x19\n" +
-	"\brole_ids\x18\x04 \x03(\x03R\aroleIds\"~\n" +
+	"\brole_ids\x18\x04 \x03(\x03R\aroleIds\"\xf5\x01\n" +
 	"\x0eThreadsRequest\x12!\n" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x03R\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x03 \x01(\x03R\bpageSize\x12\x18\n" +
-	"\akeyword\x18\x04 \x01(\tR\akeyword\"s\n" +
+	"\akeyword\x18\x04 \x01(\tR\akeyword\x12/\n" +
+	"\x11before_updated_at\x18\x05 \x01(\x03H\x00R\x0fbeforeUpdatedAt\x88\x01\x01\x12 \n" +
+	"\tbefore_id\x18\x06 \x01(\x03H\x01R\bbeforeId\x88\x01\x01B\x14\n" +
+	"\x12_before_updated_atB\f\n" +
+	"\n" +
+	"_before_id\"\xa3\x01\n" +
 	"\rThreadRequest\x12!\n" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04page\x18\x03 \x01(\x03R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x04 \x01(\x03R\bpageSize\"\x85\x01\n" +
+	"\tpage_size\x18\x04 \x01(\x03R\bpageSize\x12 \n" +
+	"\tbefore_id\x18\x05 \x01(\x03H\x00R\bbeforeId\x88\x01\x01B\f\n" +
+	"\n" +
+	"_before_id\"\x85\x01\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\x03R\x05appId\x12\x1f\n" +
@@ -2782,10 +2830,11 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"appVersion\x12\x14\n" +
 	"\x05title\x18\x04 \x01(\tR\x05title\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\x05 \x01(\x03R\tupdatedAt\"I\n" +
+	"updated_at\x18\x05 \x01(\x03R\tupdatedAt\"d\n" +
 	"\x0fThreadsResponse\x12 \n" +
 	"\x04list\x18\x01 \x03(\v2\f.aipb.ThreadR\x04list\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total\"8\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x19\n" +
+	"\bhas_more\x18\x03 \x01(\bR\ahasMore\"8\n" +
 	"\x06Source\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\"\x90\x02\n" +
@@ -2801,11 +2850,12 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\x06tokens\x18\b \x01(\x03H\x00R\x06tokens\x88\x01\x01\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\t \x01(\x03R\tcreatedAtB\t\n" +
-	"\a_tokens\"o\n" +
+	"\a_tokens\"\x8a\x01\n" +
 	"\x0eThreadResponse\x12$\n" +
 	"\x06thread\x18\x01 \x01(\v2\f.aipb.ThreadR\x06thread\x12!\n" +
 	"\x04list\x18\x02 \x03(\v2\r.aipb.MessageR\x04list\x12\x14\n" +
-	"\x05total\x18\x03 \x01(\x03R\x05total\"Q\n" +
+	"\x05total\x18\x03 \x01(\x03R\x05total\x12\x19\n" +
+	"\bhas_more\x18\x04 \x01(\bR\ahasMore\"Q\n" +
 	"\rLookupRequest\x12!\n" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x1d\n" +
 	"\n" +
@@ -3019,6 +3069,8 @@ func file_application_ai_rpc_desc_ai_proto_init() {
 	}
 	file_application_ai_rpc_desc_ai_proto_msgTypes[12].OneofWrappers = []any{}
 	file_application_ai_rpc_desc_ai_proto_msgTypes[17].OneofWrappers = []any{}
+	file_application_ai_rpc_desc_ai_proto_msgTypes[20].OneofWrappers = []any{}
+	file_application_ai_rpc_desc_ai_proto_msgTypes[21].OneofWrappers = []any{}
 	file_application_ai_rpc_desc_ai_proto_msgTypes[25].OneofWrappers = []any{}
 	file_application_ai_rpc_desc_ai_proto_msgTypes[31].OneofWrappers = []any{}
 	type x struct{}

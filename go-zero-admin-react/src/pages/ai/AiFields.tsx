@@ -8,9 +8,10 @@ interface Props {
   constants?: Record<string, string>;
   workflow?: boolean;
   remaining?: number;
+  draft?: string[];
 }
 
-export function AiFields({ fields, constants, workflow, remaining = 16000 }: Props) {
+export function AiFields({ fields, constants, workflow, remaining = 16000, draft }: Props) {
   if (!fields.length) return null;
   const fixed = constants !== undefined;
   const query = workflow && fields.find(field => field.name === 'query');
@@ -28,7 +29,8 @@ export function AiFields({ fields, constants, workflow, remaining = 16000 }: Pro
       // 以序号注册表单项，不将外部平台字段名用作嵌套路径。
       return <Form.Item key={field.name} name={['values', index]} preserve={false}
         required={!fixed && spec.required} label={label}
-        initialValue={fixed ? Object.hasOwn(constants, field.name) ? constants[field.name] : undefined : field.default || undefined}
+        initialValue={fixed ? Object.hasOwn(constants, field.name) ? constants[field.name] : undefined
+          : draft ? draft[index] : field.default || undefined}
         rules={[{ validator: (_, value) => {
           const error = fieldError(spec, value, fixed);
           return error ? Promise.reject(new Error(error)) : Promise.resolve();

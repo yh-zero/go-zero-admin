@@ -10,6 +10,7 @@ import (
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/ai/rpc/aipb"
+	"go-zero-admin/pkg/xerr"
 )
 
 type ListThreadsLogic struct {
@@ -31,9 +32,15 @@ func (l *ListThreadsLogic) ListThreads(req *types.AiThreadsReq) (resp *types.AiT
 	if err != nil {
 		return nil, err
 	}
-	out, err := l.svcCtx.AiRpc.ListThreads(l.ctx, &aipb.ThreadsRequest{Actor: actor, Page: req.Page, PageSize: req.PageSize, Keyword: req.Keyword})
+	if (req.BeforeUpdatedAt == nil) != (req.BeforeId == nil) || req.BeforeId != nil && req.Page > 1 {
+		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
+	}
+	out, err := l.svcCtx.AiRpc.ListThreads(l.ctx, &aipb.ThreadsRequest{
+		Actor: actor, Page: req.Page, PageSize: req.PageSize, Keyword: req.Keyword,
+		BeforeUpdatedAt: req.BeforeUpdatedAt, BeforeId: req.BeforeId,
+	})
 	if err != nil {
 		return nil, err
 	}
-	return &types.AiThreadsResp{List: mapList(out.List, mapThread), Total: out.Total}, nil
+	return &types.AiThreadsResp{List: mapList(out.List, mapThread), Total: out.Total, HasMore: out.HasMore}, nil
 }

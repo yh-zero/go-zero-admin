@@ -240,26 +240,31 @@ type AiThread struct {
 }
 
 type AiThreadReq struct {
-	Id       int64 `path:"id" validate:"min=1"`
-	Page     int64 `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
-	PageSize int64 `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	Id       int64  `path:"id" validate:"min=1"`
+	Page     int64  `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
+	PageSize int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	BeforeId *int64 `form:"before_id,optional" validate:"omitempty,min=1"`
 }
 
 type AiThreadResp struct {
-	Thread AiThread    `json:"thread"`
-	List   []AiMessage `json:"list"`
-	Total  int64       `json:"total"`
+	Thread  AiThread    `json:"thread"`
+	List    []AiMessage `json:"list"`
+	Total   int64       `json:"total"`
+	HasMore bool        `json:"has_more"`
 }
 
 type AiThreadsReq struct {
-	Page     int64  `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
-	PageSize int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
-	Keyword  string `form:"keyword,optional" validate:"omitempty,max=120"`
+	Page            int64  `form:"page,optional" validate:"omitempty,min=1,max=1000000"`
+	PageSize        int64  `form:"page_size,optional" validate:"omitempty,min=1,max=100"`
+	Keyword         string `form:"keyword,optional" validate:"omitempty,max=120"`
+	BeforeUpdatedAt *int64 `form:"before_updated_at,optional" validate:"omitempty,min=1,max=253402271999"`
+	BeforeId        *int64 `form:"before_id,optional" validate:"omitempty,min=1"`
 }
 
 type AiThreadsResp struct {
-	List  []AiThread `json:"list"`
-	Total int64      `json:"total"`
+	List    []AiThread `json:"list"`
+	Total   int64      `json:"total"`
+	HasMore bool       `json:"has_more"`
 }
 
 type AiUpdateAppReq struct {

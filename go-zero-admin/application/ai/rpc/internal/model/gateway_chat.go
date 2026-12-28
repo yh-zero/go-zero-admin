@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/zeromicro/go-zero/core/stores/sqlx"
@@ -13,7 +14,36 @@ import (
 const callStatus = "IF(c.status='running' AND c.created_at<NOW()-INTERVAL 2 MINUTE,'unknown',c.status)"
 const messageColumns = "c.id,c.request_id,c.thread_id,c.question,c.answer,c.sources," + callStatus + " AS status,c.tokens,c.created_at"
 
-func (s *Store) Threads(ctx context.Context, sc Scope, keyword string, offset, limit int64) ([]AiThread, int64, error) {
+type ChatPage struct {
+	Offset, Limit, BeforeId, BeforeUpdatedAt int64
+}
+
+type ChatResult[T any] struct {
+	List    []T
+	Total   int64
+	HasMore bool
+}
+
+func (r *ChatResult[T]) readPage(ctx context.Context, tx sqlx.Session, p ChatPage, query string, args []any) error {
+	if r.Total <= p.Offset {
+		return nil
+	}
+	if p.BeforeId == 0 {
+		r.HasMore = r.Total > p.Offset+p.Limit
+		return tx.QueryRowsPartialCtx(ctx, &r.List, query+" LIMIT ?,?", append(args, p.Offset, p.Limit)...)
+	}
+	// 总数保留完整筛选范围。游标续查多取一条，避免为判断是否还有更早记录再计数。
+	if err := tx.QueryRowsPartialCtx(ctx, &r.List, query+" LIMIT ?", append(args, p.Limit+1)...); err != nil {
+		return err
+	}
+	if int64(len(r.List)) > p.Limit {
+		r.HasMore = true
+		r.List = r.List[:p.Limit]
+	}
+	return nil
+}
+
+func (s *Store) Threads(ctx context.Context, sc Scope, keyword string, p ChatPage) (ChatResult[AiThread], error) {
 	where, args := sc.visible()
 	from := " FROM ai_thread t JOIN ai_app a ON a.id=t.app_id WHERE " + where + " AND t.owner_id=? AND t.dept_id=?"
 	args = append(args, sc.UserId, sc.DeptId)
@@ -21,36 +51,43 @@ func (s *Store) Threads(ctx context.Context, sc Scope, keyword string, offset, l
 		from += " AND INSTR(t.title,?)>0"
 		args = append(args, keyword)
 	}
-	var list []AiThread
-	var total int64
+	var result ChatResult[AiThread]
 	err := s.db.TransactCtx(ctx, func(ctx context.Context, tx sqlx.Session) error {
-		if err := tx.QueryRowCtx(ctx, &total, "SELECT COUNT(*)"+from, args...); err != nil {
+		if err := tx.QueryRowCtx(ctx, &result.Total, "SELECT COUNT(*)"+from, args...); err != nil {
 			return err
 		}
-		if total <= offset {
-			return nil
+		if p.BeforeId != 0 {
+			// 驱动按读取 DATETIME 时的连接时区回写时间参数，避免依赖 MySQL 会话或宿主时区。
+			at := time.Unix(p.BeforeUpdatedAt, 0)
+			from += " AND (t.updated_at<? OR (t.updated_at=? AND t.id<?))"
+			args = append(args, at, at, p.BeforeId)
 		}
-		return tx.QueryRowsPartialCtx(ctx, &list, "SELECT t.id,t.app_id,t.app_version,t.title,t.updated_at"+from+" ORDER BY t.updated_at DESC,t.id DESC LIMIT ?,?", append(args, offset, limit)...)
+		return result.readPage(ctx, tx, p, "SELECT t.id,t.app_id,t.app_version,t.title,t.updated_at"+from+" ORDER BY t.updated_at DESC,t.id DESC", args)
 	})
-	return list, total, err
+	return result, err
 }
 
-func (s *Store) History(ctx context.Context, sc Scope, id, offset, limit int64) (AiThread, []AiCall, int64, error) {
+func (s *Store) History(ctx context.Context, sc Scope, id int64, p ChatPage) (AiThread, ChatResult[AiCall], error) {
 	var thread AiThread
-	var messages []AiCall
-	var total int64
+	var result ChatResult[AiCall]
 	where, args := sc.visible()
 	err := s.db.TransactCtx(ctx, func(ctx context.Context, tx sqlx.Session) error {
 		if err := tx.QueryRowPartialCtx(ctx, &thread, `SELECT t.id,t.app_id,t.app_version,t.title,t.updated_at FROM ai_thread t
  JOIN ai_app a ON t.app_id=a.id WHERE `+where+" AND t.id=? AND t.owner_id=? AND t.dept_id=?", append(args, id, sc.UserId, sc.DeptId)...); err != nil {
 			return err
 		}
-		if err := tx.QueryRowCtx(ctx, &total, "SELECT COUNT(*) FROM ai_call WHERE thread_id=?", id); err != nil {
+		if err := tx.QueryRowCtx(ctx, &result.Total, "SELECT COUNT(*) FROM ai_call WHERE thread_id=?", id); err != nil {
 			return err
 		}
-		return tx.QueryRowsPartialCtx(ctx, &messages, "SELECT "+messageColumns+" FROM ai_call c WHERE c.thread_id=? ORDER BY id DESC LIMIT ?,?", id, offset, limit)
+		query := "SELECT " + messageColumns + " FROM ai_call c WHERE c.thread_id=?"
+		params := []any{id}
+		if p.BeforeId != 0 {
+			query += " AND c.id<?"
+			params = append(params, p.BeforeId)
+		}
+		return result.readPage(ctx, tx, p, query+" ORDER BY c.id DESC", params)
 	})
-	return thread, messages, total, err
+	return thread, result, err
 }
 
 func (s *Store) Lookup(ctx context.Context, sc Scope, requestId string) (AiCall, error) {

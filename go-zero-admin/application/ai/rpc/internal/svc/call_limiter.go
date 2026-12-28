@@ -24,12 +24,12 @@ for i=1,2 do
   local limit=tonumber(ARGV[i+1])
   if limit>0 or (i==1 and daily>0) then
     redis.call('ZREMRANGEBYSCORE', KEYS[i], '-inf', now)
-    if limit>0 and redis.call('ZCARD', KEYS[i])>=limit then return 0 end
+    if limit>0 and redis.call('ZCARD', KEYS[i])>=limit then return i==1 and 'user' or 'app' end
   end
 end
 if daily>0 then
   local day=math.floor((now+28800)/86400)
-  if tonumber(redis.call('GET',KEYS[3]) or '0')>=daily then return 0 end
+  if tonumber(redis.call('GET',KEYS[3]) or '0')>=daily then return 'daily' end
   redis.call('INCR',KEYS[3])
   redis.call('EXPIREAT',KEYS[3],(day+1)*86400-28800)
 end
@@ -92,14 +92,20 @@ func (l *CallLimiter) Acquire(ctx context.Context, user, app int64) (func(bool),
 	acquireCtx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()
 	result, err := l.client.ScriptRunCtx(acquireCtx, acquireSlot, keys, member, l.user, l.app, l.daily)
-	if err != nil {
-		// 超时可能发生在脚本已扣减、客户端未收到回复之后，只补偿这一张凭证。
-		release(false)
-		logx.WithContext(ctx).Errorf("AI 限额检查失败，错误类型 %T", err)
-		return nil, xerr.NewErrCodeMsg(xerr.SERVICE_UNAVAILABLE, "暂时无法确认 AI 调用额度")
+	if err == nil {
+		switch result {
+		case int64(1):
+			return release, nil
+		case "user":
+			return nil, xerr.NewErrCodeMsg(429, "已达到 AI 个人并发上限，请等待当前请求完成后再试")
+		case "app":
+			return nil, xerr.NewErrCodeMsg(429, "已达到 AI 应用并发上限，请稍后再试")
+		case "daily":
+			return nil, xerr.NewErrCodeMsg(429, "已达到个人 AI 调用日限额，额度将于北京时间零点重置")
+		}
 	}
-	if result != int64(1) {
-		return nil, xerr.NewErrCodeMsg(429, "已达到 AI 并发或当日调用上限，请稍后再试")
-	}
-	return release, nil
+	// 超时可能发生在脚本已扣减、客户端未收到回复之后，只补偿这一张凭证。
+	release(false)
+	logx.WithContext(ctx).Errorf("AI 限额检查失败，错误类型 %T，返回类型 %T", err, result)
+	return nil, xerr.NewErrCodeMsg(xerr.SERVICE_UNAVAILABLE, "暂时无法确认 AI 调用额度")
 }

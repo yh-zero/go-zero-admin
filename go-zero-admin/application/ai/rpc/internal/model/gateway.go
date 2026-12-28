@@ -11,8 +11,9 @@ import (
 )
 
 var (
-	ErrConflict    = errors.New("应用版本或请求状态冲突")
-	ErrInvalidRole = errors.New("授权角色无效")
+	ErrConflict          = errors.New("应用版本或请求状态冲突")
+	ErrConnectionChanged = errors.New("连接已变更")
+	ErrInvalidRole       = errors.New("授权角色无效")
 )
 
 // Store 中的授权、会话和调用状态均直接读库，避免缓存延迟使已撤销授权继续生效。
@@ -180,16 +181,25 @@ func changed(result sql.Result, err error) error {
 	}
 	return nil
 }
+
+const activeConnection = "SELECT 1 FROM ai_connection WHERE id=? AND version=? AND enabled=1"
+
+func (s *Store) ConnectionCurrent(ctx context.Context, id, version int64) (bool, error) {
+	var current bool
+	err := s.db.QueryRowCtx(ctx, &current, "SELECT EXISTS("+activeConnection+")", id, version)
+	return current, err
+}
+
 func (s *Store) Save(ctx context.Context, a AiApp, connectionVersion int64) (int64, error) {
 	err := s.db.TransactCtx(ctx, func(ctx context.Context, tx sqlx.Session) error {
 		// 元信息请求在事务外完成，在写入前复核同一版本，和删除、轮换互斥。
 		if a.ConnectionId != 0 {
-			var version int64
-			if err := tx.QueryRowCtx(ctx, &version, "SELECT version FROM ai_connection WHERE id=? AND enabled=1 FOR SHARE", a.ConnectionId); err != nil {
+			var current int
+			if err := tx.QueryRowCtx(ctx, &current, activeConnection+" FOR SHARE", a.ConnectionId, connectionVersion); err != nil {
+				if errors.Is(err, ErrNotFound) {
+					return ErrConnectionChanged
+				}
 				return err
-			}
-			if version != connectionVersion {
-				return ErrConflict
 			}
 		}
 		if a.Id == 0 {

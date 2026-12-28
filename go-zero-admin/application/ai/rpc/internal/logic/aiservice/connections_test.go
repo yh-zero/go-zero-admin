@@ -24,6 +24,7 @@ func TestManagedConnection(t *testing.T) {
 	dsn := gatewayDSN(t)
 	key := uuid.NewString()
 	var runs, reads atomic.Int32
+	duringSync := make(chan func() int, 1)
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+key {
 			t.Error("未按连接注入密钥")
@@ -36,6 +37,14 @@ func TestManagedConnection(t *testing.T) {
 			fmt.Fprint(w, `{"name":"天气","mode":"workflow"}`)
 		case "/v1/parameters":
 			reads.Add(1)
+			select {
+			case change := <-duringSync:
+				if status := change(); status != http.StatusOK {
+					w.WriteHeader(status)
+					return
+				}
+			default:
+			}
 			fmt.Fprint(w, `{"user_input_form":[{"number":{"variable":"days","required":true}},{"select":{"variable":"lang","options":["zh","en"]}},{"text-input":{"variable":"query"}}]}`)
 		case "/v1/workflows/run":
 			runs.Add(1)
@@ -99,6 +108,9 @@ func TestManagedConnection(t *testing.T) {
 	_, err = apps.SaveApp(req)
 	requireCode(t, err, 409)
 	req.ConnectionVersion = resources.ConnectionVersion
+	// 快照仍有效但当前实例无法解密时，应保留配置故障，不能提示重新发现。
+	_, err = NewSaveAppLogic(ctx, svc.NewServiceContext(other)).SaveApp(req)
+	requireCode(t, err, 503)
 	app, err := apps.SaveApp(req)
 	if err != nil {
 		t.Fatal(err)
@@ -160,8 +172,14 @@ func TestManagedConnection(t *testing.T) {
 	requireCode(t, err, 409)
 	message.RequestId = uuid.NewString()
 	requireCode(t, send.SendMessageStream(message, new(capture)), 404)
+	req.Version = 3
+	_, err = apps.SaveApp(req)
+	requireCode(t, err, 409)
+	req.ConnectionId, req.ConnectionVersion = 0, 0
+	_, err = apps.SaveApp(req)
+	requireCode(t, err, 503)
 	// 停用连接期间允许撤下单个应用，但不能伪装成停用来编辑。
-	req.Version, req.ConnectionId, req.ConnectionVersion, req.Enabled = 3, 0, 0, false
+	req.Enabled = false
 	req.Name = "试图修改"
 	_, err = apps.SaveApp(req)
 	requireCode(t, err, 409)
@@ -199,16 +217,74 @@ func TestManagedConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = NewListResourcesLogic(ctx, peer).ListResources(&aipb.ResourcesRequest{Actor: admin, ConnectionName: in.Name})
-	if err == nil || runs.Load() != 2 {
-		t.Fatal("删除未生效")
+	requireCode(t, err, 503)
+	req.Id, req.Version = 0, 0
+	_, err = apps.SaveApp(req)
+	requireCode(t, err, 503)
+	req.ConnectionId, req.ConnectionVersion = resources.ConnectionId, resources.ConnectionVersion
+	_, err = apps.SaveApp(req)
+	requireCode(t, err, 409)
+	if runs.Load() != 2 || reads.Load() != 4 {
+		t.Fatal("连接失效后仍访问了上游")
 	}
 	// 同名重新接入也必须拒绝此前发现的资源。
 	if _, err = save.SaveConnection(in); err != nil {
 		t.Fatal(err)
 	}
-	req.Id, req.Version, req.ConnectionId, req.ConnectionVersion = 0, 0, resources.ConnectionId, resources.ConnectionVersion
 	_, err = apps.SaveApp(req)
 	requireCode(t, err, 409)
+	// 先通过快照校验，再在同步表单期间删除连接，覆盖事务内复核。
+	fresh, err := NewListResourcesLogic(ctx, peer).ListResources(&aipb.ResourcesRequest{Actor: admin, ConnectionName: in.Name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.ConnectionId, req.ConnectionVersion, req.SyncFields = fresh.ConnectionId, fresh.ConnectionVersion, true
+	duringSync <- func() int {
+		if _, err := del.DeleteConnection(&aipb.AppRequest{Actor: admin, Id: fresh.ConnectionId, Version: fresh.ConnectionVersion}); err != nil {
+			t.Error(err)
+		}
+		return http.StatusOK
+	}
+	_, err = apps.SaveApp(req)
+	requireCode(t, err, 409)
+	if len(duringSync) != 0 {
+		t.Fatal("保存未进入表单同步")
+	}
+	// 相同的上游拒绝，只有发现时的快照已失效才是连接冲突。
+	if _, err = save.SaveConnection(in); err != nil {
+		t.Fatal(err)
+	}
+	next, err := NewListResourcesLogic(ctx, peer).ListResources(&aipb.ResourcesRequest{Actor: admin, ConnectionName: in.Name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.ConnectionId, req.ConnectionVersion = next.ConnectionId, next.ConnectionVersion
+	beforeSync := reads.Load()
+	duringSync <- func() int { return http.StatusForbidden }
+	_, err = apps.SaveApp(req)
+	requireCode(t, err, 503)
+	if len(duringSync) != 0 {
+		t.Fatal("保存未进入表单同步")
+	}
+	duringSync <- func() int {
+		_, err := save.SaveConnection(&aipb.SaveConnectionRequest{
+			Actor: admin, Id: next.ConnectionId, Version: next.ConnectionVersion,
+			Protocol: "dify", Enabled: true, ApiKey: uuid.NewString(),
+		})
+		if err != nil {
+			t.Error(err)
+		}
+		return http.StatusForbidden
+	}
+	_, err = apps.SaveApp(req)
+	requireCode(t, err, 409)
+	if reads.Load() != beforeSync+4 || runs.Load() != 2 {
+		t.Fatal("表单同步失败后不应重试上游或执行应用")
+	}
+	result, err = NewListAppsLogic(ctx, s).ListApps(&aipb.AppsRequest{Actor: admin, Keyword: in.Name})
+	if err != nil || len(result.List) != 0 {
+		t.Fatal("连接冲突时不应创建应用", err)
+	}
 }
 
 func TestRagFlowConnectionProtocol(t *testing.T) {

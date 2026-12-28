@@ -2168,6 +2168,18 @@
             "name": "keyword",
             "in": "query",
             "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "before_updated_at",
+            "in": "query",
+            "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "before_id",
+            "in": "query",
+            "allowEmptyValue": true
           }
         ],
         "responses": {
@@ -2176,6 +2188,9 @@
             "schema": {
               "type": "object",
               "properties": {
+                "has_more": {
+                  "type": "boolean"
+                },
                 "list": {
                   "type": "array",
                   "items": {
@@ -2243,6 +2258,12 @@
             "name": "page_size",
             "in": "query",
             "allowEmptyValue": true
+          },
+          {
+            "type": "integer",
+            "name": "before_id",
+            "in": "query",
+            "allowEmptyValue": true
           }
         ],
         "responses": {
@@ -2251,6 +2272,9 @@
             "schema": {
               "type": "object",
               "properties": {
+                "has_more": {
+                  "type": "boolean"
+                },
                 "list": {
                   "type": "array",
                   "items": {
@@ -9454,7 +9478,7 @@
       }
     }
   },
-  "x-date": "2026-12-22 21:28:24",
+  "x-date": "2026-12-28 16:15:54",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

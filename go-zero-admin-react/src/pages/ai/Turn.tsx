@@ -13,7 +13,7 @@ import { CopyTextButton, SafeMarkdown } from './SafeMarkdown';
 import styles from './chat.module.css';
 
 interface TurnProps {
-  app: AiApp;
+  app?: AiApp;
   question: string;
   answer: string;
   entry?: AiMessage;
@@ -46,9 +46,9 @@ export const Turn = memo(function Turn({ app, question, answer, entry, canViewCa
     {entry && <time>{dayjs.unix(entry.created_at).format('YYYY-MM-DD HH:mm')}</time>}
     <div className={styles.question}><div>{question}</div><Avatar icon={<UserOutlined />} /></div>
     <div className={styles.answer}>
-      <AppIcon app={app} />
+      {app ? <AppIcon app={app} /> : <Avatar>AI</Avatar>}
       <div>
-        <strong>{app.name}</strong>
+        <strong>{app?.name ?? '历史回答'}</strong>
         {!entry ? <div className={styles.partial}>{answer || (!pendingRequestId && <Spin size="small" />)}
           {pendingRequestId && <RequestInfo id={pendingRequestId} />}</div>
           : <>

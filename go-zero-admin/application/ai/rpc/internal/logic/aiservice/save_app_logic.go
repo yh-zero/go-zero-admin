@@ -2,6 +2,7 @@ package aiservicelogic
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -36,7 +37,7 @@ func (l *SaveAppLogic) SaveApp(in *aipb.SaveAppRequest) (*aipb.SaveAppResponse, 
 	if in.Id < 0 || in.Version < 0 || (in.Id == 0) != (in.Version == 0) || name == "" || !validText(in.Name, 80) {
 		return nil, invalid()
 	}
-	conn, err := connection(l.ctx, l.svcCtx, in.ConnectionName)
+	conn, err := resolveConnection(l.ctx, l.svcCtx, in.ConnectionName, in.ConnectionId, in.ConnectionVersion)
 	if err != nil {
 		// 即使上游连接被停用，也允许单独撤下原应用，不能借此修改目标或表单。
 		if in.Id > 0 && !in.Enabled && !in.SyncFields && !in.ReplaceConstants && len(in.Constants) == 0 && in.ConnectionId == 0 && in.ConnectionVersion == 0 {
@@ -47,9 +48,6 @@ func (l *SaveAppLogic) SaveApp(in *aipb.SaveAppRequest) (*aipb.SaveAppResponse, 
 		}
 		return nil, err
 	}
-	if (in.ConnectionId != 0 || in.ConnectionVersion != 0) && (conn.Id != in.ConnectionId || conn.Version != in.ConnectionVersion) {
-		return nil, connectionConflict()
-	}
 	a := model.AiApp{Id: in.Id, Version: in.Version, Name: name, ConnectionName: in.ConnectionName, ConnectionId: conn.Id, Platform: conn.Platform, Kind: in.Kind, ExternalId: in.ExternalId}
 	if !validApp(a, conn) {
 		return nil, invalid()
@@ -58,9 +56,19 @@ func (l *SaveAppLogic) SaveApp(in *aipb.SaveAppRequest) (*aipb.SaveAppResponse, 
 		a.Enabled = 1
 	}
 	if err := l.configureInputs(&a, conn, in); err != nil {
+		// 同步期间轮换密钥可能使旧请求直接失败，无法进入保存事务复核。
+		if in.SyncFields && in.ConnectionId > 0 && conn.Platform == "dify" {
+			current, checkErr := l.svcCtx.Store.ConnectionCurrent(l.ctx, conn.Id, conn.Version)
+			if checkErr == nil && !current {
+				return nil, staleConnection()
+			}
+		}
 		return nil, err
 	}
 	id, err := l.svcCtx.Store.Save(l.ctx, a, conn.Version)
+	if errors.Is(err, model.ErrConnectionChanged) {
+		return nil, staleConnection()
+	}
 	if err != nil {
 		return nil, storeError(l.ctx, err)
 	}

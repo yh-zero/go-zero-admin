@@ -57,7 +57,12 @@ func TestAIGatewayEndToEnd(t *testing.T) {
 	var generated atomic.Int32
 	mock := httptest.NewServer(ragGatewayStub(t, &generated))
 	t.Cleanup(mock.Close)
-	client, metrics := startGatewayRPC(t, dsn, name, mock.URL)
+	// RPC 使用部署时区，隔离库仍按原时区运行，验证 DATETIME 游标可按原值回读。
+	cfg.Loc, err = time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, metrics := startGatewayRPC(t, cfg.FormatDSN(), name, mock.URL)
 
 	installRouteResponseHandlers(t)
 	mux := router.NewRouter()
@@ -156,6 +161,9 @@ func TestAIGatewayEndToEnd(t *testing.T) {
 			t.Errorf("未找到预期指标 %s", sample)
 		}
 	}
+	t.Run("ThreadCursors", func(t *testing.T) {
+		checkThreadCursors(t, db, app.Id, admin, member)
+	})
 }
 
 func seedAIGatewayRole(t *testing.T, db *sql.DB, name string) int64 {

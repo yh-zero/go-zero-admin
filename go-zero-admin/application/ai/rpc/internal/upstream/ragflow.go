@@ -128,6 +128,33 @@ func (c *Client) retrieve(ctx context.Context, app App, query string, result *Re
 	return emit(strings.Join(parts, "\n\n"))
 }
 
+// 1.1 可能在 code=0 的回答帧中返回模型异常，之后仍发送成功终帧。
+// 错误以帧首或行首的 **ERROR**: 标识。只暂存可能跨帧的前缀，正文中的加粗文字照常输出。
+func splitRagDelta(pending, text string) (safe, next string, err error) {
+	const marker = "**ERROR**:"
+	joined := pending + text
+	// 连续的星号可能让下一帧从上一个前缀中间开始匹配。
+	for i := range len(pending) {
+		if strings.HasPrefix(joined[i:], marker) {
+			return "", "", ErrUpstream
+		}
+		if strings.HasPrefix(marker, joined[i:]) {
+			return joined[:i], joined[i:], nil
+		}
+	}
+	var last string
+	for line := range strings.SplitSeq(text, "\n") {
+		last = strings.TrimLeft(line, " \t\r")
+		if strings.HasPrefix(last, marker) {
+			return "", "", ErrUpstream
+		}
+	}
+	if last != "" && strings.HasPrefix(marker, last) {
+		return joined[:len(joined)-len(last)], marker[:len(last)], nil
+	}
+	return joined, "", nil
+}
+
 func (c *Client) ragChat(ctx context.Context, app App, in Input, result *Result, answer *answerBuffer) error {
 	path := "/chat/completions"
 	payload := map[string]any{"question": in.Query, "stream": true}
@@ -156,13 +183,17 @@ func (c *Client) ragChat(ctx context.Context, app App, in Input, result *Result,
 	}
 
 	var thinking bool
+	var pending, hidden string
 	return c.stream(ctx, path, payload, func(data []byte) (bool, error) {
 		var response ragResponse
 		if json.Unmarshal(data, &response) != nil {
 			return false, errProtocol
 		}
 		if string(response.Data) == "true" {
-			return !thinking, response.decode(nil)
+			if err := response.decode(nil); err != nil || thinking {
+				return false, err
+			}
+			return true, answer.append(pending)
 		}
 		var chunk struct {
 			Answer    string
@@ -187,33 +218,46 @@ func (c *Client) ragChat(ctx context.Context, app App, in Input, result *Result,
 		if err := result.replaceRagSources(chunk.Reference); err != nil {
 			return false, err
 		}
-		// 1.1 的模型异常也可能封装在 code=0 的普通回答帧中，后面还会跟成功结束帧。
-		if strings.Contains(chunk.Answer, "**ERROR**") {
-			return false, ErrUpstream
-		}
 		if chunk.Start {
 			thinking = true
-			return false, nil
-		}
-		if chunk.End {
+			chunk.Answer = strings.TrimPrefix(chunk.Answer, "<think>")
+		} else if chunk.End {
 			// 思考结束标记与首段正文可能在同一帧。
 			thinking = false
+			hidden = ""
 			chunk.Answer = strings.TrimPrefix(chunk.Answer, "</think>")
 		}
-		if thinking || chunk.Answer == "" {
+		if chunk.Answer == "" {
 			return false, nil
 		}
+		if thinking {
+			_, next, err := splitRagDelta(hidden, chunk.Answer)
+			hidden = next
+			return false, err
+		}
 		// 0.23 发送累计文本。0.24 和 1.x 仅在非空 final 帧提供完整终稿。
-		if (c.cfg.Legacy && chunk.Final == nil) || (chunk.Final != nil && *chunk.Final) {
-			if strings.HasPrefix(chunk.Answer, "<think>") {
-				_, after, closed := strings.Cut(chunk.Answer, "</think>")
+		snapshot := (c.cfg.Legacy && chunk.Final == nil) || (chunk.Final != nil && *chunk.Final)
+		if snapshot {
+			if rest, ok := strings.CutPrefix(chunk.Answer, "<think>"); ok {
+				reasoning, after, closed := strings.Cut(rest, "</think>")
+				if _, _, err := splitRagDelta("", reasoning); err != nil {
+					return false, err
+				}
 				if !closed {
 					return false, nil
 				}
 				chunk.Answer = after
 			}
-			return false, answer.replace(chunk.Answer)
+			pending = ""
 		}
-		return false, answer.append(chunk.Answer)
+		safe, next, err := splitRagDelta(pending, chunk.Answer)
+		if err != nil {
+			return false, err
+		}
+		pending = next
+		if snapshot {
+			return false, answer.replace(safe)
+		}
+		return false, answer.append(safe)
 	})
 }

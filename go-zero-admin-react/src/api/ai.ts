@@ -1,8 +1,8 @@
 import { apiDelete, apiGet, apiPost, apiPut } from '../utils/request';
 import type {
   AiApp, AiAppsQuery, AiCallsQuery, AiCallsResp, AiConnection, AiConnections, AiCreateConnectionReq,
-  AiManagedApp, AiMessage, AiOptions, AiResourceQuery, AiResources, AiSaveAppReq, AiThread,
-  AiTestAppReq, AiTestAppResp, AiThreadResp, AiUpdateConnectionReq, ListResult, PageResult,
+  AiManagedApp, AiMessage, AiOptions, AiResourceQuery, AiResources, AiSaveAppReq,
+  AiTestAppReq, AiTestAppResp, AiThreadQuery, AiThreadResp, AiThreadsQuery, AiThreadsResp, AiUpdateConnectionReq, ListResult, PageResult,
 } from './types';
 
 const base = '/sys/ai';
@@ -25,9 +25,9 @@ export const fetchAiResources = (params: AiResourceQuery, signal: AbortSignal) =
   apiGet<AiResources>(base + '/resources', params, { signal });
 export const fetchAiCalls = (params: AiCallsQuery) => apiGet<AiCallsResp>(base + '/calls', params);
 export const fetchAiWorkspace = () => apiGet<ListResult<AiApp>>(base + '/workspace');
-export const fetchAiThreads = (keyword: string, page: number, signal: AbortSignal) =>
-  apiGet<PageResult<AiThread>>(base + '/threads', { keyword, page, page_size: 20 }, { signal });
-export const fetchAiThread = (id: number, page: number, signal: AbortSignal) =>
-  apiGet<AiThreadResp>(base + '/threads/' + id, { page, page_size: 20 }, { signal });
+export const fetchAiThreads = (params: AiThreadsQuery, signal: AbortSignal) =>
+  apiGet<AiThreadsResp>(base + '/threads', params, { signal });
+export const fetchAiThread = (id: number, params: AiThreadQuery, signal: AbortSignal) =>
+  apiGet<AiThreadResp>(base + '/threads/' + id, params, { signal });
 export const fetchAiRequest = (requestId: string) =>
   apiGet<{ message: AiMessage }>(base + '/requests/' + encodeURIComponent(requestId));

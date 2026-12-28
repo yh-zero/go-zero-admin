@@ -92,6 +92,7 @@ test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持
   const server = await createServer({ configFile: false, envFile: false, logLevel: 'error', optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, watch: null, ws: false } });
   try {
     const { request, apiPost } = await server.ssrLoadModule('/src/utils/request.ts');
+    const { ApiError, ApiConflictError } = await server.ssrLoadModule('/src/utils/response.ts');
     const { useAuthStore } = await server.ssrLoadModule('/src/stores/auth.ts');
     const { sendAiMessageStream, AiSendRejected } = await server.ssrLoadModule('/src/api/aiStream.ts');
     useAuthStore.getState().setSession({ access_token: 'test-access', refresh_token: 'test-refresh', expires_at: Date.now() / 1000 + 3600, refresh_expires_at: Date.now() / 1000 + 7200, session_id: 'test-session' });
@@ -109,6 +110,7 @@ test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持
         return { data: { code: 401 }, status: 200, statusText: 'OK', headers: {}, config };
       }
       if (config.url === '/sys/ai/connections/9') throw new axios.CanceledError('fixture', config);
+      if (config.url === '/sys/ai/apps') return { data: { code: 409 }, status: 200, statusText: 'OK', headers: {}, config };
       return { data: { code: 200, result }, status: 200, statusText: 'OK', headers: {}, config };
     };
     const input = { request_id: '00000000-0000-4000-8000-000000000001', app_id: 3, question: 'local request' };
@@ -154,7 +156,10 @@ test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持
     await testConnection();
     assert.equal(captured.url, '/sys/ai/apps/15/test');
     useAuthStore.getState().setPermCodes(['ai:app:save']);
-    await assert.rejects(apiPost('/sys/ai/connections', {}), { code: 409 });
+    await assert.rejects(apiPost('/sys/ai/apps', {}), error =>
+      error instanceof ApiError && error instanceof ApiConflictError && error.code === 409, '识别服务端明确拒绝的版本冲突');
+    await assert.rejects(apiPost('/sys/ai/connections', {}), error =>
+      error instanceof ApiError && !(error instanceof ApiConflictError) && error.code === 409, '会话刷新不代表服务端确认写入冲突');
     assert.equal(connectionWrites, 1, '认证刷新后不重放连接写入');
     assert.equal(refreshes, 2);
     await assert.rejects(request.put('/sys/ai/connections/9', { api_key: 'fixture' }), error =>

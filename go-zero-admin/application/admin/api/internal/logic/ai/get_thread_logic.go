@@ -10,6 +10,7 @@ import (
 	"go-zero-admin/application/admin/api/internal/svc"
 	"go-zero-admin/application/admin/api/internal/types"
 	"go-zero-admin/application/ai/rpc/aipb"
+	"go-zero-admin/pkg/xerr"
 	"google.golang.org/grpc"
 )
 
@@ -32,10 +33,15 @@ func (l *GetThreadLogic) GetThread(req *types.AiThreadReq) (resp *types.AiThread
 	if err != nil {
 		return nil, err
 	}
+	if req.BeforeId != nil && req.Page > 1 {
+		return nil, xerr.NewErrCode(xerr.REQUEST_PARAM_ERROR)
+	}
 	// 每页最多 100 条，每条含 256 KiB 回答、问题与十条引用，单独放宽历史读取上限。
-	out, err := l.svcCtx.AiRpc.GetThread(l.ctx, &aipb.ThreadRequest{Actor: actor, Id: req.Id, Page: req.Page, PageSize: req.PageSize}, grpc.MaxCallRecvMsgSize(40<<20))
+	out, err := l.svcCtx.AiRpc.GetThread(l.ctx, &aipb.ThreadRequest{
+		Actor: actor, Id: req.Id, Page: req.Page, PageSize: req.PageSize, BeforeId: req.BeforeId,
+	}, grpc.MaxCallRecvMsgSize(40<<20))
 	if err != nil {
 		return nil, err
 	}
-	return &types.AiThreadResp{Thread: mapThread(out.Thread), List: mapList(out.List, MapMessage), Total: out.Total}, nil
+	return &types.AiThreadResp{Thread: mapThread(out.Thread), List: mapList(out.List, MapMessage), Total: out.Total, HasMore: out.HasMore}, nil
 }

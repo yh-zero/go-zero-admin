@@ -6,6 +6,7 @@ import (
 
 	"github.com/zeromicro/go-zero/core/logx"
 	"go-zero-admin/application/ai/rpc/aipb"
+	"go-zero-admin/application/ai/rpc/internal/model"
 	"go-zero-admin/application/ai/rpc/internal/svc"
 )
 
@@ -32,15 +33,22 @@ func (l *ListThreadsLogic) ListThreads(in *aipb.ThreadsRequest) (*aipb.ThreadsRe
 	if err != nil {
 		return nil, err
 	}
-	if !validText(in.Keyword, 120) {
+	if !validText(in.Keyword, 120) || (in.BeforeId == nil) != (in.BeforeUpdatedAt == nil) {
 		return nil, invalid()
 	}
-	rows, total, err := l.svcCtx.Store.Threads(l.ctx, scope, strings.TrimSpace(in.Keyword), offset, limit)
+	// 北京时间 9999-12-31 23:59:59 是部署时区下 DATETIME 可表示的上限。
+	const maxUpdatedAt = 253402271999
+	if in.BeforeId != nil && (in.Page > 1 || *in.BeforeId < 1 || *in.BeforeUpdatedAt < 1 || *in.BeforeUpdatedAt > maxUpdatedAt) {
+		return nil, invalid()
+	}
+	rows, err := l.svcCtx.Store.Threads(l.ctx, scope, strings.TrimSpace(in.Keyword), model.ChatPage{
+		Offset: offset, Limit: limit, BeforeUpdatedAt: in.GetBeforeUpdatedAt(), BeforeId: in.GetBeforeId(),
+	})
 	if err != nil {
 		return nil, storeError(l.ctx, err)
 	}
-	out := &aipb.ThreadsResponse{Total: total}
-	for _, t := range rows {
+	out := &aipb.ThreadsResponse{Total: rows.Total, HasMore: rows.HasMore}
+	for _, t := range rows.List {
 		out.List = append(out.List, threadInfo(t))
 	}
 	return out, nil

@@ -62,22 +62,41 @@ func discoveryError(err error) error {
 }
 
 func connection(ctx context.Context, s *svc.ServiceContext, name string) (svc.Connection, error) {
+	return resolveConnection(ctx, s, name, 0, 0)
+}
+
+func resolveConnection(ctx context.Context, s *svc.ServiceContext, name string, id, version int64) (svc.Connection, error) {
 	if name == "" || !validText(name, 64) {
 		return svc.Connection{}, invalid()
 	}
+	snapshot := id != 0 || version != 0
 	if c, ok := s.Connections[name]; ok {
+		if snapshot {
+			return svc.Connection{}, staleConnection()
+		}
 		return c, nil
 	}
 	row, err := s.Store.Connection(ctx, name)
 	if err != nil {
 		if errors.Is(err, model.ErrNotFound) {
+			if snapshot {
+				return svc.Connection{}, staleConnection()
+			}
 			return svc.Connection{}, unavailable()
 		}
 		return svc.Connection{}, storeError(ctx, err)
+	}
+	// 先核对发现时的快照，避免把连接停用与解密、地址配置故障混为一谈。
+	if snapshot && (row.Id != id || row.Version != version || row.Enabled != 1) {
+		return svc.Connection{}, staleConnection()
 	}
 	c, err := s.Client(row)
 	if err != nil {
 		return c, unavailable()
 	}
 	return c, nil
+}
+
+func staleConnection() error {
+	return xerr.NewErrCodeMsg(409, "连接已变更，请重新发现资源")
 }

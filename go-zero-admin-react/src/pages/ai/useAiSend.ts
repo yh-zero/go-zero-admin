@@ -7,6 +7,7 @@ import { syncAuthFromStorage, useAuthStore } from '../../stores/auth';
 import { captureQueryIdentity, invalidateData, isCurrentIdentity } from '../../utils/queryInvalidation';
 import { queryKeys } from '../../utils/queryKeys';
 import { ApiError } from '../../utils/response';
+import { refreshAfterSend } from './useAiHistory';
 
 export interface Pending { request: AiSendMessageReq; threadId?: number; answer: string; notice?: string; missing?: boolean }
 const unconfirmed = '结果尚未确认，已保留问题。请重新查询，避免重复发送。';
@@ -65,7 +66,8 @@ export function useAiSend({ pending, setPending, onSaved, onRejected, onChangeBu
             setPending(undefined);
             onRejected(request, error instanceof ApiError ? error.message : '请求未发送，已恢复输入');
             if (error instanceof ApiError && [403, 404, 409].includes(error.code)) {
-              await invalidateData(client, [queryKeys.aiWorkspace, queryKeys.aiThreads, queryKeys.aiMessages], { identity });
+              // 工作台重新加载时会用新的授权快照读取会话和消息。
+              await invalidateData(client, [queryKeys.aiWorkspace], { identity });
             }
             return;
           }
@@ -96,7 +98,7 @@ export function useAiSend({ pending, setPending, onSaved, onRejected, onChangeBu
       }
       setPending(undefined);
       onSaved(saved);
-      await invalidateData(client, [queryKeys.aiThreads, queryKeys.aiMessages, queryKeys.aiCalls], { identity });
+      await refreshAfterSend(client, identity, request.thread_id);
     },
     onSettled: () => { active.current = null; onChangeBusy(false); },
   });

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -39,11 +40,12 @@ func TestSharedLimits(t *testing.T) {
 		}
 		return done
 	}
-	reject := func(u, app int64) {
+	reject := func(u, app int64, reason string) {
 		t.Helper()
-		_, err := b.Acquire(t.Context(), u, app)
-		if ce, ok := xerr.AsCodeError(err); !ok || ce.GetErrCode() != 429 {
-			t.Fatal("限额未生效")
+		release, err := b.Acquire(t.Context(), u, app)
+		code, msg, ok := xerr.FromGRPCError(err)
+		if release != nil || !ok || code != 429 || !strings.Contains(msg, reason) {
+			t.Fatalf("未正确返回 429 拒绝原因 %q", reason)
 		}
 	}
 	ctx, cancel := context.WithCancel(t.Context())
@@ -51,16 +53,20 @@ func TestSharedLimits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	reject(1, 2)
-	reject(2, 1)
+	reject(1, 2, "个人并发")
+	reject(2, 1, "应用并发")
 	take(newCallLimiter(c, uuid.NewString()), 1, 1)(false)
 	cancel()
 	done(false)
 	active := take(b, 1, 1)
 	done(false)
-	reject(2, 1)
+	reject(2, 1, "应用并发")
 	active(true)
-	reject(1, 2)
+	reject(1, 2, "日限额")
+	reject(1, 2, "北京时间零点重置")
+	if count, err := b.client.GetCtx(t.Context(), b.prefix+"d:1"); err != nil || count != "1" {
+		t.Fatal("拒绝请求不得重复扣减日限额")
+	}
 	take(b, 2, 1)(false)
 	// 进程异常只会留下短时占用。模拟到期，迟到的归还不可释放新持有者。
 	c.UserDaily = 0
