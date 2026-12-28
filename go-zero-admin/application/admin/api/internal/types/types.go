@@ -92,12 +92,13 @@ type AiConnectionsResp struct {
 }
 
 type AiCreateConnectionReq struct {
-	Name     string `json:"name" validate:"required,max=64"`
+	Name     string `json:"name" validate:"required_unless=TestOnly true,excluded_if=TestOnly true,max=64"`
 	Platform string `json:"platform" validate:"required,oneof=dify ragflow"`
 	BaseUrl  string `json:"base_url" validate:"required,max=512"`
 	Protocol string `json:"protocol" validate:"required,oneof=dify auto legacy v1"`
 	ApiKey   string `json:"api_key" validate:"required,max=2048"`
-	Enabled  bool   `json:"enabled"`
+	Enabled  bool   `json:"enabled" validate:"excluded_if=TestOnly true"`
+	TestOnly bool   `json:"test_only,optional"`
 }
 
 type AiDeleteAppReq struct {

@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
-import { Alert, App, Badge, Button, Card, Checkbox, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, Tag } from 'antd';
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Alert, App, AutoComplete, Badge, Button, Card, Checkbox, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, Tag } from 'antd';
+import { ApiOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createAiConnection, deleteAiConnection, updateAiConnection } from '../../api/ai';
+import { deleteAiConnection, submitAiConnection, updateAiConnection } from '../../api/ai';
 import type { AiConnection, AiConnections, AiCreateConnectionReq } from '../../api/types';
 import { captureQueryIdentity, invalidateAiConnections, isCurrentIdentity } from '../../utils/queryInvalidation';
 import { ApiError } from '../../utils/response';
 import { AppIcon } from './AiShared';
 import { platforms, protocols } from './aiLabels';
+import { addressError, normalizeBase } from './connectionAddress';
 import styles from './ai.module.css';
 
 export const deploymentGuide = 'https://github.com/yh-zero/go-zero-admin/blob/main/ai_document/dev-guide.md#ai-与邮件';
@@ -30,6 +31,31 @@ export function ConnectionEditor({ data, connection, onClose, onSaved }: EditorP
   const changesTarget = !!connection && (hasKey || protocol !== connection.protocol);
   const [uncertain, setUncertain] = useState(false);
   const submitting = useRef(false);
+  // 测试和保存互斥。只传身份给 Mutation，密钥始终从当前表单读取。
+  const probe = useMutation({
+    networkMode: 'always', gcTime: 0, retry: false,
+    mutationFn: async (identity: ReturnType<typeof captureQueryIdentity>) => {
+      if (!isCurrentIdentity(identity)) return;
+      const { base_url, protocol, platform, api_key } = form.getFieldsValue();
+      // 旧服务要求非空名称，即便忽略 test_only 也不会创建连接。
+      await submitAiConnection({ platform, protocol, base_url: normalizeBase(base_url), api_key,
+        name: '', enabled: false, test_only: true });
+    },
+    onSettled: () => { submitting.current = false; },
+  });
+  async function testConnection() {
+    if (connection || submitting.current || !data.editable || uncertain) return;
+    const identity = captureQueryIdentity();
+    submitting.current = true;
+    try {
+      await form.validateFields(['platform', 'base_url', 'protocol', 'api_key']);
+    } catch {
+      submitting.current = false;
+      return;
+    }
+    if (!isCurrentIdentity(identity)) { submitting.current = false; return; }
+    probe.mutate(identity);
+  }
   const save = useMutation({
     networkMode: 'always', gcTime: 0,
     // 密钥只从当前表单读取，不能进入 Mutation 的变量、返回值或失败重试队列。
@@ -40,7 +66,7 @@ export function ConnectionEditor({ data, connection, onClose, onSaved }: EditorP
       if (connection) {
         await updateAiConnection(connection.id, { version: connection.version, protocol, enabled, api_key: api_key || undefined });
       } else {
-        await createAiConnection({ name: name.trim(), base_url, protocol, platform, enabled, api_key });
+        await submitAiConnection({ name: name.trim(), base_url: normalizeBase(base_url), protocol, platform, enabled, api_key });
       }
       return name.trim();
     },
@@ -59,31 +85,50 @@ export function ConnectionEditor({ data, connection, onClose, onSaved }: EditorP
     },
     onSettled: () => { submitting.current = false; },
   });
-  const blocked = uncertain || !data.editable || (connection ? !changesTarget && enabled === connection.enabled : !data.allowed_bases.length);
+  const busy = save.isPending || probe.isPending;
+  const blocked = busy || uncertain || !data.editable || (!!connection && !changesTarget && enabled === connection.enabled);
   return <Modal open title={connection ? '编辑连接' : '新增连接'} onCancel={onClose} onOk={form.submit}
-    confirmLoading={save.isPending} okButtonProps={{ disabled: blocked }} cancelButtonProps={{ disabled: save.isPending }}
-    keyboard={!save.isPending} closable={!save.isPending} mask={{ closable: false }} okText="保存连接">
-    <Form layout="vertical" form={form} disabled={save.isPending || uncertain}
+    confirmLoading={save.isPending} okButtonProps={{ disabled: blocked }} cancelButtonProps={{ disabled: busy }}
+    keyboard={!busy} closable={!busy} mask={{ closable: false }} okText="保存连接">
+    <Form layout="vertical" form={form} disabled={busy || uncertain}
       initialValues={connection ?? { platform: 'dify', protocol: 'dify', enabled: true }}
+      onValuesChange={changed => {
+        if ('base_url' in changed || 'platform' in changed) form.resetFields(['api_key']);
+        if ('base_url' in changed || 'platform' in changed || 'api_key' in changed || 'protocol' in changed) probe.reset();
+      }}
       onFinish={() => {
         if (blocked || submitting.current) return;
+        probe.reset();
         submitting.current = true;
         save.mutate(captureQueryIdentity());
       }}>
       <div className={styles.fields}>
         <Form.Item name="platform" label="接入平台" rules={[{ required: true }]}>
           <Select disabled={!!connection} options={Object.entries(platforms).map(([value, label]) => ({ value, label }))}
-            onChange={value => { form.resetFields(['api_key']); form.setFieldsValue({ protocol: value === 'dify' ? 'dify' : 'auto', base_url: undefined }); }} />
+            onChange={value => form.setFieldsValue({ protocol: value === 'dify' ? 'dify' : 'auto', base_url: undefined })} />
         </Form.Item>
         <Form.Item name="name" label="连接名称" rules={[{ required: true, whitespace: true, message: '请填写连接名称' }]}>
           <Input disabled={!!connection} placeholder="例如 财务助手" maxLength={64} />
         </Form.Item>
       </div>
-      <Form.Item name="base_url" label="API 地址" extra="仅可选择运维允许的完整 API 前缀，保存后不可更改。"
-        rules={[{ required: true, message: '请选择 API 地址' }]}>
-        <Select disabled={!!connection} placeholder="选择平台地址" showSearch
-          onChange={() => form.resetFields(['api_key'])} options={data.allowed_bases.map(value => ({ value, label: value }))} />
-      </Form.Item>
+      {connection ? <Form.Item name="base_url" label="API 地址"><Input disabled /></Form.Item> :
+        <Form.Item label="API 地址" htmlFor="base_url" required
+          extra="可输入公网 HTTPS 地址或选择预设地址。保存后不可更改。">
+          <div className={styles.connectionAddress}>
+            <Form.Item name="base_url" noStyle validateTrigger="onBlur" rules={[{
+              validator: (_, value) => {
+                const error = addressError(value, data.allowed_bases);
+                return error ? Promise.reject(new Error(error)) : Promise.resolve();
+              },
+            }]}>
+              <AutoComplete allowClear placeholder={platform === 'dify' ? 'https://api.dify.ai/v1' : 'https://主机名/api/v1'}
+                options={data.allowed_bases.map(value => ({ value }))}
+                showSearch={{ filterOption: (input, option) => option?.value.toLowerCase().includes(input.trim().toLowerCase()) ?? false }} />
+            </Form.Item>
+            <Button htmlType="button" aria-label="测试连接" icon={<ApiOutlined />} loading={probe.isPending} disabled={blocked}
+              onClick={testConnection}>测试连接</Button>
+          </div>
+        </Form.Item>}
       <Form.Item name="protocol" label="接口协议" hidden={platform === 'dify'}>
         <Select options={(['auto', 'v1', 'legacy'] as const).map(value => ({ value, label: protocols[value] }))} />
       </Form.Item>
@@ -93,8 +138,11 @@ export function ConnectionEditor({ data, connection, onClose, onSaved }: EditorP
           validator: (_, value) => !value || /^[!-~]{1,2048}$/.test(value) ? Promise.resolve()
             : Promise.reject(new Error('密钥仅支持可见 ASCII 字符，不能含空格，最多 2048 字')),
         }]}>
-        <Input.Password autoComplete="new-password" placeholder={connection ? '留空保留原密钥' : '仅提交一次，不会回显'} visibilityToggle={false} />
+        <Input.Password autoComplete="new-password" placeholder={connection ? '留空保留原密钥' : '请输入上游 API Key，测试时不会保存'} visibilityToggle={false} />
       </Form.Item>
+      {probe.isSuccess && <Alert className={styles.probe} type="success" showIcon title="连接测试成功" />}
+      {probe.isError && <Alert className={styles.probe} type="error" showIcon title="连接测试失败"
+        description={probe.error instanceof ApiError ? probe.error.message : '请检查 API 地址和密钥后重试'} />}
       <Form.Item name="enabled" label="启用连接" valuePropName="checked"><Switch /></Form.Item>
       {changesTarget && <>
         <Alert type="warning" showIcon title="更换密钥或协议可能改变接入的应用"
@@ -134,10 +182,10 @@ export function Connections({ data, canEdit, canDelete, refreshing, onRefresh }:
   const editable = canEdit && data.editable;
   return <Card className="data-card" title="连接列表" extra={<Space>
     <Button icon={<ReloadOutlined />} type="text" aria-label="刷新连接" loading={refreshing} onClick={onRefresh} />
-    {editable && <Button type="primary" icon={<PlusOutlined />} disabled={busy || !data.allowed_bases.length}
+    {editable && <Button type="primary" icon={<PlusOutlined />} disabled={busy}
       onClick={() => setEditing('new')}>新增连接</Button>}
   </Space>}>
-    {(!data.editable || !data.allowed_bases.length) && <Alert type="info" showIcon title="尚未开放新增连接，请联系运维配置加密密钥和允许的 API 地址。"
+    {!data.editable && <Alert type="info" showIcon title="尚未开放新增连接，请联系运维配置连接主密钥和实例标识。"
       action={<a href={deploymentGuide} target="_blank" rel="noopener noreferrer">查看部署指南</a>} />}
     <Table<AiConnection> rowKey="name" dataSource={data.list} scroll={{ x: 900 }}
       pagination={{ pageSize: 20, hideOnSinglePage: true, showSizeChanger: false }}

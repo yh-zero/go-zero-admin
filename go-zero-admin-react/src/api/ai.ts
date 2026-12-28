@@ -18,7 +18,7 @@ export const testAiApp = (id: number, data: AiTestAppReq = {}) =>
 export const deleteAiApp = ({ id, version }: AiManagedApp) => apiDelete(base + '/apps/' + id + '?version=' + version);
 export const fetchAiConnections = ({ signal }: { signal: AbortSignal }) =>
   apiGet<AiConnections>(base + '/connections', undefined, { signal });
-export const createAiConnection = (data: AiCreateConnectionReq) => apiPost(base + '/connections', data);
+export const submitAiConnection = (data: AiCreateConnectionReq) => apiPost(base + '/connections', data);
 export const updateAiConnection = (id: number, data: AiUpdateConnectionReq) => apiPut(base + '/connections/' + id, data);
 export const deleteAiConnection = ({ id, version }: AiConnection) => apiDelete(base + '/connections/' + id + '?version=' + version);
 export const fetchAiResources = (params: AiResourceQuery, signal: AbortSignal) =>

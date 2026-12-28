@@ -5,12 +5,11 @@ package ai
 
 import (
 	"context"
-	"go-zero-admin/application/ai/rpc/aipb"
-
-	"go-zero-admin/application/admin/api/internal/svc"
-	"go-zero-admin/application/admin/api/internal/types"
 
 	"github.com/zeromicro/go-zero/core/logx"
+	"go-zero-admin/application/admin/api/internal/svc"
+	"go-zero-admin/application/admin/api/internal/types"
+	"go-zero-admin/application/ai/rpc/aipb"
 )
 
 type CreateConnectionLogic struct {
@@ -32,7 +31,10 @@ func (l *CreateConnectionLogic) CreateConnection(req *types.AiCreateConnectionRe
 	if err != nil {
 		return nil, err
 	}
-	_, err = l.svcCtx.AiRpc.SaveConnection(l.ctx, &aipb.SaveConnectionRequest{Actor: actor, Name: req.Name, Platform: req.Platform, BaseUrl: req.BaseUrl, Protocol: req.Protocol, ApiKey: req.ApiKey, Enabled: req.Enabled})
+	_, err = l.svcCtx.AiRpc.SaveConnection(l.ctx, &aipb.SaveConnectionRequest{
+		Actor: actor, Name: req.Name, Platform: req.Platform, BaseUrl: req.BaseUrl,
+		Protocol: req.Protocol, ApiKey: req.ApiKey, Enabled: req.Enabled, TestOnly: req.TestOnly,
+	})
 	if err != nil {
 		return nil, err
 	}

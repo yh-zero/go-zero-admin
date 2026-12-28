@@ -1641,6 +1641,9 @@
                 },
                 "protocol": {
                   "type": "string"
+                },
+                "test_only": {
+                  "type": "boolean"
                 }
               }
             }
@@ -9478,7 +9481,7 @@
       }
     }
   },
-  "x-date": "2026-12-28 16:15:54",
+  "x-date": "2026-12-28 16:54:42",
   "x-description": "This is a goctl generated swagger file.",
   "x-github": "https://github.com/zeromicro/go-zero",
   "x-go-zero-doc": "https://go-zero.dev/",

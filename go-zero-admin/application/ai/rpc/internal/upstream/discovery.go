@@ -24,6 +24,18 @@ type Resource struct {
 	Fields []Field `json:"fields"`
 }
 
+// Probe 仅用一次只读请求核对凭据和响应结构，不读取表单、不探测协议版本。
+func (c *Client) Probe(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	if c.cfg.Platform == "dify" {
+		_, err := c.difyResource(ctx)
+		return err
+	}
+	_, err := c.discoverRagFlow(ctx, "retrieval", 1, 1)
+	return err
+}
+
 // Discover 仅获取资源元信息。Dify 的应用密钥唯一对应一个应用，不需要列举工作区。
 func (c *Client) Discover(ctx context.Context, kind string, page, size int64) (Discovery, error) {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
@@ -37,7 +49,12 @@ func (c *Client) Discover(ctx context.Context, kind string, page, size int64) (D
 	if (kind != "chat" && kind != "retrieval") || page < 1 || page > 1000000 || size < 1 || size > 100 {
 		return Discovery{}, ErrConfig
 	}
-	return c.discoverRagFlow(ctx, kind, page, size)
+	out, err := c.discoverRagFlow(ctx, kind, page, size)
+	if err == nil && out.Protocol == "auto" {
+		out.Protocol = c.detectRagFlow(ctx)
+		err = ctx.Err()
+	}
+	return out, err
 }
 
 type difyInfo struct{ Name, Mode string }
@@ -52,17 +69,25 @@ func (info difyInfo) kind() string {
 	return ""
 }
 
-func (c *Client) discoverDify(ctx context.Context) (Discovery, error) {
+func (c *Client) difyResource(ctx context.Context) (Resource, error) {
 	var info difyInfo
 	if err := c.json(ctx, "/info", nil, &info); err != nil {
-		return Discovery{}, err
+		return Resource{}, err
 	}
 	resource := Resource{Name: strings.TrimSpace(info.Name), Kind: info.kind()}
 	if info.Mode == "" || resource.Name == "" {
-		return Discovery{}, errProtocol
+		return Resource{}, errProtocol
 	}
 	if resource.Kind == "" {
-		return Discovery{}, ErrUnsupported
+		return Resource{}, ErrUnsupported
+	}
+	return resource, nil
+}
+
+func (c *Client) discoverDify(ctx context.Context) (Discovery, error) {
+	resource, err := c.difyResource(ctx)
+	if err != nil {
+		return Discovery{}, err
 	}
 	var params struct {
 		Form []map[string]json.RawMessage `json:"user_input_form"`
@@ -112,9 +137,6 @@ func (c *Client) discoverRagFlow(ctx context.Context, kind string, page, size in
 	out.HasMore = int64(len(items)) == size
 	if total != nil {
 		out.HasMore = *total > page*size
-	}
-	if out.Protocol == "auto" {
-		out.Protocol = c.detectRagFlow(ctx)
 	}
 	return out, ctx.Err()
 }

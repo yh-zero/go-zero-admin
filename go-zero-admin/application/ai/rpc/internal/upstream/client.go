@@ -1,4 +1,4 @@
-// Package upstream 仅对接服务端已校验的 AI 应用地址。
+// Package upstream 对接服务端预设或经公网校验的 AI 应用地址。
 package upstream
 
 import (
@@ -140,8 +140,9 @@ func clip(s string, limit int) string {
 }
 
 type Client struct {
-	cfg      Config
-	protocol string
+	cfg        Config
+	protocol   string
+	httpClient *http.Client
 }
 
 func New(cfg Config) (*Client, error) {
@@ -156,6 +157,10 @@ func New(cfg Config) (*Client, error) {
 
 // NewDynamic 接收已通过服务端地址白名单校验的配置。auto 只能探测，生成前必须明确协议。
 func NewDynamic(cfg Config, protocol string) (*Client, error) {
+	return newClient(cfg, protocol, transport)
+}
+
+func newClient(cfg Config, protocol string, httpClient *http.Client) (*Client, error) {
 	u, err := url.Parse(cfg.BaseURL)
 	if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") ||
 		u.RawQuery != "" || u.ForceQuery || strings.Contains(cfg.BaseURL, "#") ||
@@ -182,7 +187,7 @@ func NewDynamic(cfg Config, protocol string) (*Client, error) {
 	default:
 		return nil, ErrConfig
 	}
-	return &Client{cfg: cfg, protocol: protocol}, nil
+	return &Client{cfg: cfg, protocol: protocol, httpClient: httpClient}, nil
 }
 
 // Test 只读应用或数据集元信息，不启动工作流、不调用模型。
@@ -267,10 +272,13 @@ func (c *Client) request(ctx context.Context, path string, payload any) (io.Read
 	if payload != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	resp, err := transport.Do(req)
+	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
+		}
+		if errors.Is(err, ErrConfig) {
+			return nil, ErrConfig
 		}
 		// 上游可能已收到 POST。无法确认执行结果，不能认定失败后再重发。
 		if method == http.MethodPost {

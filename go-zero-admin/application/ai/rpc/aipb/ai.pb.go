@@ -376,6 +376,7 @@ type SaveConnectionRequest struct {
 	Enabled       bool                   `protobuf:"varint,7,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	Version       int64                  `protobuf:"varint,8,opt,name=version,proto3" json:"version,omitempty"`
 	ApiKey        string                 `protobuf:"bytes,9,opt,name=api_key,json=apiKey,proto3" json:"api_key,omitempty"`
+	TestOnly      bool                   `protobuf:"varint,10,opt,name=test_only,json=testOnly,proto3" json:"test_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -471,6 +472,13 @@ func (x *SaveConnectionRequest) GetApiKey() string {
 		return x.ApiKey
 	}
 	return ""
+}
+
+func (x *SaveConnectionRequest) GetTestOnly() bool {
+	if x != nil {
+		return x.TestOnly
+	}
+	return false
 }
 
 type ResourcesRequest struct {
@@ -2684,7 +2692,7 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\x13ConnectionsResponse\x12\x1a\n" +
 	"\beditable\x18\x01 \x01(\bR\beditable\x12#\n" +
 	"\rallowed_bases\x18\x02 \x03(\tR\fallowedBases\x12(\n" +
-	"\x04list\x18\x03 \x03(\v2\x14.aipb.ConnectionInfoR\x04list\"\xfe\x01\n" +
+	"\x04list\x18\x03 \x03(\v2\x14.aipb.ConnectionInfoR\x04list\"\x9b\x02\n" +
 	"\x15SaveConnectionRequest\x12!\n" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x03R\x02id\x12\x12\n" +
@@ -2694,7 +2702,9 @@ const file_application_ai_rpc_desc_ai_proto_rawDesc = "" +
 	"\bprotocol\x18\x06 \x01(\tR\bprotocol\x12\x18\n" +
 	"\aenabled\x18\a \x01(\bR\aenabled\x12\x18\n" +
 	"\aversion\x18\b \x01(\x03R\aversion\x12\x17\n" +
-	"\aapi_key\x18\t \x01(\tR\x06apiKey\"\xa3\x01\n" +
+	"\aapi_key\x18\t \x01(\tR\x06apiKey\x12\x1b\n" +
+	"\ttest_only\x18\n" +
+	" \x01(\bR\btestOnly\"\xa3\x01\n" +
 	"\x10ResourcesRequest\x12!\n" +
 	"\x05actor\x18\x01 \x01(\v2\v.aipb.ActorR\x05actor\x12'\n" +
 	"\x0fconnection_name\x18\x02 \x01(\tR\x0econnectionName\x12\x12\n" +

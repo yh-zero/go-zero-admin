@@ -7,7 +7,11 @@ async page => {
   tab.setDefaultTimeout(10000);
   const writes = [], failures = [], apps = [];
   const check = (ok, error) => { if (!ok) throw new Error(error); };
-  const base = 'https://api.example.test/v1';
+  const base = 'http://api.example.test/v1';
+  const allowedBases = [base];
+  const publicBase = 'https://summary.example.test/v1';
+  const { promise: testing, resolve: finishTest } = Promise.withResolvers();
+  let probes = 0;
   const connections = [
     { id: 0, version: 0, base_url: 'https://static.example.test/v1', name: '只读平台', protocol: 'dify', platform: 'dify', enabled: true },
     { id: 8, version: 4, base_url: base, name: '文档平台', protocol: 'auto', platform: 'ragflow', enabled: true },
@@ -45,10 +49,11 @@ async page => {
           case '/v1/sys/auth/security-events': return send({ list: [], total: 0, abnormal_count: 0 });
           case '/v1/sys/ai/apps': return send({ list: apps, total: apps.length });
           case '/v1/sys/ai/options': return send({ roles: [{ id: 7, name: '财务人员' }],
-            connections: connections.filter(c => !c.id || (editable && c.enabled && c.protocol !== 'auto' && c.base_url === base)) });
+            connections: connections.filter(c => !c.id || (editable && c.enabled && c.protocol !== 'auto' &&
+              (allowedBases.includes(c.base_url) || c.base_url === publicBase))) });
           case '/v1/sys/ai/connections':
             connectionReads++;
-            return send({ editable, allowed_bases: [base], list: connections });
+            return send({ editable, allowed_bases: allowedBases, list: connections });
           case '/v1/sys/ai/resources': {
             const name = url.searchParams.get('connection_name'), kind = url.searchParams.get('kind');
             const connection = connections.find(c => c.name === name);
@@ -71,6 +76,15 @@ async page => {
         }
       } else {
         const { api_key, ...body } = request.postDataJSON() ?? {};
+        if (path === '/v1/sys/ai/connections' && body.test_only === true) {
+          probes++;
+          if (request.method() !== 'POST' || body.name !== '' || body.enabled !== false || !api_key ||
+            body.platform !== 'dify' || body.protocol !== 'dify' || body.base_url !== (probes === 1 ? base : publicBase)) {
+            failures.push('测试连接请求与契约不符');
+          }
+          if (probes === 2) return send({}, 503, '上游拒绝访问，请核对密钥');
+          return probes === 3 ? testing.then(() => send({})) : send({});
+        }
         writes.push({ path, body, hasKey: !!api_key, version: url.searchParams.get('version') });
         if (path === '/v1/sys/ai/connections') {
           connections.push({ ...body, version: 1, id: 9 });
@@ -142,18 +156,44 @@ async page => {
       '向导应保留静态连接和允许的 auto 连接，排除已停用和地址已撤销的动态连接');
     await options.filter({ hasText: '只读平台' }).click();
     await text('新增连接').click();
-    await dialog.getByPlaceholder('例如 财务助手').fill('摘要平台');
-    await dialog.locator('.ant-select').nth(1).click();
-    await tab.locator('.ant-select-item-option').filter({ hasText: base }).click();
+    const address = dialog.getByLabel('API 地址');
+    const test = dialog.getByRole('button', { name: /测试连接/ });
     const key = dialog.locator('input[type=password]');
+    await address.click();
+    await options.filter({ hasText: base }).click();
+    await key.fill('fixture-only-not-a-key');
+    await test.click();
+    await dialog.getByText('连接测试成功').waitFor();
+    check(probes === 1 && !writes.length, '未填写名称也可测试预设 HTTP 地址，测试不能保存');
+    await address.fill(base + '/retired');
+    check(!await key.inputValue() && !await dialog.getByText('连接测试成功').count(), '改地址须清除密钥和旧测试结果');
+    await dialog.getByPlaceholder('例如 财务助手').fill('摘要平台');
+    await key.fill('fixture-only-not-a-key');
+    await test.click();
+    await dialog.getByText('HTTP 和内网地址需先加入允许列表').waitFor();
+    await button('保存连接').click();
+    check(probes === 1 && !writes.length, '非预设 HTTP 地址不能提交测试或保存');
+    await address.fill(publicBase);
     await key.fill('invalid value');
     await button('保存连接').click();
     await text('密钥仅支持可见 ASCII 字符，不能含空格，最多 2048 字').waitFor();
-    check(!writes.length, '无效密钥不能提交');
+    check(probes === 1 && !writes.length, '无效密钥不能提交');
+    await key.fill('fixture-rejected-not-a-key');
+    await test.click();
+    await dialog.getByText('连接测试失败').waitFor();
+    await dialog.getByText('上游拒绝访问，请核对密钥').waitFor();
+    check(probes === 2 && !writes.length, '测试失败不得保存或自动重试');
     await key.fill('fixture-only-not-a-key');
+    await Promise.all([tab.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/sys/ai/connections')), test.click()]);
+    await test.evaluate(button => button.click());
+    check(await button('保存连接').isDisabled(), '测试期间不能并发保存');
+    finishTest();
+    await dialog.getByText('连接测试成功').waitFor();
+    check(probes === 3 && !writes.length, '重复点击只能测试一次，成功后仍需手动保存');
     await button('保存连接').click();
     await text('Dify · 摘要平台').waitFor();
-    check(writes.length === 1 && writes[0].hasKey && writes[0].body.platform === 'dify' &&
+    check(probes === 3 && writes.length === 1 && writes[0].hasKey && writes[0].body.name === '摘要平台' &&
+      writes[0].body.base_url === publicBase && writes[0].body.platform === 'dify' &&
       writes[0].body.protocol === 'dify' && writes[0].body.enabled, '新连接应保留默认平台、协议和启用状态且仅提交一次');
     check(await tab.evaluate(() => !JSON.stringify([localStorage, sessionStorage]).includes('fixture-only-not-a-key')), '密钥不得持久化');
     await text('下一步').click();
@@ -284,9 +324,12 @@ async page => {
     await confirm();
     await idle.waitFor({ state: 'hidden' });
     check(writes.at(-1).version === '2', '删除连接应携带原版本');
-    await text('已接入应用').click();
+    // 清空预设地址后，仍可新增连接并选择已保存的公网 HTTPS 连接。
+    allowedBases.length = 0;
+    await tab.goto(origin + '/ai/apps');
     const startSummary = async () => {
       await text('接入应用').click();
+      await dialog.getByText('新增连接').waitFor();
       await dialog.locator('.ant-select').click();
       await options.filter({ hasText: '摘要平台' }).click();
       await button('下一步').click();
@@ -335,7 +378,8 @@ async page => {
     await dialog.locator('.ant-select').click();
     await options.filter({ hasText: '只读平台' }).waitFor();
     check(await options.count() === 1 && !await dialog.getByText('新增连接').count(), '未配置动态连接时应只保留静态连接');
+    check(probes === 3, '后续接入不能重放连接测试');
     check(!failures.length, failures.join(', '));
     return '连接、资源发现、Dify 参数、授权、启用及部分失败回归通过';
-  } finally { await context.close(); }
+  } finally { finishTest(); await context.close(); }
 }

@@ -11,6 +11,51 @@ import (
 	"testing"
 )
 
+func TestProbeOnlyReadsMetadata(t *testing.T) {
+	for _, tc := range []struct {
+		name, platform, protocol, body string
+		want                           error
+	}{
+		{"Dify", "dify", "dify", `{"name":"应用","mode":"chat"}`, nil},
+		{"Dify 缺少名称", "dify", "dify", `{"mode":"workflow"}`, errProtocol},
+		{"Dify 缺少模式", "dify", "dify", `{"name":"应用"}`, errProtocol},
+		{"Dify 不支持的应用", "dify", "dify", `{"name":"应用","mode":"completion"}`, ErrUnsupported},
+		{"自动协议空列表", "ragflow", "auto", `{"code":0,"data":[]}`, nil},
+		{"旧版", "ragflow", "legacy", `{"code":0,"data":[{"id":"id"}]}`, nil},
+		{"新版", "ragflow", "v1", `{"code":0,"data":[{"id":"id"}],"total":5}`, nil},
+		{"缺少业务状态", "ragflow", "v1", `{"data":[]}`, errProtocol},
+		{"无效列表", "ragflow", "auto", `{"code":0,"data":[{}]}`, errProtocol},
+		{"业务拒绝", "ragflow", "auto", `{"code":403,"message":"private"}`, errAuth},
+		{"HTTP 拒绝", "dify", "dify", "", errAuth},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls atomic.Int32
+			base := localClient(t, tc.platform, false, func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				path := "/v1/info"
+				if tc.platform == "ragflow" {
+					path = "/api/v1/datasets?page=1&page_size=1"
+				}
+				if r.Method != http.MethodGet || r.URL.RequestURI() != path {
+					t.Error("连接测试只允许读取指定元数据")
+				}
+				if tc.body == "" {
+					http.Error(w, "private", http.StatusUnauthorized)
+					return
+				}
+				io.WriteString(w, tc.body)
+			})
+			c, err := NewDynamic(base.cfg, tc.protocol)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := c.Probe(t.Context()); err != tc.want || calls.Load() != 1 {
+				t.Fatal("连接测试未返回安全分类或请求次数异常")
+			}
+		})
+	}
+}
+
 func TestDifyDiscoverAndRun(t *testing.T) {
 	var calls atomic.Int32
 	c := localClient(t, "dify", false, func(w http.ResponseWriter, r *http.Request) {

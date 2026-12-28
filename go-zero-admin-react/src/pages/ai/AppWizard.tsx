@@ -11,6 +11,7 @@ import { ApiConflictError, ApiError } from '../../utils/response';
 import { AiFields } from './AiFields';
 import { kinds, platforms, protocols } from './aiLabels';
 import { ConnectionEditor, deploymentGuide } from './Connections';
+import { addressError } from './connectionAddress';
 import { configurableFields, fieldValues, fixedInputError } from './inputValues';
 import styles from './ai.module.css';
 
@@ -115,9 +116,9 @@ export function AppWizard({ connections, roles, canGrant, onClose }: Props) {
   const { message } = App.useApp();
   const client = useQueryClient();
   const refreshing = useIsFetching({ queryKey: [queryKeys.aiConnections] }) > 0;
-  // 配置文件中的静态连接不受动态连接的加密配置和允许地址限制。
+  // 静态连接使用服务端配置。动态连接也可以使用手动填写的公网 HTTPS 地址。
   const available = connections.list.filter(c => c.enabled &&
-    (c.id === 0 || (connections.editable && connections.allowed_bases.includes(c.base_url))));
+    (c.id === 0 || (connections.editable && !addressError(c.base_url, connections.allowed_bases))));
   const connection = available.find(c => c.name === name);
   const fields = resource ? configurableFields(resource.kind, resource.fields) : [];
   function selectConnection(selected: string) {
@@ -195,7 +196,7 @@ export function AppWizard({ connections, roles, canGrant, onClose }: Props) {
         <Select aria-label="选择平台连接" value={connection?.name} placeholder="选择可用的平台连接" onChange={selectConnection} showSearch={{ optionFilterProp: 'label' }}
           options={available.map(c => ({ value: c.name, label: platforms[c.platform] + ' · ' + c.name }))} />
         <Space wrap>
-          {connections.editable && connections.allowed_bases.length > 0 && <Button icon={<PlusOutlined />} onClick={() => setAdding(true)}>新增连接</Button>}
+          {connections.editable && <Button icon={<PlusOutlined />} onClick={() => setAdding(true)}>新增连接</Button>}
           <a href={deploymentGuide} target="_blank" rel="noopener noreferrer">查看部署指南</a>
         </Space>
         {!available.length && <Alert type="info" title="暂无可用连接。请新增或启用连接，或联系运维核对允许的地址和加密配置。" />}

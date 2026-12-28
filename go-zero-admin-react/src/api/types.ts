@@ -233,7 +233,7 @@ export interface AiConnection {
   id: number; name: string; platform: AiPlatform; base_url: string; protocol: AiProtocol; enabled: boolean; version: number;
 }
 export interface AiConnections extends ListResult<AiConnection> { editable: boolean; allowed_bases: string[] }
-export type AiCreateConnectionReq = Omit<AiConnection, 'id' | 'version'> & { api_key: string };
+export type AiCreateConnectionReq = Omit<AiConnection, 'id' | 'version'> & { api_key: string; test_only?: boolean };
 export type AiUpdateConnectionReq = Pick<AiConnection, 'enabled' | 'protocol' | 'version'> & { api_key?: string };
 export interface AiField {
   name: string; label: string; type: 'text' | 'paragraph' | 'select' | 'number';

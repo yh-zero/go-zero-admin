@@ -1,6 +1,7 @@
 package svc
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"encoding/base64"
@@ -8,6 +9,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"go-zero-admin/application/ai/rpc/internal/config"
@@ -54,12 +56,37 @@ func (s *ServiceContext) configureKeys(c config.Config) {
 }
 
 func (s *ServiceContext) Editable() bool {
-	return s.keys != nil && s.InstanceId != "" && len(s.AllowedBases) > 0
+	return s.keys != nil && s.InstanceId != ""
 }
 
 func (s *ServiceContext) Allowed(name, base string) bool {
 	_, static := s.Connections[name]
-	return !static && s.Editable() && slices.Contains(s.AllowedBases, base)
+	return !static && s.Editable() && (slices.Contains(s.AllowedBases, base) || upstream.PublicBase(base))
+}
+
+// 保存前检查解析结果。实际请求仍须在拨号时重新校验，不能依赖预检结果。
+func (s *ServiceContext) ValidateBase(ctx context.Context, base string) error {
+	if !s.Editable() {
+		return upstream.ErrConfig
+	}
+	if slices.Contains(s.AllowedBases, base) {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	return upstream.CheckPublicBase(ctx, base)
+}
+
+// 测试、保存以及加载已有连接共用同一目标策略。只有运维预设地址可以访问内网。
+func (s *ServiceContext) NewConnectionClient(c model.AiConnection, key string) (*upstream.Client, error) {
+	if !s.Allowed(c.Name, c.BaseUrl) {
+		return nil, upstream.ErrConfig
+	}
+	cfg := upstream.Config{Platform: c.Platform, BaseURL: c.BaseUrl, APIKey: key}
+	if slices.Contains(s.AllowedBases, c.BaseUrl) {
+		return upstream.NewDynamic(cfg, c.Protocol)
+	}
+	return upstream.NewPublic(cfg, c.Protocol)
 }
 
 // 认证数据绑定部署、连接与目标，复制到其他记录的密文不能解密。
@@ -68,10 +95,7 @@ func (s *ServiceContext) binding(c model.AiConnection) []byte {
 }
 
 func (s *ServiceContext) Seal(c model.AiConnection, key string) (string, error) {
-	if !s.Allowed(c.Name, c.BaseUrl) {
-		return "", upstream.ErrConfig
-	}
-	if _, err := upstream.NewDynamic(upstream.Config{Platform: c.Platform, BaseURL: c.BaseUrl, APIKey: key}, c.Protocol); err != nil {
+	if _, err := s.NewConnectionClient(c, key); err != nil {
 		return "", err
 	}
 	return base64.StdEncoding.EncodeToString(s.keys.Seal(nil, nil, []byte(key), s.binding(c))), nil
@@ -106,7 +130,7 @@ func (s *ServiceContext) Client(c model.AiConnection) (Connection, error) {
 	if err != nil {
 		return Connection{}, err
 	}
-	client, err := upstream.NewDynamic(upstream.Config{Platform: c.Platform, BaseURL: c.BaseUrl, APIKey: key}, c.Protocol)
+	client, err := s.NewConnectionClient(c, key)
 	if err != nil {
 		return Connection{}, err
 	}

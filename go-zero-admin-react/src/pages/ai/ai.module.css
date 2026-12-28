@@ -16,6 +16,9 @@
 .fields :global(.ant-form-item) { margin: 0; min-width: 0; }
 .hint { font-size: 13px; color: var(--app-muted); margin-block: 0 12px; line-height: 1.7; }
 .fields { margin-bottom: 18px; }
+.connectionAddress { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.connectionAddress :global(.ant-select) { width: 100%; }
+.probe { margin-bottom: 16px; }
 .guide { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
 .guide h2 { font-size: 19px; color: var(--app-text); margin-block: 0 8px; }
 .guide p { margin: 0; color: var(--app-muted); }

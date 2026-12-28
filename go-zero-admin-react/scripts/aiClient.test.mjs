@@ -3,9 +3,22 @@ import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 import axios from 'axios';
 import { requiredWritePermission } from '../src/utils/permissions.ts';
+import { addressError, normalizeBase } from '../src/pages/ai/connectionAddress.ts';
 import { configurableFields, exceedsInputLimit, fieldError, fieldValues, fixedInputError, inputBudgetError, messageInputs } from '../src/pages/ai/inputValues.ts';
 const storage = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }; };
 const frame = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+
+test('动态连接可手填公网 HTTPS，HTTP 与内网仅接受完整预设地址', () => {
+  const preset = ['http://dify-internal/v1', 'https://127.0.0.1:9443/api/v1'];
+  assert.equal(normalizeBase('  https://summary.example.test/v1/// '), 'https://summary.example.test/v1');
+  assert.equal(addressError('https://summary.example.test/v1', []), undefined);
+  assert.equal(addressError('https://10.example.test/v1', []), undefined);
+  for (const address of preset) assert.equal(addressError(address + '/', preset), undefined);
+  for (const address of ['', 'https://', 'http://dify-internal/v1/other', 'http://ai.example.test/v1',
+    'https://localhost/v1', 'https://ai.internal/v1', 'https://127.0.0.1', 'https://[::1]', 'https://10.0.0.1', 'https://192.168.0.1',
+    'https://user@ai.example.test/v1', 'https://ai.example.test/v1?query', 'https://ai.example.test/v1#fragment',
+    'https://ai.example.test/a/../v1', 'ftp://ai.example.test/v1']) assert.ok(addressError(address, preset));
+});
 
 test('AI 写入按操作分别预检，带版本的删除请求仍校验权限', () => {
   for (const [method, path, permission] of [
