@@ -32,7 +32,7 @@ async page => {
     platform: 'dify', username: '张明', dept_name: '销售部', status: 'timeout', latency_ms: 30000, tokens: null,
     error_code: 'TIMEOUT', created_at: message.created_at }];
   let limited = false, superAdmin = true, connectionFail = true, releaseStream, missingId, chatOnly = false;
-  let holdWorkspace = false, failWorkspace;
+  let holdWorkspace = false, finishWorkspace;
   try {
     await context.addInitScript(() => localStorage.setItem('go-zero-auth', JSON.stringify({ version: 0, state: {
       token: 'fixture-access', refreshToken: 'fixture-refresh', sessionId: sessionStorage.getItem('fixture-session') ?? 'fixture-session',
@@ -56,7 +56,9 @@ async page => {
           case '/v1/sys/ai/workspace':
             if (holdWorkspace) {
               holdWorkspace = false;
-              return new Promise(resolve => { failWorkspace = () => resolve(send({}, 500, '模拟应用刷新失败')); });
+              return new Promise(resolve => {
+                finishWorkspace = ok => resolve(ok ? send({ list: apps }) : send({}, 500, '模拟应用刷新失败'));
+              });
             }
             return send({ list: apps });
           case '/v1/sys/ai/threads': return send({ list: [thread], total: 1 });
@@ -129,10 +131,29 @@ async page => {
     await tab.goto(origin + '/ai/chat');
     await text(thread.title).click();
     await text('准备材料').waitFor();
+    await button('查看引用 [1]').click();
+    await text('报销办法摘录').waitFor();
+    await tab.keyboard.press('Escape');
     await text('报销办法.pdf').click();
     await text('报销办法摘录').waitFor();
     await tab.keyboard.press('Escape');
     const ask = tab.locator('textarea:visible').first();
+    const attach = value => tab.locator('input[type=file]').evaluate((input, content) => {
+      const data = new DataTransfer();
+      data.items.add(new File([content], '说明.md', { type: 'text/markdown' }));
+      input.files = data.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, value);
+    await ask.fill('提问');
+    await attach('附加文字');
+    await tab.waitForFunction(() => document.querySelector('textarea')?.value === '提问\n\n附加文字');
+    await attach('无效\0文字');
+    await text('附件包含无效字符，请检查文本内容').waitFor();
+    check(await ask.inputValue() === '提问\n\n附加文字' && !writes.length, '不能把含空字符的附件插入草稿或自动发送');
+    await ask.fill('含有\0空字符的问题');
+    await ask.press('Enter');
+    await text('问题包含无效字符，请检查文本内容').waitFor();
+    check(!writes.length, '无效问题不得发送');
     await ask.fill('当前会话的草稿');
     await text(thread.title).click();
     check(await ask.inputValue() === '当前会话的草稿', '重复选择同一会话不能丢草稿');
@@ -267,7 +288,7 @@ async page => {
     await ask.press('Enter');
     await sending;
     await button('停止生成').waitFor();
-    failWorkspace();
+    finishWorkspace(false);
     await text('暂时无法加载数据').waitFor();
     releaseStream();
     await text('重新加载').click();
@@ -293,6 +314,26 @@ async page => {
     await text(app.name).click();
     check(!await text(oldRequest).count() && !await text('重查结果').count() && !await ask.inputValue(),
       '撤权后即使原版重新开放也不应恢复待确认请求');
+    // 默认应用也要按 ID 保持选择。请求发出后列表重排，不应卸载对话面板或丢失核对入口。
+    await tab.reload();
+    await ask.fill('刷新时断流');
+    holdWorkspace = true;
+    const reordering = tab.waitForRequest(request => request.url().endsWith('/ai/workspace'));
+    await button('刷新应用').click();
+    await reordering;
+    const before = writes.length;
+    const pending = tab.waitForRequest(request => request.url().endsWith('/ai/messages/stream'));
+    await ask.press('Enter');
+    await pending;
+    await button('停止生成').waitFor();
+    apps.reverse();
+    finishWorkspace(true);
+    await tab.locator('aside button[title="产品资料助手"] + button[title="企业知识助手"]').waitFor();
+    releaseStream();
+    await text('取回问题').click();
+    check(writes.length === before + 1 && lookups.at(-1) === missingId && await ask.inputValue() === '刷新时断流'
+      && (await ask.getAttribute('placeholder')).includes(app.name), '应用重排后只能核对原请求，并将问题恢复到原应用');
+    apps.reverse();
     chatOnly = false;
     const streamCount = writes.filter(w => w.path.endsWith('/stream')).length;
     await tab.goto(origin + '/ai/apps');

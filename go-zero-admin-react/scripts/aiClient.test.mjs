@@ -204,6 +204,7 @@ test('AI流式发送复用鉴权、过期前刷新和取消，普通请求保持
       meta + frame('done', { message: { ...message, request_id: 'other' } }),
       meta + frame('done', { message: { ...message, thread_id: 7 } }),
       meta + frame('done', { message: { ...message, answer: '' } }),
+      meta + frame('done', { message: { ...message, answer: ' \t\n　' } }),
       meta + frame('done', { message: { ...message, status: 'running' } }),
       meta + frame('done', { message: { ...message, status: 'failed' } }),
       meta + frame('done', { message: { ...message, tokens: -1 } }),

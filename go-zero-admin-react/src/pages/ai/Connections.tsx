@@ -104,11 +104,11 @@ export function ConnectionEditor({ data, connection, onClose, onSaved }: EditorP
       }}>
       <div className={styles.fields}>
         <Form.Item name="platform" label="接入平台" rules={[{ required: true }]}>
-          <Select disabled={!!connection} options={Object.entries(platforms).map(([value, label]) => ({ value, label }))}
+          <Select disabled={connection ? true : undefined} options={Object.entries(platforms).map(([value, label]) => ({ value, label }))}
             onChange={value => form.setFieldsValue({ protocol: value === 'dify' ? 'dify' : 'auto', base_url: undefined })} />
         </Form.Item>
         <Form.Item name="name" label="连接名称" rules={[{ required: true, whitespace: true, message: '请填写连接名称' }]}>
-          <Input disabled={!!connection} placeholder="例如 财务助手" maxLength={64} />
+          <Input disabled={connection ? true : undefined} placeholder="例如 财务助手" maxLength={64} />
         </Form.Item>
       </div>
       {connection ? <Form.Item name="base_url" label="API 地址"><Input disabled /></Form.Item> :

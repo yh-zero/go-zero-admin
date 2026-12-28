@@ -96,21 +96,21 @@ func (c *Client) dify(ctx context.Context, app App, in Input, inputs map[string]
 
 func workflowOutput(data json.RawMessage) string {
 	var outputs map[string]json.RawMessage
-	if json.Unmarshal(data, &outputs) != nil || len(outputs) == 0 {
+	if json.Unmarshal(data, &outputs) != nil {
 		return ""
 	}
 	for _, field := range []string{"text", "result", "answer"} {
 		var value string
-		if json.Unmarshal(outputs[field], &value) == nil {
-			if strings.TrimSpace(value) != "" {
-				return value
-			}
-			delete(outputs, field)
+		if json.Unmarshal(outputs[field], &value) == nil && strings.TrimSpace(value) != "" {
+			return value
 		}
 	}
-	if len(outputs) == 0 {
-		return ""
+	// 自定义输出全为 null 或空白时没有正文。数字、布尔值及结构化结果保留原始 JSON。
+	for _, raw := range outputs {
+		var value string
+		if json.Unmarshal(raw, &value) != nil || strings.TrimSpace(value) != "" {
+			return string(data)
+		}
 	}
-	// 只展示工作流显式声明的输出，不回传节点、模型提示词等执行细节。
-	return string(data)
+	return ""
 }

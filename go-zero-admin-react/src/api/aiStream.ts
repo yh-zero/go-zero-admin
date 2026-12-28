@@ -130,7 +130,7 @@ export function checkAiMessage(value: unknown, request: AiSendMessageReq, thread
   if (!msg || !positiveInteger(msg.id) || !positiveInteger(msg.thread_id)
     || (threadId && msg.thread_id !== threadId) || msg.request_id !== request.request_id
     || msg.question !== request.question || typeof msg.answer !== 'string'
-    || (msg.status === 'succeeded' && !msg.answer.length)
+    || (msg.status === 'succeeded' && !msg.answer.trim())
     || !['running', 'succeeded', 'failed', 'timeout', 'cancelled', 'unknown'].includes(msg.status)
     || !(msg.tokens === null || nonNegativeInteger(msg.tokens)) || !nonNegativeInteger(msg.created_at)
     || !Array.isArray(msg.sources) || msg.sources.some(item =>

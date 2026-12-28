@@ -190,8 +190,11 @@ func (c *Client) ragChat(ctx context.Context, app App, in Input, result *Result,
 			return false, errProtocol
 		}
 		if string(response.Data) == "true" {
-			if err := response.decode(nil); err != nil || thinking {
+			if err := response.decode(nil); err != nil {
 				return false, err
+			}
+			if thinking {
+				return false, ErrIncomplete
 			}
 			return true, answer.append(pending)
 		}
@@ -239,12 +242,10 @@ func (c *Client) ragChat(ctx context.Context, app App, in Input, result *Result,
 		snapshot := (c.cfg.Legacy && chunk.Final == nil) || (chunk.Final != nil && *chunk.Final)
 		if snapshot {
 			if rest, ok := strings.CutPrefix(chunk.Answer, "<think>"); ok {
-				reasoning, after, closed := strings.Cut(rest, "</think>")
+				// 思考未闭合时正文为空，也要撤回旧预览，等待后续累计帧补齐。
+				reasoning, after, _ := strings.Cut(rest, "</think>")
 				if _, _, err := splitRagDelta("", reasoning); err != nil {
 					return false, err
-				}
-				if !closed {
-					return false, nil
 				}
 				chunk.Answer = after
 			}

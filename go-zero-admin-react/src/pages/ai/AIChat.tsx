@@ -124,6 +124,8 @@ function Workspace() {
   if (!workspace.isSuccess) return <QueryState isPending={workspace.isPending} error={workspace.error} onRetry={() => workspace.refetch()} />;
   const apps = workspace.data.list;
   const current = selection.appId ? apps.find(a => a.id === selection.appId) : apps[0];
+  // 默认应用也要固定到具体 ID，避免列表重排时切换草稿、取消正在生成的回答。
+  if (current && !selection.appId) setSelection({ ...selection, appId: current.id });
   const select = (appId: number, threadId?: number) => {
     if (busy) return;
     setOpen(false);
@@ -230,6 +232,7 @@ function ChatPanel({ app, threadId, workspaceUpdatedAt, drafts, canViewCalls, on
     if (!app) return;
     const { question, inputs } = messageInputs(app, draft, values);
     if (disabled || blocked || readOnly || !question) return;
+    if (question.includes('\0')) { message.warning('问题包含无效字符，请检查文本内容'); return; }
     if (Array.from(question).length > 16000) { message.warning('问题最多 16000 字'); return; }
     const invalid = inputBudgetError(app, inputs);
     if (invalid) { message.warning(invalid); return; }
@@ -243,6 +246,7 @@ function ChatPanel({ app, threadId, workspaceUpdatedAt, drafts, canViewCalls, on
     try {
       const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
       if (!fileInput.current) return;
+      if (content.includes('\0')) { message.warning('附件包含无效字符，请检查文本内容'); return; }
       const next = [draft, content].filter(Boolean).join('\n\n');
       if (Array.from(next).length > 16000) message.warning('问题与附件合计不能超过 16000 字');
       else setDraft({ text: next });

@@ -22,6 +22,7 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
   const [form] = Form.useForm<Fields>();
   const submitting = useRef(false);
   const [uncertain, setUncertain] = useState(false);
+  const [fixedDraft, setFixedDraft] = useState<Record<string, string>>();
   const name = Form.useWatch('connection_name', form);
   const kind = Form.useWatch('kind', form);
   const selected = Form.useWatch('role_ids', form);
@@ -31,8 +32,8 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
     queryKey: [queryKeys.aiResources, 'editor', name, kind], enabled: false, gcTime: 0,
     queryFn: ({ signal }) => fetchAiResources({ connection_name: name, page: 1, page_size: 20 }, signal),
   });
-  const resource = discovery.isSuccess ? discovery.data.list[0] : undefined;
-  const mismatch = discovery.isSuccess && (!resource || resource.kind !== kind);
+  const resource = discovery.data?.list[0];
+  const mismatch = !!discovery.data && (!resource || resource.kind !== kind);
   const original = app && app.connection_name === name && app.kind === kind ? app : undefined;
   const fields = configurableFields(kind, resource?.fields ?? original?.fields);
   const action = useMutation({
@@ -65,15 +66,16 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
   });
   const roleIds = new Set(options.roles.map(role => role.id));
   const missingRoles = grant && (selected ?? app?.role_ids ?? []).some((id: number) => !roleIds.has(id));
+  const blocked = uncertain || (!grant && !connection) || missingRoles || discovery.isFetching || discovery.isError || mismatch;
   return <Modal title={grant ? '授权 · ' + app?.name : app ? '编辑应用' : '新增应用'} open
     onCancel={onClose} onOk={form.submit} okText="保存" cancelText="取消"
     mask={{ closable: false }} keyboard={!action.isPending} closable={!action.isPending}
     confirmLoading={action.isPending} cancelButtonProps={{ disabled: action.isPending }}
-    okButtonProps={{ disabled: uncertain || (!grant && !connection) || missingRoles || discovery.isFetching || mismatch }}>
+    okButtonProps={{ disabled: blocked }}>
     <Form<Fields> form={form} layout="vertical" disabled={discovery.isFetching || action.isPending}
       initialValues={app ?? { kind: 'chat', enabled: false }}
       onFinish={values => {
-        if (submitting.current || uncertain || (!grant && !connection) || missingRoles || discovery.isFetching || mismatch) return;
+        if (submitting.current || blocked) return;
         const fixed = fieldValues(fields, values.values);
         const invalid = !grant && fixedInputError(resource?.fields ?? original?.fields ?? [], fixed, values.kind);
         if (invalid) { message.warning(invalid); return; }
@@ -109,10 +111,10 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
           extra={!options.connections.length ? '暂无可用连接，请先在平台连接中配置。' : '可在平台连接中管理接入地址和密钥。'}>
           <Select placeholder="选择已配置的连接" options={options.connections.map(c => ({
             value: c.name, label: platforms[c.platform] + ' · ' + c.name,
-          }))} onChange={() => form.setFieldsValue({ external_id: '', kind: 'chat' })} />
+          }))} onChange={() => { setFixedDraft(undefined); form.setFieldsValue({ external_id: '', kind: 'chat' }); }} />
         </Form.Item>
         <Form.Item name="kind" label="应用类型" rules={[{ required: true }]}>
-          <Select disabled={!connection} onChange={() => form.setFieldValue('external_id', '')}
+          <Select disabled={connection ? undefined : true} onChange={() => { setFixedDraft(undefined); form.setFieldValue('external_id', ''); }}
             options={(ragflow ? ['chat', 'retrieval'] as const : ['chat', 'workflow'] as const).map(k => ({ value: k, label: kinds[k] }))} />
         </Form.Item>
         {ragflow && <Form.Item name="external_id" label={kind === 'retrieval' ? '数据集 ID' : '对话助手 ID'}
@@ -121,11 +123,16 @@ export function AppEditor({ target, options, onClose }: EditorProps) {
         </Form.Item>}
         {connection?.platform === 'dify' && <>
           <Form.Item extra="识别后保存将同步上游表单，工作流的 query 由提问内容提供。">
-            <Button loading={discovery.isFetching} onClick={() => void discovery.refetch()}>重新识别参数</Button>
-            {resource && !mismatch && <span> 已识别 {resource.fields.length} 项参数</span>}
+            <Button loading={discovery.isFetching} onClick={() => {
+              // 上游可能调整字段顺序，按参数名保留草稿。类型不匹配时没有表单可读。
+              if (!mismatch) setFixedDraft(fieldValues(fields, form.getFieldValue('values')));
+              void discovery.refetch();
+            }}>重新识别参数</Button>
+            {discovery.isSuccess && resource && !mismatch && <span> 已识别 {resource.fields.length} 项参数</span>}
+            {discovery.isError && <Alert type="warning" title="参数识别失败，请重新识别后再保存。" />}
           </Form.Item>
           {mismatch ? <Alert type="warning" title="未发现匹配资源，请核对应用类型和接入连接。" />
-            : <AiFields key={[name, kind, discovery.dataUpdatedAt].join(':')} fields={fields} constants={original?.constants ?? {}} />}
+            : <AiFields key={[name, kind, discovery.dataUpdatedAt].join(':')} fields={fields} constants={fixedDraft ?? original?.constants ?? {}} />}
         </>}
         <Form.Item name="enabled" valuePropName="checked" label="启用应用">
           <Switch checkedChildren="已启用" unCheckedChildren="已停用" />

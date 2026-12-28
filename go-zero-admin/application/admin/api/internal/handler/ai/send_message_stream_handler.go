@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/zeromicro/go-zero/rest/httpx"
@@ -137,7 +138,7 @@ func (s *streamState) writeChunk(w http.ResponseWriter, chunk *aipb.StreamChunk)
 	case "done":
 		m := chunk.Message
 		if s.threadId != 0 && m != nil && m.Id > 0 && m.ThreadId == s.threadId && m.RequestId == s.req.RequestId &&
-			m.Question == s.req.Question && m.Status == "succeeded" && m.Answer != "" {
+			m.Question == s.req.Question && m.Status == "succeeded" && strings.TrimSpace(m.Answer) != "" {
 			err := writeSSEEvent(w, "done", map[string]any{"message": ai.MapMessage(m)})
 			s.delivered = err == nil
 			return true, err

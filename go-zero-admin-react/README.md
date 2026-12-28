@@ -40,7 +40,7 @@ pnpm dev
 |---|---|
 | 契约与权限检查脚本 | `node --test scripts/clientChecks.test.mjs` |
 | 请求与共用会话 | `node --test scripts/request.test.mjs scripts/aiClient.test.mjs` |
-| AI 应用 | `node --test scripts/aiClient.test.mjs scripts/chatScroll.test.mjs scripts/safeMarkdown.test.mjs`、[工作台、应用授权与调用记录](scripts/aiApps.browser.js)、[历史分页、请求次数与草稿](scripts/aiHistory.browser.js)和[连接、接入向导与动态表单](scripts/aiSetup.browser.js) |
+| AI 应用 | `node --test scripts/aiClient.test.mjs scripts/chatScroll.test.mjs scripts/safeMarkdown.test.mjs`、[工作台、应用授权与调用记录](scripts/aiApps.browser.js)、[历史分页、请求次数与草稿](scripts/aiHistory.browser.js)、[连接、接入向导与动态表单](scripts/aiSetup.browser.js)和[参数重识别与连接测试](scripts/aiManagement.browser.js) |
 | 部门写入与缓存 | `node --test scripts/deptInvalidation.test.mjs` 和 [部门交互](scripts/deptWrites.browser.js) |
 | 开发代理与路由登记 | `node --test scripts/devProxy.test.mjs scripts/pageRegistry.test.mjs` |
 | 菜单、字典、通知与导出 | `node --test scripts/resourceEditPatch.test.mjs scripts/resourceInvalidation.test.mjs` 和 [编辑冲突与导出权限](scripts/resourceEditing.browser.js)、[菜单与导出](scripts/menuAndExportAccess.browser.js) |

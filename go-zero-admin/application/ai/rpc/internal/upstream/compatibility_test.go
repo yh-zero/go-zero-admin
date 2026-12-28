@@ -49,6 +49,11 @@ func TestRagAnswerErrorMarker(t *testing.T) {
 			`{"end_to_think":true,"answer":"</think>正文"}`,
 		}, "", "", ErrUpstream},
 		{"思考未结束", false, []string{previewFrame, `{"start_to_think":true,"answer":"<think>**ERROR**"}`}, "预览", "", ErrIncomplete},
+		{"终稿思考未闭合", false, []string{previewFrame, `{"final":true,"answer":"<think>隐藏"}`}, "预览", "", ErrIncomplete},
+		{"累计帧思考未闭合", true, []string{previewFrame, `{"answer":"<think>隐藏"}`}, "预览", "", ErrIncomplete},
+		{"累计帧思考后补齐", true, []string{
+			previewFrame, `{"answer":"<think>隐藏"}`, `{"answer":"<think>隐藏</think>正文"}`,
+		}, "预览", "正文", nil},
 		{"思考结束同帧错误", false, []string{
 			`{"start_to_think":true}`, `{"end_to_think":true,"answer":"</think>**ERROR**: secret"}`,
 		}, "", "", ErrUpstream},
@@ -77,6 +82,27 @@ func TestRagAnswerErrorMarker(t *testing.T) {
 				t.Fatal("调用次数、会话或已知用量不符")
 			}
 		})
+	}
+}
+
+func TestRagTerminalFrameDuringThinking(t *testing.T) {
+	c := localClient(t, "ragflow", false, func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `data: {"code":0,"data":{"start_to_think":true}}
+
+data: {"code":0,"data":true}
+
+data: {"code":0,"data":{"end_to_think":true,"answer":"不应接收"}}
+
+data: {"code":0,"data":true}
+
+`)
+	})
+	got, err := c.Run(t.Context(), App{"chat", "a"}, Input{User: "actor", Query: "问题", SessionId: "s"}, func(string) error {
+		t.Error("不应输出终帧之后的内容")
+		return nil
+	})
+	if err != ErrIncomplete || got.Answer != "" {
+		t.Fatal("思考期间收到终帧应立即判定响应不完整")
 	}
 }
 
@@ -176,6 +202,9 @@ data: {"event":"message_end"}
 		{"dify", App{Kind: "workflow"}, `data: {"event":"workflow_finished","data":{"status":"succeeded","outputs":{"text":""}}}
 
 `},
+		{"dify", App{Kind: "workflow"}, `data: {"event":"workflow_finished","data":{"status":"succeeded","outputs":{"text":"","摘要":" \n　","附注":null}}}
+
+`},
 		{"ragflow", App{"chat", "a"}, `data: {"code":0,"data":{"session_id":"s","final":true,"answer":" \t "}}
 
 data: {"code":0,"data":true}
@@ -186,6 +215,14 @@ data: {"code":0,"data":true}
 		result, err := c.Run(t.Context(), tc.app, Input{User: "actor", Query: "问题"}, func(string) error { return nil })
 		if !errors.Is(err, ErrIncomplete) || result.Answer != "" {
 			t.Errorf("%s 空白输出被确认为成功", tc.app.Kind)
+		}
+	}
+}
+
+func TestDifyStructuredWorkflowOutput(t *testing.T) {
+	for _, output := range []string{`{"count":0}`, `{"approved":false}`, `{"text":"","摘要":"正文"}`, `{"result":{"items":[]}}`} {
+		if workflowOutput(json.RawMessage(output)) != output {
+			t.Error("有效的结构化输出应保留原始字段和值")
 		}
 	}
 }

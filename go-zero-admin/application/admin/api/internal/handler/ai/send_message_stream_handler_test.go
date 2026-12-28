@@ -219,6 +219,7 @@ func TestStreamRejectsMissingOrInconsistentFrames(t *testing.T) {
 		{"会话错配", 0, &aipb.StreamChunk{Type: "meta", RequestId: "id", ThreadId: 8}},
 		{"结果为空", 9, &aipb.StreamChunk{Type: "done"}},
 		{"成功但答案为空", 9, &aipb.StreamChunk{Type: "done", Message: &aipb.Message{Id: 1, RequestId: "id", ThreadId: 9, Status: "succeeded"}}},
+		{"成功但答案全为空白", 9, &aipb.StreamChunk{Type: "done", Message: &aipb.Message{Id: 1, RequestId: "id", ThreadId: 9, Status: "succeeded", Answer: " \t\n　"}}},
 		{"结果错配", 9, &aipb.StreamChunk{Type: "done", Message: &aipb.Message{Id: 1, RequestId: "wrong", ThreadId: 9, Status: "succeeded", Answer: "private"}}},
 		{"结果未确认", 9, &aipb.StreamChunk{Type: "done", Message: &aipb.Message{Id: 1, RequestId: "id", ThreadId: 9, Status: "unknown", Answer: "private"}}},
 	} {
@@ -226,7 +227,7 @@ func TestStreamRejectsMissingOrInconsistentFrames(t *testing.T) {
 			recorder := httptest.NewRecorder()
 			state := streamState{req: &types.AiSendMessageReq{RequestId: "id", ThreadId: 9}, threadId: test.before}
 			terminal, err := state.writeChunk(recorder, test.chunk)
-			if err != nil || !terminal || !recorder.Flushed || !strings.HasPrefix(recorder.Body.String(), "event: error\n") || strings.Contains(recorder.Body.String(), "private") {
+			if err != nil || !terminal || state.delivered || !recorder.Flushed || !strings.HasPrefix(recorder.Body.String(), "event: error\n") || strings.Contains(recorder.Body.String(), "private") {
 				t.Fatal("异常事件必须中止，仅发出安全错误")
 			}
 		})
