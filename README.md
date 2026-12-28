@@ -1,16 +1,16 @@
+**简体中文** · [English](README.en.md)　｜　觉得有用？欢迎在 [GitHub 上点亮 ⭐ Star](https://github.com/yh-zero/go-zero-admin)
+
 # go-zero-admin · Go + React 开源管理后台
 
-⭐ **觉得有用？请在右上角点个 [Star](https://github.com/yh-zero/go-zero-admin)，让更多人发现它！**
+[![CI](https://github.com/yh-zero/go-zero-admin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yh-zero/go-zero-admin/actions/workflows/ci.yml) · [快速开始](#快速开始) · [30 秒演示](#界面预览) · [接入 AI](#接入-dify-和-ragflow) · [开发与贡献](#开发与贡献) · [视频教程](https://www.bilibili.com/video/BV15mW76qE3J/) · [MIT 许可证](LICENSE)
 
-[![CI](https://github.com/yh-zero/go-zero-admin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yh-zero/go-zero-admin/actions/workflows/ci.yml) · [快速开始](#快速开始) · [界面预览](#界面预览) · [接入 AI](#接入-dify-和-ragflow) · [开发与贡献](#开发与贡献) · [视频教程](https://www.bilibili.com/video/BV15mW76qE3J/) · [MIT 许可证](LICENSE)
+![go-zero-admin 项目封面，支持角色权限、多租户和 AI 工作台](ai_document/screenshots/cover.png)
 
 **新项目第一天，就开始写业务。** go-zero-admin 基于 **go-zero、React、TypeScript 和 Ant Design**，内置登录、RBAC 角色权限、操作审计和异步 CSV 导出。
 
 - **一条命令，5 个基础服务。** Docker Compose 启动前后端、MySQL 和 Redis，文件管理和 AI 按需开启。
 - **查询、修改、导出分别授权。** 例如，主管可以查看下级部门的用户，却只能导出本部门的名单。接口由 Casbin 鉴权。
 - **用原账号访问团队 AI。** 按角色开放 Dify 对话、工作流和 RAGFlow 知识库，回答附带的引用可直接查看。
-
-[![go-zero-admin 登录实录，输入密码时猫咪捂眼，登录成功后挥爪](ai_document/screenshots/login-cat.gif)](ai_document/screenshots/login-cat.gif)
 
 ## 快速开始
 
@@ -40,9 +40,15 @@ docker compose up -d --build --wait
 
 ## 界面预览
 
+**30 秒演示** · 限制主管的导出范围，配置租户管理员，给销售人员开放差旅助手，再从回答中查看报销制度原文。演示使用本地界面和模拟数据，含中英文字幕。
+
+[![30 秒演示，依次操作角色、租户、AI 应用授权和知识库引用](ai_document/screenshots/demo.gif)](ai_document/screenshots/demo.gif)
+
 以下画面来自本地完整平台，使用演示数据。点击图片可查看大图。
 
 [![管理工作台展示用户、角色、文件、审计统计及最近操作](ai_document/screenshots/dashboard.jpg)](ai_document/screenshots/dashboard.jpg)
+
+[![go-zero-admin 登录实录，输入密码时猫咪捂眼，登录成功后挥爪](ai_document/screenshots/login-cat.gif)](ai_document/screenshots/login-cat.gif)
 
 ### 角色与数据权限
 
@@ -56,13 +62,15 @@ docker compose up -d --build --wait
 
 ### 接入 Dify 和 RAGFlow
 
-已有平台可直接接入，也可以先[独立部署其中一个](ai_document/dev-guide.md#独立部署-dify-或-ragflow)。按[连接指南](ai_document/dev-guide.md#ai-与邮件)配置根目录的 `.env`，再启动 AI 扩展。
+已有平台可直接接入，也可以先[独立部署其中一个](ai_document/dev-guide.md#独立部署-dify-或-ragflow)。按[连接指南](ai_document/dev-guide.md#ai-与邮件)配置根目录的 `.env`，再启动 AI 扩展。使用免编译部署包时去掉 `--build`。
 
 ```sh
 docker compose -f compose.yaml -f compose.ai.yaml up -d --build --wait
 ```
 
 全局超级管理员进入「AI 应用 → 应用管理」，首次点击「已有平台，开始接入」。向导能识别 Dify 表单参数，也能列出 RAGFlow 助手和数据集。启用应用后，为成员分配应用角色和工作台使用权限。模型调用可能产生费用。
+
+要接入多个实例，可在「平台连接 → 新增连接」分别填写 API 地址和密钥，保存前点击「测试连接」。公网 HTTPS 地址可直接填写，内网或 HTTP 地址需先加入允许列表。每个 Dify 应用使用独立的应用密钥。
 
 | 接入向导 | 应用与角色授权 |
 | --- | --- |
